@@ -1,0 +1,2 @@
+// node test/sheet.mjs out cols name name ... : tile shots into one image
+import sharp from 'sharp'; const [, , out, cols, ...n] = process.argv, C = +cols, W = Math.floor(1920 / C), t = await Promise.all(n.map(x => sharp(`shots/${x}.jpg`).resize(W).toBuffer())), H = (await sharp(t[0]).metadata()).height; await sharp({ create: { width: W * C, height: H * Math.ceil(n.length / C), channels: 3, background: '#000' } }).composite(t.map((b, i) => ({ input: b, left: (i % C) * W, top: Math.floor(i / C) * H }))).jpeg({ quality: 86 }).toFile(`shots/${out}.jpg`);

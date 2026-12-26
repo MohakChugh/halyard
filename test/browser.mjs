@@ -1,0 +1,5 @@
+// Opens the browser for all the tests here: BROWSER=firefox or webkit (Safari's engine), Chrome otherwise. GL=metal, d3d11 or gl picks the driver Chrome draws with.
+// Chrome is the installed one; the other two come with: npx playwright install firefox webkit
+import * as pw from 'playwright'; export const kind = process.env.BROWSER || 'chrome'; const gl = process.env.GL || { darwin: 'metal', win32: 'd3d11' }[process.platform] || 'gl';
+// free: as many frames as the machine can draw; sound: music may start before the first key press
+export const open = ({ free, sound } = {}) => kind === 'chrome' ? pw.chromium.launch({ channel: 'chrome', headless: true, args: [`--use-angle=${gl}`, '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', ...(free ? ['--disable-gpu-vsync', '--disable-frame-rate-limit'] : []), ...(sound ? ['--autoplay-policy=no-user-gesture-required'] : [])] }) : pw[kind].launch({ headless: true, firefoxUserPrefs: { 'webgl.force-enabled': true, 'media.volume_scale': '0.0', ...(free && { 'layout.frame_rate': 0 }), ...(sound && { 'media.autoplay.default': 0 }) } });

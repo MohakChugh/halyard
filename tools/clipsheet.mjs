@@ -1,0 +1,8 @@
+// Stick-figure contact sheet for choosing clip ranges:  node tools/clipsheet.mjs out.jpg clip[:t0:t1] ...
+import fs from 'node:fs'; import sharp from 'sharp'; import { readBVH, retarget, fk } from './bvh.mjs'; import { PARENT } from '../src/hero/rig.js';
+const b=fs.readFileSync('assets/hero.bin'), jl=b.readUInt32LE(0), joints=JSON.parse(b.subarray(4,4+jl)).joints; const [,,out,...cl]=process.argv; const N=16,W=112,H=150; let s='';
+cl.forEach((c,r)=>{ const [n,t0,t1]=c.split(':'); const v=readBVH(`raw/bvh/${n}.bvh`); const a=t0?+t0/v.dt:1,z=t1?Math.min(v.nf-1,+t1/v.dt):v.nf-1; const fr=retarget(v,joints,a,z,(z-a)/(N-1)); s+=`<text x="2" y="${r*H+11}" font-size="11" fill="#ff0">${n}  ${(v.nf*v.dt).toFixed(2)}s  dt=${((z-a)*v.dt/(N-1)).toFixed(2)}</text>`;
+  fr.slice(0,N).forEach((f,i)=>{ const g=fk(joints,f); const cx=i*W+W/2, cy=r*H+H-14, S=58; const yaw=-Math.PI/3.2; const pr=p=>{ const x=p.x-f.p.x,zz=p.z-f.p.z; return [cx+(x*Math.cos(yaw)-zz*Math.sin(yaw))*S,cy-(p.y)*S*.95]; };
+    s+=`<text x="${i*W+W-34}" y="${r*H+22}" font-size="9" fill="#888">${((a+i*(z-a)/(N-1))*v.dt).toFixed(2)}</text><line x1="${i*W+8}" x2="${i*W+W-8}" y1="${cy}" y2="${cy}" stroke="#333"/>`;
+    for(let k=1;k<24;k++){ const [x,y]=pr(g[k].p),[u,w]=pr(g[PARENT[k]].p); s+=`<line x1="${x}" y1="${y}" x2="${u}" y2="${w}" stroke="${k<6?'#fff':(k<11||(k>15&&k<20))?'#4bf':'#f84'}" stroke-width="2.4" stroke-linecap="round"/>`; } const [x,y]=pr(g[5].p); s+=`<circle cx="${x}" cy="${y-4}" r="6" fill="#ddd"/>`; }); });
+await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${N*W}" height="${cl.length*H}" font-family="Arial"><rect width="100%" height="100%" fill="#111"/>${s}</svg>`)).jpeg({quality:82}).toFile(out);

@@ -1,0 +1,90 @@
+# HALYARD
+
+**[Play it in your browser](https://mohakchugh.github.io/halyard/)**: nothing to install, no account.
+
+[![A masked runner hangs from a steel line high above a city of towers](docs/preview.jpg)](https://mohakchugh.github.io/halyard/)
+
+An open-city swinging game. You are a masked line-runner in New Meridian, an island city built on New York's bones: avenues, canyons of towers, a great park, bridges, a harbor. Steel lines are how you get around. It is an original game: its own hero, city, story, look and sound, all of it drawn, simulated and played by the page itself.
+
+| ![Swinging between buildings](docs/swing.jpg) | ![A fight in the street](docs/fight.jpg) | ![The city at night](docs/night.jpg) |
+|---|---|---|
+
+## What you need
+
+- A computer with a keyboard and mouse, or a gamepad. Phones and tablets have no way to steer it.
+- A current Chrome, Edge, Firefox or Safari with hardware acceleration on (it is by default). The picture adapts to slower graphics chips; quality can also be set by hand in the menu.
+- About 12 MB of download. The first start prepares the graphics, which takes from two seconds to about ten, depending on the browser.
+
+Full screen is best: F11 on Windows and Linux, Ctrl + Cmd + F on a Mac. If holding Shift makes Windows ask about Sticky Keys, say no, or swing with the right mouse button instead. Progress is kept in your browser and nowhere else.
+
+## Controls
+
+| | Keyboard and mouse | Gamepad (Xbox names) |
+|---|---|---|
+| Move, look | WASD, mouse | Sticks |
+| **Swing** (in the air), sprint (on the ground) | Hold Shift or right mouse | Hold RT |
+| Jump, let go with a leap, hold on the ground for a big jump | Space | A |
+| Line-zip forward | Q | RB |
+| Launch off the marked ledge | E | LT |
+| Dive, drop from a wall, dodge | C | B |
+| Glide | V | LB |
+| Air trick, finisher in a fight | R | Y |
+| Hit | Left mouse | X |
+| Throw a snare, heal | G, X | D-pad up, D-pad down |
+| Talk, pick up | F | Y |
+| Scan the area | H | R3 |
+| Map, photo mode, pause | Tab or M, P, Esc | View, L3, Menu |
+
+**How to swing well.** Hold at the top of a fall, let go a little after the bottom of the arc as you rise: a clean release throws you further. Dive before you catch a line to build speed. Lines need something to hold, so stay near buildings, bridges and cranes.
+
+## What is in the city
+
+- About 13,700 buildings on a map about 3.5 km by 5.8 km (the island itself is about 2 km by 5 km), with traffic, crowds, weather and a full day and night
+- Story: Loose Ends, Runaway, Nest Watch, Blackout
+- Side jobs: Hot Slice, Paper Birds, Window Seat, Nine Lives, Postcards
+- Street crimes that come and go, 6 line trials with medals, 11 signal masts, 40 brass tokens
+- 9 skills in three branches, 6 suits, photo mode
+
+## Run it yourself
+
+With a current [Node.js](https://nodejs.org):
+
+```
+npm install
+npm start           opens http://127.0.0.1:5191 (reachable from this computer only)
+npm run dev         the same, rebuilt on every page load
+npm run build       dist/web, the folder for a web server, and dist/halyard.html, one file that runs by double-clicking it
+```
+
+Every pull request is tested by `.github/workflows/pages.yml`; merging it into `main` publishes the game.
+
+Where things are:
+
+- `src/game/tuning.js`: every number behind the feel of moving (gravity, rope, speed, release)
+- `src/game/quests.js`, `src/game/jobs.js`: the story, side jobs and trials
+- `src/world/city.js`: how the city is built; `src/world/walkers.js`: how people move through it
+- `src/render/`: light, sky and picture
+- `src/core/exact.js`: why the city is the same in every browser
+
+## Test
+
+```
+npm test                              the city and everything that can be bumped into
+bash test/check.sh                    every file parses and the game bundles
+node test/start.mjs                   starts it like a first visitor and times every step
+node test/play.mjs                    plays the real game with real keys, about 2 minutes
+node test/story.mjs                   finishes all 19 jobs and trials on autopilot, a few minutes
+DIST=1 node test/play.mjs             the same as play.mjs, on dist/halyard.html
+```
+
+The browser tests use the Chrome on your computer. `start.mjs` takes an address and `play.mjs` takes `AT=<address>` to test a published copy.
+
+## Credits
+
+- Surfaces: Poly Haven and ambientCG (CC0)
+- Bodies and clothes: MakeHuman (CC0)
+- Movement: CMU Graphics Lab Motion Capture Database, mocap.cs.cmu.edu
+- Type: Big Shoulders Display and Barlow (SIL Open Font License)
+- three.js (MIT)
+
+Full texts are in [licenses.txt](licenses.txt). Music and sound are made by the game itself as it runs. `tools/` holds the scripts that turned the downloaded source material into `assets/`; that material (635 MB) is not in this repository, and the game does not need it.

@@ -1,0 +1,22 @@
+{
+  "name": "halyard",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "HALYARD - an original open-city line-swinging game that runs in the browser",
+  "scripts": {
+    "start": "node tools/serve.mjs --open",
+    "dev": "node tools/serve.mjs --dev",
+    "build": "node tools/build.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "meshoptimizer": "^1.3.0",
+    "playwright": "^1.66.1",
+    "sharp": "^0.35.6"
+  }
+}
