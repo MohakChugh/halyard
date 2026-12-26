@@ -21,6 +21,7 @@ export const T = {
   zipSpeed: 30, zipTime: .30, zipCharges: 2, zipRecharge: 2.4,
   // point launch
   pointRange: 95, pointSpeed: 50, launchSpeed: 33, launchUp: 15, launchWindow: .32,
+  help: 60, helpTouch: 80, // how close a goal has to be before one press takes the hero there: on a computer, and for thumbs
   // sail
   sailMin: 15, sailMax: 40, sailLift: 1, sailSink: 1.9,
   // ground

@@ -1,7 +1,7 @@
 // Progress, skills and settings. Everything lives in this browser's localStorage and nowhere else.
 const KEY = 'halyard.save', OPT = 'halyard.settings';
 const read = k => { try { return JSON.parse(localStorage.getItem(k)) || null; } catch { return null; } }, write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private window or full disk: the game still plays */ } };
-export const DEFAULTS = { quality: 'high', res: 'auto', fps: 'steady', fov: 0, sens: 1, invert: false, shake: 1, mb: true, follow: true, release: true, gentle: false, rumble: true, volume: .8, music: .65, sfx: 1, time: 'cycle', sky: 'change', subs: true };
+export const DEFAULTS = { quality: 'high', res: 'auto', fps: 'steady', fov: 0, sens: 1, invert: false, shake: 1, mb: true, follow: true, release: true, help: true, gentle: false, rumble: true, volume: .8, music: .65, sfx: 1, time: 'cycle', sky: 'change', subs: true };
 export const SKILLS = [
   { id: 'reel', b: 0, name: 'Long reel', text: 'Swing faster and pull harder through the bottom of each arc.', fx: u => { u.cap = 7; u.pump = 1.8; } },
   { id: 'spool', b: 0, name: 'Spare spool', text: 'Carry a third line-zip.', fx: u => { u.zip = 1; } },
@@ -22,6 +22,6 @@ export class Save {
   // returns the number of levels gained
   gain(xp) { const d = this.d; d.xp += xp; let n = 0; while (d.lv < TOP && d.xp >= need(d.lv)) { d.xp -= need(d.lv); d.lv++; d.pts++; n++; } if (d.lv >= TOP) d.xp = Math.min(d.xp, need(TOP)); this.put(); return n; }
   buy(id) { const d = this.d; if (d.pts < 1 || d.sk[id]) return false; d.pts--; d.sk[id] = 1; this.put(); return true; }
-  suitOpen(i) { const q = SUITLOCK[i], d = this.d; return q.q ? !!d.done[q.q] : q.lv ? d.lv >= q.lv : q.tok ? Object.keys(d.tok).length >= q.tok : q.tri ? Object.keys(d.best).length >= q.tri : true; }
+  suitOpen(i) { const q = SUITLOCK[i], d = this.d; return d.suits ? true : q.q ? !!d.done[q.q] : q.lv ? d.lv >= q.lv : q.tok ? Object.keys(d.tok).length >= q.tok : q.tri ? Object.keys(d.best).length >= q.tri : true; }
   apply(S, combat) { const u = { cap: 0, zip: 0, window: 0, launch: 0, pump: 0 }; for (const k of SKILLS) if (this.d.sk[k.id]) k.fx(u); S.up = u; combat.max = 100 + (u.hp || 0); combat.dmg = u.dmg || 1; combat.gadMax = 3 + (u.snare || 0); combat.gain = u.focus || 1; }
 }

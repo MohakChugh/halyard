@@ -1,0 +1,24 @@
+// Cheat codes. The word is the code: type it on the Cheats page or pick it from the list there. Switches last until the page is closed; what is unlocked stays in the save.
+import { SKILLS } from './save.js'; import { T } from './tuning.js';
+const gravity = T.gravity;
+export const CHEATS = [
+  ['When you are stuck', [
+    { code: 'NEXTSTEP', text: 'Skips this step of the job you are on.', run: G => G.quests.skip() || 'There is no job to skip right now' },
+    { code: 'SHORTCUT', text: 'Takes you straight to the marker.', run: G => go(G) || 'Nothing is marked right now' },
+    { code: 'NOCLOCK', text: 'Jobs never run out of time.' }]],
+  ['Stronger', [
+    { code: 'IRONCOAT', text: 'Nothing hurts you.' },
+    { code: 'HEAVYHAND', text: 'One blow knocks anybody out.' },
+    { code: 'FULLSPOOL', text: 'Zips, snares and focus never run out.' }]],
+  ['Another city', [
+    { code: 'FEATHER', text: 'You fall slower and jump higher.', set: on => { T.gravity = gravity * (on ? .5 : 1); } },
+    { code: 'SLOWTIDE', text: 'Everything moves at half speed.', set: (on, G) => { G.scale = on ? .5 : 1; } }]],
+  ['Stays in your save', [
+    { code: 'SKYLIGHT', text: 'Every mast is on: the whole map is clear and you can travel anywhere.', has: d => Object.keys(d.mast).length > 10, run: G => { for (const m of G.world.masts) G.save.d.mast[m.D] = 1; G.ui.map.veil(G.save.d.mast); return true; } },
+    { code: 'OLDHAND', text: 'Every skill is learned.', has: d => SKILLS.every(k => d.sk[k.id]), run: G => { for (const k of SKILLS) G.save.d.sk[k.id] = 1; G.save.apply(G.S, G.combat); return true; } },
+    { code: 'WARDROBE', text: 'Every suit is yours.', has: d => d.suits, run: G => { G.save.d.suits = 1; return true; } }]],
+];
+export const cheating = G => Object.values(G.cheat).some(Boolean), find = t => CHEATS.flatMap(g => g[1]).find(c => c.code === t.toUpperCase().replace(/[^A-Z]/g, ''));
+// next to whatever is marked: on the roof of a runaway, in the air over a gate, beside a person
+function go(G) { const W = G.world, S = G.S; W.build(); const p = W.pins.find(p => p.pin) ?? W.list.find(p => p.pin), car = G.traffic.cars.find(c => c.rush); if (!p) return false; const f = G.col.floor(p.x, p.z, p.y + 1).y, up = p.y - f > 4; let at = [p.x, up ? p.y + 6 : f, p.z]; for (let k = 0; k < 8 && !up; k++) { const x = Math.sin(k * .785), z = Math.cos(k * .785); if (Math.abs(G.col.floor(p.x + x * 3, p.z + z * 3, p.y + 1).y - f) < .5 && !G.col.ray(p.x, f + 1, p.z, x, 0, z, 3.6, {})) { at = [p.x + x * 3, f, p.z + z * 3]; break; } }
+  G.warp(at, () => { if (!car) return; S.reset(car.x, car.H + .5, car.z); S.v.set(Math.sin(car.yaw) * car.v, 0, Math.cos(car.yaw) * car.v); }, car?.yaw); return true; }
