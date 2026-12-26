@@ -1,0 +1,18 @@
+# Started by hand: does the game start on Windows, where browsers draw through Direct3D? The machine has no graphics chip, so it is slow; the point is that every shader compiles.
+name: Windows check
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  start:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env: { LOW: 1, LIMIT: 900 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: node test/start.mjs
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: pictures, path: shots/ }

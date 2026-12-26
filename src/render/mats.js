@@ -1,0 +1,17 @@
+// Builds the three variants every world surface needs: lit (main view), depth-only (shadow maps) and simplified (reflection probe).
+import * as THREE from 'three'; import { U, HEAD, LIGHT, SKYFN, SSR, OUT } from './glsl.js';
+const VH = HEAD + 'uniform mat4 modelMatrix,viewMatrix,projectionMatrix; uniform vec3 cameraPosition;\n';
+// vs must define: vec3 place() -> world position (and write its own varyings). fs must define: void main() and call emit().
+export function surface({ vs, fs, uniforms = {}, defines = {}, side = THREE.FrontSide, ssr = false, shadowFs = 'out vec4 o; void main(){ o=vec4(1); }', shadowDefines = {}, polygonOffset = 0 }) {
+  const main = '\nvoid main(){ vec3 wp=place(); gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.0); }\n'; const un = { ...U, ...uniforms }; const po = polygonOffset ? { polygonOffset: true, polygonOffsetFactor: polygonOffset, polygonOffsetUnits: polygonOffset } : {};
+  const mk = (d, f, o = {}) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VH + vs + main, fragmentShader: f, uniforms: un, defines: { ...defines, ...d }, side, ...po, ...o });
+  const FH = HEAD + 'uniform vec3 cameraPosition;\n' + SKYFN + LIGHT; return { main: mk({ MAINPASS: 1 }, FH + (ssr ? SSR : '') + OUT + fs), env: mk({ ENVPASS: 1 }, FH + OUT + fs), shadow: mk({ SHADOWPASS: 1, ...shadowDefines }, HEAD + shadowFs, { side: THREE.DoubleSide }) }; }
+export function dome() { return new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, depthWrite: false, depthFunc: THREE.LessEqualDepth, uniforms: U, defines: { CLOUDMIX: 1 }, vertexShader: VH + 'in vec3 position; out vec3 vD; void main(){ gl_Position=vec4(position.xy,1.0,1.0); vec4 v=inverse(projectionMatrix)*vec4(position.xy,1.0,1.0); vD=transpose(mat3(viewMatrix))*(v.xyz/v.w); }',
+  fragmentShader: HEAD + SKYFN + OUT + /* glsl */`in vec3 vD; void main(){ vec3 d=normalize(vD); vec3 c=skyGas(d.y<.015?normalize(vec3(d.x,.015,d.z)):d); float T=1.0; /* below the horizon is haze: it hides where the world stops */ vec4 k=vec4(0,0,0,1); if(d.y>0.0) k=cloudAt(d);
+   #ifndef ENVPASS
+   float s=dot(d,uSun); if(uNight<.6){ float r=acos(clamp(s,-1.0,1.0)); float disk=smoothstep(.0058,.0044,r)*sqrt(max(0.0,1.0-pow(r/.0060,2.0))*.7+.3); c+=uSunCol*disk*420.0; }
+   if(uNight>.02&&d.y>0.0){ vec2 q=d.xz/(1.0+d.y)*210.0; vec2 i=floor(q); vec3 h=hash32(i); float m=pow(h.z,26.0); float r=length(fract(q)-.2-.6*h.xy); c+=uNight*vec3(.9,.95,1.1)*m*smoothstep(.10,.0,r)*.5*smoothstep(.05,.35,d.y); vec3 M=normalize(vec3(-.42,.72,.38)); float md=dot(d,M); float a=acos(clamp(md,-1.0,1.0)); if(a<.02){ vec3 u=normalize(cross(M,vec3(0,1,0))),v=cross(M,u); vec2 p=vec2(dot(d,u),dot(d,v))/.0135; float R=dot(p,p); if(R<1.0){ vec3 n=vec3(p,sqrt(1.0-R)); float cr=fbm(p*2.2+4.0)*.55+.5; c+=uNight*vec3(1.0,.97,.90)*sat(dot(n,normalize(vec3(.55,.25,.8))))*cr*1.35; } } c+=uNight*vec3(.05,.06,.08)*exp(-a*9.0)*.5; }
+   #endif
+   c=c*k.a+k.rgb; emit(vec4(c,0.0),vec3(0,1,0),1.0,vec2(0),0.0); }` }); }
+export const fullTri = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); return g; };
+export function addDome(P) { const g = fullTri(); for (const [s, d] of [[P.scene, 0], [P.env, 1]]) { const m = dome(); if (d) m.defines = { ENVPASS: 1, CLOUDMIX: 1 }; const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 1000; s.add(o); } }
