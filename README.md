@@ -11,29 +11,33 @@ An open-city swinging game. You are a masked line-runner in New Meridian, an isl
 
 ## What you need
 
-- A computer with a keyboard and mouse, or a gamepad. Phones and tablets have no way to steer it.
-- A current Chrome, Edge, Firefox or Safari with hardware acceleration on (it is by default). The picture adapts to slower graphics chips; quality can also be set by hand in the menu.
+- A computer with a keyboard and mouse or a gamepad, or a phone or tablet: there the touch controls come up by themselves.
+- A current Chrome, Edge, Firefox or Safari with hardware acceleration on (it is by default). The picture adapts to slower graphics chips and to phones; quality can also be set by hand in the menu.
 - About 12 MB of download. The first start prepares the graphics, which takes from two seconds to about ten, depending on the browser.
 
-Full screen is best: F11 on Windows and Linux, Ctrl + Cmd + F on a Mac. If holding Shift makes Windows ask about Sticky Keys, say no, or swing with the right mouse button instead. Progress is kept in your browser and nowhere else.
+Full screen is best: F11 on Windows and Linux, Ctrl + Cmd + F on a Mac. Hold a phone sideways; on Android the game fills the display by itself, on an iPhone it does once you choose Share, then Add to Home Screen, and open it from there. If holding Shift makes Windows ask about Sticky Keys, say no, or swing with the right mouse button instead. Progress is kept in your browser and nowhere else.
 
 ## Controls
 
-| | Keyboard and mouse | Gamepad (Xbox names) |
-|---|---|---|
-| Move, look | WASD, mouse | Sticks |
-| **Swing** (in the air), sprint (on the ground) | Hold Shift or right mouse | Hold RT |
-| Jump, let go with a leap, hold on the ground for a big jump | Space | A |
-| Line-zip forward | Q | RB |
-| Launch off the marked ledge | E | LT |
-| Dive, drop from a wall, dodge | C | B |
-| Glide | V | LB |
-| Air trick, finisher in a fight | R | Y |
-| Hit | Left mouse | X |
-| Throw a snare, heal | G, X | D-pad up, D-pad down |
-| Talk, pick up | F | Y |
-| Scan the area | H | R3 |
-| Map, photo mode, pause | Tab or M, P, Esc | View, L3, Menu |
+| | Keyboard and mouse | Gamepad (Xbox names) | Touch |
+|---|---|---|---|
+| Move, look | WASD, mouse | Sticks | Left thumb, right thumb |
+| **Swing** (in the air), sprint (on the ground) | Hold Shift or right mouse | Hold RT | Hold the big button |
+| Jump, let go with a leap, hold on the ground for a big jump | Space | A | Jump, or flick up as you let go of the big button |
+| Line-zip forward | Q | RB | Zip |
+| Launch off the marked ledge | E | LT | Launch, or tap the mark |
+| Dive, drop from a wall, dodge | C | B | Dive, Drop, Dodge |
+| Glide | V | LB | Glide |
+| Air trick, finisher in a fight | R | Y | Trick, Finish |
+| Hit | Left mouse | X | The big button, next to a Magpie |
+| Throw a snare, heal | G, X | D-pad up, D-pad down | Snare, the plus next to your health |
+| Talk, pick up | F | Y | The button that says so |
+| Scan the area | H | R3 | At the top right |
+| Map, photo mode, pause | Tab or M, P, Esc | View, L3, Menu | The small map, at the top right |
+
+![The same city on a phone, with thumb controls](docs/phone.jpg)
+
+On a touch screen the buttons change with what you are doing, and the view turns under any thumb that slides, also one that is holding a button.
 
 **How to swing well.** Hold at the top of a fall, let go a little after the bottom of the arc as you rise: a clean release throws you further. Dive before you catch a line to build speed. Lines need something to hold, so stay near buildings, bridges and cranes.
 
@@ -63,6 +67,7 @@ Where things are:
 - `src/game/tuning.js`: every number behind the feel of moving (gravity, rope, speed, release)
 - `src/game/quests.js`, `src/game/jobs.js`: the story, side jobs and trials
 - `src/world/city.js`: how the city is built; `src/world/walkers.js`: how people move through it
+- `src/ui/touch.js`: the touch controls
 - `src/render/`: light, sky and picture
 - `src/core/exact.js`: why the city is the same in every browser
 
@@ -72,7 +77,7 @@ Where things are:
 npm test                              the city and everything that can be bumped into
 bash test/check.sh                    every file parses and the game bundles
 node test/start.mjs                   starts it like a first visitor and times every step
-node test/play.mjs                    plays the real game with real keys, about 2 minutes
+node test/play.mjs                    plays the real game with keys, gamepad and thumbs, about 2 minutes
 node test/story.mjs                   finishes all 19 jobs and trials on autopilot, a few minutes
 DIST=1 node test/play.mjs             the same as play.mjs, on dist/halyard.html
 ```

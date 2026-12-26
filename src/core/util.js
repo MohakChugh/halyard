@@ -17,7 +17,7 @@ const get = async (n, left = 3) => { try { const r = await fetch('assets/' + n +
 export async function fetchAll(names, tick) { if (inside(names[0])) return; let k = 0; await Promise.all(names.map(n => { const p = get(n).then(b => { tick(++k / names.length); return b; }); soon.set(n, p); return p; })); }
 const b64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };
 export async function asset(name) { const el = inside(name); if (el) return b64(el.textContent.trim()); const p = soon.get(name) ?? get(name); soon.delete(name); return p; }
-export async function assetImage(name, flip) { return createImageBitmap(new Blob([await asset(name)]), { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: flip ? 'flipY' : 'from-image' }); }
+export async function assetImage(name, flip, size) { return createImageBitmap(new Blob([await asset(name)]), { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: flip ? 'flipY' : 'from-image', ...(size && { resizeWidth: size[0], resizeHeight: size[1], resizeQuality: 'high' }) }); }
 const TA = { Float32Array, Int8Array, Uint8Array, Int16Array, Uint16Array, Uint32Array };
 export async function assetPack(name) { const buf = await asset(name), n = new DataView(buf).getUint32(0, true), meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))); const out = { meta };
   for (const [k, d] of Object.entries(meta.arrays)) out[k] = new TA[d.t](buf.slice(4 + n + d.o, 4 + n + d.o + d.n * TA[d.t].BYTES_PER_ELEMENT)); return out; }
