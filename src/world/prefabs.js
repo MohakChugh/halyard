@@ -1,6 +1,6 @@
 // Low-poly prefabs for rooftops, facades and streets. Local +z faces the street, y is up, origin at the base.
 import { clamp, lerp, rng, smooth } from '../core/util.js'; import { CARS, car, wheel } from './carbody.js'; export { CARS };
-export const M = { plain: 0, wood: 1, glass: 2, lamp: 3, board: 4, sign: 5, leaf: 6, stripe: 7, paint: 8, metal: 9, brick: 10, beacon: 11, signal: 12, carlight: 13, grate: 14, neon: 15, window: 16, body: 17, bark: 18, lens: 19, stone: 20, cable: 21 };
+export const M = { plain: 0, wood: 1, glass: 2, lamp: 3, board: 4, sign: 5, leaf: 6, stripe: 7, paint: 8, metal: 9, brick: 10, beacon: 11, signal: 12, carlight: 13, grate: 14, neon: 15, window: 16, body: 17, bark: 18, lens: 19, stone: 20, cable: 21, hot: 22 };
 const hex = h => [(h >> 16 & 255), (h >> 8 & 255), h & 255], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nrm = a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 export class PB { constructor() { this.P = []; this.N = []; this.C = []; this.K = []; this.U = []; this.I = []; this.n = 0; this.t = null; this.s(0x888888); }
   s(col, rough = .7, metal = 0, mat = 0, tint = 0, emi = 0) { this.c = [...hex(col), rough * 255]; this.k = [metal * 255, tint * 255, emi * 255, mat]; return this; }

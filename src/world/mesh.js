@@ -2,13 +2,13 @@
 import * as G from './poly.js';
 import { hypot } from '../core/exact.js';
 export const CH = 256;
-export class Chunk { constructor(kx, kz) { this.kx = kx; this.kz = kz; this.n = 0; this.m = 0; this.near = 0; this.y1 = 0; this.alloc(2048, 3072); }
+export class Chunk { constructor(kx, kz) { this.kx = kx; this.kz = kz; this.n = 0; this.m = 0; this.near = 0; this.y1 = 0; this.dy = 0; this.alloc(2048, 3072); }
   alloc(v, i) { const g = (T, n, old) => { const a = new T(n); if (old) a.set(old.subarray(0, Math.min(old.length, n))); return a; }; this.cv = v; this.ci = i; this.P = g(Float32Array, v * 3, this.P); this.N = g(Int8Array, v * 4, this.N); this.K = g(Uint8Array, v * 4, this.K); this.C = g(Float32Array, v * 4, this.C); this.I = g(Uint32Array, i, this.I); }
-  v(x, y, z, nx, ny, nz, k, a, b, c, u, w, bw, r) { if (this.n >= this.cv) this.alloc(this.cv * 2, this.ci); const n = this.n++, i = n * 3, j = n * 4; this.P[i] = x; this.P[i + 1] = y; this.P[i + 2] = z; this.N[j] = nx * 127; this.N[j + 1] = ny * 127; this.N[j + 2] = nz * 127; this.K[j] = k; this.K[j + 1] = a; this.K[j + 2] = b; this.K[j + 3] = c; this.C[j] = u; this.C[j + 1] = w; this.C[j + 2] = bw; this.C[j + 3] = r; if (y > this.y1) this.y1 = y; return n; }
+  v(x, y, z, nx, ny, nz, k, a, b, c, u, w, bw, r) { if (this.n >= this.cv) this.alloc(this.cv * 2, this.ci); const n = this.n++, i = n * 3, j = n * 4; y += this.dy; this.P[i] = x; this.P[i + 1] = y; this.P[i + 2] = z; this.N[j] = nx * 127; this.N[j + 1] = ny * 127; this.N[j + 2] = nz * 127; this.K[j] = k; this.K[j + 1] = a; this.K[j + 2] = b; this.K[j + 3] = c; this.C[j] = u; this.C[j + 1] = w; this.C[j + 2] = bw; this.C[j + 3] = r; if (y > this.y1) this.y1 = y; return n; }
   i3(a, b, c) { if (this.m + 3 > this.ci) this.alloc(this.cv, this.ci * 2); this.I[this.m++] = a; this.I[this.m++] = b; this.I[this.m++] = c; }
   q(a, b, c, d) { this.i3(a, b, c); this.i3(a, c, d); } }
-export class CityMesh { constructor() { this.chunks = new Map(); }
-  at(x, z) { const kx = Math.floor(x / CH), kz = Math.floor(z / CH), k = kx * 1000 + kz; let c = this.chunks.get(k); if (!c) this.chunks.set(k, c = new Chunk(kx, kz)); return c; }
+export class CityMesh { constructor() { this.chunks = new Map(); this.dy = 0; }
+  at(x, z) { const kx = Math.floor(x / CH), kz = Math.floor(z / CH), k = kx * 1000 + kz; let c = this.chunks.get(k); if (!c) this.chunks.set(k, c = new Chunk(kx, kz)); c.dy = this.dy; return c; }
   // vertical wall as seen from outside: left (x0,z0) to right (x1,z1); u runs left to right in bays, w is the floor coordinate
   wall(c, x0, z0, x1, z1, y0, y1, nx, nz, k, a, b, s, u0, u1, w0, w1, bw, r) { const i = c.v(x0, y0, z0, nx, 0, nz, k, a, b, s, u0, w0, bw, r); c.v(x1, y0, z1, nx, 0, nz, k, a, b, s, u1, w0, bw, r); c.v(x1, y1, z1, nx, 0, nz, k, a, b, s, u1, w1, bw, r); c.v(x0, y1, z0, nx, 0, nz, k, a, b, s, u0, w1, bw, r); c.q(i, i + 1, i + 2, i + 3); }
   flat(c, poly, y, k, a, b, s, r, up = 1) { const i = c.n; for (const v of poly) c.v(v[0], y, v[1], 0, up, 0, k, a, b, s, v[0], v[1], 1, r); for (let j = 1; j < poly.length - 1; j++) up > 0 ? c.i3(i, i + j + 1, i + j) : c.i3(i, i + j, i + j + 1); }

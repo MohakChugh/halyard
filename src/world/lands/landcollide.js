@@ -1,7 +1,7 @@
 // The collision world of a land: the prisms of its towns standing in measured country. Streets are flat at 0, everything outside follows the ground.
 import * as G from '../poly.js'; import { Collider } from '../collide.js'; import { SPAN } from './geo.js'; import { KERB, STEPS } from './landground.js'; import { clamp, smooth } from '../../core/util.js';
 export class LandCollider extends Collider {
-  constructor(prisms, ground, plan, land) { super(prisms, ground.slab, -SPAN / 2, -SPAN / 2, SPAN, SPAN); this.land = land; this.plan = plan; this.ghats = ground.ghats; this.flora = null; this.ways = null; }
+  constructor(prisms, ground, plan, land) { super(prisms, ground.slab, land.x0, land.z0, SPAN, SPAN); this.land = land; this.plan = plan; this.ghats = ground.ghats; this.flora = null; this.ways = null; }
   slabs(l) { return l.map(p => ({ poly: p, y0: p.y0 ?? -2, y1: p.y1 ?? KERB, roof: p.y1 ?? KERB, b: -3, bb: G.bbox(p) })); }
   // flat town ground here? The raster of distances answers for nearly every place
   town(x, z) { const c = this.land.clear(x, z); return c < 7.5 && (c < -7.5 && !this.plan.canals.length || this.plan.onLand(x, z)); }
