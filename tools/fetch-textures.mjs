@@ -9,7 +9,8 @@ export const LAYERS = [ // order == texture-array layer index used by the shader
   ['rock','rock_face'],['rust','rusty_metal_02'],['paintedMetal','green_metal_rust'],['corrugated','corrugated_iron_02'],
   ['granite','granite_tile'],['brickOrange','brick_wall_006'],
 ];
-const SETS = [['1k', 1024, '', 78, 82], ['2k', 2048, '2', 74, 78]]; // scan, pixels, ending, quality of the colour and of the other file
+const GROUND = [['litter','forrest_ground_01'],['straw','withered_grass'],['sand','coast_sand_01'],['scree','rocks_ground_01'],['cliff','marble_cliff_05'],['crag','aerial_rocks_02'],['snow','snow_02']]; // the open country (GROUND in src/world/lands/land.js), half as large
+const ONLY = process.argv[2] === 'ground', GS = [['1k', 512, '', 74, 78], ['1k', 1024, '2', 72, 76]], SETS = [['1k', 1024, '', 78, 82], ['2k', 2048, '2', 74, 78]]; // scan, pixels, ending, quality of the colour and of the other file
 async function dl(url){ const f='raw/tex/'+url.split('/').pop(); if(!fs.existsSync(f)){ const r=await fetch(url); if(!r.ok) throw new Error(r.status+' '+url); fs.writeFileSync(f,Buffer.from(await r.arrayBuffer())); } return f; }
 async function pack(name, col, nor, rough, SIZE, end, qc, qn){
   await sharp(col).resize(SIZE,SIZE).removeAlpha().webp({quality:qc}).toFile(`assets/${name}_c${end}.webp`);
@@ -18,8 +19,8 @@ async function pack(name, col, nor, rough, SIZE, end, qc, qn){
   for(let i=0;i<SIZE*SIZE;i++) n[i*3+2]=r.data[i*rc];
   await sharp(n,{raw:{width:SIZE,height:SIZE,channels:3}}).webp({quality:qn}).toFile(`assets/${name}_n${end}.webp`);
 }
-await Promise.all(LAYERS.map(async([name,id])=>{ const j=await (await fetch('https://api.polyhaven.com/files/'+id)).json();
-  for(const [res,...set] of SETS){ const g=(...k)=>{ for(const q of k) if(j[q]) return j[q][res].jpg.url; throw new Error(id+' missing '+k+' have '+Object.keys(j)); };
+fs.mkdirSync('raw/tex',{recursive:true}); await Promise.all([...ONLY?[]:LAYERS.map(l=>[...l,SETS]),...GROUND.map(l=>[...l,GS])].map(async([name,id,sets])=>{ const j=await (await fetch('https://api.polyhaven.com/files/'+id)).json();
+  for(const [res,...set] of sets){ const g=(...k)=>{ for(const q of k) if(j[q]) return j[q][res].jpg.url; throw new Error(id+' missing '+k+' have '+Object.keys(j)); };
     const [c,n,r]=await Promise.all([dl(g('Diffuse','diffuse','col_1','coll1','col1')),dl(g('nor_gl')),dl(g('Rough','rough'))]);
     await pack(name,c,n,r,...set); } console.log('ok',name); }).map(p=>p.catch(e=>console.log('FAIL',e.message))));
-await Promise.all(['Fabric061','LeafSet024','LeafSet027','LeafSet010'].map(async id=>{ const d=`raw/acg_${id}`; if(!fs.existsSync(d)){ const r=await fetch(`https://ambientcg.com/get?file=${id}_1K-JPG.zip`); if(!r.ok){console.log('FAIL',id,r.status);return;} fs.writeFileSync(d+'.zip',Buffer.from(await r.arrayBuffer())); fs.mkdirSync(d); execFileSync('unzip',['-qo',d+'.zip','-d',d]); } console.log(id,fs.readdirSync(d).join(' ')); }));
+if (!ONLY) await Promise.all(['Fabric061','LeafSet024','LeafSet027','LeafSet010'].map(async id=>{ const d=`raw/acg_${id}`; if(!fs.existsSync(d)){ const r=await fetch(`https://ambientcg.com/get?file=${id}_1K-JPG.zip`); if(!r.ok){console.log('FAIL',id,r.status);return;} fs.writeFileSync(d+'.zip',Buffer.from(await r.arrayBuffer())); fs.mkdirSync(d); execFileSync('unzip',['-qo',d+'.zip','-d',d]); } console.log(id,fs.readdirSync(d).join(' ')); }));

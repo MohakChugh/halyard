@@ -1,5 +1,6 @@
 // Shared GLSL: frame constants, BRDF, shadows, city-scale GI, fog, screen-space reflections.
 import * as THREE from 'three';
+export const DEF = {}; // switches set before the first shader is written. LAND: the city lies in measured country, fourteen kilometres across
 export const U = {}; // every material references these same uniform objects, so one write updates all shaders
 const u = (n, v) => (U[n] = { value: v });
 u('uTime', 0); u('uFrame', 0); u('uCam', new THREE.Vector3()); u('uVP', new THREE.Matrix4()); u('uPrevVP', new THREE.Matrix4()); u('uInvVP', new THREE.Matrix4()); u('uRep', new THREE.Matrix4()); /* this frame's clip space to last frame's */ u('uView', new THREE.Matrix4()); u('uProj', new THREE.Matrix4());
@@ -8,12 +9,18 @@ u('uSun', new THREE.Vector3(0, 1, 0)); u('uSunCol', new THREE.Vector3(10, 9, 8))
 u('tShadow', null); u('uShM', [new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()]); u('uShR', [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()]);
 u('tHeight', null); u('tShH', null); u('tGI', null); u('tGIb', null); u('tNightL', null); u('uWorld', new THREE.Vector4(-1536, -3072, 4096, 6144)); u('uGIH', 420);
 u('tSky', null); u('tIrr', null); u('tEnv', null); u('tClouds', null); u('tClouds2', null); u('uCloudMix', 0); u('tPrevCol', null); u('tPrevDepth', null); u('tCol', null); u('tNor', null); u('tNoise', null); u('uHero', new THREE.Vector3()); u('uExposure', 1); u('uPow', 1); // uPow: 0 when the grid is down
+u('tLS', null); u('tGC', null); u('tGN', null); u('uLd', new THREE.Vector4(-7000, -7000, 14000, 1536)); u('uCty', new THREE.Vector4(15000, 19500, 14000, 20)); u('uLA', new THREE.Vector3(.1, .1, .09)); // the country: how high its own shadows reach, how far they come from, height of the ground, share of open sky; its square; where it dissolves, where haze ends, height of the camera; its mean colour
 
 export const HEAD = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler3D; precision highp sampler2DArray; precision highp samplerCube; precision highp usampler2D;
 #define PI 3.14159265359
 #define sat(x) clamp(x,0.0,1.0)
 uniform float uTime,uFrame,uStill,uNight,uLit,uPow,uWet,uRain,uHaze,uGIH,uDt,uExposure,uCloudMix; uniform vec3 uCam,uSun,uSunCol,uFogCol,uHero; uniform mat4 uVP,uPrevVP,uInvVP,uRep,uView,uProj; uniform vec4 uJit,uRes,uWorld; uniform vec2 uMip;
+#ifdef LAND
+uniform sampler2D tLS; uniform vec4 uLd,uCty; uniform vec3 uLA;
+vec2 ldM(vec2 p){ return 1.0-abs(mod((p-uLd.xy)/uLd.z,2.0)-1.0); } // past its edge the country goes on as in a mirror
+float gnd(vec2 p){ return textureLod(tLS,ldM(p),0.0).b; }
+#endif
 float hash11(float p){ p=fract(p*.1031); p*=p+33.33; p*=p+p; return fract(p); }
 float hash12(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 vec2 hash22(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q,q.yzx+33.33); return fract((q.xx+q.yz)*q.zy); }
@@ -46,7 +53,13 @@ export const LIGHT = /* glsl */`
 uniform sampler2D tShadow,tHeight,tShH,tIrr,tNightL; uniform sampler3D tGI,tGIb; uniform samplerCube tEnv; uniform mat4 uShM[3]; uniform vec4 uShR[3];
 vec2 worldUV(vec2 p){ return (p-uWorld.xy)/uWorld.zw; }
 // ---- sun visibility: three contact-hardening cascades, then a height-field shadow for the whole skyline
+#ifdef LAND
+float landShadow(vec3 P){ vec2 s=textureLod(tLS,ldM(P.xz),0.0).rg; float w=5.0+s.g*.012; return smoothstep(s.r-w,s.r+w,P.y+7.0); }
+float inWorld(vec2 u,float w){ vec2 e=min(u,1.0-u); return smoothstep(0.0,w,min(e.x,e.y)); }
+float farShadow(vec3 P){ vec2 u=worldUV(P.xz),s=textureLod(tShH,u,0.0).rg; float w=1.3+s.g*.012; return mix(1.0,smoothstep(s.r-w,s.r+w,P.y+.9),inWorld(u,.02))*landShadow(P); }
+#else
 float farShadow(vec3 P){ vec2 s=textureLod(tShH,worldUV(P.xz),0.0).rg; float w=.8+s.g*.012; return smoothstep(s.r-w,s.r+w,P.y+.4); }
+#endif
 float cascade(int i,vec3 P,vec3 N,float nd){ vec4 r=uShR[i]; P+=N*r.x*(1.5+2.0*sqrt(max(0.0,1.0-nd*nd))); /* leaves pass the sun itself as N: rounding made this the root of less than nothing, and trees in the shade flashed */ vec4 q=uShM[i]*vec4(P,1.0); vec3 c=q.xyz*.5+.5; vec2 lo=vec2(float(i)/3.0,0.0), sc=vec2(1.0/3.0,1.0);
   float a=ign(gl_FragCoord.xy)*6.2831853; mat2 R=mat2(cos(a),sin(a),-sin(a),cos(a)); float z=c.z-r.z; float bl=0.0,bn=0.0; float sr=r.y*6.0;
   for(int k=0;k<6;k++){ float t=(float(k)+.5)/6.0; vec2 o=R*vec2(cos(float(k)*2.39996),sin(float(k)*2.39996))*sqrt(t)*sr; float d=textureLod(tShadow,lo+clamp(c.xy+o,.002,.998)*sc,0.0).r; if(d<z){ bl+=d; bn+=1.0; } }
@@ -57,14 +70,33 @@ float sunShadow(vec3 P,vec3 N){ float nd=dot(N,uSun); if(nd<=0.0) return 0.0; fl
 #ifdef ENVPASS
   return f;
 #else
-  float j=ign(gl_FragCoord.yx+7.0)*.12; for(int i=0;i<3;i++){ vec3 c=abs((uShM[i]*vec4(P,1.0)).xyz); float m=max(max(c.x,c.y),c.z); if(m<.95-j) return cascade(i,P,N,nd); } return f;
+  float j=ign(gl_FragCoord.yx+7.0)*.12; for(int i=0;i<3;i++){ vec3 c=abs((uShM[i]*vec4(P,1.0)).xyz); float m=max(max(c.x,c.y),c.z); if(m<.95-j)
+#ifdef LAND
+   return cascade(i,P,N,nd)*landShadow(P); } return f;
+#else
+   return cascade(i,P,N,nd); } return f;
+#endif
 #endif
 }
 // ---- city-scale global illumination: directional sky visibility + one-bounce sunlight, stored in a 3D volume
-void giAt(vec3 P,vec3 N,out float vis,out vec3 bounce){ vec3 q=P+N*5.0; vec3 c=vec3(worldUV(q.xz),pow(sat(max(q.y,.5)/uGIH),1.0/1.7)); c.z=c.z*(31.0/32.0)+.5/32.0; vec4 g=textureLod(tGI,c,0.0); vec3 b=g.gba*2.0-1.0; vis=sat(g.r+dot(b,N)*.75*g.r*2.0*(1.0-g.r)); bounce=textureLod(tGIb,c,0.0).rgb; bounce*=bounce*4.0; }
+void giAt(vec3 P,vec3 N,out float vis,out vec3 bounce){ vec3 q=P+N*5.0;
+#ifdef LAND
+ q.y-=gnd(q.xz);
+#endif
+ vec3 c=vec3(worldUV(q.xz),pow(sat(max(q.y,.5)/uGIH),1.0/1.7)); c.z=c.z*(31.0/32.0)+.5/32.0; vec4 g=textureLod(tGI,c,0.0); vec3 b=g.gba*2.0-1.0; vis=sat(g.r+dot(b,N)*.75*g.r*2.0*(1.0-g.r)); bounce=textureLod(tGIb,c,0.0).rgb; bounce*=bounce*4.0;
+#ifdef LAND
+ float k=inWorld(c.xy,.03); if(k<1.0){ vec4 l=textureLod(tLS,ldM(P.xz),0.0); float o=mix(l.a,1.0,smoothstep(0.0,80.0,q.y)); vis=mix(o,vis,k); bounce=mix(uLA*(uSunCol*max(uSun.y,0.0)*smoothstep(l.r-9.0,l.r+9.0,l.b+7.0)*.34+uNight*.01),bounce,k); }
+#endif
+ }
 // cameras white-balance towards shade: pull skylight part-way to neutral
 vec3 irr(vec3 n){ vec3 c=textureLod(tIrr,octE(n)*(15.0/16.0)+.5/16.0,0.0).rgb; return mix(c,vec3(luma(c))*vec3(1.03,1.0,.96),.46)*mix(1.38,1.0,uNight); }
-vec3 nightLight(vec3 P,vec3 N){ if(uNight<.01) return vec3(0); vec3 e=textureLod(tNightL,worldUV(P.xz+N.xz*2.5),0.0).rgb; float h=max(0.0,P.y-5.0); return (e*uPow*exp(-h*.16)+vec3(.052,.041,.032)*mix(.24,1.0,uPow)*exp(-h*.024))*(.65+.35*max(N.y,0.0)+.25*max(-N.y,0.0))*uNight; }
+vec3 nightLight(vec3 P,vec3 N){ if(uNight<.01) return vec3(0); vec3 e=textureLod(tNightL,worldUV(P.xz+N.xz*2.5),0.0).rgb; 
+#ifdef LAND
+ float h=max(0.0,P.y-gnd(P.xz)-5.0),in1=inWorld(worldUV(P.xz),.05); e*=in1; e+=vec3(.052,.041,.032)*(mix(.24,1.0,uPow)*(in1-1.0)*exp(-h*.024));
+#else
+ float h=max(0.0,P.y-5.0);
+#endif
+ return (e*uPow*exp(-h*.16)+vec3(.052,.041,.032)*mix(.24,1.0,uPow)*exp(-h*.024))*(.65+.35*max(N.y,0.0)+.25*max(-N.y,0.0))*uNight; }
 vec2 envBRDF(float r,float nv){ vec4 c0=vec4(-1,-.0275,-.572,.022),c1=vec4(1,.0425,1.04,-.04); vec4 q=r*c0+c1; float a=min(q.x*q.x,exp2(-9.28*nv))*q.x+q.y; return vec2(-1.04,1.04)*a+q.zw; }
 float D_GGX(float nh,float a){ float a2=a*a,d=nh*nh*(a2-1.0)+1.0; return a2/(PI*d*d); }
 float V_Smith(float nv,float nl,float a){ float k=a*.5; return .25/((nv*(1.0-k)+k)*(nl*(1.0-k)+k)); }
