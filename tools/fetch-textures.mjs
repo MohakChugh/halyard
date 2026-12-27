@@ -10,7 +10,8 @@ export const LAYERS = [ // order == texture-array layer index used by the shader
   ['granite','granite_tile'],['brickOrange','brick_wall_006'],
 ];
 const GROUND = [['litter','forrest_ground_01'],['straw','withered_grass'],['sand','coast_sand_01'],['scree','rocks_ground_01'],['cliff','marble_cliff_05'],['crag','aerial_rocks_02'],['snow','snow_02']]; // the open country (GROUND in src/world/lands/land.js), half as large
-const ONLY = process.argv[2] === 'ground', GS = [['1k', 512, '', 74, 78], ['1k', 1024, '2', 72, 76]], SETS = [['1k', 1024, '', 78, 82], ['2k', 2048, '2', 74, 78]]; // scan, pixels, ending, quality of the colour and of the other file
+const LAND = [['slate','roof_slates_03'],['tile','clay_roof_tiles_02'],['shingle','roof_slates_02'],['sandstone','white_sandstone_bricks_03'],['cobble','cobblestone_floor_08'],['siding','weathered_plank_siding'],['facadeTile','long_white_tiles']]; // roofs, walls and paving of the four lands (LL in src/world/lands/landcity.js)
+const ONLY = process.argv[2], GS = [['1k', 512, '', 74, 78], ['1k', 1024, '2', 72, 76]], SETS = [['1k', 1024, '', 78, 82], ['2k', 2048, '2', 74, 78]]; // scan, pixels, ending, quality of the colour and of the other file
 async function dl(url){ const f='raw/tex/'+url.split('/').pop(); if(!fs.existsSync(f)){ const r=await fetch(url); if(!r.ok) throw new Error(r.status+' '+url); fs.writeFileSync(f,Buffer.from(await r.arrayBuffer())); } return f; }
 async function pack(name, col, nor, rough, SIZE, end, qc, qn){
   await sharp(col).resize(SIZE,SIZE).removeAlpha().webp({quality:qc}).toFile(`assets/${name}_c${end}.webp`);
@@ -19,7 +20,7 @@ async function pack(name, col, nor, rough, SIZE, end, qc, qn){
   for(let i=0;i<SIZE*SIZE;i++) n[i*3+2]=r.data[i*rc];
   await sharp(n,{raw:{width:SIZE,height:SIZE,channels:3}}).webp({quality:qn}).toFile(`assets/${name}_n${end}.webp`);
 }
-fs.mkdirSync('raw/tex',{recursive:true}); await Promise.all([...ONLY?[]:LAYERS.map(l=>[...l,SETS]),...GROUND.map(l=>[...l,GS])].map(async([name,id,sets])=>{ const j=await (await fetch('https://api.polyhaven.com/files/'+id)).json();
+fs.mkdirSync('raw/tex',{recursive:true}); await Promise.all([...ONLY?[]:LAYERS.map(l=>[...l,SETS]),...ONLY==='lands'?[]:GROUND.map(l=>[...l,GS]),...ONLY==='ground'?[]:LAND.map(l=>[...l,SETS])].map(async([name,id,sets])=>{ const j=await (await fetch('https://api.polyhaven.com/files/'+id)).json();
   for(const [res,...set] of sets){ const g=(...k)=>{ for(const q of k) if(j[q]) return j[q][res].jpg.url; throw new Error(id+' missing '+k+' have '+Object.keys(j)); };
     const [c,n,r]=await Promise.all([dl(g('Diffuse','diffuse','col_1','coll1','col1')),dl(g('nor_gl')),dl(g('Rough','rough'))]);
     await pack(name,c,n,r,...set); } console.log('ok',name); }).map(p=>p.catch(e=>console.log('FAIL',e.message))));
