@@ -11,11 +11,13 @@ u('tHeight', null); u('tShH', null); u('tGI', null); u('tGIb', null); u('tNightL
 u('tSky', null); u('tIrr', null); u('tEnv', null); u('tClouds', null); u('tClouds2', null); u('uCloudMix', 0); u('tPrevCol', null); u('tPrevDepth', null); u('tCol', null); u('tNor', null); u('tNoise', null); u('uHero', new THREE.Vector3()); u('uExposure', 1); u('uPow', 1); // uPow: 0 when the grid is down
 u('tLS', null); u('tGC', null); u('tGN', null); u('uLd', new THREE.Vector4(-7000, -7000, 14000, 1536)); u('uCty', new THREE.Vector4(15000, 19500, 14000, 20)); u('uLA', new THREE.Vector3(.1, .1, .09)); // the country: how high its own shadows reach, how far they come from, height of the ground, share of open sky; its square; where it dissolves, where haze ends, height of the camera; its mean colour
 
+u('uLampN', 0); u('uLampP', Array.from({ length: 8 }, () => new THREE.Vector4())); u('uLampC', Array.from({ length: 8 }, () => new THREE.Vector3())); // lanterns, fires and magic close by: place and 1/reach², colour
+
 export const HEAD = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler3D; precision highp sampler2DArray; precision highp samplerCube; precision highp usampler2D;
 #define PI 3.14159265359
 #define sat(x) clamp(x,0.0,1.0)
-uniform float uTime,uFrame,uStill,uNight,uEcl,uLit,uPow,uWet,uRain,uHaze,uGIH,uDt,uExposure,uCloudMix; uniform vec3 uCam,uSun,uSunCol,uFogCol,uHero; uniform mat4 uVP,uPrevVP,uInvVP,uRep,uView,uProj; uniform vec4 uJit,uRes,uWorld; uniform vec2 uMip;
+uniform float uTime,uFrame,uStill,uNight,uEcl,uLit,uPow,uWet,uRain,uHaze,uGIH,uDt,uExposure,uCloudMix; uniform vec3 uCam,uSun,uSunCol,uFogCol,uHero; uniform mat4 uVP,uPrevVP,uInvVP,uRep,uView,uProj; uniform vec4 uJit,uRes,uWorld; uniform vec2 uMip; uniform int uLampN; uniform vec4 uLampP[8]; uniform vec3 uLampC[8];
 #ifdef LAND
 uniform sampler2D tLS; uniform vec4 uLd,uCty; uniform vec3 uLA;
 vec2 ldM(vec2 p){ return 1.0-abs(mod((p-uLd.xy)/uLd.z,2.0)-1.0); } // past its edge the country goes on as in a mirror
@@ -107,11 +109,13 @@ vec3 envSample(vec3 R,float rough){ return skyGas(normalize(vec3(R.x,max(R.y,.03
 #else
 vec3 envSample(vec3 R,float rough){ return textureLod(tEnv,R,sqrt(rough)*6.5).rgb; }
 #endif
+// the few lamps, fires and spells close by. They cast no shadows, so none of them reaches far
+vec3 lamps(Surf s,float nv,vec3 F0,float a,out vec3 sp){ vec3 e=vec3(0); sp=e; for(int i=0;i<uLampN;i++){ vec3 d=uLampP[i].xyz-s.P; float l=dot(d,d),q=1.0-l*uLampP[i].w; if(q>0.0){ d*=inversesqrt(max(l,1e-4)); float nl=max(dot(s.N,d),0.0); vec3 E=uLampC[i]*(q*q/(1.0+l*.35)); e+=E*(.12+.88*nl); sp+=E*nl*F0*(D_GGX(max(dot(s.N,normalize(d+s.V)),0.0),max(a,.02))*V_Smith(nv,nl,a)); } } return e; }
 // returns radiance; w = share that came from ambient light (lets screen-space AO darken only that part)
 vec4 shade(Surf s,vec3 gN){ float nv=max(dot(s.N,s.V),.02); vec3 F0=mix(vec3(s.spec),s.alb,s.metal),dif=s.alb*(1.0-s.metal),dm=mix(dif,vec3(luma(dif)),s.mono*uNight); float vis; vec3 bo; giAt(s.P,gN,vis,bo);
   float nl=dot(s.N,uSun); float sh=nl>0.0||s.trans>0.0?s.sun*(s.sh>=0.0?s.sh:sunShadow(s.P,gN)):0.0; vec3 L=uSunCol*sh; vec3 H=normalize(uSun+s.V); float a=max(s.rough*s.rough,.002),nh=max(dot(s.N,H),0.0),vh=max(dot(s.V,H),0.0); float ss=sat(s.spec*25.0+s.metal); vec3 F=(F0+(1.0-F0)*pow(1.0-vh,5.0))*ss;
   float nlp=max(nl,0.0); vec3 dir=L*nlp*(dm/PI*(1.0-F)+F*D_GGX(nh,a)*V_Smith(nv,nlp,a)); if(s.trans>0.0) dir+=L*dm/PI*s.trans*max(0.0,.35-.65*nl);
-  vec3 amb=irr(s.N)*vis+bo*(1.0+.25*s.N.y)*(1.0-.3*vis)+nightLight(s.P,gN); vec3 aD=(amb*dif+uNight*vec3(.062,.090,.158)*(.3+.7*vis)*dm)/PI*s.ao;
+  vec3 amb=irr(s.N)*vis+bo*(1.0+.25*s.N.y)*(1.0-.3*vis)+nightLight(s.P,gN); vec3 ls; amb+=lamps(s,nv,F0,a,ls); dir+=ls*ss; vec3 aD=(amb*dif+uNight*vec3(.062,.090,.158)*(.3+.7*vis)*dm)/PI*s.ao;
   vec3 R=reflect(-s.V,s.N); R=normalize(mix(R,s.N,a)); vec2 ab=envBRDF(s.rough,nv); float so=sat(pow(nv+s.ao,exp2(-16.0*s.rough-1.0))-1.0+s.ao); vec3 sp=envSample(R,s.rough)*(F0*ab.x+ab.y)*so*mix(1.0,sat(vis*1.6+.12),s.rough);
   sp=mix(sp,vec3(luma(sp)),.45*s.rough)*ss; vec3 am=aD+sp; vec3 c=dir+am+s.emi; return vec4(c,luma(am)/max(luma(c),1e-5)); }
 vec3 bump(vec3 P,vec3 N,float h){ vec3 a=dFdx(P),b=dFdy(P),r1=cross(b,N),r2=cross(N,a); float det=dot(a,r1); vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2); return normalize(abs(det)*N-g); }

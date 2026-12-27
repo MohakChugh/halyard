@@ -4,10 +4,10 @@ const { sin, cos, atan2, hypot, min, max, abs, PI, sqrt, round, floor, sign } = 
 // which cars make up a train ('-' : turned round), how fast it goes, its colour; how many cars on a kilometre of road; and the boats
 const LIFE = {
   hanlu: { train: ['express', 'saloon', 'saloon', 'saloon', '-express'], v: 38, tint: '#1c8a94', metro: '#c8472a', road: 4.2, boats: { ferry: 4, tug: 3, barge: 3, sail: 7, boat: 6, cargo: 1 } },
-  carillon: { train: ['steam', 'coach', 'coach', 'coach', 'coach', 'coach'], v: 25, tint: '#7a2430', metro: '#23594a', road: 1.8, boats: { ferry: 2, tug: 3, barge: 2, sail: 6, boat: 3 } },
+  carillon: { train: ['steam', 'coach', 'coach', 'coach', 'coach', 'mail'], v: 25, tint: '#7a2430', metro: '#23594a', road: 1.8, boats: { ferry: 2, tug: 3, barge: 2, sail: 6, boat: 3 } },
   valdorne: { train: ['cog', 'cog'], v: 12, tint: '#c22f20', road: 2.6, boats: { ferry: 2, sail: 9, boat: 5 } },
   ravipura: { train: ['express', 'saloon', 'saloon', 'saloon', 'saloon', '-express'], v: 36, tint: '#e07a22', metro: '#2b6fb0', road: 2.4, boats: { longboat: 8, matboat: 6, ferry: 1, boat: 3 } } };
-const CAR = { metro: 8.75, express: 10.6, saloon: 10.6, coach: 10.75, steam: 9.1, cog: 6.7 }, BOGIE = { metro: 5.8, express: 6.9, saloon: 7.2, coach: 7.4, steam: 4.4, cog: 4.3 }, SPEED = { ferry: 7, tug: 5, barge: 3, sail: 3.4, boat: 12, cargo: 5, longboat: 2.2, matboat: 1.8 }, WIDE = 80;
+const CAR = { metro: 8.75, express: 10.6, saloon: 10.6, coach: 10.75, mail: 10.75, steam: 9.1, cog: 6.7 }, BOGIE = { metro: 5.8, express: 6.9, saloon: 7.2, coach: 7.4, mail: 7.4, steam: 4.4, cog: 4.3 }, SPEED = { ferry: 7, tug: 5, barge: 3, sail: 3.4, boat: 12, cargo: 5, longboat: 2.2, matboat: 1.8 }, WIDE = 80;
 export class Movers extends Fleet {
   constructor({ id, props, land, ways, plan, country, city, st, col }) { super(props); const R = this.R = rng(900 + plan.seed), L = LIFE[id]; Object.assign(this, { id, land, ways, plan, col }); this.lanes = []; this.flights = []; this.sea = new Map();
     for (const l of ways.list) l.kind === 'road' ? this.road(l, L.road, st) : this.line(l, L);
@@ -60,7 +60,7 @@ export class Movers extends Fleet {
   watch(f, dt) { const o = f.it, p = f.p ??= [], q = f.q ??= []; this.at(f, f.u, p); f.v = damp(f.v ?? 0, p[3], .7, dt); f.u += f.v * dt; if (f.u > f.len) { f.u -= f.len; f.i = 0; } this.at(f, (f.u + 14) % f.len, q); const yaw = atan2(q[0] - p[0], q[2] - p[2]), d = angDiff(o.yaw, yaw); o.yaw += d * min(1, dt * 1.6); o.x = p[0]; o.y = p[1] + .5 * sin(this.time * .7); o.z = p[2]; o.pitch = damp(o.pitch ?? 0, f.v * .0075, 1.2, dt); o.roll = damp(o.roll ?? 0, clamp(-d * 1.1, -.4, .4), 1.5, dt); }
   // ---- the cable car goes up and down, both cabins at once
   cabin(c, dt) { const r = this.rope, N = r.P.length - 1; this.ride = c.s > 0 ? ((this.ride ?? 0) + dt / (r.l / 7 + 16)) % 2 : this.ride; const k = 16 / (r.l / 7 + 16), u = this.ride % 1, v = clamp((u - k / 2) / (1 - k)), e = v * v * (3 - 2 * v) * .3 + v * .7, w = this.ride < 1 ? e : 1 - e, f = (c.s > 0 ? w : 1 - w) * N, i = min(N - 1, floor(f)), t = f - i, A = r.P[i], B = r.P[i + 1]; c.x = lerp(A[0], B[0], t) + r.nx * c.side; c.y = lerp(A[1], B[1], t) - 5.4; c.z = lerp(A[2], B[2], t) + r.nz * c.side; c.yaw = atan2(r.nz, -r.nx); }
-  pull(t) { for (const c of t.cars) { this.ways.pose(t.l, t.s + c.at, c.bog, this.track(t, t.s + c.at), c.turn, c); c.x += sin(c.yaw) * c.mid; c.z += cos(c.yaw) * c.mid; c.lamp = t.v < .3 ? .6 : .3; } }
+  pull(t) { for (const c of t.cars) { this.ways.pose(t.l, t.s + c.at, c.bog, this.track(t, t.s + c.at), c.turn, c); c.x += sin(c.yaw) * c.mid; c.z += cos(c.yaw) * c.mid; c.lamp = t.v < .3 ? .62 : .3; } }
   update(dt, cam, hero) { this.time += dt; this.k = (this.k ?? 0) + 1; for (const t of this.trains) { this.run(t, dt); this.pull(t); } for (const l of this.lanes) this.drive(l, dt, hero, cam); for (const f of this.flights) this.fly(f, dt); this.watch(this.guard, dt);
     for (const it of this.items) { if (it.ext) { } else if (it.k === 'gondola') this.cabin(it, dt); else if (it.sea && !it.still) this.boat(it, dt); else if (it.still && it.level !== undefined) this.bob(it); this.show(it, dt, cam); }
     for (const s of this.sails) { const a = s.a; s.a += dt * 1.15; this.dyn.sails.push([s.x, s.y, s.z, s.yaw], [s.x, s.y, s.z, s.yaw], 16777215, .3, false, 1, 0, a); } this.flush(); }

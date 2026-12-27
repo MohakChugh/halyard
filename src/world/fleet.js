@@ -3,7 +3,7 @@ import { rng, clamp, lerp, angDiff, smooth, lin, packRGB } from '../core/util.js
 const { abs, hypot, max, min, sqrt, sin, cos, PI } = Math;
 // solid parts of each: [middle along its length, half length, half width, from, to]. The first one tells how large it is
 export const SHAPE = { train: [[0, 7.6, 1.34, -.5, 3.75]], gondola: [[0, 3, 1.6, 0, 2.8]], ferry: [[0, 24, 6, -.5, 9]], barge: [[0, 30, 7, -.5, 2.2]], tug: [[0, 9, 3, -.5, 5]], sail: [[0, 5, 1.5, -.5, 1]], longboat: [[0, 7.6, 1.05, -.5, 1.8]], matboat: [[0, 3.8, 1.15, -.4, 1.8]],
-  metro: [[0, 8.5, 1.46, 0, 3.8]], express: [[-1, 9.4, 1.46, 0, 3.77]], saloon: [[0, 10.4, 1.46, 0, 3.78]], coach: [[0, 10.4, 1.46, 0, 3.84]], steam: [[-.75, 8.85, 1.4, 0, 3.4]], cog: [[0, 6.4, 1.4, 0, 3.78]],
+  metro: [[0, 8.5, 1.46, 0, 3.8]], express: [[-1, 9.4, 1.46, 0, 3.77]], saloon: [[0, 10.4, 1.46, 0, 3.78]], coach: [[0, 10.75, 1.46, 0, 3.84]], mail: [[0, 10.75, 1.46, 0, 3.84]], mailopen: [[0, 10.75, 1.46, 0, 3.84]], steam: [[-.75, 8.85, 1.4, 0, 3.4]], cog: [[0, 6.4, 1.4, 0, 3.78]],
   heli: [[.5, 3.7, 1.14, .3, 3.3], [-5.2, 2.4, .25, 1.9, 2.8]], jet: [[.6, 7, 1.1, .9, 2.5], [-2, 3.2, 4.4, 1.5, 1.86]], airliner: [[0, 17.5, 1.95, 2, 5.96], [.6, 3.4, 17, 3, 3.95]], boat: [[0, 4.2, 1.4, -.5, .94]], cargo: [[0, 74, 12.4, -6, 9.6], [-51, 5, 11, 9, 29], [12, 53, 10.4, 9, 17.8]] };
 const MODEL = { train: TRAIN, gondola: GONDOLA, ...VESSELS, longboat: 'longboat', matboat: 'matboat' }, FAR = { cargo: 7000, airliner: 6500, heli: 3600, jet: 3600 };
 export class Fleet {
@@ -32,7 +32,7 @@ export class Rails extends Fleet {
     // helicopters on the roofs that have a pad and on two piers, speedboats along both shores
     const H = city.props.get('helipad') ?? [], pads = [], TINT = [0xb0301c, 0x1f4f7a, 0xd8d2c4, 0x2f6a52].map(c => packRGB(lin('#' + c.toString(16).padStart(6, '0')))); for (let i = 0; i < H.length; i += 9) if (pads.length < 5 && !pads.some(q => hypot(q[0] - H[i], q[2] - H[i + 2]) < 450)) pads.push([H[i], H[i + 1] + .36, H[i + 2], H[i + 3]]); for (const p of PIERS) if (p.z === -260 || p.z === 1014) pads.push([p.x - p.l + 31, .6, p.z, PI / 2 * (p.z > 0 ? 1 : 2)]); pads.forEach(([x, y, z, yaw], i) => this.moor({ k: 'heli', x, y, z, yaw, tint: TINT[i % 4], ride: 'heli' })); [[1, 169], [1, 897], [1, 1443], [-1, -900], [-1, 600], [-1, 1900]].forEach(([w, z], i) => { const f = w > 0 ? shoreW : shoreE, x = f(z) + (w > 0 ? -4.6 : 4.6); this.moor({ k: 'boat', x, y: -1.5, z, yaw: Math.atan2(f(z + 5) - f(z - 5), 10), tint: TINT[(i + 1) % 4], ride: 'boat' }); }); }
   // the cars of a train go where its middle has got to
-  pull(t) { for (const c of t.cars) { c.z = EL.z0 + t.s + c.at; c.lamp = t.v < .3 ? .6 : .3; } }
+  pull(t) { for (const c of t.cars) { c.z = EL.z0 + t.s + c.at; c.lamp = t.v < .3 ? .62 : .3; } }
   update(dt, cam) { this.time += dt; const T = this.time; for (const t of this.trains) { this.run(t, dt); this.pull(t); }
     for (const it of this.items) { if (it.ext || it.k === 'train') { this.show(it, dt, cam); continue; } let x, y, z, yaw;
       if (it.k === 'gondola') { const n = it.seg.length, P = n * 30, u = (T / P + it.ph) % 1, d = (u < .5 ? u * 2 : 2 - u * 2) * n, i = min(n - 1, Math.floor(d)), t = smooth(0, 1, d - i) * .35 + (d - i) * .65, [A, B, sag] = it.seg[i]; x = lerp(A[0], B[0], t); y = lerp(A[1], B[1], t) - sag * 4 * t * (1 - t) - 5.4; z = lerp(A[2], B[2], t); yaw = Math.atan2(B[0] - A[0], B[2] - A[2]); it.yw = it.yw === undefined ? yaw : it.yw + angDiff(it.yw, yaw) * min(1, dt * .8); yaw = it.yw; }

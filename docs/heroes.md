@@ -55,8 +55,8 @@ A small thread ties the stories together. In every city somebody has been buying
 2. **Lost and Found** — Follow a lantern patrol unseen and learn where people are taken.
 3. **The Night Mail** — Board the elevated night train and clear it carriage by carriage in silence.
 4. **Dead Letter** — Three rooms, three traces. Read them with echo sight and name the right door.
-5. **High Water** — Somebody opened the flood gates. Get people off the canal roofs and close three gates.
-6. **Curfew** — The Beadle waits in the great tower. Use the bells against him, then find Tamsin.
+5. **High Water** — Somebody shut the three sluices while it rained on the moor, and the canal stands in the streets. Get people out of the flood, then open the gates again.
+6. **Curfew** — The last three bells stand beside the minster, and the Beadle guards them. Use them against him, climb to the belfry, find Tamsin, and ring the town home.
 
 **City.** Black-gold stone, slate roofs, spires, flying buttresses, arcades, brick mills, canals with iron bridges, an elevated railway between the houses. Fog and rain are the usual weather. Beyond: heather moor, drystone fields, a cliff coast with a lighthouse, a ruined abbey.
 
