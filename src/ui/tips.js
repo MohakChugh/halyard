@@ -1,7 +1,7 @@
 // The Hints page: what to do now comes first, then every other topic. A few sentences each, and for whoever wants more a clip of it being done.
 // The clips are filmed without words on them (tools/film). Captions and buttons come from tracks.json and are drawn over the picture, so they always name what the player is holding.
 import TRACKS from '../../clips/tracks.json' with { type: 'json' }; import { HINTS, GROUPS, now } from '../game/hints.js'; import { LABEL } from '../game/input.js'; import { clip } from '../core/util.js';
-const ALSO = { dodge: ['dive', 'Dodge'], finish: ['trick', 'Finish'], sprint: ['swing', 'Sprint'], leap: ['jump', 'Leap'], drop: ['dive', 'Drop'], go: ['point', 'Orange button'] }, WORDS = { use: 'the white button', go: 'the orange button', take: 'the big button' };
+const ALSO = { dodge: ['dive', 'Dodge'], finish: ['trick', 'Finish'], sprint: ['swing', 'Sprint'], leap: ['jump', 'Leap'], drop: ['dive', 'Drop'], go: ['point', 'Orange button'], rise: ['jump', 'Up'], sink: ['dive', 'Down'], brake: ['jump', 'Brake'], horn: ['attack', 'Horn'] }, WORDS = { use: 'the white button', go: 'the orange button', take: 'the big button' };
 export const button = (n, mode) => { const [a, t] = ALSO[n] ?? [n]; return mode === 'touch' && t || LABEL[mode][a]; }, fill = (t, mode) => t.replace(/\{hold\}/g, mode === 'touch' ? 'tap {use}' : 'hold {use}').replace(/\{(\w+)\}/g, (_, n) => mode === 'touch' && WORDS[n] || `<kbd>${button(n, mode)}</kbd>`);
 export class Tips {
   constructor(ui) { this.ui = ui; this.id = 'now'; }
