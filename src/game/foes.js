@@ -5,7 +5,7 @@ const dim = (h, k) => packRGB(lin(h).map(v => v * k)), EYE = { skein: [dim('#24d
 // hp, damage, speed, bodies, experience. flag: the clothes (world/gear.js). far: keeps its distance and shoots (gun: range, wind-up, shots, gap, speed, damage, look). near, reach, dash: where a blow starts, how far it carries, how fast it comes. ai: thinks for itself (MIND). mech: a machine, no body from the crowd
 export const FOE = {
   // Magpies, New Meridian
-  pie: { hp: 76, dmg: 9, sp: 3.4, body: ped, xp: 12, sc: 1 }, sling: { hp: 56, dmg: 11, sp: 3.0, body: [2, 4], xp: 14, sc: 1, far: 1 }, brute: { hp: 205, dmg: 19, sp: 2.7, body: [3], xp: 30, sc: 1.17, tough: 1 }, rook: { hp: 720, dmg: 21, sp: 4.4, body: [7], xp: 300, sc: 1.2, tough: 1, boss: 1, flag: 3, slam: 1 },
+  pie: { hp: 76, dmg: 9, sp: 3.4, body: ped, xp: 12, sc: 1 }, sling: { hp: 56, dmg: 11, sp: 3.0, body: [2, 4], xp: 14, sc: 1, far: 1 }, brute: { hp: 205, dmg: 19, sp: 2.7, body: [3], xp: 30, sc: 1.17, tough: 1 }, rook: { title: 'The Rook', hp: 720, dmg: 21, sp: 4.4, body: [7], xp: 300, sc: 1.2, tough: 1, boss: 1, flag: 3, slam: 1 },
   // Skein, Hanlu Bay
   crew: { hp: 80, dmg: 9, sp: 3.5, body: ped, xp: 12, flag: 4, bits: 'sparks' }, gunner: { hp: 60, dmg: 7, sp: 3, body: [2, 4], xp: 14, flag: 5, bits: 'sparks', far: 1, pose: 'aim', gun: { r: 38, wind: .8, n: 2, gap: .15, v: 48, d: 7, k: 'thread' } },
   shuttle: { ai: 'shuttle', mech: 1, fly: 1, hp: 42, dmg: 12, xp: 14, rad: .6, mid: 0, bits: 'sparks', eye: 'skein' }, bobbin: { ai: 'bobbin', mech: 1, hp: 46, dmg: 20, sp: 11, xp: 14, rad: .62, mid: .6, bits: 'sparks', eye: 'skein' }, loom: { ai: 'loom', mech: 1, hp: 420, dmg: 8, sp: 1.9, xp: 60, rad: 1.9, mid: 2.6, tough: 1, tow: 0, bits: 'sparks', eye: 'skein', front: 'plate', back: 1.6 },
@@ -23,9 +23,11 @@ const GANG = { hanlu: { pie: ['crew', 'crew', 'shuttle', 'bobbin'], sling: ['gun
 export const local = (kind, land, R) => GANG[land]?.[kind] ? R.pick(GANG[land][kind]) : kind;
 // ---- what they leave in the air and on the ground: the machines themselves, pieces, burning patches, threads of light
 export class Stage {
-  constructor(C) { this.C = C; this.dyn = {}; this.bits = []; this.fires = []; this.lines = []; this.q = [0, 0, 0, 0]; }
+  constructor(C) { this.C = C; this.dyn = {}; this.bits = []; this.fires = []; this.lines = []; this.rings = []; this.q = [0, 0, 0, 0]; }
   put(k, o, s = 1, tint = 16777215, cap = 48) { const D = this.dyn[k] ??= this.C.G.props.dynamic('f_' + k, null, cap), q = this.q, w = o.was ??= [o.x, o.y, o.z, o.yaw]; q[0] = o.x; q[1] = o.y; q[2] = o.z; q[3] = o.yaw; if (abs(w[0] - o.x) + abs(w[2] - o.z) > 40) for (let i = 0; i < 4; i++) w[i] = q[i]; D.push(q, w, tint, .3, false, s, o.pitch || 0, o.roll || 0); for (let i = 0; i < 4; i++) w[i] = q[i]; }
-  clear() { this.bits.length = this.fires.length = this.lines.length = 0; }
+  clear() { this.bits.length = this.fires.length = this.lines.length = this.rings.length = 0; }
+  // runs outwards along the ground: whoever is in the air when it comes past is fine
+  ring(p, v, R, dmg, col, by, up = .9) { this.rings.push({ p: p.clone(), v, R, dmg, col, by, up, r: .6 }); }
   // n pieces fly off, tumble and lie about for a while
   burst(k, p, n, v, s = 1, up = 1) { const R = this.C.R, y0 = this.C.G.col.floor(p.x, p.z, p.y + .5).y; for (let i = 0; i < n; i++) { const t = R() * 6.283, q = v * (.35 + R()); this.piece(k, { x: p.x + cos(t) * .3 * s, y: p.y + (R() - .5) * .5 * s, z: p.z + sin(t) * .3 * s, yaw: t, pitch: R() * 6, roll: R() * 6 }, cos(t) * q, (2 + R() * 4.5) * up, sin(t) * q, s * (.55 + R() * .9), y0); } }
   piece(k, o, vx, vy, vz, s = 1, y0 = this.C.G.col.floor(o.x, o.z, o.y + .5).y, life = 5 + this.C.R() * 3) { if (this.bits.length > 150) this.bits.shift(); this.bits.push({ k, ...o, was: undefined, vx, vy, vz, w: (this.C.R() - .5) * 11, s, y0, t: 0, life }); }
@@ -36,6 +38,7 @@ export class Stage {
     for (let i = this.fires.length; i--;) { const o = this.fires[i]; o.t += dt; if (o.t > o.life) { this.fires.splice(i, 1); continue; } const k = smooth(0, .2, o.t) * smooth(o.life, o.life - .7, o.t); for (const [x, z, h, s] of o.f) { a.set(o.p.x + x, o.p.y + .02, o.p.z + z); b.copy(a); b.y += h * k * (.75 + .25 * sin(o.t * 13 + s * 7)); b.x += .10 * sin(o.t * 5 + s); fx.ray(a, b, .20 * k * (.6 + h * .5), [5.5, 2.1, .45], 1, .9, s | 0); } fx.glow(a.copy(o.p).setY(o.p.y + .2), [.9 * k, .32 * k, .06 * k], o.r * 1.5, .03); if (R() < dt * 9) fx.add(KIND.DUST, o.p.x + (R() - .5) * o.r, o.p.y + 1, o.p.z + (R() - .5) * o.r, .2, 1.6 + R(), .1, .35, 1.6, [.05, .045, .04], .35, { gr: .6 }); if (R() < dt * 14) fx.add(KIND.SPARK, o.p.x + (R() - .5) * o.r, o.p.y + .4, o.p.z + (R() - .5) * o.r, R() - .5, 2 + R() * 2, R() - .5, .010, .9, [6, 2.4, .6], 1, { g: -1 });
       if ((o.hurt -= dt) < 0 && hypot(S.p.x - o.p.x, S.p.z - o.p.z) < o.r + .2 && S.feet - o.p.y < 1.3 && S.feet > o.p.y - 1) { o.hurt = .45; C.hurt(5, o.p, true); } }
     for (let i = this.lines.length; i--;) { const o = this.lines[i]; o.t += dt; if (o.t > o.life) { this.lines.splice(i, 1); continue; } const k = 1 - o.t / o.life; fx.ray(o.a, o.b, .045, o.col, 0, k); fx.ray(o.a, o.b, .20, o.col, 2, k * .7, 3); if ((o.hurt -= dt) < 0 && k > .25 && span(o.a, o.b, S.p) < .8) { o.hurt = .6; C.hurt(8, S.p.clone().add(d.set(.1, 0, .1)), true); } }
+    for (let i = this.rings.length; i--;) { const o = this.rings[i], q = hypot(S.p.x - o.p.x, S.p.z - o.p.z), n = o.r; o.r += o.v * dt; const k = 1 - o.r / o.R; if (k <= 0) { this.rings.splice(i, 1); continue; } a.copy(o.p).y += .12; fx.disc(a, o.r, UP, o.col, 1, .35 + .65 * k, 1); for (let j = 0; j < 4; j++) { const t = R() * 6.283; fx.add(KIND.DUST, o.p.x + cos(t) * o.r, o.p.y + .15, o.p.z + sin(t) * o.r, cos(t) * o.v * .5, 1.2 + R() * 1.6, sin(t) * o.v * .5, .3, .5, [.42, .40, .36], .3 * k, { dr: 2, gr: 1.5 }); } if (!o.did && q > n - .7 && q < o.r + .5 && S.feet < o.p.y + o.up && S.feet > o.p.y - 1.5) { o.did = 1; C.hurt(o.dmg, o.p, false, o.by); } }
     for (const k in this.dyn) this.dyn[k].flush(); }
 }
 // how far a point is from a line between two others

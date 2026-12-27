@@ -5,7 +5,7 @@ export const U = {}; // every material references these same uniform objects, so
 const u = (n, v) => (U[n] = { value: v });
 u('uTime', 0); u('uFrame', 0); u('uCam', new THREE.Vector3()); u('uVP', new THREE.Matrix4()); u('uPrevVP', new THREE.Matrix4()); u('uInvVP', new THREE.Matrix4()); u('uRep', new THREE.Matrix4()); /* this frame's clip space to last frame's */ u('uView', new THREE.Matrix4()); u('uProj', new THREE.Matrix4());
 u('uJit', new THREE.Vector4()); u('uRes', new THREE.Vector4()); u('uMip', new THREE.Vector2(0, 1)); /* textures are read as fine as the finished picture is, not as the smaller one it is gathered from */ u('uDt', 1 / 60); u('uStill', 0); // 1 while the world stands still: what was moving must not be drawn as if it still did
-u('uSun', new THREE.Vector3(0, 1, 0)); u('uSunCol', new THREE.Vector3(10, 9, 8)); u('uNight', 0); u('uLit', 0); u('uWet', 0.25); u('uRain', 0); u('uHaze', 1); u('uFogCol', new THREE.Vector3());
+u('uSun', new THREE.Vector3(0, 1, 0)); u('uSunCol', new THREE.Vector3(10, 9, 8)); u('uNight', 0); u('uEcl', 0); u('uLit', 0); u('uWet', 0.25); u('uRain', 0); u('uHaze', 1); u('uFogCol', new THREE.Vector3());
 u('tShadow', null); u('uShM', [new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()]); u('uShR', [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()]);
 u('tHeight', null); u('tShH', null); u('tGI', null); u('tGIb', null); u('tNightL', null); u('uWorld', new THREE.Vector4(-1536, -3072, 4096, 6144)); u('uGIH', 420);
 u('tSky', null); u('tIrr', null); u('tEnv', null); u('tClouds', null); u('tClouds2', null); u('uCloudMix', 0); u('tPrevCol', null); u('tPrevDepth', null); u('tCol', null); u('tNor', null); u('tNoise', null); u('uHero', new THREE.Vector3()); u('uExposure', 1); u('uPow', 1); // uPow: 0 when the grid is down
@@ -15,7 +15,7 @@ export const HEAD = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler3D; precision highp sampler2DArray; precision highp samplerCube; precision highp usampler2D;
 #define PI 3.14159265359
 #define sat(x) clamp(x,0.0,1.0)
-uniform float uTime,uFrame,uStill,uNight,uLit,uPow,uWet,uRain,uHaze,uGIH,uDt,uExposure,uCloudMix; uniform vec3 uCam,uSun,uSunCol,uFogCol,uHero; uniform mat4 uVP,uPrevVP,uInvVP,uRep,uView,uProj; uniform vec4 uJit,uRes,uWorld; uniform vec2 uMip;
+uniform float uTime,uFrame,uStill,uNight,uEcl,uLit,uPow,uWet,uRain,uHaze,uGIH,uDt,uExposure,uCloudMix; uniform vec3 uCam,uSun,uSunCol,uFogCol,uHero; uniform mat4 uVP,uPrevVP,uInvVP,uRep,uView,uProj; uniform vec4 uJit,uRes,uWorld; uniform vec2 uMip;
 #ifdef LAND
 uniform sampler2D tLS; uniform vec4 uLd,uCty; uniform vec3 uLA;
 vec2 ldM(vec2 p){ return 1.0-abs(mod((p-uLd.xy)/uLd.z,2.0)-1.0); } // past its edge the country goes on as in a mirror

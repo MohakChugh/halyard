@@ -56,10 +56,10 @@ For each: body, suit, gear, cloth, movement, camera, attacks, powers, finishers,
 - [x] Skills for each
 
 ## 7 Enemies
-- [ ] Skein: Shuttle, Bobbin, Loom, crew; boss Weft
-- [ ] Vestry: Lantern, Hookman, Bolter, Porter; boss the Beadle
-- [ ] Grey Guard, Hollow (small, large, winged); boss the Tarn King
-- [ ] Ashmen: Wick, Kiln, Kite; boss Grahan
+- [x] Skein: Shuttle, Bobbin, Loom, crew; boss Weft
+- [x] Vestry: Lantern, Hookman, Bolter, Porter; boss the Beadle
+- [x] Grey Guard, Hollow (small, large, winged); boss the Tarn King
+- [x] Ashmen: Wick, Kiln, Kite; boss Grahan
 
 ## 8 Stories
 - [ ] Isobar 1–6
