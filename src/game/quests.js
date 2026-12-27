@@ -1,13 +1,13 @@
 // Runs missions. A mission is a list of stages; each stage is a generator that yields what it is waiting for:
 //   a number  -> seconds,   a function(dt) -> until it returns something truthy.
 // Losing restarts the current stage from the spot where it began.
-import { Vector3 as V } from 'three'; import { JOBS } from './jobs.js'; import { rng } from '../core/util.js'; import { B } from '../hero/rig.js';
+import { Vector3 as V } from 'three'; import { JOBS } from './jobs.js'; import { rng } from '../core/util.js'; import { here } from '../world/here.js'; import { B } from '../hero/rig.js';
 export class Quests {
-  constructor(G) { this.G = G; this.cur = null; this.route = null; this.lines = []; this.R = rng(Date.now() & 65535); this.byId = Object.fromEntries(JOBS.map(j => [j.id, j])); }
+  constructor(G) { this.G = G; this.cur = null; this.route = null; this.lines = []; this.R = rng(Date.now() & 65535); this.jobs = here.land ? [] : JOBS; this.byId = Object.fromEntries(this.jobs.map(j => [j.id, j])); }
   open(j) { const d = this.G.save.d.done; return !j.after || j.after.every(k => d[k]); }
-  list() { const d = this.G.save.d.done; return JOBS.map(j => ({ id: j.id, name: j.name, text: j.text, story: !!j.story, done: !!d[j.id], open: this.open(j), lock: 'Finish ' + (j.after || []).filter(k => !d[k]).map(k => this.byId[k].name).join(' and ') + ' first' })); }
+  list() { const d = this.G.save.d.done; return this.jobs.map(j => ({ id: j.id, name: j.name, text: j.text, story: !!j.story, done: !!d[j.id], open: this.open(j), lock: 'Finish ' + (j.after || []).filter(k => !d[k]).map(k => this.byId[k].name).join(' and ') + ' first' })); }
   // jobs whose giver is waiting somewhere in the city
-  offers() { return this.cur && !this.cur.def.free ? [] : JOBS.filter(j => j.at && this.open(j) && (!this.G.save.d.done[j.id] || !j.story)); }
+  offers() { return this.cur && !this.cur.def.free ? [] : this.jobs.filter(j => j.at && this.open(j) && (!this.G.save.d.done[j.id] || !j.story)); }
   track(id) { const j = this.byId[id], G = this.G; if (!j || !this.open(j)) return false; if (this.cur?.id === id) return true; if (!j.at) { G.setMode('play'); this.start(id); return true; } const a = G.world.givers[id]; if (!a) return false; G.way = { x: a.x, y: a.y, z: a.z }; return true; }
   start(id, def = this.byId[id]) { if (this.cur) this.stop(); this.cur = { id, def, name: def.name, i: 0, t: 0 }; this.G.ui.hush(); if (!def.free && !def.at) this.title(def); this.stage(0); }
   title(def) { this.G.ui.banner(def.name, def.tag || (def.story ? 'Story' : 'Side job')); this.G.audio.sting('quest'); }

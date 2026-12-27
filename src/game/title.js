@@ -1,10 +1,10 @@
 // The title screen: the hero crosses the city at golden hour while a handful of cameras take turns. The hero stays right of the title.
-import { Vector3 as V } from 'three'; import { clamp, damp, rng } from '../core/util.js';
-const SPOTS = [[80, 60, 700, Math.PI], [230, 60, 1500, Math.PI], [-160, 70, 420, 0], [80, 80, 2050, Math.PI], [-400, 50, 900, Math.PI]], ORDER = ['wide', 'chase', 'pass', 'high', 'pass', 'side', 'chase', 'pass'];
+import { Vector3 as V } from 'three'; import { clamp, damp, rng } from '../core/util.js'; import { here } from '../world/here.js';
+const ORDER = ['wide', 'chase', 'pass', 'high', 'pass', 'side', 'chase', 'pass'];
 export class Title {
   constructor(G) { this.G = G; this.R = rng(Date.now() & 65535); this.i = 0; this.a = new V(); this.o = new V(); }
   start() { const G = this.G; this.spot(); this.i = 0; this.set(ORDER[0]); G.sky.hold = 0; }
-  spot() { const [x, y, z, yaw] = this.R.pick(SPOTS), S = this.G.S; this.G.place([x, y, z], yaw); S.v.set(Math.sin(yaw) * 22, 4, Math.cos(yaw) * 22); this.still = 0; }
+  spot() { const [x, y, z, yaw] = this.R.pick(here.spots), S = this.G.S; this.G.place([x, y, z], yaw); S.v.set(Math.sin(yaw) * 22, 4, Math.cos(yaw) * 22); this.still = 0; }
   clear(p) { const h = this.G.S.p, d = this.o.subVectors(p, h), L = d.length(); d.divideScalar(L); const k = this.G.col.ray(h.x, h.y + .3, h.z, d.x, d.y, d.z, L, {}); return !k; }
   set(k) { const { S, P, cam } = this.G; this.k = k; this.t = 0; this.bad = 0; P.flags.cut = 1; cam.fresh = true; cam.shoulder = 0; cam.zoom = 1; const v = new V(S.v.x, 0, S.v.z), s = v.length() || 1; v.divideScalar(s); this.sg = this.R() < .5 ? 1 : -1; if (k === 'pass') { let ok = false; for (let n = 0; n < 14 && !ok; n++) { const f = this.R.range(38, 74), l = this.R.range(4, 11) * (this.R() < .5 ? 1 : -1); this.a.set(S.p.x + v.x * f - v.z * l, clamp(S.p.y + this.R.range(-16, 8), 3, 200), S.p.z + v.z * f + v.x * l); const g = this.G.col.floor(this.a.x, this.a.z, this.a.y + 1).y; ok = this.a.y > g + 1.2 && this.clear(this.a); } if (!ok) return this.set('chase'); } if (k === 'chase') { cam.shoulder = -1.75; cam.zoom = 1.12; cam.yaw = Math.atan2(v.x, v.z); cam.pitch = -.1; } if (k === 'wide') this.yaw = this.R() * 6.28; this.v = v; }
   next() { this.i = (this.i + 1) % ORDER.length; this.set(ORDER[this.i]); }
