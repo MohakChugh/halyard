@@ -9,8 +9,8 @@ A small thread ties the stories together. In every city somebody has been buying
 | Hero | City | Feel | Moves by | Fights with |
 |---|---|---|---|---|
 | **Halyard**, the line-runner | New Meridian | Old east-coast island city | Steel cables | Combos, lines |
-| **Isobar**, the storm pilot | Hanlu Bay | Harbour of slender towers under green mountains | Jet flight | Cutting beams, flares |
-| **Curfew**, the bell-founder | Carillon | Rain-dark stone city of bell towers | Grapnels and a gliding coat | Silence, sound, batons |
+| **Isobar**, the storm pilot | Hanlu Bay | Harbour of slender towers under green mountains | Jet flight | Arc lances, pressure, flares |
+| **Curfew**, the night watchman | Carillon | Rain-dark stone city of bell towers | Lines and a gliding coat | Silence, sound, tuning forks |
 | **Orrery**, the star-keeper | Valdorne | Old town and glacier lake in high mountains | Floating and stepping through space | Orbiting rings, gravity |
 | **Noontide**, the sun-bearer | Ravipura | River metropolis of domes, forts and glass | Fast flight | Strength, spears of light |
 
@@ -21,10 +21,10 @@ A small thread ties the stories together. In every city somebody has been buying
 **Who.** Joss Leung, 34, once the best typhoon-rescue pilot in the bay.
 **Why here.** Typhoon Ren sank the rescue ship *Constant*. Joss came home alone, on a pressure rig cut from the wreck of a weather drone. Since then the rescue network belongs to a company, Skein, and it no longer answers calls from the poorer hillsides. Isobar answers them.
 
-**Look.** White ceramic shell over a graphite flight suit, signal-yellow panels, a clear glass dome helmet with a hood inside it, two round turbine pods on the shoulders, short tail fins at the calves. A working rescue rig, scuffed and numbered.
+**Look.** White ceramic shell over a graphite flight suit, signal-yellow panels, a clear glass dome helmet with a hood inside it, two round turbine pods on a back pack, ribbed bellows at the joints, forearm shells that carry two slim lightning rods each. A working rescue rig, scuffed and numbered.
 
 **Moves.** Take off and hover, cruise, boost, dive and flare to a stop, land hard enough to push people over.
-**Powers.** Arc lances in both palms (made for cutting wrecks open, they overheat), pressure burst that shoves everything away, flares that lock on to up to six targets, a tow line for pulling boats and lifts, a pressure shell that stops shots, storm sight.
+**Powers.** Arc lances from the rods on both forearms (made for cutting wrecks open; they jump from one to the next and heat the turbines), a pressure burst that shoves everything away, flares that find up to six targets, a tow line for pulling people out of a fight and lifting cars and boats, a pressure shell that stops shots.
 **With.** Auntie Bo, who runs the harbour radio from a noodle boat. Ren, a retired rescue drone with one working eye.
 **Against.** Skein's machines: *Shuttles* (fast drones), *Bobbins* (rolling mines), *Looms* (four-legged walkers), and its hired crews. Behind them **Weft**, the network's mind, which knits thousands of drones into one body.
 
@@ -32,7 +32,7 @@ A small thread ties the stories together. In every city somebody has been buying
 2. **Low Pressure** — A full ferry drifts across the path of a container ship. Tow it clear.
 3. **Carrier Loss** — Drones cut the peak tramway loose. Hold the cabin while Shuttles attack.
 4. **Cold Front** — Into the container port at night. Burn four relays, beat the crew, find out who pays.
-5. **Express** — The airport express has no driver and will not stop. Match its speed, cut the power, brake it by hand.
+5. **Express** — The airport express has no driver and will not stop. Match its speed, cut its current with the lances, then pull the brake valve of each carriage with the tow line.
 6. **Eyewall** — Weft rises over the harbour in a typhoon. Break its arms, fly into the eye, burn out the heart.
 
 **City.** Two hundred slim towers on reclaimed shore, pastel housing blocks on podiums, old shop streets with stacked signs, a container port with gantry cranes, a cable-stayed bridge, ferries and junks, a peak tramway, an airport on its own island. Steep green mountains start where the last street ends.
@@ -44,10 +44,10 @@ A small thread ties the stories together. In every city somebody has been buying
 **Who.** Ansel Marrow, 41, last of a family of bell-founders.
 **Why here.** Carillon used to ring its people home every night. Then the bells were sold for scrap, the watch was disbanded, and people began to vanish in the fog. Marrow's sister Tamsin was the ninth. He cast one more bell, and put on the founder's coat.
 
-**Look.** A long oxblood coat with bronze ribs in its split tails, which stiffen into a wing; a short hood; a smooth pale porcelain mask with a single round lens; bronze gauntlets with two line-throwers; tuning-fork batons on the back.
+**Look.** A long mulberry coat, ochre inside, whose split tails stiffen on brass stays into one straight-edged sheet; a charcoal wool hood with a short shoulder cape; a plain cream porcelain mask with one round brass lens and a small closed eye; brass gauntlets with line throwers; a hush bell on the left hip and two tuning forks holstered on the right thigh.
 
-**Moves.** Grapnel to any ledge and be flung over it, glide on the coat, dive for speed and climb on it, hang under ledges, short swings, silent landings.
-**Powers.** Echo sight (every heartbeat and footprint in the block), take-downs from above and from behind, hush bell (a dome where nothing makes a sound), ringing batons that stagger, snare cord, smoke.
+**Moves.** A line to any ledge that flings him over it, glide on the coat, dive for speed and climb on it, run up walls, silent landings.
+**Powers.** Echo sight (everybody in the block, walls or not), silent take-downs from above and from behind, hush bell (a dome where nothing makes a sound), ringing forks that stagger, a cord that pulls and binds, smoke. A gauge shows how much they have noticed.
 **With.** Inspector Odile Farrow, who has stopped trusting her own station. Pip, a chimney-sweep who hears everything.
 **Against.** The **Vestry**, a private night patrol in stiff collars and brass lanterns: *Lanterns* (they light you up and call the rest), *Hookmen*, *Bolters* (crossbows), *Porters* (huge, padded). Their captain is **the Beadle**, their master **Provost Hale**.
 
@@ -67,10 +67,10 @@ A small thread ties the stories together. In every city somebody has been buying
 **Who.** Ottoline Brandt, 58, keeper of the observatory at Hochwart.
 **Why here.** For four hundred years the star-clock at Hochwart has kept the glacier lake asleep. The Regent sold its lenses to pay for his dam. The night they were taken out, the standing stones began to walk. Brandt stole the brass rings back. She is now an outlaw and the only one who can wind the clock.
 
-**Look.** Ivory robe with a deep green mantle over one shoulder, silver braid, bare face, observatory spectacles; three brass rings turn around her in the air, larger when she works.
+**Look.** Pleated ivory robe with a midnight-blue mantle, sewn with stars, over the left shoulder; grey bob with a braid, bare face, round brass spectacles; three brass rings turn around her in the air, larger when she works.
 
-**Moves.** Float on a disc of light, step through space to any point in sight, slow fall, raise a pillar of stone under her feet and be thrown by it.
-**Powers.** Star shards that find their target, a ring of brass that turns shots aside, a gravity well that lifts a crowd off its feet, the slow hour (everything crawls but her), lifting and throwing rocks and carts, waking a stone guardian for a while.
+**Moves.** Float standing on a pale star chart, step through space to any ledge or point in sight, slow fall.
+**Powers.** Star shards that find their target, brass rings that send shots back where they came from, a gravity well that lifts a crowd off its feet, the slow hour (everything crawls but her).
 **With.** Emil, the railway's youngest signalman. Mother Aldine, who keeps the ferry and the old songs.
 **Against.** The Regent's **Grey Guard** (rifles, shield-bearers, a captain) and the **Hollow**: stone figures walking on broken lenses, small, large and winged. Beneath the lake sleeps the **Tarn King**.
 
@@ -90,15 +90,15 @@ A small thread ties the stories together. In every city somebody has been buying
 **Who.** Ishaan Rathore, 27, mirror technician at the Suraj solar tower.
 **Why here.** Someone turned six thousand mirrors on a crowd. Ishaan stood in the beam so that others could run, and the light stayed in him. He is strongest at noon and weakest at midnight, and the people who aimed the mirrors want to know how he lived.
 
-**Look.** White wrap jacket and marigold sash whose long ends trail in flight, indigo trousers, bare forearms with glowing gold lines like mended pottery, a painted band across the eyes, open face, black hair.
+**Look.** White wrap top with a marigold edge and a knee-length white wrap, marigold sash whose long ends trail in flight, indigo trousers, bare forearms with glowing gold seams like mended pottery, brass bangles and a sun brooch, an indigo anti-glare stripe under the eyes, open face, black hair.
 
 **Moves.** Fly, sprint through the air until the sound barrier cracks, stop on the spot, stand on air.
-**Powers.** Lift and throw cars, boulders and people; spear of light; thunder clap; ground strike; hold up what is falling. Everything costs light: the sun fills you, shade and night do not.
+**Powers.** Lift cars, boulders and people on a small disc of sunlight over one open palm and throw them; spear of light; thunder clap; ground strike; stand fast against anything. Everything costs light: the sun fills him, shade and night do not.
 **With.** Meher, his sister, a metro driver. Dadi Kamla, who feeds the whole ghat and hears all its news.
 **Against.** The **Ashmen**, who steal power and sell it by the hour: *Wicks* (fast, shock batons), *Kilns* (furnace suits), *Kites* (men on gliders). Above them **Grahan**, the eclipse: financier Vikram Sethi in a suit that drinks light.
 
 1. **First Light** — Learn to fly. A metro span is slipping off its piers; hold it and set it down.
-2. **Rush Hour** — Meher's train has no brakes. Stop it from the front.
+2. **Rush Hour** — The grid is dead and Meher's metro sits dark on the viaduct with a live cable across it. Clear the cable and feed three substations with your own light while the Wicks try to stop you.
 3. **High River** — The river is over the ghats. Boats, roofs, people.
 4. **Blackout Market** — The Ashmen's yard. Everything in it can be thrown.
 5. **Heavy Weather** — A cargo airship with torn cells sinks towards the old fort. Carry it to the airfield.
