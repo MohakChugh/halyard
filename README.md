@@ -12,10 +12,18 @@ An open-city swinging game. You are a masked line-runner in New Meridian, an isl
 ## What you need
 
 - A computer with a keyboard and mouse or a gamepad, or a phone or tablet: there the touch controls come up by themselves.
-- A current Chrome, Edge, Firefox or Safari with hardware acceleration on (it is by default). The picture adapts to slower graphics chips and to phones; quality can also be set by hand in the menu.
-- About 12 MB of download. The first start prepares the graphics, which takes from two seconds to about ten, depending on the browser.
+- A current Chrome, Edge, Firefox or Safari with hardware acceleration on (it is by default). While it loads, the game finds out how sharp a picture your device can draw at a steady 60 frames a second, and draws that one. Quality can also be set by hand in the menu.
+- About 31 MB of download on a computer, 11 MB on a phone. That happens once: the files stay on your device. The first start prepares the graphics, which takes from two seconds to about ten, depending on the browser.
 
-Full screen is best: press Z, or the button with the four corners at the top right. On an iPhone, where a page may not do that by itself, the same button shows how: swipe the page up once, and the bars of the browser are gone. Hold a phone sideways. If holding Shift makes Windows ask about Sticky Keys, say no, or swing with the right mouse button instead. Progress is kept in your browser and nowhere else.
+Full screen is best: press Z, or the button with the four corners at the top right. On an iPhone, where a page may not do that by itself, the same button shows how: swipe the page up once, and the bars of the browser are gone. Hold a phone sideways. If holding Shift makes Windows ask about Sticky Keys, say no, or swing with the right mouse button instead.
+
+## As an app
+
+Where the browser can do it, the title screen has an **Install** button. It puts the game on your home screen or desktop with an icon of its own and no browser around it. On an iPhone or iPad the button shows the way: Share, then Add to Home Screen. In Safari on a Mac it is File, then Add to Dock.
+
+- Installed or not, once you have opened the game it also starts without a connection. The installed one keeps the clips of the hints as well, 30 MB more.
+- Updates arrive by themselves, and only the files that changed are downloaded.
+- Progress is kept on your device and nowhere else. The app on an iPhone starts with a clean slate, because it does not share its storage with the browser. **Copy progress** in the settings gives you a code, and **Paste progress** in the app goes on from there. That also works from one device to another.
 
 ## Controls
 
@@ -67,7 +75,7 @@ With a current [Node.js](https://nodejs.org):
 npm install
 npm start           opens http://127.0.0.1:5191 (reachable from this computer only)
 npm run dev         the same, rebuilt on every page load
-npm run build       dist/web, the folder for a web server, and dist/halyard.html, one file that runs by double-clicking it
+npm run build       dist/web, the folder for a web server, and dist/halyard.html, one file that runs by double-clicking it (with the smaller textures)
 ```
 
 Every pull request is tested by `.github/workflows/pages.yml`; merging it into `main` publishes the game.
@@ -81,7 +89,8 @@ Where things are:
 - `src/game/assist.js`: the orange button
 - `src/ui/touch.js`: the touch controls
 - `tools/film/`: a pilot that plays the game and films the clips of the hints: `node tools/film/film.mjs` makes all of them again (needs [ffmpeg](https://ffmpeg.org))
-- `src/render/`: light, sky and picture
+- `src/render/`: light, sky and picture; `src/render/squeeze.js` packs the textures on the graphics chip while the game loads
+- `src/core/util.js`: how files are fetched, checked and kept on the device; `sw.js` hands out the page without a connection, `src/ui/app.js` is the Install button and the progress code
 - `src/core/exact.js`: why the city is the same in every browser
 
 ## Test
@@ -92,6 +101,7 @@ bash test/check.sh                    every file parses and the game bundles
 node test/start.mjs                   starts it like a first visitor and times every step
 node test/play.mjs                    plays the real game with keys, gamepad and thumbs, about 3 minutes
 node test/story.mjs                   finishes all 19 jobs and trials on autopilot, a few minutes
+node test/app.mjs                     comes back, also without a connection, after an update and from the home screen of a phone
 DIST=1 node test/play.mjs             the same as play.mjs, on dist/halyard.html
 ```
 
@@ -105,4 +115,4 @@ The browser tests use the Chrome on your computer. `start.mjs` takes an address 
 - Type: Big Shoulders Display and Barlow (SIL Open Font License)
 - three.js (MIT)
 
-Full texts are in [licenses.txt](licenses.txt). Music and sound are made by the game itself as it runs. `tools/` holds the scripts that turned the downloaded source material into `assets/`; that material (635 MB) is not in this repository, and the game does not need it.
+Full texts are in [licenses.txt](licenses.txt). Music and sound are made by the game itself as it runs. `tools/` holds the scripts that turned the downloaded source material into `assets/`; that material (800 MB) is not in this repository, and the game does not need it.

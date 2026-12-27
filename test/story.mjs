@@ -1,8 +1,8 @@
 // node test/story.mjs [name ...]   Plays every job, street crime, trial, mast and token from start to finish with an automatic player, several at once.
 // Each frame counts as 1/30 s and only the photographed ones are drawn, so it runs many times faster than real time. Prints one line per item and writes one picture per stage to shots/st_<name>_<stage>.jpg.
-import { open, kind } from './browser.mjs'; import { spawn } from 'node:child_process';
+import { open, kind, serve } from './browser.mjs';
 const JOBS = ['first', 'runaway', 'nest', 'blackout', 'slice', 'birds', 'window', 'cat', 'cards'], CR = ['roof', 'street', 'car'], TR = ['run', 'spire', 'canyon', 'glide', 'kestrel', 'high'], all = [...JOBS, ...CR.map(k => 'crime:' + k), ...TR.map(k => 'trial:' + k), 'city'];
-const want = process.argv.slice(2), list = (want.length ? want : all), LANES = +(process.env.LANES || (kind === 'firefox' ? 1 : 4)) /* Firefox stops drawing pages that are not in front */, LIMIT = kind === 'chrome' ? 55 : 240 /* only Chrome draws faster than the screen */, port = 5700 + (process.pid % 90), srv = spawn('node', ['tools/serve.mjs', '--dev'], { env: { ...process.env, PORT: port }, stdio: ['ignore', 'pipe', 'inherit'] }); await new Promise(r => srv.stdout.once('data', r));
+const want = process.argv.slice(2), list = (want.length ? want : all), LANES = +(process.env.LANES || (kind === 'firefox' ? 1 : 4)) /* Firefox stops drawing pages that are not in front */, LIMIT = kind === 'chrome' ? 55 : 240 /* only Chrome draws faster than the screen */, port = 5700 + (process.pid % 90), srv = await serve(port, '--dev');
 const b = await open({ free: true, sound: true });
 const clock = () => { const raf = window.requestAnimationFrame.bind(window); let n = 0, cur = 0; window.requestAnimationFrame = f => raf(t => { if (t !== cur) { cur = t; n++; } f(n * 33.333); }); };
 // runs inside the page
