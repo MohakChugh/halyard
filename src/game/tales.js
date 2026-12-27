@@ -1,0 +1,24 @@
+// The stories told outside New Meridian: one list of missions per hero, told in that hero's home city.
+import * as isobar from './tales/isobar.js';
+const ALL = { isobar };
+export const TALES = { isobar: isobar.jobs, curfew: [], orrery: [], noontide: [] };
+export const TIPS = Object.assign({}, ...Object.values(ALL).map(t => t.hints)), MOVES = Object.fromEntries(Object.entries(ALL).map(([k, t]) => [k, t.moves])), PLOT = Object.fromEntries(Object.entries(ALL).map(([k, t]) => [k, Object.keys(t.hints).filter(h => !t.moves.includes(h))]));
+// Who is on the radio in each place, what the local gang is called, and how trouble is announced ('%' is the street).
+export const VOICE = {
+  meridian: { radio: 'Dot', gang: 'Magpies' },
+  hanlu: { radio: 'Auntie Bo', gang: 'Skein', call: {
+    roof: ['Skein is cutting a relay off a roof at %. Three villages hang on that relay.', 'There are crews on a roof near %. Nobody up there has a permit, I asked.'],
+    street: ['Skein crews are leaning on the night stalls at %. They call it a coverage fee.', 'Somebody is getting shoved around at %. Grey jackets. You know whose.'],
+    car: ['A Skein van just took a shop\'s radio mast, with the radio still talking. Near %.', 'Grey van leaving % in a hurry. I hear our own beacon in the back of it.'] } },
+  carillon: { radio: 'Pip', gang: 'The Vestry', call: {
+    roof: ['There\'s Lanterns on the slates by %. They\'re not up there for the view.', 'Hooks and lamps on a roof near %. I\'d go round. You won\'t.'],
+    street: ['The Vestry\'s got somebody cornered by %. Out after hours, they say. It\'s not even late.', 'Lanterns at %, asking for papers. Nobody here has papers.'],
+    car: ['Black van away from %, no lamps lit. Somebody was knocking from the inside.', 'The Vestry\'s taken a van from the coal yard near %. It isn\'t coal they\'re carrying.'] } },
+  valdorne: { radio: 'Emil', gang: 'The Grey Guard', call: {
+    roof: ['Grey coats on a roof by %. They are setting up a rifle, and there is a market below.', 'The Guard is up on the tiles near %. They have a list with them.'],
+    street: ['The Guard has closed the street at %. There are people still inside it.', 'Grey coats by %, breaking a clock out of a shop. An old one.'],
+    car: ['A Guard car is leaving % with somebody\'s whole cellar in it. Bottles, lenses, the cat.', 'Grey car, no plates, away from %. The baker is chasing it with a tray.'] } },
+  ravipura: { radio: 'Meher', gang: 'The Ashmen', call: {
+    roof: ['Ashmen on a roof near %. They are stealing the panels off a school.', 'I can see smoke on a roof by %. That is no cooking fire.'],
+    street: ['Ashmen at %. They want the bazaar to pay for its own shade.', 'Trouble by %. Masks and soot. The tea man is throwing cups at them.'],
+    car: ['The Ashmen took a battery van from %. Half a street just went dark.', 'A van with no windows is running from %. It is dripping acid on my crossing.'] } } };

@@ -62,7 +62,7 @@ For each: body, suit, gear, cloth, movement, camera, attacks, powers, finishers,
 - [x] Ashmen: Wick, Kiln, Kite; boss Grahan
 
 ## 8 Stories
-- [ ] Isobar 1–6
+- [x] Isobar 1–6
 - [ ] Curfew 1–6
 - [ ] Orrery 1–6
 - [ ] Noontide 1–6
