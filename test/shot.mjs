@@ -1,8 +1,8 @@
 // node test/shot.mjs '<json list of {n:name, js:code, f:frames, keys:[...]}>' [w] [h]   -> shots/<name>.jpg   (drives the real game in headless Chrome on the real GPU)
 // REAL=1 opens the game the way a player does. keys: '+KeyW' holds, '-KeyW' lets go, 'Enter' taps, 'click', 'move:dx,dy', 'wait:ms'.
-import { open } from './browser.mjs'; import { spawn } from 'node:child_process'; import fs from 'node:fs';
+import { open, serve } from './browser.mjs'; import fs from 'node:fs';
 const list = JSON.parse(process.argv[2].startsWith('@') ? fs.readFileSync(process.argv[2].slice(1), 'utf8') : process.argv[2]), w = +(process.argv[3] || 1600), h = +(process.argv[4] || 900), port = 5200 + (process.pid % 600); const q = process.env.Q || '';
-const srv = spawn('node', ['tools/serve.mjs', '--dev'], { env: { ...process.env, PORT: port }, stdio: ['ignore', 'pipe', 'inherit'] }); await new Promise(r => srv.stdout.once('data', r));
+const srv = await serve(port, '--dev');
 const b = await open({ sound: true, free: process.env.UNCAP }); let bad = 0;
 try { const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: +(process.env.DPR || 1) }); const seen = new Set(); p.on('console', m => { const t = m.text(); if (m.type() === 'error' || (m.type() === 'warning' && !/ReadPixels|GPU stall/.test(t))) { const k = t.slice(0, 200); if (seen.has(k)) return; seen.add(k); bad++; console.log('[' + m.type() + ']', t.slice(0, 1800)); } else if (m.type() === 'log' && !/ReadPixels/.test(t)) console.log(t.slice(0, 600)); }); p.on('pageerror', e => { bad++; console.log('[pageerror]', e.stack?.slice(0, 900) || e.message); });
   const t0 = Date.now(); await p.goto(`http://127.0.0.1:${port}/?${process.env.REAL ? '' : 'test=1&'}${q}`); await p.waitForFunction(() => window.__game && (window.__game.ready ?? true), null, { timeout: 30000 }); console.log('ready', Date.now() - t0, 'ms');

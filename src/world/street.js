@@ -3,7 +3,7 @@ import { rng, clamp, lerp, packRGB, lin, smooth } from '../core/util.js'; import
 import { CARS } from './prefabs.js';
 import { sin, cos, atan2, hypot } from '../core/exact.js';
 export const PAINT = ['#0c0d0f', '#0c0d0f', '#17191c', '#e8e8e4', '#e8e8e4', '#d9dadb', '#8c9196', '#8c9196', '#5a5f65', '#2b3036', '#16243f', '#1d3a66', '#5c1518', '#8b1d1d', '#25382c', '#6f6455', '#b5a68b', '#a5502a'].map(h => packRGB(lin(h))); export const YELLOW = packRGB(lin('#f0a90f')), BUSBLUE = packRGB(lin('#1f6f8b')); const WHITE = 16777215;
-export const SPEC = Object.fromEntries(Object.entries(CARS).map(([k, c]) => [k, { l: c.L / 2, w: c.W / 2, h: c.box || c.roof + .04, r: c.roof }])); SPEC.bus = { l: 6, w: 1.27, h: 3.05, r: 3.05 };
+export const SPEC = Object.fromEntries(Object.entries(CARS).map(([k, c]) => [k, { l: c.L / 2, w: c.W / 2, h: c.box || c.roof + .04, r: c.roof, m: c.box ? 0 : (c.g[1] + c.g[2]) / 2 }])); SPEC.bus = { l: 6, w: 1.27, h: 3.05, r: 3.05, m: 0 };
 export function pickCar(R) { const r = R(); return r < .13 ? 'taxi' : r < .40 ? 'sedan' : r < .64 ? 'suv' : r < .77 ? 'hatch' : r < .83 ? 'coupe' : r < .92 ? 'van' : 'truck'; }
 export const carTint = (k, R) => k === 'taxi' ? YELLOW : k === 'patrol' ? packRGB(lin('#f1f2f2')) : k === 'van' || k === 'truck' ? (R() < .6 ? WHITE : R.pick(PAINT)) : k === 'bus' ? BUSBLUE : R.pick(PAINT);
 // a line can hold on to the jib of any crane
