@@ -87,6 +87,7 @@ For each: body, suit, gear, cloth, movement, camera, attacks, powers, finishers,
 - [x] Roofs that people use: sheets, seams, patches, drains and paint; courts, pools, playgrounds and lawns between the towers; tanks, washing and flower pots
 - [x] Weight in the way people, capes and vehicles move
 - [x] Meadows of fine blades, plains without repeating patterns, trunks that reach into slopes, straight window grids on tapering towers
+- [x] Cumulus clouds with flat bases and billowing tops, low small ones, ragged edges; streaks of ice cloud in patches
 
 ## 11 Tests
 - [~] Unit tests: old city unchanged, each new city complete, roads connect, missions placed on free ground, saves
