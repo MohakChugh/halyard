@@ -1,0 +1,36 @@
+// The heroes and their cities in the words of the menu. Everything here is open from the first minute; who lives where is in roles.js.
+// say: the line under the title at home. can: what makes this one different. ride: what there is to drive
+export const CAST = {
+  halyard: { who: 'Nobody knows the name', say: 'New Meridian never stops moving. Neither do you.',
+    story: 'Somebody is stealing the light. Block after block goes dark over New Meridian, and the thieves leave feathers behind. One masked rigger with two steel lines is faster than every patrol car in the avenues.',
+    can: [['Swing', 'Steel lines from both wrists. The deeper the fall, the wider the arc.'], ['Climb', 'Up any wall, onto any ledge, and off it with a leap.'], ['Glide', 'A sail for the long crossings.'], ['Fight', 'Fast combos, kicks out of the air, and snares.']],
+    foes: 'The Magpies, who strip the city of its light, and the Rook above them.', mates: 'Dot on the radio, and Captain Adeyemi of the patrol.' },
+  isobar: { who: 'Joss Leung, storm-rescue pilot', say: 'When the storm comes in, everybody else goes home.',
+    story: 'She was the best rescue pilot in the bay. A typhoon took her ship and everybody on it, and she flew home alone on a rig cut from a weather drone. Today a company called Skein owns the rescue network, and it no longer answers the poorer hillsides. Isobar does.',
+    can: [['Jet flight', 'Hover, cruise, or 340 km/h at full power.'], ['Arc lances', 'Lightning from both forearms that jumps from one to the next.'], ['Tow line', 'Pulls people out of trouble. Lifts cars and boats.'], ['Pressed air', 'A burst that clears the street, a shell that stops shots.']],
+    foes: 'Skein: drones, rolling mines, four-legged walkers, and Weft, the mind that knits them into one body.', mates: 'Auntie Bo, harbour radio from a noodle boat. Ren, a retired rescue drone with one good eye.' },
+  curfew: { who: 'Ansel Marrow, bell-founder', say: 'Somebody has to ring the city home.',
+    story: 'Carillon used to ring its people home at night. Then the bells were sold for scrap, the watch was sent away, and people began to vanish in the fog. His sister Tamsin was the ninth. He cast one more bell and put on the founder’s coat.',
+    can: [['The coat', 'Spreads into a wing. Down is speed, and speed is height again.'], ['The line', 'To any ledge, and over it.'], ['Silence', 'A hush bell nobody can shout through. One blow for whoever has not seen him.'], ['Echo sight', 'Everybody in the block, walls or not.']],
+    foes: 'The Vestry, a night patrol with lanterns and crossbows, the Beadle who leads it, and Provost Hale behind them both.', mates: 'Inspector Farrow, who no longer trusts her own station. Pip, a chimney-sweep who hears everything.' },
+  orrery: { who: 'Ottoline Brandt, keeper of the observatory', say: 'The clock has stopped. The stones have not.',
+    story: 'For four hundred years the star clock above Valdorne kept the lake asleep. Then the Regent sold its lenses to pay for his dam, and the standing stones began to walk. She stole its brass rings back, and now she is wanted.',
+    can: [['The step', 'Forty-five metres through space, from one breath to the next.'], ['Rings', 'Three rings of brass that send every shot back.'], ['Star shards', 'They find their own way. A well of gravity lifts whoever is left.'], ['The slow hour', 'The world waits. She does not.']],
+    foes: 'The Regent’s Grey Guard, the Hollow, stone figures on broken lenses, and the Tarn King, asleep under the lake.', mates: 'Emil, the railway’s youngest signalman. Mother Aldine, who keeps the ferry and the old songs.' },
+  noontide: { who: 'Ishaan Rathore, mirror technician', say: 'Noon belongs to everybody. He only carries it.',
+    story: 'Somebody turned fourteen hundred mirrors on a crowd. Ishaan stood in the beam so that others could run, and the light stayed in him. He is strongest at noon and weakest at midnight, and the people who aimed the mirrors would like to know how he lived.',
+    can: [['Flight', 'As fast as you dare, until the air cracks.'], ['Strength', 'Cars, boats and boulders on one open palm. Then he throws them.'], ['Spear of light', 'Drawn out of the noon, and it flies where you look.'], ['The sun', 'It fills him. Shade and night do not.']],
+    foes: 'The Ashmen, who steal power and sell it by the hour, and Grahan, the eclipse.', mates: 'Meher, his sister, who drives the metro. Dadi Kamla, who feeds the whole riverbank and hears all its news.' },
+};
+export const PLACES = {
+  meridian: { name: 'New Meridian', line: 'An island of avenues, glass canyons and bridges.', text: 'Thirteen thousand buildings between two rivers, a great park in the middle, and a railway on stilts that never sleeps. The higher you climb, the quieter it gets.',
+    ride: 'Cars, taxis, buses, the elevated railway, speedboats, helicopters', see: 'Meridian Spire, the Commons, Concord Towers, Kestrel Bridge' },
+  hanlu: { name: 'Hanlu Bay', line: 'Slender towers between a busy harbour and steep green mountains.', text: 'Old shop streets under stacked signs, a container port full of cranes, an airport on its own island. Behind the last street the jungle begins, and a cable car climbs out of it into the clouds.',
+    ride: 'Cars, metro, the coast railway, ferries, speedboats, helicopters, jets', see: 'The Twin Fins, the Harbour Bridge, Lantern Peak, the villages on the coast' },
+  carillon: { name: 'Carillon', line: 'Black stone, slate roofs, and more towers than bells.', text: 'Canals and brick mills, arcades, and a railway between the houses. Most nights the fog comes up. Behind the last street lies the moor, and it ends in cliffs with a lighthouse.',
+    ride: 'Cars, the elevated railway, the night mail, boats, helicopters', see: 'The Bell Minster, the Guild Spire, the stone circle on the moor, Gannet Head' },
+  valdorne: { name: 'Valdorne', line: 'An old town on a glacier lake, with the high mountains all around.', text: 'Steep tiled roofs and an arcaded market, and above them real peaks with snow, rock and flower meadows. A railway crosses the valley on a viaduct and climbs to the last village. Over everything stands the dam.',
+    ride: 'Cars, the mountain railway, the cable car, boats, helicopters, jets', see: 'The observatory, the Great Dam, Hochfirn, the lake under the glacier' },
+  ravipura: { name: 'Ravipura', line: 'Palace domes, painted streets and glass towers on a wide brown river.', text: 'Stepped ghats at dawn, roof terraces at dusk, a bazaar full of lamps, a metro on viaducts. Past the fields stand a hill fort and fourteen hundred mirrors around a tower of light.',
+    ride: 'Cars, metro, the desert mail, river boats, helicopters, jets', see: 'The Lattice Palace, Rohini Fort, the Sun Fields, the Cauldron' },
+};

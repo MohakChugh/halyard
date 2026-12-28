@@ -38,7 +38,7 @@ class Powers {
 }
 // ---- Isobar: arc lances from the rods along her forearms, flares, a shell of pressed air, a tow line. All of it heats the turbines
 class Isobar extends Powers {
-  constructor(G) { super(G); this.quietGauge = true; this.range = 60; this.g = 0; this.th = 0; this.hold = this.puff = this.tk = 0; this.links = []; this.hooks = []; this.line = null; }
+  constructor(G) { super(G); this.quietGauge = true; this.range = 60; this.g = this.best = 0; /* best: the gauge when nothing is used up */ this.th = 0; this.hold = this.puff = this.tk = 0; this.links = []; this.hooks = []; this.line = null; }
   // what a mission has put there for the line: {p, text, r how far away, when, fn}
   hook(S) { const o = this.G.P.camera.position, f = this.G.cam.fwd; let best = null, bs = .11 * this.wide; for (const h of this.hooks) { if (h.p.distanceTo(S.p) > (h.r ?? 45) || h.when && !h.when()) continue; const l = a.subVectors(h.p, o).length(), k = Math.acos(clamp(a.dot(f) / l, -1, 1)); if (k < bs && this.clear(h.p)) { bs = k; best = h; } } return best && { text: best.text, p: best.p, h: best }; }
   offer(S) { const L = this.G.loads, A = this.aimed, h = !L.held && !this.line && this.hook(S); if (this.line) return { text: 'Let go', p: this.line.at }; if (h) return h; if (L.held) return { text: 'Let go', p: L.held.p }; if (A.f && A.d < 62 && A.f.T.tow !== 0) return { text: 'Pull', f: A.f, p: new V() }; const o = L.find(60, .05 * this.wide); return o && (!S.target || o[0] < .02) ? { text: 'Tow', o: o[1], p: new V(o[2], o[3], o[4]) } : null; }
@@ -103,7 +103,7 @@ class Curfew extends Powers {
 const hushed = (w, f) => w.bells.some(o => Math.hypot(o.p.x - f.x, o.p.z - f.z) < 9 && Math.abs(o.p.y - f.y) < 9);
 // ---- Orrery: shards of starlight, a well that pulls everything in, a shield of turning rings, and an hour that runs slowly
 class Orrery extends Powers {
-  constructor(G) { super(G); this.wizard = true; /* no finisher: that key is the slow hour */ this.range = 70; this.aim = 0; this.ring = new V(); this.n = this.next = this.hour = this.big = 0; this.dir = new V(0, 0, 1); this.rings = 3; /* the third is in a glass case at first */ }
+  constructor(G) { super(G); this.wizard = true; /* no finisher: that key is the slow hour */ this.best = 1; this.range = 70; this.aim = 0; this.ring = new V(); this.n = this.next = this.hour = this.big = 0; this.dir = new V(0, 0, 1); this.rings = 3; /* the third is in a glass case at first */ }
   hit() { return true; }
   act(I, S, dt, C) { const { G } = this, A = this.aimAt(85, .15), free = !S.act?.lock && !['launch', 'zip'].includes(S.state), use = this.shell || this.hour > 0; this.shell = I.held('sail') && this.rings > 2 && this.g > (this.shell ? 0 : .12); this.g = clamp(this.g + dt * (this.shell ? -.19 : use ? 0 : .085 * (1 + (this.up.hours ?? 0)))); this.next -= dt; this.hour -= dt; if (this.hour > 0) C.time(.3, .1); this.haste = damp(this.haste, this.hour > 0 ? 2.2 : 1, 8, dt / Math.max(.3, this.hour > 0 ? .3 : 1));
     if (I.pressed('trick') && this.g >= .5) { I.eat('trick'); this.g -= .5; this.hour = 5 + (this.up.hour ?? 0); G.audio.play('well', { v: 1, r: 1.4 }); G.fx.wave(S.p, 1, 30, 1.2, [.5, .7, 1.2]); G.fx.wave(a.copy(S.p).setY(S.feet + .1), 1, 26, 1.1, [.5, .7, 1.2], UP); } // one press, and the world waits
@@ -126,7 +126,7 @@ class Orrery extends Powers {
 }
 // ---- Noontide: sunlight in the bones. The more of it, the stronger; at night he lives on what he has saved
 class Noontide extends Powers {
-  constructor(G) { super(G); this.range = 24; this.bare = true; /* no charges to count: the spear is made of light */ this.g = .85; this.fist = 1.7; this.reach = 40; this.sunT = 0; this.ch = 0; this.beams = []; }
+  constructor(G) { super(G); this.range = 24; this.bare = true; /* no charges to count: the spear is made of light */ this.g = .85; this.best = 1; this.fist = 1.7; this.reach = 40; this.sunT = 0; this.ch = 0; this.beams = []; }
   spend(n) { this.g = Math.max(0, this.g - n * (1 - (this.up.save ?? 0))); }
   // direct sun, shade, or night
   sun(S) { const s = U.uSun.value, p = S.p, day = smooth(-.02, .12, s.y) * (1 - (this.G.sky.w?.ecl ?? 0)), sky = Math.max(this.G.sky.gap(p), 1 - .75 * clamp((this.G.sky.w?.key < .8 ? 1 : 0) + U.uRain.value)); this.lit = day > .02 && !this.G.col.ray(p.x, p.y + .6, p.z, s.x, s.y, s.z, 420, hit) ? day * sky : 0; return day; }

@@ -70,10 +70,10 @@ For each: body, suit, gear, cloth, movement, camera, attacks, powers, finishers,
 - [~] Hint texts and clips for every new mission (texts done, clips open)
 
 ## 9 Menus
-- [ ] Hero page: turning figure, story, powers, controls
-- [ ] City page: picture, map, what is there; everything open
+- [x] Hero page: picture, story, powers, who is against them and who is with them
+- [x] City page: picture, map, what is there; everything open
 - [x] Own progress for each hero, old saves and progress codes still work
-- [ ] Map, title view, photo mode, cheats and settings for every city
+- [x] Map, title view, photo mode, cheats and settings for every city
 - [ ] Phone layout
 
 ## 10 Realism for everything, New Meridian too

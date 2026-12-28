@@ -9,5 +9,6 @@ export const here = {
   // metres to the nearest shore for somebody on land, as far as anyone can hear it
   coast: (x, z) => onLand(x, z, 0) ? Math.min(x - shoreW(z), Math.abs(shoreE(z) - x)) : -1,
   // where the title screen lets the hero start: x, height, z, direction
+  title: [17.05, -40, 210, 400, 300], // its hour, and the middle, height and width of the wide view
   spots: [[80, 60, 700, Math.PI], [230, 60, 1500, Math.PI], [-160, 70, 420, 0], [80, 80, 2050, Math.PI], [-400, 50, 900, Math.PI]],
 };
