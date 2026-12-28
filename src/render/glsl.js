@@ -88,7 +88,7 @@ float landShadow(vec3 P){ return ridge(P)*cloudShade(P); } float farShadow(vec3 
 float cascade(int i,vec3 P,vec3 N,float nd){ vec4 r=uShR[i]; P+=N*r.x*(1.5+2.0*sqrt(max(0.0,1.0-nd*nd))); /* leaves pass the sun itself as N: rounding made this the root of less than nothing, and trees in the shade flashed */ vec4 q=uShM[i]*vec4(P,1.0); vec3 c=q.xyz*.5+.5; vec2 lo=vec2(float(i)/3.0,0.0), sc=vec2(1.0/3.0,1.0);
   float a=ign(gl_FragCoord.xy)*6.2831853; mat2 R=mat2(cos(a),sin(a),-sin(a),cos(a)); float z=c.z-r.z; float bl=0.0,bn=0.0; float sr=r.y*6.0;
   for(int k=0;k<6;k++){ float t=(float(k)+.5)/6.0; vec2 o=R*vec2(cos(float(k)*2.39996),sin(float(k)*2.39996))*sqrt(t)*sr; float d=textureLod(tShadow,lo+clamp(c.xy+o,.002,.998)*sc,0.0).r; if(d<z){ bl+=d; bn+=1.0; } }
-  if(bn<.5) return 1.0; float pen=clamp((z-bl/bn)*r.w*.0105/(r.x*2048.0),r.y*.55,r.y*7.0); float s=0.0;
+  if(bn<.5) return 1.0; float pen=clamp((z-bl/bn)*r.w*.0105/(r.x*2048.0),r.y*1.15,r.y*7.0); /* never sharper than a texel: seen from close by, the edge would be a staircase */ float s=0.0;
   for(int k=0;k<10;k++){ float t=(float(k)+.5)/10.0; vec2 o=R*vec2(cos(float(k)*2.39996+1.0),sin(float(k)*2.39996+1.0))*sqrt(t)*pen; s+=step(z,textureLod(tShadow,lo+clamp(c.xy+o,.002,.998)*sc,0.0).r); }
   return s*.1; }
 float sunShadow(vec3 P,vec3 N){ float nd=dot(N,uSun); if(nd<=0.0) return 0.0; float g=cloudShade(P),f=skyline(P+N*1.2)*g;

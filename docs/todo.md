@@ -84,6 +84,7 @@ For each: body, suit, gear, cloth, movement, camera, attacks, powers, finishers,
 - [x] Road surfaces: seams, patches, worn lanes, finer cracks
 - [x] Cars with better bodies, paint and glass; a new bus; people inside buses and trains
 - [x] Trees and grass from section 3 in the old parks
+- [x] Roofs that people use: sheets, seams, patches, drains and paint; courts, pools, playgrounds and lawns between the towers; tanks, washing and flower pots
 - [ ] Weight in the way people, capes and vehicles move
 
 ## 11 Tests
