@@ -25,7 +25,7 @@ in vec4 vC0,vC1;
 #endif
 vec4 tri(vec3 p,vec3 w){ return texture(tNoise,p.zy)*w.x+texture(tNoise,p.xz)*w.y+texture(tNoise,p.xy)*w.z; } // the same grain whichever way a face looks
 vec2 cell(float v,vec2 g,vec2 q){ float n=floor(v*g.x*g.y); return (vec2(mod(n,g.x),g.y-1.0-floor(n/g.x))+clamp(q,.004,.996))/g; }
-void main(){ if(vF<.99&&ign(gl_FragCoord.xy+7.0)>vF) discard;
+void main(){ GRID(vP.xz) if(vF<.99&&ign(gl_FragCoord.xy+7.0)>vF) discard;
 #ifdef MAINPASS
  { vec3 a=uHero-uCam,q=vP-uCam; float k=dot(q,a)/dot(a,a); if(k>0.0&&k<.88&&ign(gl_FragCoord.xy+3.0)>mix(.10,1.0,smoothstep(.30,.80,length(q-a*k)))) discard; } // posts and branches between the camera and the hero turn see-through
 #endif
@@ -50,7 +50,7 @@ void main(){ if(vF<.99&&ign(gl_FragCoord.xy+7.0)>vF) discard;
  else if(m==12){ float ph=fract(uTime/26.0+v),on=ph<.42?2.0:ph<.5?1.0:0.0; float id=floor(vK.y*255.0/102.0+.5); s.emi=s.alb*(abs(id-on)<.5?mix(3.5,7.0,lit):.03); s.alb*=.2; }
  else if(m==13){ bool hd=vC.r<vC.b*1.5; s.emi=s.alb*(hd?mix(.25,9.0,lit)*step(.02,v):mix(.12,1.6,lit)); s.alb*=.4; clear=.6; s.rough=.1; }
  else if(m==14){ float w=max(fwidth(vU.x),fwidth(vU.y))+1e-5,a; if(vK.z>.5){ vec2 e=.5-abs(fract(vec2(vU.x+vU.y,vU.x-vU.y)/.085)-.5); float d=min(e.x,e.y)*.0601,hw=max(.0024,w*.5); a=mix(smoothstep(hw+w*.5,hw-w*.5,d)*.0024/hw,.15,smoothstep(.015,.035,w)); } else { vec2 g=abs(fract(vU/vec2(.055,.11))-.5); float q=w*9.0; a=mix(smoothstep(.37-q,.37+q,max(g.x*1.1,g.y)),.5,smoothstep(.010,.028,w)); } if(a<=ign(gl_FragCoord.xy+3.0)) discard; } // wire mesh (chain link, or steel grating): exact up close, its average see-through further away
- else if(m==15) s.emi=tint*mix(.8,5.0,lit);
+ else if(m==15) s.emi=tint*(mix(.8,5.0,lit)*mix(1.0,mix(.04,1.0,uPow),vK.z));
  else if(m==22){ s.emi=tint*mix(26.0,3.0,lit); if(vK.z>.5){ s.emi*=.09+.91*vU.x*vU.x*vU.x*vU.x; s.alb=vec3(.006); s.rough=.06; clear=1.0; lens=1.0; } } // hotter than the day is bright
  else if(m==16){ s.alb*=.25; s.rough=.06; clear=1.0; s.emi=(vC.r>.35?vC.rgb*vC.rgb:vec3(1.0,.72,.38)*mix(.62,1.2,vU.y))*vK.z*lit*.7*step(.45,hash11(v*31.0)); } // a light colour is a curtain with the lamp behind it
  vec4 c=shade(s,m==6?normalize(mix(N,vec3(0,1,0),.35)):N); if(clear>0.0){ vec3 R=reflect(-V,N); float F=.045+.955*pow(1.0-max(dot(N,V),0.0),5.0); float up=smoothstep(-.25,.25,R.y); c.rgb+=envSample(-R,.05)*lens*.75; c.rgb+=envSample(R,.05)*F*clear*mix(.35,1.0,up)*(m==2||m==16?1.6:1.0); vec3 H=normalize(uSun+V); c.rgb+=uSunCol*sunShadow(vP,N)*D_GGX(max(dot(N,H),0.0),.012)*.04*clear*max(dot(N,uSun),0.0)*.25; }

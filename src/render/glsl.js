@@ -9,6 +9,7 @@ u('uSun', new THREE.Vector3(0, 1, 0)); u('uSunCol', new THREE.Vector3(10, 9, 8))
 u('tShadow', null); u('uShM', [new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()]); u('uShR', [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()]);
 u('tHeight', null); u('tShH', null); u('tGI', null); u('tGIb', null); u('tNightL', null); u('uWorld', new THREE.Vector4(-1536, -3072, 4096, 6144)); u('uGIH', 420);
 u('tSky', null); u('tIrr', null); u('tEnv', null); u('tClouds', null); u('tClouds2', null); u('uCloudMix', 0); u('tPrevCol', null); u('tPrevDepth', null); u('tCol', null); u('tNor', null); u('tNoise', null); u('uHero', new THREE.Vector3()); u('uExposure', 1); u('uPow', 1); // uPow: 0 when the grid is down
+u('uGrid', [0, 1, 2].map(() => new THREE.Vector3())); // and the places it is fed from again: x, z, how far the light has got
 u('tLS', null); u('tGC', null); u('tGN', null); u('uLd', new THREE.Vector4(-7000, -7000, 14000, 1536)); u('uCty', new THREE.Vector4(15000, 19500, 14000, 20)); u('uLA', new THREE.Vector3(.1, .1, .09)); // the country: how high its own shadows reach, how far they come from, height of the ground, share of open sky; its square; where it dissolves, where haze ends, height of the camera; its mean colour
 
 u('uLampN', 0); u('uLampP', Array.from({ length: 8 }, () => new THREE.Vector4())); u('uLampC', Array.from({ length: 8 }, () => new THREE.Vector3())); // lanterns, fires and magic close by: place and 1/reach² (negative: a floodlight), colour
@@ -36,6 +37,13 @@ float luma(vec3 c){ return dot(c,vec3(.2126,.7152,.0722)); }
 vec3 unpackRGB(float p){ vec3 c=vec3(floor(p/65536.0),mod(floor(p/256.0),256.0),mod(p,256.0))/255.0; return c*c; }
 vec2 octE(vec3 n){ n/=abs(n.x)+abs(n.y)+abs(n.z); vec2 o=n.y>=0.0?n.xz:(1.0-abs(n.zx))*vec2(n.x>=0.0?1.0:-1.0,n.z>=0.0?1.0:-1.0); return o*.5+.5; }
 vec3 octD(vec2 e){ e=e*2.0-1.0; vec3 n=vec3(e.x,1.0-abs(e.x)-abs(e.y),e.y); if(n.y<0.0) n.xz=(1.0-abs(n.zx))*vec2(n.x>=0.0?1.0:-1.0,n.z>=0.0?1.0:-1.0); return normalize(n); }
+#ifdef LAND
+// after a power cut the lights come back house by house, outwards from wherever the grid is fed
+uniform vec3 uGrid[3]; float powAt(vec2 p){ float k=uPow; if(k<.995){ float j=36.0*hash12(floor(p/19.0)); for(int i=0;i<3;i++) k=max(k,step(distance(p,uGrid[i].xy)+j,uGrid[i].z)); } return k; } float litAt(vec2 p){ return uLit*powAt(p); }
+#define GRID(p) float uPow=powAt(p),uLit=litAt(p);
+#else
+#define GRID(p)
+#endif
 `;
 export const SKYFN = /* glsl */`
 uniform sampler2D tSky,tClouds;
@@ -92,7 +100,7 @@ void giAt(vec3 P,vec3 N,out float vis,out vec3 bounce){ vec3 q=P+N*5.0;
  }
 // cameras white-balance towards shade: pull skylight part-way to neutral
 vec3 irr(vec3 n){ vec3 c=textureLod(tIrr,octE(n)*(15.0/16.0)+.5/16.0,0.0).rgb; return mix(c,vec3(luma(c))*vec3(1.03,1.0,.96),.46)*mix(1.38,1.0,uNight); }
-vec3 nightLight(vec3 P,vec3 N){ if(uNight<.01) return vec3(0); vec3 e=textureLod(tNightL,worldUV(P.xz+N.xz*2.5),0.0).rgb; 
+vec3 nightLight(vec3 P,vec3 N){ if(uNight<.01) return vec3(0); GRID(P.xz) vec3 e=textureLod(tNightL,worldUV(P.xz+N.xz*2.5),0.0).rgb; 
 #ifdef LAND
  float h=max(0.0,P.y-gnd(P.xz)-5.0),in1=inWorld(worldUV(P.xz),.05); e*=in1; e+=vec3(.052,.041,.032)*(mix(.24,1.0,uPow)*(in1-1.0)*exp(-h*.024));
 #else

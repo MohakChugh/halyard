@@ -8,7 +8,9 @@ export const meet = (w, l, then) => function* (q, G, c) { const S = G.S; yield* 
 // the hour and the weather of a stage. Afterwards the sky goes back to what it was, unless the next stage asks for the same again
 export const sky = (q, G, tod, w, now) => { const s = G.sky, was = s.name; G.setTod(tod); s.hold = 1; if (w) s.setWeather(w, now); q.undo.push(() => { s.hold = 0; if (w) s.setWeather(was); }); };
 // the lamps of the city burn low, until somebody does something about it
-export const dim = (q, k) => { const u = U.uPow, o = { to: v => { k = v; } }; u.value = k; q.each.push(dt => { u.value = damp(u.value, k, 1.4, dt); }); q.undo.push(() => { u.value = 1; }); return o; };
+export const dim = (q, k) => { const u = U.uPow, o = { to: v => { k = v; } }; u.value = k; q.Q.dark = 1; for (const g of U.uGrid.value) g.z = 0; q.each.push(dt => { u.value = damp(u.value, k, 1.4, dt); }); q.undo.push(() => { q.Q.dark = -1; }); return o; };
+// in the dark after dim(q, 0): at (x, z) the grid is fed again, and the lights come on outwards from there. r: how far, at: how far already
+export const grid = (q, i, x, z, r, at = 0, v = 260) => { const g = U.uGrid.value[i].set(x, z, at), o = { r, v }; q.each.push(dt => { g.z = o.v < 0 ? max(o.r, g.z + o.v * dt) : min(o.r, g.z + o.v * dt); }); return o; };
 // a lantern that really lights the place. on: how bright; p: the hook it hangs from
 export const lamp = (q, G, x, y, z, o = {}) => { const l = q.thing('stormlamp', x, y, z, x + z), L = { on: o.on ?? 1, l, k: 0 }; const T = o.c ?? [1, .62, .26]; q.each.push(dt => { L.k = damp(L.k, L.on, 5, dt); const f = L.k * (.94 + .06 * sin(G.world.t * 9 + x)); l.tint = C2(T, f); if (L.k > .03) { G.fx.light(d.set(l.x, l.y - .32, l.z), [T[0] * 6 * f * (o.k ?? 1), T[1] * 6 * f * (o.k ?? 1), T[2] * 6 * f * (o.k ?? 1)], o.r ?? 8); G.fx.glow(d, [T[0] * .7 * f, T[1] * .7 * f, T[2] * .7 * f], .42, .03); } }); return L; }; const C2 = (c, k) => packRGB([c[0] * k, c[1] * k, c[2] * k]);
 // a great bell in its frame, that somebody can ring

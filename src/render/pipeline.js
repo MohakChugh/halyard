@@ -52,7 +52,7 @@ void main(){ float z=textureLod(tD,vUv,0.0).r; vec4 w=uInvVP*vec4(vUv*2.0-1.0,z*
 #else
  float sh=mix(1.0,farShadow(P),inW); vec4 g=mix(vec4(1),textureLod(tGI,vec3(wu,pow(sat(max(h,1.0)/uGIH),.588)),0.0),inW);
 #endif
- vec3 S=uSunCol*ph*sh+mix(up,hz,.55)*g.r*.95+uNight*vec3(.050,.034,.021)*exp(-h*.010)*inW*(.10+uPow*(.25+1.6*luma(textureLod(tNightL,wu,2.0).rgb))); float a=exp(-n*dt); L+=T*S*(1.0-a); T*=a; }
+ GRID(P.xz) vec3 S=uSunCol*ph*sh+mix(up,hz,.55)*g.r*.95+uNight*vec3(.050,.034,.021)*exp(-h*.010)*inW*(.10+uPow*(.25+1.6*luma(textureLod(tNightL,wu,2.0).rgb))); float a=exp(-n*dt); L+=T*S*(1.0-a); T*=a; }
  o=vec4(L,T); }`;
 const COMP = SKYFN + `uniform sampler2D tC,tA,tV,tF,tD; uniform float uFlash; out vec4 o; void main(){ ivec2 p=ivec2(gl_FragCoord.xy); vec4 c=texelFetch(tC,p,0); float A=uProj[2][2],B=uProj[3][2]; float z=texelFetch(tD,p,0).r; float d0=B/(z*2.0-1.0+A); vec2 ao=vec2(1); vec4 v=vec4(0); float w=0.0; vec2 hs=vec2(textureSize(tV,0)),q=vUv*hs-.5; vec2 f=fract(q); ivec2 b=ivec2(floor(q)); vec2 as=vec2(0);
  for(int i=0;i<4;i++){ ivec2 k=ivec2(i&1,i>>1); ivec2 u=clamp(b+k,ivec2(0),ivec2(hs)-1); float zz=texelFetch(tD,min(u*2+1,ivec2(uRes.xy)-1),0).r; float d=B/(zz*2.0-1.0+A); float g=(k.x==1?f.x:1.0-f.x)*(k.y==1?f.y:1.0-f.y)*(1.0/(.001+abs(d-d0)/d0))+1e-5; v+=texelFetch(tV,u,0)*g; as+=texelFetch(tA,u,0).rg*g; w+=g; } v/=w; ao=as/w;
