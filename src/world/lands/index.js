@@ -10,7 +10,7 @@ export const LANDS = {
   ravipura: { city: 'Ravipura', wild: 'The Red Plains', wet: 'The Vahini', places: [['Suryagaon', 100, 4300, 420], ['Khetri Wells', -6500, 700, 420], ['Banjar', -3500, -4400, 420], ['Dhara', 3600, -4850, 420], ['Rohini Fort', 100, -1950, 330], ['The Sun Fields', 4900, -1400, 700]], start: [420, 700, 40, 120, Math.PI], zones: { oldcity: .9, dyers: .8, bazaar: 1, glassworks: .8, riverside: .6, sunfield: .5, cantonment: .4 } },
 };
 // lamps out in the country: how bright, how far
-const GLOW = { lamp: [1], lampOld: [.55], lanterns: [.5], mastLight: [.9, 62], noodleboat: [.75, 17], teahut: [.75, 12] };
+const GLOW = { lamp: [1], lampOld: [.55], lanterns: [.5], mastLight: [.9, 62], noodleboat: [.75, 17], teahut: [.75, 12], kitchen: [.7, 12] };
 // what has to be fetched, and what can be packed for the graphics chip while the rest is still on its way
 export function landPack(P, id, lean) { const q = Squeeze.on(P.r), gs = Land.ground(q, lean); return { q, files: [...Land.files(id, lean), ...gs.files, ...Flora.files(id, lean)], paint: () => loadMaterials(P.r, gs, ['tGC', 'tGN']) }; }
 export async function openLand(P, step, touch, paint, id, pack) { const D = LANDS[id];
