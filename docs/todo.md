@@ -81,7 +81,7 @@ For each: body, suit, gear, cloth, movement, camera, attacks, powers, finishers,
 - [x] Water with real waves
 - [x] People with real bodies, faces, clothes and stances, feet on the ground
 - [x] Rooms and shops behind the windows from real photographs, windows and walls that are not all alike
-- [ ] Road surfaces: seams, patches, worn lanes, finer cracks
+- [x] Road surfaces: seams, patches, worn lanes, finer cracks
 - [ ] Cars with better bodies, paint and glass
 - [x] Trees and grass from section 3 in the old parks
 - [ ] Weight in the way people, capes and vehicles move
