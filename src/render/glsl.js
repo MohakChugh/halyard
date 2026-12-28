@@ -10,6 +10,7 @@ u('tShadow', null); u('uShM', [new THREE.Matrix4(), new THREE.Matrix4(), new THR
 u('tHeight', null); u('tShH', null); u('tGI', null); u('tGIb', null); u('tNightL', null); u('uWorld', new THREE.Vector4(-1536, -3072, 4096, 6144)); u('uGIH', 420);
 u('tSky', null); u('tIrr', null); u('tEnv', null); u('tClouds', null); u('tClouds2', null); u('uCloudMix', 0); u('tPrevCol', null); u('tPrevDepth', null); u('tCol', null); u('tNor', null); u('tNoise', null); u('uHero', new THREE.Vector3()); u('uExposure', 1); u('uPow', 1); // uPow: 0 when the grid is down
 u('uGrid', [0, 1, 2].map(() => new THREE.Vector3())); // and the places it is fed from again: x, z, how far the light has got
+u('uGap', [0, 1, 2].map(() => new THREE.Vector4())); u('uGapK', 0); u('uBow', 0); // holes in a closed sky: a point on the shaft of sun each lets through and its radius; how many times brighter it is in there; a rainbow
 u('tLS', null); u('tGC', null); u('tGN', null); u('uLd', new THREE.Vector4(-7000, -7000, 14000, 1536)); u('uCty', new THREE.Vector4(15000, 19500, 14000, 20)); u('uLA', new THREE.Vector3(.1, .1, .09)); // the country: how high its own shadows reach, how far they come from, height of the ground, share of open sky; its square; where it dissolves, where haze ends, height of the camera; its mean colour
 
 u('uLampN', 0); u('uLampP', Array.from({ length: 8 }, () => new THREE.Vector4())); u('uLampC', Array.from({ length: 8 }, () => new THREE.Vector3())); // lanterns, fires and magic close by: place and 1/reach² (negative: a floodlight), colour
@@ -41,7 +42,10 @@ vec3 octD(vec2 e){ e=e*2.0-1.0; vec3 n=vec3(e.x,1.0-abs(e.x)-abs(e.y),e.y); if(n
 // after a power cut the lights come back house by house, outwards from wherever the grid is fed
 uniform vec3 uGrid[3]; float powAt(vec2 p){ float k=uPow; if(k<.995){ float j=36.0*hash12(floor(p/19.0)); for(int i=0;i<3;i++) k=max(k,step(distance(p,uGrid[i].xy)+j,uGrid[i].z)); } return k; } float litAt(vec2 p){ return uLit*powAt(p); }
 #define GRID(p) float uPow=powAt(p),uLit=litAt(p);
+// where a hole in the clouds lets the sun through
+uniform vec4 uGap[3]; uniform float uGapK,uBow; float gapAt(vec3 P){ if(uGapK<=0.0) return 1.0; float k=0.0; for(int i=0;i<3;i++){ float w=uGap[i].w; if(w<=0.0) continue; vec3 d=P-uGap[i].xyz; d-=uSun*dot(d,uSun); k=max(k,smoothstep(w,max(w*.80,w-600.0),length(d))); } return 1.0+uGapK*k; }
 #else
+#define gapAt(P) 1.0
 #define GRID(p)
 #endif
 `;
@@ -121,7 +125,7 @@ vec3 envSample(vec3 R,float rough){ return textureLod(tEnv,R,sqrt(rough)*6.5).rg
 vec3 lamps(Surf s,float nv,vec3 F0,float a,out vec3 sp){ vec3 e=vec3(0); sp=e; for(int i=0;i<uLampN;i++){ vec3 d=uLampP[i].xyz-s.P; float l=dot(d,d),w=uLampP[i].w,q=1.0-l*abs(w); if(q>0.0){ d*=inversesqrt(max(l,1e-4)); float nl=max(dot(s.N,d),0.0); vec3 E=uLampC[i]*(q*q/(w<0.0?1.0:1.0+l*.35)); /* below nothing: a floodlight, as bright far away as close by */ e+=E*(.12+.88*nl); sp+=E*nl*F0*(D_GGX(max(dot(s.N,normalize(d+s.V)),0.0),max(a,.02))*V_Smith(nv,nl,a)); } } return e; }
 // returns radiance; w = share that came from ambient light (lets screen-space AO darken only that part)
 vec4 shade(Surf s,vec3 gN){ float nv=max(dot(s.N,s.V),.02); vec3 F0=mix(vec3(s.spec),s.alb,s.metal),dif=s.alb*(1.0-s.metal),dm=mix(dif,vec3(luma(dif)),s.mono*uNight); float vis; vec3 bo; giAt(s.P,gN,vis,bo);
-  float nl=dot(s.N,uSun); float sh=nl>0.0||s.trans>0.0?s.sun*(s.sh>=0.0?s.sh:sunShadow(s.P,gN)):0.0; vec3 L=uSunCol*sh; vec3 H=normalize(uSun+s.V); float a=max(s.rough*s.rough,.002),nh=max(dot(s.N,H),0.0),vh=max(dot(s.V,H),0.0); float ss=sat(s.spec*25.0+s.metal); vec3 F=(F0+(1.0-F0)*pow(1.0-vh,5.0))*ss;
+  float nl=dot(s.N,uSun); float sh=nl>0.0||s.trans>0.0?s.sun*(s.sh>=0.0?s.sh:sunShadow(s.P,gN)):0.0; vec3 L=uSunCol*(sh*gapAt(s.P)); vec3 H=normalize(uSun+s.V); float a=max(s.rough*s.rough,.002),nh=max(dot(s.N,H),0.0),vh=max(dot(s.V,H),0.0); float ss=sat(s.spec*25.0+s.metal); vec3 F=(F0+(1.0-F0)*pow(1.0-vh,5.0))*ss;
   float nlp=max(nl,0.0); vec3 dir=L*nlp*(dm/PI*(1.0-F)+F*D_GGX(nh,a)*V_Smith(nv,nlp,a)); if(s.trans>0.0) dir+=L*dm/PI*s.trans*max(0.0,.35-.65*nl);
   vec3 ng=nightLight(s.P,gN); if(s.mono<.5) ng=mix(ng,vec3(luma(ng)),.55); /* the eye takes the lamplight off a face */ vec3 amb=irr(s.N)*vis+bo*(1.0+.25*s.N.y)*(1.0-.3*vis)+ng; vec3 ls; amb+=lamps(s,nv,F0,a,ls); dir+=ls*ss; vec3 aD=(amb*dif+uNight*vec3(.062,.090,.158)*(.3+.7*vis)*dm)/PI*s.ao;
   vec3 R=reflect(-s.V,s.N); R=normalize(mix(R,s.N,a)); vec2 ab=envBRDF(s.rough,nv); float so=sat(pow(nv+s.ao,exp2(-16.0*s.rough-1.0))-1.0+s.ao); vec3 sp=envSample(R,s.rough)*(F0*ab.x+ab.y)*so*mix(1.0,sat(vis*1.6+.12),s.rough);

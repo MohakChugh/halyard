@@ -31,7 +31,7 @@ void main(){ GRID(vP.xz) if(vF<.99&&ign(gl_FragCoord.xy+7.0)>vF) discard;
 #endif
  int m=int(vK.w*255.0+.5); vec3 N=normalize(vN),V=cameraPosition-vP; float dist=length(V); V/=dist; vec3 tint=unpackRGB(vI.x); if(m!=6&&!gl_FrontFacing) N=-N;
  Surf s=surf(vP,N,V); s.alb=vC.rgb*vC.rgb*mix(vec3(1),tint,m==12?0.0:vK.y); s.rough=vC.w; s.metal=vK.x; float v=vI.y,lit=uLit; vec4 nz=texture(tNoise,vL.xz*.31+vL.y*vec2(.23,.41)+v*7.0),nf=texture(tNoise,vL.xy*1.7+vL.z*.9); float clear=0.0,lens=0.0;
- if(m==0) s.alb*=.78+.4*nz.r;
+ if(m==0){ if(s.alb.r<1.2e-4) s.spec=0.0; /* foil that keeps all of it */ s.alb*=.78+.4*nz.r; }
  else if(m==1){ float g=vU.x/.145; float id=floor(g); float e=abs(fract(g)-.5); s.alb*=(.62+.6*hash11(id+v*13.0))*(.75+.5*texture(tNoise,vec2(vU.x*3.0,vU.y*.22)).g)*mix(.45,1.0,smoothstep(.5,.44,e)); }
  else if(m==2){ s.alb=vec3(.008); s.rough=.05; clear=1.0; }
  else if(m==3) s.emi=s.alb*vK.z*mix(.10,5.5,lit);

@@ -88,7 +88,7 @@ A small thread ties the stories together. In every city somebody has been buying
 ## Noontide — Ravipura
 
 **Who.** Ishaan Rathore, 27, mirror technician at the Suraj solar tower.
-**Why here.** Someone turned six thousand mirrors on a crowd. Ishaan stood in the beam so that others could run, and the light stayed in him. He is strongest at noon and weakest at midnight, and the people who aimed the mirrors want to know how he lived.
+**Why here.** Someone turned fourteen hundred mirrors on a crowd. Ishaan stood in the beam so that others could run, and the light stayed in him. He is strongest at noon and weakest at midnight, and the people who aimed the mirrors want to know how he lived.
 
 **Look.** White wrap top with a marigold edge and a knee-length white wrap, marigold sash whose long ends trail in flight, indigo trousers, bare forearms with glowing gold seams like mended pottery, brass bangles and a sun brooch, an indigo anti-glare stripe under the eyes, open face, black hair.
 
@@ -102,7 +102,7 @@ A small thread ties the stories together. In every city somebody has been buying
 3. **High River** — The river stands in the streets, and it has not rained for nine weeks. Carry loaded boats to the palace roof, then be the bollard for a pump barge without a rudder, because all the others are under water. Dadi stays where she is, on the table.
 4. **Blackout Market** — The only lit place in town is the old stadium, where the Ashmen sell the city its own light by the hour. Everything in there can be thrown.
 5. **Heavy Weather** — A cargo airship with torn cells sinks over the western quarters in a storm. Carry it to the airfield, from one gap in the clouds to the next.
-6. **Grahan** — The sun goes dark over the tower. Fight without light, then bring the mirrors round.
+6. **Twelve Suns** — A total eclipse at noon, two hundred mirrors in black foil, and Grahan over the tower. He takes all the light Ishaan has. What is left is a jar of lemons that has stood in the sun for forty days, a sister at the one lever, and twelve hundred mirrors with a ring of sun in each.
 
 **City.** A great brown river with stepped ghats, temples and domes, a hill fort, painted old quarters with roof terraces, glass towers, a metro on viaducts, a long sea-link bridge, markets, auto-rickshaws. Beyond: mustard fields, lone trees, dry hills, a stepwell, a salt pan, the solar field with its tower.
 
