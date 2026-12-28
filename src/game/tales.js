@@ -2,7 +2,7 @@
 import * as isobar from './tales/isobar.js'; import * as curfew from './tales/curfew.js'; import * as orrery from './tales/orrery.js'; import * as noontide from './tales/noontide.js';
 const ALL = { isobar, curfew, orrery, noontide };
 export const TALES = { isobar: isobar.jobs, curfew: curfew.jobs, orrery: orrery.jobs, noontide: noontide.jobs };
-export const TIPS = Object.assign({}, ...Object.values(ALL).map(t => t.hints)), MOVES = Object.fromEntries(Object.entries(ALL).map(([k, t]) => [k, t.moves])), PLOT = Object.fromEntries(Object.entries(ALL).map(([k, t]) => [k, Object.keys(t.hints).filter(h => !t.moves.includes(h))]));
+export const TIPS = Object.assign({}, ...Object.values(ALL).map(t => t.hints)), MOVES = Object.fromEntries(Object.entries(ALL).map(([k, t]) => [k, t.moves])), PLOT = Object.fromEntries(Object.entries(ALL).map(([k, t]) => [k, [...new Set(t.jobs.flatMap(J => J.tips))].filter(h => t.hints[h] && !t.moves.includes(h))])); // in the order of the story
 // what has changed in a city since its story was told, whoever walks through it
 export const WORLD = { carillon: curfew.world, valdorne: orrery.world, ravipura: noontide.world };
 // Who is on the radio in each place, what the local gang is called, and how trouble is announced ('%' is the street).
