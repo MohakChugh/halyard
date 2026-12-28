@@ -2,10 +2,10 @@
 import { rng, clamp, lerp, angDiff, smooth, lin, packRGB } from '../core/util.js'; import { obb } from './life.js'; import { carTint, SPEC } from './street.js'; import { BRIDGES, EL, PIERS, VESSELS, TRAIN, GONDOLA } from './landmarks.js'; import { shoreW, shoreE, shore2 } from './plan.js'; import './craft.js';
 const { abs, hypot, max, min, sqrt, sin, cos, PI } = Math;
 // solid parts of each: [middle along its length, half length, half width, from, to]. The first one tells how large it is
-export const SHAPE = { train: [[0, 7.6, 1.34, -.5, 3.75]], gondola: [[0, 3, 1.6, 0, 2.8]], ferry: [[0, 24, 6, -.5, 9]], barge: [[0, 30, 7, -.5, 2.2]], tug: [[0, 9, 3, -.5, 5]], sail: [[0, 5, 1.5, -.5, 1]], longboat: [[0, 7.6, 1.05, -.5, 1.8]], matboat: [[0, 3.8, 1.15, -.4, 1.8]],
+export const SHAPE = { train: [[0, 7.6, 1.34, -.5, 3.75]], gondola: [[0, 3, 1.6, 0, 2.8]], ferry: [[0, 24, 6, -.5, 9]], barge: [[0, 30, 7, -.5, 2.2]], tug: [[0, 9, 3, -.5, 5]], sail: [[0, 5, 1.5, -.5, 1]], longboat: [[0, 7.6, 1.05, -.5, 1.8]], matboat: [[0, 3.8, 1.15, -.4, 1.8]], lorry: [[-1.5, 1.9, 1.12, .5, 1.22], [.9, .52, 1.0, .5, 2.42], [2.2, .85, .95, .3, 1.7]],
   metro: [[0, 8.5, 1.46, 0, 3.8]], express: [[-1, 9.4, 1.46, 0, 3.77]], saloon: [[0, 10.4, 1.46, 0, 3.78]], coach: [[0, 10.75, 1.46, 0, 3.84]], mail: [[0, 10.75, 1.46, 0, 3.84]], mailopen: [[0, 10.75, 1.46, 0, 3.84]], steam: [[-.75, 8.85, 1.4, 0, 3.4]], cog: [[0, 6.4, 1.4, 0, 3.78]],
   heli: [[.5, 3.7, 1.14, .3, 3.3], [-5.2, 2.4, .25, 1.9, 2.8]], jet: [[.6, 7, 1.1, .9, 2.5], [-2, 3.2, 4.4, 1.5, 1.86]], airliner: [[0, 17.5, 1.95, 2, 5.96], [.6, 3.4, 17, 3, 3.95]], boat: [[0, 4.2, 1.4, -.5, .94]], cargo: [[0, 74, 12.4, -6, 9.6], [-51, 5, 11, 9, 29], [12, 53, 10.4, 9, 17.8]] };
-const MODEL = { train: TRAIN, gondola: GONDOLA, ...VESSELS, longboat: 'longboat', matboat: 'matboat' }, FAR = { cargo: 7000, airliner: 6500, heli: 3600, jet: 3600 };
+const MODEL = { train: TRAIN, gondola: GONDOLA, ...VESSELS, longboat: 'longboat', matboat: 'matboat', lorry: 'lorry' }, FAR = { cargo: 7000, airliner: 6500, heli: 3600, jet: 3600 };
 export class Fleet {
   constructor(props) { this.props = props; this.items = []; this.trains = []; this.dyn = {}; this.time = 0; }
   // o: {k: what kind, p: its model when that is something else, x, y, z, yaw, ...}. ride: what the player can do with it

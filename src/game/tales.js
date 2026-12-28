@@ -1,10 +1,10 @@
 // The stories told outside New Meridian: one list of missions per hero, told in that hero's home city.
-import * as isobar from './tales/isobar.js'; import * as curfew from './tales/curfew.js';
-const ALL = { isobar, curfew };
-export const TALES = { isobar: isobar.jobs, curfew: curfew.jobs, orrery: [], noontide: [] };
+import * as isobar from './tales/isobar.js'; import * as curfew from './tales/curfew.js'; import * as orrery from './tales/orrery.js';
+const ALL = { isobar, curfew, orrery };
+export const TALES = { isobar: isobar.jobs, curfew: curfew.jobs, orrery: orrery.jobs, noontide: [] };
 export const TIPS = Object.assign({}, ...Object.values(ALL).map(t => t.hints)), MOVES = Object.fromEntries(Object.entries(ALL).map(([k, t]) => [k, t.moves])), PLOT = Object.fromEntries(Object.entries(ALL).map(([k, t]) => [k, Object.keys(t.hints).filter(h => !t.moves.includes(h))]));
 // what has changed in a city since its story was told, whoever walks through it
-export const WORLD = { carillon: curfew.world };
+export const WORLD = { carillon: curfew.world, valdorne: orrery.world };
 // Who is on the radio in each place, what the local gang is called, and how trouble is announced ('%' is the street).
 export const VOICE = {
   meridian: { radio: 'Dot', gang: 'Magpies' },

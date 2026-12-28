@@ -74,12 +74,12 @@ A small thread ties the stories together. In every city somebody has been buying
 **With.** Emil, the railway's youngest signalman. Mother Aldine, who keeps the ferry and the old songs.
 **Against.** The Regent's **Grey Guard** (rifles, shield-bearers, a captain) and the **Hollow**: stone figures walking on broken lenses, small, large and winged. Beneath the lake sleeps the **Tarn King**.
 
-1. **Small Hours** — Take the first ring out of the museum and learn to use it.
-2. **The 6:10 to Hochfirn** — An avalanche has caught the mountain train on a viaduct. Hold the bridge, bring them off.
-3. **Glass Thieves** — The Guard is packing the last lenses. Take the observatory back.
+1. **Small Hours** — Take the third ring out of the Regent's Cabinet, learn to use it, and wind the clock.
+2. **The 6:10 to Hochfirn** — A giant throws rocks at the mountain train, which stands on a viaduct with its brake on. Break the rocks, bring the passengers down to the ferry, let the train roll home.
+3. **Glass Thieves** — The three lenses leave the valley tonight, by lorry, by boat and by helicopter. Take them back and set them.
 4. **Standing Ones** — Four stone circles in the high meadows. Turn the rings to match the sky while the Hollow come.
 5. **Thaw** — The dam is cracking. Empty the village below, slow the water, close the cracks.
-6. **Tarn King** — The lake stands up. Climb him with steps through space and put out three hearts.
+6. **Tarn King** — The lake stands up, and three hearts hold back the morning. Put them out one by one, then sing the verse nobody has heard.
 
 **Land.** Real high mountains: snow, rock walls, glaciers, larch and fir forest, flower meadows, a long lake. An old town with steep tiled roofs and an arcaded market, a castle observatory on its crag, a dam, villages, a cogwheel railway, a cable car, a small airfield.
 

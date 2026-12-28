@@ -64,7 +64,7 @@ For each: body, suit, gear, cloth, movement, camera, attacks, powers, finishers,
 ## 8 Stories
 - [x] Isobar 1–6
 - [x] Curfew 1–6
-- [ ] Orrery 1–6
+- [x] Orrery 1–6
 - [ ] Noontide 1–6
 - [ ] Street crimes, trials, collectables, viewpoints for each city
 - [ ] Hint texts and clips for every new mission
