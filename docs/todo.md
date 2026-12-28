@@ -90,6 +90,7 @@ For each: body, suit, gear, cloth, movement, camera, attacks, powers, finishers,
 - [x] Cumulus clouds with flat bases and billowing tops, low small ones, ragged edges; streaks of ice cloud in patches
 - [x] Far woods as crisp as near ones: one photograph of a tree at a time, with its own inner shade
 - [x] Pale cloud bases and round tops, cable cars with passengers behind real windows, coach roofs with vents, stone parapets that stop whoever walks into them, a round map that shows roads and houses in open country, puddles with a damp rim
+- [x] Trees between 27 and 90 metres: trunks and boughs as clean tubes, larger tufts photographed with leaves of their true size, no tufts seen edge-on
 
 ## 11 Tests
 - [~] Unit tests: old city unchanged, each new city complete, roads connect, missions placed on free ground, saves
