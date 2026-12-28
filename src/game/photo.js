@@ -1,15 +1,19 @@
 // Photo mode: the city stands still, the camera flies, and the picture is rendered at full size before it is saved.
 import { Vector3 as V } from 'three'; import { clamp, damp, angDiff } from '../core/util.js';
 const LOOKS = [['Natural', {}], ['Late sun', { tint: [1.09, 1, .87], split: .85, sat: 1.18 }], ['Steel', { tint: [.91, 1, 1.12], sat: .78, contrast: 1.2 }], ['Night shift', { sat: 0, contrast: 1.36, vig: .5 }], ['Old print', { tint: [1.06, 1.01, .9], sat: .72, contrast: .98, vig: .42, split: .2 }]];
+const far = v => v > 995 ? (v / 1000).toFixed(1) + ' km' : Math.ceil(v / 10) * 10 + ' m';
+// how certain sights, [name, x, y, z, nearest, farthest], stand from point p: the closest first, bad: why one of them would not count
+export const sights = (G, l, p) => l.map(([name, x, y, z, a, b]) => { const d = Math.hypot(x - p.x, y - p.y, z - p.z); let bad = d < a ? far(a - d) + ' too close' : d > b ? far(d - b) + ' too far away' : ''; if (!bad) { const h = G.col.ray(p.x, p.y, p.z, (x - p.x) / d, (y - p.y) / d, (z - p.z) / d, d, {}); if (h && h.t < d - 70) bad = 'something is in the way'; } return { name, x, y, z, d, bad }; }).sort((a, b) => a.d - b.d);
 export class Photo {
   constructor(G) { this.G = G; this.v = new V(); this.n = this.k = this.i = 0; this.l = []; }
   enter() { const G = this.G, P = G.P, c = P.camera, f = c.getWorldDirection(new V()), g = P.grade; this.p = c.position.clone(); this.yaw = Math.atan2(f.x, f.z); this.pitch = Math.asin(clamp(f.y, -1, 1)); this.fov = 50; this.old = { ...g, tint: g.tint.clone() }; this.look = 0; this.blur = this.hide = false; this.shot = 0; this.v.set(0, 0, 0); this.text(LOOKS[0][0]); this.goal = null; this.k = 0; this.guide(); if (this.l.some(s => !s.bad)) this.turn(); }
   exit() { const G = this.G, P = G.P; if (this.res) this.size(); Object.assign(P.grade, { ...this.old, tint: P.grade.tint.copy(this.old.tint) }); P.dof.amt = 0; G.view.m.setVisible(true); P.flags.cut = 1; }
   text(t) { this.G.ui.photo.querySelector('#pht').textContent = t; }
-  // a job that wants certain sights in the picture: is one in reach from here, how does it stand, and a press that turns the camera to it
-  ready() { const G = this.G, f = G.quests.cur?.q?.sights; if (!f) return null; if (this.k++ % 12 === 0) this.l = f(G.P.camera.position); return this.l.find(s => !s.bad)?.name; }
+  // a job that wants certain sights in the picture, or the city's own album: is one in reach from here, how does it stand, and a press that turns the camera to it
+  get who() { const { quests: { cur }, world } = this.G; return cur ? cur.q : world; }
+  ready() { const G = this.G, w = this.who; if (!w?.sights || w === G.world && G.S.speed > 12) return null; if (this.k++ % 12 === 0) this.l = w.sights(G.P.camera.position); return this.l.find(s => !s.bad)?.name; }
   frames(s, cam = this.G.P.camera) { const v = new V(s.x, s.y, s.z).project(cam); return v.z <= 1 && Math.abs(v.x) <= .72 && Math.abs(v.y) <= .78; }
-  guide() { const G = this.G, f = G.quests.cur?.q?.sights; if (this.k++ % 6) return; const l = this.l = f ? f(this.p) : [], ok = l.filter(s => !s.bad), in_ = ok.find(s => this.frames(s)), n = ok[this.i % ok.length]; G.ui.sight(in_ ? in_.name + ' is in the picture' : n ? 'Aim at ' + n.name : l.length ? `${l[0].name}: ${l[0].bad}` : '', in_ ? 'ok' : n ? 'aim' : ''); }
+  guide() { const G = this.G; if (this.k++ % 6) return; const l = this.l = this.who?.sights?.(this.p) ?? [], ok = l.filter(s => !s.bad), in_ = ok.find(s => this.frames(s)), n = ok[this.i % ok.length]; G.ui.sight(in_ ? in_.name + ' is in the picture' : n ? 'Aim at ' + n.name : l.length ? `${l[0].name}: ${l[0].bad}` : '', in_ ? 'ok' : n ? 'aim' : ''); }
   turn() { const l = this.l.filter(s => !s.bad); this.goal = l.length ? l[this.i++ % l.length] : this.l[0]; this.G.audio.play('tick', { ui: 1 }); }
   style(d) { const g = this.G.P.grade, o = this.old, n = LOOKS.length; this.look = (this.look + d + n) % n; const [name, k] = LOOKS[this.look]; Object.assign(g, { ...o, ...k, tint: g.tint.set(...(k.tint ?? o.tint.toArray())) }); this.text(name); this.G.audio.play('tick', { ui: 1 }); }
   focus() { this.blur = !this.blur; this.text(this.blur ? 'Focus on the hero' : 'Everything in focus'); this.G.audio.play('tick', { ui: 1 }); }
@@ -20,6 +24,6 @@ export class Photo {
     c.position.copy(p); c.fov = this.fov; c.lookAt(p.x + f.x, p.y + f.y, p.z + f.z); P.dof.amt = damp(P.dof.amt, this.blur ? .034 : 0, 8, dt); P.dof.focus = Math.max(.6, p.distanceTo(h)); }
   // the still is drawn larger than the live view, and given time to settle
   size(big) { const { P } = this.G, q = P.q; if (big) { this.res = [q.scale, q.out, P.k]; q.scale = P.k = 1; q.out = 2; } else { [q.scale, q.out, P.k] = this.res; this.res = null; } P.resize(innerWidth, innerHeight, big ? 2 : devicePixelRatio); }
-  take() { if (this.shot) return; const G = this.G; this.shot = 24; this.size(true); G.audio.play('shutter', { ui: 1 }); G.ui.flash(); G.quests.cur?.q?.onPhoto?.(G.P.camera); }
+  take() { if (this.shot) return; const G = this.G; this.shot = 24; this.size(true); G.audio.play('shutter', { ui: 1 }); G.ui.flash(); this.who?.onPhoto?.(G.P.camera); }
   after() { if (!this.shot || --this.shot) return; this.G.P.r.domElement.toBlob(b => { if (!b) return this.text('The picture could not be saved'); const name = `halyard-${Date.now().toString(36)}.png`, save = () => { const a = document.createElement('a'), u = URL.createObjectURL(b); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 4000); this.text('Saved to your downloads'); }, files = this.G.touch ? [new File([b], name, { type: 'image/png' })] : []; this.n++; if (files.length && navigator.canShare?.({ files })) navigator.share({ files }).then(() => this.text('Passed on'), e => e.name === 'AbortError' ? this.text('Not saved') : save()); /* on a phone: the share sheet, which can put it among the photos */ else save(); }, 'image/png'); this.size(); }
 }

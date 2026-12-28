@@ -17,7 +17,7 @@ export class Movers extends Fleet {
     if (country.rope) { this.rope = country.rope; for (const s of [1, -1]) this.add({ k: 'gondola', s, side: s * 2.4, x: 0, y: 0, z: 0, yaw: 0, ride: 'cabin' }); } }
   // ---- rails. How fast a bend may be taken is worked out once for every line
   bends(l, a) { const v = new Float32Array(l.n).fill(99), at = k => atan2(l.N[k * 2 + 1], l.N[k * 2]); for (let i = 1; i + 1 < l.n; i++) { const d = abs(angDiff(at(i - 1), at(i + 1))) / max(1, l.L[i + 1] - l.L[i - 1]), q = d > 1e-5 ? sqrt(a / d) : 99; for (let k = max(0, i - 2); k <= min(l.n - 1, i + 2); k++) v[k] = min(v[k], q); } return v; }
-  idx(l, s) { return clamp(round(s / l.len * (l.n - 1)), 0, l.n - 1); }
+  idx(l, s) { const i = this.ways.seg(l, s); return s - l.L[i] > l.L[i + 1] - s ? i + 1 : i; }
   line(l, L) { const metro = l.kind === 'metro', list = metro ? ['metro', 'metro', 'metro', 'metro'] : L.train, bend = this.bends(l, metro ? 1.6 : 1.4), tint = hex(metro ? L.metro : L.tint); let at = 0; const cars = list.map(n => { const k = n.replace('-', ''), q = { k, turn: n[0] === '-' ? -1 : 1, at: at + CAR[k] }; at += CAR[k] * 2; return q; }), H = at / 2; for (const c of cars) c.at = H - c.at;
     const n = metro ? 2 : max(1, round(l.len / 9000)), all = l.stops.map(q => q.s), loop = l.tracks.length > 1 ? [] : null, first = max(H + 1, all[0] ?? 0), last = min(l.len - H - 1, all[all.length - 1] ?? 1e9);
     // on two tracks they keep right and change over at the ends; on a single one every train has its own part of the line, from one station to another

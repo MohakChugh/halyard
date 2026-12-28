@@ -19,6 +19,6 @@ export class Save {
   // returns the number of levels gained
   gain(xp) { const d = this.d; d.xp += xp; let n = 0; while (d.lv < TOP && d.xp >= need(d.lv)) { d.xp -= need(d.lv); d.lv++; d.pts++; n++; } if (d.lv >= TOP) d.xp = Math.min(d.xp, need(TOP)); this.put(); return n; }
   buy(id) { const d = this.d; if (d.pts < 1 || d.sk[id]) return false; d.pts--; d.sk[id] = 1; this.put(); return true; }
-  suitOpen(i) { const q = this.role.suits?.[i], d = this.d; return !q || d.suits ? true : q.q ? !!d.done[q.q] : q.lv ? d.lv >= q.lv : q.tok ? Object.keys(d.tok).length >= q.tok : q.tri ? Object.keys(d.best).length >= q.tri : true; }
+  suitOpen(i) { const q = this.role.suits?.[i], d = this.d; return !q || d.suits ? true : q.q ? !!d.done[q.q] : q.lv ? d.lv >= q.lv : q.tok ? Object.keys(this.all.tok).length >= q.tok : q.tri ? q.tri.every(k => this.all.best[k]) : true; } // tokens and trials of New Meridian count, wherever the game is open
   apply(S, combat) { const u = { cap: 0, zip: 0, window: 0, launch: 0, pump: 0 }; for (const k of this.role.skills) if (this.d.sk[k.id]) k.fx(u); S.up = u; if (combat.G?.pow) combat.G.pow.up = u; combat.max = 100 + (u.hp || 0); combat.dmg = u.dmg || 1; combat.gadMax = 3 + (u.snare || 0); combat.gain = u.focus || 1; }
 }
