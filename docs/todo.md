@@ -65,7 +65,7 @@ For each: body, suit, gear, cloth, movement, camera, attacks, powers, finishers,
 - [x] Isobar 1–6
 - [x] Curfew 1–6
 - [x] Orrery 1–6
-- [~] Noontide 1–6 (1–3 done)
+- [~] Noontide 1–6 (1–4 done)
 - [ ] Street crimes, trials, collectables, viewpoints for each city
 - [ ] Hint texts and clips for every new mission
 
