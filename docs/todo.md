@@ -74,7 +74,7 @@ For each: body, suit, gear, cloth, movement, camera, attacks, powers, finishers,
 - [x] City page: picture, map, what is there; everything open
 - [x] Own progress for each hero, old saves and progress codes still work
 - [x] Map, title view, photo mode, cheats and settings for every city
-- [ ] Phone layout
+- [x] Phone layout: every stage of every mission measured at 640, 667, 844, 932 and 1024 pixels, nothing covers anything
 
 ## 10 Realism for everything, New Meridian too
 - [x] Clouds, haze, sun and shade with more depth
