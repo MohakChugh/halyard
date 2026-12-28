@@ -77,7 +77,7 @@ For each: body, suit, gear, cloth, movement, camera, attacks, powers, finishers,
 - [ ] Phone layout
 
 ## 10 Realism for everything, New Meridian too
-- [ ] Clouds, haze, sun and shade with more depth
+- [x] Clouds, haze, sun and shade with more depth
 - [x] Water with real waves
 - [x] People with real bodies, faces, clothes and stances, feet on the ground
 - [x] Rooms and shops behind the windows from real photographs, windows and walls that are not all alike

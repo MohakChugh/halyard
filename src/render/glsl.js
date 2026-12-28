@@ -12,7 +12,7 @@ u('tShadow', null); u('uShM', [new THREE.Matrix4(), new THREE.Matrix4(), new THR
 u('tHeight', null); u('tShH', null); u('tGI', null); u('tGIb', null); u('tNightL', null); u('uWorld', new THREE.Vector4(-1536, -3072, 4096, 6144)); u('uGIH', 420);
 u('tSky', null); u('tIrr', null); u('tEnv', null); u('tClouds', null); u('tClouds2', null); u('uCloudMix', 0); u('tPrevCol', null); u('tPrevDepth', null); u('tCol', null); u('tNor', null); u('tNoise', null); u('uHero', new THREE.Vector3()); u('uExposure', 1); u('uLawn', 0); /* how far from the camera lawns have blades */ u('uPow', 1); // uPow: 0 when the grid is down
 u('uGrid', [0, 1, 2].map(() => new THREE.Vector3())); // and the places it is fed from again: x, z, how far the light has got
-u('uGap', [0, 1, 2].map(() => new THREE.Vector4())); u('uGapK', 0); u('uBow', 0); // holes in a closed sky: a point on the shaft of sun each lets through and its radius; how many times brighter it is in there; a rainbow
+u('uGap', [0, 1, 2].map(() => new THREE.Vector4())); u('uGapK', 0); u('uBow', 0); u('uCov', new THREE.Vector4(1, .6, .45, 1)); u('uWind', new THREE.Vector2(3, 7)); u('uShade', 0); u('uClA', new THREE.Vector3()); u('uClB', new THREE.Vector3()); u('uSunHi', new THREE.Vector3()); /* clouds: how many, how far the wind has blown them (km), how dark their shade is, how far from here the two maps of them were taken, the sun up where the ice clouds are */ // holes in a closed sky: a point on the shaft of sun each lets through and its radius; how many times brighter it is in there; a rainbow
 u('tLS', null); u('tGC', null); u('tGN', null); u('uLd', new THREE.Vector4(-7000, -7000, 14000, 1536)); u('uCty', new THREE.Vector4(15000, 19500, 14000, 20)); u('uLA', new THREE.Vector3(.1, .1, .09)); // the country: how high its own shadows reach, how far they come from, height of the ground, share of open sky; its square; where it dissolves, where haze ends, height of the camera; its mean colour
 
 u('uNite', new THREE.Vector3(1, 0, 0)); // the night map: the share of its height that is the world, the row where the strip under it begins, how wide the picture of moving lights in there is
@@ -23,7 +23,7 @@ export const HEAD = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler3D; precision highp sampler2DArray; precision highp samplerCube; precision highp usampler2D;
 #define PI 3.14159265359
 #define sat(x) clamp(x,0.0,1.0)
-uniform float uTime,uHour,uFrame,uStill,uNight,uEcl,uLit,uPow,uWet,uRain,uHaze,uGIH,uDt,uExposure,uCloudMix,uLawn; uniform vec3 uCam,uSun,uSunCol,uFogCol,uHero,uNite; uniform vec4 uBeam; uniform mat4 uVP,uPrevVP,uInvVP,uRep,uView,uProj; uniform vec4 uJit,uRes,uWorld; uniform vec2 uMip; uniform int uLampN; uniform vec4 uLampP[8]; uniform vec3 uLampC[8];
+uniform float uTime,uHour,uFrame,uStill,uNight,uEcl,uLit,uPow,uWet,uRain,uHaze,uGIH,uDt,uExposure,uCloudMix,uLawn; uniform vec3 uCam,uSun,uSunCol,uFogCol,uHero,uNite; uniform vec4 uBeam; uniform mat4 uVP,uPrevVP,uInvVP,uRep,uView,uProj; uniform vec4 uJit,uRes,uWorld; uniform vec2 uMip,uWind; uniform vec4 uCov; uniform vec3 uClA,uClB,uSunHi; uniform float uShade; uniform int uLampN; uniform vec4 uLampP[8]; uniform vec3 uLampC[8];
 #ifdef LAND
 uniform sampler2D tLS; uniform vec4 uLd,uCty; uniform vec3 uLA;
 vec2 ldM(vec2 p){ return 1.0-abs(mod((p-uLd.xy)/uLd.z,2.0)-1.0); } // past its edge the country goes on as in a mirror
@@ -37,6 +37,9 @@ vec3 hash32(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q
 float glitter(vec2 w,vec2 fw,float sd){ float L=max(log2(max(fw.x,fw.y))+1.0,0.0),e=exp2(floor(L)); return 6.0*mix(pow(hash12(floor(w/e)+sd*61.0),5.0),pow(hash12(floor(w/e*.5)*1.7+sd*37.0+9.0),5.0),fract(L)); }
 float ign(vec2 p){ p+=5.588238*mod(uFrame,64.0); return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
 float vnoise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(hash12(i),hash12(i+vec2(1,0)),f.x),mix(hash12(i+vec2(0,1)),hash12(i+vec2(1,1)),f.x),f.y); }
+// how thick the clouds stand over a place (km): one field for the sky and for the shade on the ground
+float cover(vec2 w){ w+=.45*vec2(vnoise(w*.8+3.1),vnoise(w*.8+18.7)); return (vnoise(w*.31+11.3)*.40+vnoise(w*.83)*.38+vnoise(w*2.1+4.7)*.22-uCov.y)/.17; }
+float cloudShade(vec3 P){ if(uShade<=0.0) return 1.0; return 1.0-uShade*smoothstep(.10,.70,cover(P.xz*.001+uWind+uSun.xz*(2.0-P.y*.001)/uSun.y)); }
 float fbm(vec2 p){ return vnoise(p)*.5+vnoise(p*2.03+7.1)*.25+vnoise(p*4.1+3.3)*.125+vnoise(p*8.3+1.7)*.0625+.03; }
 float luma(vec3 c){ return dot(c,vec3(.2126,.7152,.0722)); }
 vec3 unpackRGB(float p){ vec3 c=vec3(floor(p/65536.0),mod(floor(p/256.0),256.0),mod(p,256.0))/255.0; return c*c; }
@@ -60,9 +63,11 @@ uniform sampler2D tClouds2;
 #endif
 vec2 skyUV(vec3 d){ float el=asin(clamp(d.y,-1.0,1.0)); return vec2(atan(d.z,d.x)/(2.0*PI)+.5, .5+.5*sign(el)*sqrt(abs(el)/(PI*.5))); }
 vec3 skyGas(vec3 d){ return textureLod(tSky,skyUV(d),0.0).rgb; }
-vec4 cloudAt(vec3 d){ vec2 uv=d.xz/(1.0+max(d.y,0.0))*.5+.5; vec4 a=textureLod(tClouds,uv,0.0);
+// the deck hangs 2 km up: a map of it taken from a little further on is looked up under another angle
+vec2 clUV(vec3 d,vec3 o){ float y=2.0-uCam.y*.001,b=6360.0*max(d.y,0.0),c=12720.0*y+y*y; vec3 q=normalize(d*(c/(b+sqrt(b*b+c)))+o); return q.xz/(1.0+max(q.y,0.0))*.5+.5; }
+vec4 cloudAt(vec3 d){ vec4 a=textureLod(tClouds,clUV(d,uClA),0.0);
 #ifdef CLOUDMIX
- a=mix(a,textureLod(tClouds2,uv,0.0),uCloudMix);
+ a=mix(a,textureLod(tClouds2,clUV(d,uClB),0.0),uCloudMix);
 #endif
  return mix(vec4(0,0,0,1),a,smoothstep(0.0,.045,d.y)); } // thins out into the haze at the horizon
 vec3 skyFull(vec3 d){ vec3 c=skyGas(d); if(d.y>0.0){ vec4 k=cloudAt(d); c=c*k.a+k.rgb; } return c; }
@@ -72,24 +77,25 @@ uniform sampler2D tShadow,tHeight,tShH,tIrr,tNightL; uniform sampler3D tGI,tGIb;
 vec2 worldUV(vec2 p){ return (p-uWorld.xy)/uWorld.zw; } vec2 nightUV(vec2 p){ vec2 u=worldUV(p); return vec2(u.x,min(u.y,.999)*uNite.x); }
 // ---- sun visibility: three contact-hardening cascades, then a height-field shadow for the whole skyline
 #ifdef LAND
-float landShadow(vec3 P){ vec2 s=textureLod(tLS,ldM(P.xz),0.0).rg; float w=5.0+s.g*.012; return smoothstep(s.r-w,s.r+w,P.y+7.0); }
+float ridge(vec3 P){ vec2 s=textureLod(tLS,ldM(P.xz),0.0).rg; float w=5.0+s.g*.012; return smoothstep(s.r-w,s.r+w,P.y+7.0); }
 float inWorld(vec2 u,float w){ vec2 e=min(u,1.0-u); return smoothstep(0.0,w,min(e.x,e.y)); }
-float farShadow(vec3 P){ vec2 u=worldUV(P.xz),s=textureLod(tShH,u,0.0).rg; float w=1.3+s.g*.012; return mix(1.0,smoothstep(s.r-w,s.r+w,P.y+.9),inWorld(u,.02))*landShadow(P); }
+float skyline(vec3 P){ vec2 u=worldUV(P.xz),s=textureLod(tShH,u,0.0).rg; float w=1.3+s.g*.012; return mix(1.0,smoothstep(s.r-w,s.r+w,P.y+.9),inWorld(u,.02))*ridge(P); }
 #else
-#define landShadow(P) 1.0
-float farShadow(vec3 P){ vec2 s=textureLod(tShH,worldUV(P.xz),0.0).rg; float w=.8+s.g*.012; return smoothstep(s.r-w,s.r+w,P.y+.4); }
+#define ridge(P) 1.0
+float skyline(vec3 P){ vec2 s=textureLod(tShH,worldUV(P.xz),0.0).rg; float w=.8+s.g*.012; return smoothstep(s.r-w,s.r+w,P.y+.4); }
 #endif
+float landShadow(vec3 P){ return ridge(P)*cloudShade(P); } float farShadow(vec3 P){ return skyline(P)*cloudShade(P); }
 float cascade(int i,vec3 P,vec3 N,float nd){ vec4 r=uShR[i]; P+=N*r.x*(1.5+2.0*sqrt(max(0.0,1.0-nd*nd))); /* leaves pass the sun itself as N: rounding made this the root of less than nothing, and trees in the shade flashed */ vec4 q=uShM[i]*vec4(P,1.0); vec3 c=q.xyz*.5+.5; vec2 lo=vec2(float(i)/3.0,0.0), sc=vec2(1.0/3.0,1.0);
   float a=ign(gl_FragCoord.xy)*6.2831853; mat2 R=mat2(cos(a),sin(a),-sin(a),cos(a)); float z=c.z-r.z; float bl=0.0,bn=0.0; float sr=r.y*6.0;
   for(int k=0;k<6;k++){ float t=(float(k)+.5)/6.0; vec2 o=R*vec2(cos(float(k)*2.39996),sin(float(k)*2.39996))*sqrt(t)*sr; float d=textureLod(tShadow,lo+clamp(c.xy+o,.002,.998)*sc,0.0).r; if(d<z){ bl+=d; bn+=1.0; } }
   if(bn<.5) return 1.0; float pen=clamp((z-bl/bn)*r.w*.0105/(r.x*2048.0),r.y*.55,r.y*7.0); float s=0.0;
   for(int k=0;k<10;k++){ float t=(float(k)+.5)/10.0; vec2 o=R*vec2(cos(float(k)*2.39996+1.0),sin(float(k)*2.39996+1.0))*sqrt(t)*pen; s+=step(z,textureLod(tShadow,lo+clamp(c.xy+o,.002,.998)*sc,0.0).r); }
   return s*.1; }
-float sunShadow(vec3 P,vec3 N){ float nd=dot(N,uSun); if(nd<=0.0) return 0.0; float f=farShadow(P+N*1.2);
+float sunShadow(vec3 P,vec3 N){ float nd=dot(N,uSun); if(nd<=0.0) return 0.0; float g=cloudShade(P),f=skyline(P+N*1.2)*g;
 #ifdef ENVPASS
   return f;
 #else
-  float j=ign(gl_FragCoord.yx+7.0)*.12; for(int i=0;i<3;i++){ vec3 c=abs((uShM[i]*vec4(P,1.0)).xyz); float m=max(max(c.x,c.y),c.z); if(m<.95-j) return cascade(i,P,N,nd)*landShadow(P); } return f;
+  float j=ign(gl_FragCoord.yx+7.0)*.12; for(int i=0;i<3;i++){ vec3 c=abs((uShM[i]*vec4(P,1.0)).xyz); float m=max(max(c.x,c.y),c.z); if(m<.95-j) return cascade(i,P,N,nd)*ridge(P)*g; } return f;
 #endif
 }
 // ---- city-scale global illumination: directional sky visibility + one-bounce sunlight, stored in a 3D volume
