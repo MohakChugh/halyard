@@ -2,6 +2,7 @@
 import * as THREE from 'three'; import { surface } from '../../render/mats.js'; import { rng } from '../../core/util.js'; import * as G from '../poly.js'; import { offset } from '../mesh.js'; import { GB, GK, VS, FS, segments } from '../ground.js'; import { hypot } from '../../core/exact.js';
 const { sqrt } = Math;
 const CALM = new Set(['gardens', 'cantonment', 'southfield', 'terraces', 'sunfield', 'weavers']); // few zebra crossings where little traffic goes
+const YEAR = { hanlu: [.3, .1], carillon: [.6, 1], valdorne: [.25, .25], ravipura: [.8, .1] }; // how dry the lawns are, how many leaves lie on them
 export const KERB = .16, STEPS = { n: 21, h: .175, d: .42 }; // the ghats: steps from the bank down into the river
 export function buildLandGround(P, plan, land) { const g = new GB(), segs = segments(plan.roads), R = rng(plan.seed + 41), old = plan.old, slab = []; // slab: raised parts that carry weight, for the collider
   // a flat piece of any shape, with holes
@@ -38,5 +39,5 @@ export function buildLandGround(P, plan, land) { const g = new GB(), segs = segm
   // airfields and the container port
   for (const w of plan.works) { if (w.kind !== 'airfield') continue; const p = w.poly, L = w.line, { ux, uz } = L, { a, b, s: rs, w: rw } = w.rw, ts = w.taxi, { b: al, s0: as, s1: ae } = w.apron;
     const box = (t0, t1, s0, s1) => [at(L, t0, s0), at(L, t1, s0), at(L, t1, s1), at(L, t0, s1)], tw = 9; const holes = [box(a, b, rs - rw / 2, rs + rw / 2), box(a, b, ts - tw, ts + tw), box(-al, al, as, ae)]; tri(p, holes, 0, GK.verge, 0, v => [(v[0] - L.x) * ux + (v[1] - L.z) * uz, (v[1] - L.z) * ux - (v[0] - L.x) * uz]); strip(L, a, b, rs - rw / 2, rs + rw / 2, 0, GK.runway); strip(L, a, b, ts - tw, ts + tw, 0, GK.runway); strip(L, -al, al, as, ae, 0, GK.apron); for (const t of [a + 14, 0, b - 14]) strip({ ...at(L, t, rs + rw / 2).reduce((q, v, i) => ({ ...q, [i ? 'z' : 'x']: v }), {}), ux: -uz, uz: ux }, 0, ts - tw - rs - rw / 2, -tw, tw, .012, GK.runway); for (let i = 0; i < p.length; i++) { const q = G.edge(p, i); g.side(q.a, q.b, -6, 0, q.nx, q.nz, GK.quay, q.l); } }
-  const m = surface({ vs: VS, fs: FS, ssr: true, uniforms: { uTurf: { value: new THREE.Vector3(...land.look.mean).multiplyScalar(.92) }, uYear: { value: new THREE.Vector2(...{ hanlu: [.3, .1], carillon: [.6, 1], valdorne: [.25, .25], ravipura: [.8, .1] }[plan.id]) } } }), geo = g.geo(); for (const [s, k] of [[P.scene, m.main], [P.env, m.env]]) { const o = new THREE.Mesh(geo, k); o.frustumCulled = false; o.renderOrder = 5; s.add(o); } void land;
-  return { segs, slab, ghats, tris: g.i.length / 3 }; }
+  const m = surface({ vs: VS, fs: FS, ssr: true, uniforms: { uTurf: { value: new THREE.Vector3(...land.look.mean).multiplyScalar(.92) }, uYear: { value: new THREE.Vector2(...YEAR[plan.id]) } } }), geo = g.geo(); for (const [s, k] of [[P.scene, m.main], [P.env, m.env]]) { const o = new THREE.Mesh(geo, k); o.frustumCulled = false; o.renderOrder = 5; s.add(o); } void land;
+  return { segs, slab, ghats, tris: g.i.length / 3, geo, dry: YEAR[plan.id][0], fall: YEAR[plan.id][1] }; }

@@ -10,7 +10,7 @@ u('uJit', new THREE.Vector4()); u('uRes', new THREE.Vector4()); u('uMip', new TH
 u('uSun', new THREE.Vector3(0, 1, 0)); u('uSunCol', new THREE.Vector3(10, 9, 8)); u('uNight', 0); u('uHour', 12); u('uEcl', 0); u('uLit', 0); u('uWet', 0.25); u('uRain', 0); u('uHaze', 1); u('uFogCol', new THREE.Vector3());
 u('tShadow', null); u('uShM', [new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()]); u('uShR', [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()]);
 u('tHeight', null); u('tShH', null); u('tGI', null); u('tGIb', null); u('tNightL', null); u('uWorld', new THREE.Vector4(-1536, -3072, 4096, 6144)); u('uGIH', 420);
-u('tSky', null); u('tIrr', null); u('tEnv', null); u('tClouds', null); u('tClouds2', null); u('uCloudMix', 0); u('tPrevCol', null); u('tPrevDepth', null); u('tCol', null); u('tNor', null); u('tNoise', null); u('uHero', new THREE.Vector3()); u('uExposure', 1); u('uPow', 1); // uPow: 0 when the grid is down
+u('tSky', null); u('tIrr', null); u('tEnv', null); u('tClouds', null); u('tClouds2', null); u('uCloudMix', 0); u('tPrevCol', null); u('tPrevDepth', null); u('tCol', null); u('tNor', null); u('tNoise', null); u('uHero', new THREE.Vector3()); u('uExposure', 1); u('uLawn', 0); /* how far from the camera lawns have blades */ u('uPow', 1); // uPow: 0 when the grid is down
 u('uGrid', [0, 1, 2].map(() => new THREE.Vector3())); // and the places it is fed from again: x, z, how far the light has got
 u('uGap', [0, 1, 2].map(() => new THREE.Vector4())); u('uGapK', 0); u('uBow', 0); // holes in a closed sky: a point on the shaft of sun each lets through and its radius; how many times brighter it is in there; a rainbow
 u('tLS', null); u('tGC', null); u('tGN', null); u('uLd', new THREE.Vector4(-7000, -7000, 14000, 1536)); u('uCty', new THREE.Vector4(15000, 19500, 14000, 20)); u('uLA', new THREE.Vector3(.1, .1, .09)); // the country: how high its own shadows reach, how far they come from, height of the ground, share of open sky; its square; where it dissolves, where haze ends, height of the camera; its mean colour
@@ -23,7 +23,7 @@ export const HEAD = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler3D; precision highp sampler2DArray; precision highp samplerCube; precision highp usampler2D;
 #define PI 3.14159265359
 #define sat(x) clamp(x,0.0,1.0)
-uniform float uTime,uHour,uFrame,uStill,uNight,uEcl,uLit,uPow,uWet,uRain,uHaze,uGIH,uDt,uExposure,uCloudMix; uniform vec3 uCam,uSun,uSunCol,uFogCol,uHero,uNite; uniform vec4 uBeam; uniform mat4 uVP,uPrevVP,uInvVP,uRep,uView,uProj; uniform vec4 uJit,uRes,uWorld; uniform vec2 uMip; uniform int uLampN; uniform vec4 uLampP[8]; uniform vec3 uLampC[8];
+uniform float uTime,uHour,uFrame,uStill,uNight,uEcl,uLit,uPow,uWet,uRain,uHaze,uGIH,uDt,uExposure,uCloudMix,uLawn; uniform vec3 uCam,uSun,uSunCol,uFogCol,uHero,uNite; uniform vec4 uBeam; uniform mat4 uVP,uPrevVP,uInvVP,uRep,uView,uProj; uniform vec4 uJit,uRes,uWorld; uniform vec2 uMip; uniform int uLampN; uniform vec4 uLampP[8]; uniform vec3 uLampC[8];
 #ifdef LAND
 uniform sampler2D tLS; uniform vec4 uLd,uCty; uniform vec3 uLA;
 vec2 ldM(vec2 p){ return 1.0-abs(mod((p-uLd.xy)/uLd.z,2.0)-1.0); } // past its edge the country goes on as in a mirror

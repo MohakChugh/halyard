@@ -80,7 +80,7 @@ For each: body, suit, gear, cloth, movement, camera, attacks, powers, finishers,
 - [ ] Clouds, haze, sun and shade with more depth
 - [ ] Water with real waves
 - [ ] Cars with better bodies, paint and glass
-- [ ] Trees and grass from section 3 in the old parks
+- [x] Trees and grass from section 3 in the old parks
 - [ ] Weight in the way people, capes and vehicles move
 
 ## 11 Tests
