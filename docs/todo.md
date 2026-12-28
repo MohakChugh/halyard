@@ -88,6 +88,7 @@ For each: body, suit, gear, cloth, movement, camera, attacks, powers, finishers,
 - [x] Weight in the way people, capes and vehicles move
 - [x] Meadows of fine blades, plains without repeating patterns, trunks that reach into slopes, straight window grids on tapering towers
 - [x] Cumulus clouds with flat bases and billowing tops, low small ones, ragged edges; streaks of ice cloud in patches
+- [x] Far woods as crisp as near ones: one photograph of a tree at a time, with its own inner shade
 
 ## 11 Tests
 - [~] Unit tests: old city unchanged, each new city complete, roads connect, missions placed on free ground, saves
