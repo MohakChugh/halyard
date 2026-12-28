@@ -36,5 +36,6 @@ const b64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i =
 export async function asset(name) { const el = inside(name); if (el) return b64(el.textContent.trim()); const n = 'assets/' + name, p = soon.get(n) ?? get(n); soon.delete(n); return p; }
 export async function assetImage(name, flip, size) { return createImageBitmap(new Blob([await asset(name)]), { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: flip ? 'flipY' : 'from-image', ...(size && { resizeWidth: size[0], resizeHeight: size[1], resizeQuality: 'high' }) }); }
 const TA = { Float32Array, Int8Array, Uint8Array, Int16Array, Uint16Array, Uint32Array };
-export async function assetPack(name) { const buf = await asset(name), n = new DataView(buf).getUint32(0, true), meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))); const out = { meta };
+export const inflate = buf => new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
+export async function assetPack(name) { const buf = await inflate(await asset(name)), n = new DataView(buf).getUint32(0, true), meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))); const out = { meta };
   for (const [k, d] of Object.entries(meta.arrays)) out[k] = new TA[d.t](buf.slice(4 + n + d.o, 4 + n + d.o + d.n * TA[d.t].BYTES_PER_ELEMENT)); return out; }

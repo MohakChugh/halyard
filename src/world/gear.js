@@ -78,8 +78,8 @@ PIECES.club = o => o.fist('R', b => { b.s(0x35302a, .8, 0, K.hide); b.cyl([0, -.
 export const setsOf = land => [...new Set(Object.values(WEAR).filter(w => w[0] === land).flatMap(w => w[1]))];
 // bits for each flag, and the colours the body shader reads
 export const dressing = land => { const S = setsOf(land), kit = new Int32Array(24), col = new Float32Array(24 * 16); for (const f in WEAR) { const [l, p, ...c] = WEAR[f]; if (l === land) kit[f] = p.reduce((b, n) => b | 1 << S.indexOf(n), 0); c.slice(0, 4).forEach((h, i) => col.set([...lin(h), i ? 0 : c[4]], f * 16 + i * 4)); } return { kit, col }; };
-export function gear(land, J, P0, U0, k) {
-  const { e, S: H } = eyes(P0, U0), j = n => [J[B[n] * 3], J[B[n] * 3 + 1], J[B[n] * 3 + 2]], S = j('neck')[1] / 1.504; let n = 0; const P = [], N = [], C = [], A = [], U = [], Jn = [], W = [], I = [];
+export function gear(land, J, P0, A0, k) {
+  const { e, S: H } = eyes(P0, A0), j = n => [J[B[n] * 3], J[B[n] * 3 + 1], J[B[n] * 3 + 2]], S = j('neck')[1] / 1.504; let n = 0; const P = [], N = [], C = [], A = [], U = [], Jn = [], W = [], I = [];
   setsOf(land).forEach((name, set) => {
     // draws with a prefab builder in a frame of its own (origin, three axes, scale) and ties every point to bones
     const put = (fn, o, X, s, bones) => { const b = new PB(); fn(b); const d = b.data(); for (let i = 0; i < b.n; i++) { const [x, y, z] = [0, 1, 2].map(q => d.P[i * 3 + q] * s), [a, c, f] = [0, 1, 2].map(q => d.N[i * 4 + q]), p = [0, 1, 2].map(q => o[q] + X[0][q] * x + X[1][q] * y + X[2][q] * z), w = typeof bones === 'number' ? [[bones, 1]] : bones(p); P.push(...p); N.push(...[0, 1, 2].map(q => Math.round(clamp(X[0][q] * a + X[1][q] * c + X[2][q] * f, -127, 127))), set); C.push(...d.C.subarray(i * 4, i * 4 + 4)); A.push(...d.K.subarray(i * 4, i * 4 + 4)); U.push(d.U[i * 2], d.U[i * 2 + 1]); for (let q = 0; q < 4; q++) { Jn.push(w[q]?.[0] ?? 0); W.push(Math.round((w[q]?.[1] ?? 0) * 255)); } } for (const i of d.I) I.push(n + i); n += b.n; };

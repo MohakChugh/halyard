@@ -39,7 +39,7 @@ void main(){ if(uFade>.01&&ign(gl_FragCoord.xy)<uFade) discard; int k=gl_FrontFa
  if(k==9||k==10){ ro+=.26*(n2.b-.5)+.12*(n1.r-.5); alb*=.78+.44*n1.g; alb=mix(alb*.35,alb,smoothstep(.1,.7,ao)); alb*=1.0+.5*smoothstep(.2,.6,ed); } if(k==11) alb*=.7+.6*n2.r;
  Surf s=surf(vP,N,V); s.mono=0.0; s.alb=alb; s.rough=clamp(ro,.04,1.0); s.metal=M.x; s.trans=M.z; s.ao=ao; s.N=N=bump(vP,N,h); if(k==0){ s.spec=.032; s.rough=.44+.20*n2.r; } if(k==1) s.spec=.045;
  s.emi=(k==12?uGlow*uHot*(1.6+2.4*uNight):vec3(0))+uHit*vec3(1.6,.35,.12)*pow(1.0-max(dot(N,V),0.0),2.0); vec4 c=shade(s,G); c.rgb+=filmLight(s); float nv=max(dot(N,V),0.0),vis; vec3 bo; giAt(vP,G,vis,bo);
- if(k==0){ float d=dot(N,uSun); c.rgb+=alb*vec3(.95,.24,.10)*uSunCol*sunShadow(vP,normalize(G+uSun*.6))*smoothstep(-.35,.05,d)*(1.0-smoothstep(.02,.40,d))*.045; c.rgb+=irr(N)*vis*ao*.030*pow(1.0-nv,3.0); }
+ if(k==0){ float d=dot(N,uSun); c.rgb+=alb*vec3(.90,.36,.20)*uSunCol*sunShadow(vP,normalize(G+uSun*.6))*smoothstep(-.35,.05,d)*(1.0-smoothstep(.02,.40,d))*.018; c.rgb+=irr(N)*vis*ao*.030*pow(1.0-nv,3.0); }
  if(k==1){ vec3 t=normalize(cross(G,cross(vec3(0,1,0),G)+1e-4)),H=normalize(uSun+V); float a=dot(t,H); c.rgb+=(uSunCol*sunShadow(vP,G)*.05*pow(sqrt(max(0.0,1.0-a*a)),46.0)+irr(N)*vis*.05*pow(sqrt(max(0.0,1.0-dot(t,V)*dot(t,V))),8.0)*(1.0-nv))*(.15+alb)*ao; }
  if(wv==1||wv==2) c.rgb+=irr(N)*vis*ao*(.018+.06*alb)*pow(1.0-nv,3.0);
  if(M.w>0.0){ float F=(.04+.96*pow(1.0-nv,5.0))*M.w; c.rgb=c.rgb*(1.0-F)+envSample(reflect(-V,N),.05)*F*ao*sat(vis*1.6+.12); float d=max(dot(N,normalize(uSun+V)),0.0); c.rgb+=uSunCol*sunShadow(vP,G)*F*.05*D_GGX(d,.02)*step(0.0,dot(N,uSun)); }

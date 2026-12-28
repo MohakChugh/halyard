@@ -1,7 +1,7 @@
 // Close combat: the hero's combo, dodge and line tricks, and everybody who answers with fists or a gun. What thinks for itself is in foes.js.
 import { Vector3 as V } from 'three'; import { clamp, damp, lerp, angDiff, rng, smooth } from '../core/util.js'; import { packRGB, lin } from '../core/util.js'; import { FOE, MIND, ALSO, Stage, local, glide, span, volley } from './foes.js'; import { here } from '../world/here.js'; import { bare, bells } from './bosses.js';
 export { FOE };
-const C1 = packRGB(lin('#1b1d21')), C2 = packRGB(lin('#8a8a8a'));
+const C1 = packRGB(lin('#1b1d21')), C2 = packRGB(lin('#363e4c'));
 // clip, seconds, clip window, impact time, damage, knock, mirrored
 const COMBO = [['punchR', .34, .08, .62, .12, 14, 1.2], ['punchR', .34, .08, .62, .12, 14, 1.2, 1], ['hook', .40, .25, .86, .165, 18, 1.8], ['kick', .46, .30, 1.0, .20, 24, 4.2], ['spinkick', .66, .15, 1.28, .27, 34, 7.5]];
 export class Combat {

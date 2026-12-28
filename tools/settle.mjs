@@ -1,0 +1,19 @@
+// Puts a captured clip on the ground. The takes start from poses of any height, so left alone people walk 8 cm above the pavement and get up in mid-air.
+import { B } from '../src/hero/rig.js'; import { Skeleton, newPose } from '../src/hero/anim.js';
+// how far each joint is from the ground when that part of the body lies on it; feet are measured against the way they stand
+const LIE = { hips: .10, spine2: .10, chest: .12, head: .07, uarmL: .07, uarmR: .07, farmL: .04, farmR: .04, handL: .02, handR: .02, shinL: .05, shinR: .05 }, FEET = ['footL', 'footR', 'toeL', 'toeR'];
+// always on the ground; steps; the rest are in the air for a while, and some of those begin standing
+const STILL = new Set(['idle', 'look', 'wave', 'phone', 'point', 'guard', 'punchR', 'punchL', 'hook', 'upper', 'kick', 'duck', 'stop', 'getup']), GAIT = new Set(['walk', 'stroll', 'jog', 'run', 'sprint']), STANDS = new Set(['spinkick', 'knockback']);
+const ease = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const blur = (v, r, loop) => v.map((_, i) => { let s = 0, w = 0; for (let k = -r; k <= r; k++) { let j = i + k; if (loop) j = (j + v.length) % v.length; else if (j < 0 || j >= v.length) continue; const g = Math.exp(-2 * (k / (r + .5)) ** 2); s += v[j] * g; w += g; } return s / w; });
+export function settle(name, fr, J, o) {
+  if (o.air || name === 'climb') return; const sk = new Skeleton(J), P = newPose(), load = f => { f.q.forEach((q, i) => P.q.set([q.x, q.y, q.z, q.w], i * 4)); P.p.set([0, f.p.y, 0]); sk.solve(P); }, up = n => sk.P[B[n] * 3 + 1] - (LIE[n] ?? J[B[n] * 3 + 1]);
+  const feet = [], low = fr.map(f => { load(f); feet.push(Math.min(...FEET.map(up))); return Math.min(feet.at(-1), ...(GAIT.has(name) ? [] : Object.keys(LIE).map(up))); }), base = STANDS.has(name) ? feet[0] : [...feet].sort((a, b) => a - b)[feet.length >> 4], lift = STILL.has(name) ? blur(low, 3, o.loop) : blur(low.map(v => Math.min(v, base)), 2, o.loop);
+  fr.forEach((f, i) => { f.p.y -= Math.min(lift[i], low[i]); }); let note = `lowered ${(100 * lift.reduce((a, b) => a + b) / lift.length).toFixed(1)} cm`;
+  if (name === 'walk' || name === 'stroll') { // the captured walkers never straighten the leg they stand on: it is bent half as much, which carries the hips up and over it
+    const legs = ['L', 'R'], at = n => [0, 1, 2].map(k => sk.P[B[n] * 3 + k]), len = (a, b) => Math.hypot(...[0, 1, 2].map(k => J[B[a] * 3 + k] - J[B[b] * 3 + k])), l1 = len('thighL', 'shinL'), l2 = len('shinL', 'footL');
+    const raise = blur(fr.map(f => { load(f); let s = 0, w = 1e-6; for (const g of legs) { const h = at('thigh' + g), a = at('foot' + g), flat = Math.hypot(h[0] - a[0], h[2] - a[2]), d = Math.hypot(h[1] - a[1], flat), bend = Math.acos(Math.min(1, Math.max(-1, (d * d - l1 * l1 - l2 * l2) / (2 * l1 * l2)))), n = Math.sqrt(l1 * l1 + l2 * l2 + 2 * l1 * l2 * Math.cos(bend * .5)), c = 1 - ease(.01, .05, Math.min(up('foot' + g), up('toe' + g))); s += c * (Math.sqrt(n * n - flat * flat) - Math.sqrt(d * d - flat * flat)); w += c; } return s / w; }), 2, 1);
+    fr.forEach((f, i) => { load(f); const keep = legs.map(g => { const h = at('thigh' + g), k = at('shin' + g), a = at('foot' + g), m = B['foot' + g] * 4; return { g, a, pole: k.map((v, j) => v - (h[j] + a[j]) / 2), q: [...sk.Q.subarray(m, m + 4)], up: Math.min(up('foot' + g), up('toe' + g)) }; }); f.p.y += raise[i]; P.p[1] = f.p.y; sk.solve(P);
+      for (const { g, a, pole, q, up } of keep) { sk.reach(P, B['thigh' + g], B['shin' + g], B['foot' + g], a[0], a[1] + raise[i] * .5 * ease(.02, .10, up), a[2], pole); sk.setGlobal(P, B['foot' + g], q); sk.solve(P); } f.q.forEach((q, j) => q.set(P.q[j * 4], P.q[j * 4 + 1], P.q[j * 4 + 2], P.q[j * 4 + 3])); });
+    note += `, hips up ${(100 * Math.max(...raise)).toFixed(1)} cm over the straightened leg`; }
+  console.log('  ', note); }
