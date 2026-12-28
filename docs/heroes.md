@@ -98,10 +98,10 @@ A small thread ties the stories together. In every city somebody has been buying
 **Against.** The **Ashmen**, who steal power and sell it by the hour: *Wicks* (fast, shock batons), *Kilns* (furnace suits), *Kites* (men on gliders). Above them **Grahan**, the eclipse: financier Vikram Sethi in a suit that drinks light.
 
 1. **First Light** — Learn to fly. A metro span is slipping off its piers; hold it and set it down.
-2. **Rush Hour** — The grid is dead and Meher's metro sits dark on the viaduct with a live cable across it. Clear the cable and feed three substations with your own light while the Wicks try to stop you.
-3. **High River** — The river is over the ghats. Boats, roofs, people.
-4. **Blackout Market** — The Ashmen's yard. Everything in it can be thrown.
-5. **Heavy Weather** — A cargo airship with torn cells sinks towards the old fort. Carry it to the airfield.
+2. **Rush Hour** — The grid is dead and Meher's metro sits dark on the viaduct with two live cables over it. Pull them off and feed three substations with your own light while the Wicks try to stop you. For the last one he has none left, and four hundred passengers lend him their phone lamps.
+3. **High River** — The river stands in the streets, and it has not rained for nine weeks. Carry loaded boats to the palace roof, then be the bollard for a pump barge without a rudder, because all the others are under water. Dadi stays where she is, on the table.
+4. **Blackout Market** — The only lit place in town is the old stadium, where the Ashmen sell the city its own light by the hour. Everything in there can be thrown.
+5. **Heavy Weather** — A cargo airship with torn cells sinks over the western quarters in a storm. Carry it to the airfield, from one gap in the clouds to the next.
 6. **Grahan** — The sun goes dark over the tower. Fight without light, then bring the mirrors round.
 
 **City.** A great brown river with stepped ghats, temples and domes, a hill fort, painted old quarters with roof terraces, glass towers, a metro on viaducts, a long sea-link bridge, markets, auto-rickshaws. Beyond: mustard fields, lone trees, dry hills, a stepwell, a salt pan, the solar field with its tower.
