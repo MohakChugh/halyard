@@ -66,8 +66,8 @@ For each: body, suit, gear, cloth, movement, camera, attacks, powers, finishers,
 - [x] Curfew 1–6
 - [x] Orrery 1–6
 - [x] Noontide 1–6
-- [ ] Street crimes, trials, collectables, viewpoints for each city
-- [ ] Hint texts and clips for every new mission
+- [x] Street crimes, trials, collectables, viewpoints for each city
+- [~] Hint texts and clips for every new mission (texts done, clips open)
 
 ## 9 Menus
 - [ ] Hero page: turning figure, story, powers, controls
