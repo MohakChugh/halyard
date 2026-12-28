@@ -1,7 +1,7 @@
 // Instanced prop renderer: one shader, per-type instance lists sorted into 64 m cells and refilled around the camera every frame.
 import * as THREE from 'three'; import { surface } from '../render/mats.js'; import { U } from '../render/glsl.js'; import { buildPrefab, PB, CARS } from './prefabs.js';
 import { hypot } from '../core/exact.js'; import { CARV, CARF, CARM } from './carshade.js';
-const WHEELED = /^(car_|bus|v_(metro|express|saloon|coach|cog)$)/; // these get the shader that draws what is on and in a vehicle
+const WHEELED = /^(car_|bus|v_(metro|express|saloon|coach|cog|gondola)$)/; // these get the shader that draws what is on and in a vehicle
 const under = n => { const k = CARS[n.replace?.(/^car_/, '')]; return k ? [k.L / 2 - .12, k.W / 2 - .07] : n === 'bus' ? [5.9, 1.2] : null; }; // the ground it stands over
 const CS = 64; let X0 = -1728, Z0 = -3456, CW = 70, CH = 108, Y0 = -3, Y1 = 420; // the grid covers New Meridian; the four lands ask for a wider one before the first Props is made
 export const propGrid = (x, z, w, h, y0, y1) => { X0 = x; Z0 = z; CW = w; CH = h; Y0 = y0; Y1 = y1; };

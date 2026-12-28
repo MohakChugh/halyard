@@ -89,6 +89,7 @@ For each: body, suit, gear, cloth, movement, camera, attacks, powers, finishers,
 - [x] Meadows of fine blades, plains without repeating patterns, trunks that reach into slopes, straight window grids on tapering towers
 - [x] Cumulus clouds with flat bases and billowing tops, low small ones, ragged edges; streaks of ice cloud in patches
 - [x] Far woods as crisp as near ones: one photograph of a tree at a time, with its own inner shade
+- [x] Pale cloud bases and round tops, cable cars with passengers behind real windows, coach roofs with vents, stone parapets that stop whoever walks into them, a round map that shows roads and houses in open country, puddles with a damp rim
 
 ## 11 Tests
 - [~] Unit tests: old city unchanged, each new city complete, roads connect, missions placed on free ground, saves

@@ -3,7 +3,7 @@ import { rng, clamp, lerp, angDiff, damp } from '../../core/util.js'; import * a
 const { sin, cos, atan2, hypot, min, max, abs, PI, sqrt, round, floor, sign } = Math, hex = c => [1, 1, 1].reduce((n, _, i) => n * 256 + round(sqrt(lin1(parseInt(c.slice(1 + i * 2, 3 + i * 2), 16) / 255)) * 255), 0), lin1 = v => v < .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
 // which cars make up a train ('-' : turned round), how fast it goes, its colour; how many cars on a kilometre of road; and the boats
 const LIFE = {
-  hanlu: { train: ['express', 'saloon', 'saloon', 'saloon', '-express'], v: 38, tint: '#1c8a94', metro: '#c8472a', road: 4.2, boats: { ferry: 4, tug: 3, barge: 3, sail: 7, boat: 6, cargo: 1 } },
+  hanlu: { train: ['express', 'saloon', 'saloon', 'saloon', '-express'], v: 38, tint: '#1c8a94', metro: '#c8472a', rope: '#17655f', road: 4.2, boats: { ferry: 4, tug: 3, barge: 3, sail: 7, boat: 6, cargo: 1 } },
   carillon: { train: ['steam', 'coach', 'coach', 'coach', 'coach', 'mail'], v: 25, tint: '#7a2430', metro: '#23594a', road: 1.8, boats: { ferry: 2, tug: 3, barge: 2, sail: 6, boat: 3 } },
   valdorne: { train: ['cog', 'cog'], v: 12, tint: '#c22f20', road: 2.6, boats: { ferry: 2, sail: 9, boat: 5 } },
   ravipura: { train: ['express', 'saloon', 'saloon', 'saloon', 'saloon', '-express'], v: 36, tint: '#e07a22', metro: '#2b6fb0', road: 2.4, boats: { longboat: 8, matboat: 6, ferry: 1, boat: 3 } } };
@@ -14,7 +14,7 @@ export class Movers extends Fleet {
     this.fleet(L.boats); this.berths(country, st); for (const c of country.craft) this.moor({ k: c.kind, x: c.at[0], y: c.y ?? 0, z: c.at[1], yaw: c.yaw, tint: c.tint, ride: c.kind });
     for (const w of plan.works) if (w.kind === 'airfield') this.flights.push(this.flight(w, city)); this.patrol(plan, col);
     this.sails = country.sails.map(([x, y, z, yaw], i) => ({ x: x + sin(yaw) * 4.6, y: y + 79.2, z: z + cos(yaw) * 4.6, yaw, a: i * 1.3 })); if (this.sails.length) this.dyn.sails = props.dynamic('turbineRotor', null, 12);
-    if (country.rope) { this.rope = country.rope; for (const s of [1, -1]) this.add({ k: 'gondola', s, side: s * 2.4, x: 0, y: 0, z: 0, yaw: 0, ride: 'cabin' }); } }
+    if (country.rope) { this.rope = country.rope; for (const s of [1, -1]) this.add({ k: 'gondola', tint: hex(L.rope ?? '#b3261e'), s, side: s * 2.4, x: 0, y: 0, z: 0, yaw: 0, ride: 'cabin' }); } }
   // ---- rails. How fast a bend may be taken is worked out once for every line
   bends(l, a) { const v = new Float32Array(l.n).fill(99), at = k => atan2(l.N[k * 2 + 1], l.N[k * 2]); for (let i = 1; i + 1 < l.n; i++) { const d = abs(angDiff(at(i - 1), at(i + 1))) / max(1, l.L[i + 1] - l.L[i - 1]), q = d > 1e-5 ? sqrt(a / d) : 99; for (let k = max(0, i - 2); k <= min(l.n - 1, i + 2); k++) v[k] = min(v[k], q); } return v; }
   idx(l, s) { const i = this.ways.seg(l, s); return s - l.L[i] > l.L[i + 1] - s ? i + 1 : i; }
