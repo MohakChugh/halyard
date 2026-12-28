@@ -1,11 +1,11 @@
 // Builds the three variants every world surface needs: lit (main view), depth-only (shadow maps) and simplified (reflection probe).
-import * as THREE from 'three'; import { U, DEF, HEAD, LIGHT, SKYFN, SSR, OUT, unroll } from './glsl.js';
+import * as THREE from 'three'; import { U, DEF, HEAD, LIGHT, SKYFN, SSR, SSRFAR, OUT, unroll } from './glsl.js';
 const VH = HEAD + 'uniform mat4 modelMatrix,viewMatrix,projectionMatrix; uniform vec3 cameraPosition;\n';
 // vs must define: vec3 place() -> world position (and write its own varyings). fs must define: void main() and call emit().
 export function surface({ vs, fs, uniforms = {}, defines = {}, side = THREE.FrontSide, ssr = false, shadowFs = 'out vec4 o; void main(){ o=vec4(1); }', shadowDefines = {}, polygonOffset = 0 }) {
   const main = '\nvoid main(){ vec3 wp=place(); gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.0); }\n'; const un = { ...U, ...uniforms }; const po = polygonOffset ? { polygonOffset: true, polygonOffsetFactor: polygonOffset, polygonOffsetUnits: polygonOffset } : {};
   const mk = (d, f, o = {}) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VH + vs + main, fragmentShader: f, uniforms: un, defines: { ...DEF, ...defines, ...d }, side, ...po, ...o });
-  const FH = HEAD + 'uniform vec3 cameraPosition;\n' + SKYFN + LIGHT; return { main: mk({ MAINPASS: 1 }, unroll(FH + (ssr ? SSR : '') + OUT + fs)), env: mk({ ENVPASS: 1 }, FH + OUT + fs), shadow: mk({ SHADOWPASS: 1, ...shadowDefines }, HEAD + shadowFs, { side: THREE.DoubleSide }) }; }
+  const FH = HEAD + 'uniform vec3 cameraPosition;\n' + SKYFN + LIGHT; return { main: mk({ MAINPASS: 1 }, unroll(FH + (ssr === 'far' ? SSRFAR : ssr ? SSR : '') + OUT + fs)), env: mk({ ENVPASS: 1 }, FH + OUT + fs), shadow: mk({ SHADOWPASS: 1, ...shadowDefines }, HEAD + shadowFs, { side: THREE.DoubleSide }) }; }
 export function dome() { return new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, depthWrite: false, depthFunc: THREE.LessEqualDepth, uniforms: U, defines: { ...DEF, CLOUDMIX: 1 }, vertexShader: VH + 'in vec3 position; out vec3 vD; void main(){ gl_Position=vec4(position.xy,1.0,1.0); vec4 v=inverse(projectionMatrix)*vec4(position.xy,1.0,1.0); vD=transpose(mat3(viewMatrix))*(v.xyz/v.w); }',
   fragmentShader: HEAD + SKYFN + OUT + /* glsl */`in vec3 vD; void main(){ vec3 d=normalize(vD); vec3 c=skyGas(d.y<.015?normalize(vec3(d.x,.015,d.z)):d); float T=1.0; /* below the horizon is haze: it hides where the world stops */ vec4 k=vec4(0,0,0,1); if(d.y>0.0) k=cloudAt(d);
    #ifdef LAND

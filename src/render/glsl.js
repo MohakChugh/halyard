@@ -4,7 +4,7 @@ import * as THREE from 'three';
 export function unroll(s) { const re = /for\s*\(\s*int (\w+)\s*=\s*(-?\d+)\s*;\s*\1\s*(<=?)\s*(\d+)\s*;\s*\1\+\+\s*\)\s*\{/g; let m, o = '', at = 0; while ((m = re.exec(s))) { let i = re.lastIndex, d = 1; while (d) { const c = s[i++]; d += c === '{' ? 1 : c === '}' ? -1 : 0; } const b = unroll(s.slice(re.lastIndex, i - 1)), n = +m[4] + (m[3] === '<' ? 0 : 1); o += s.slice(at, m.index); if (/#|\b(break|continue)\b/.test(b) || (n - m[2]) * b.length > 12000) o += m[0] + b + '}'; else { o += '{'; for (let k = +m[2]; k < n; k++) o += `{ const int ${m[1]}=${k}; ${b}}\n`; o += '}'; } at = re.lastIndex = i; } return o + s.slice(at); }
 export const DEF = {}; // switches set before the first shader is written. LAND: the city lies in measured country, fourteen kilometres across
 export const U = {}; // every material references these same uniform objects, so one write updates all shaders
-const u = (n, v) => (U[n] = { value: v });
+export const u = (n, v) => (U[n] = { value: v });
 u('uTime', 0); u('uFrame', 0); u('uCam', new THREE.Vector3()); u('uVP', new THREE.Matrix4()); u('uPrevVP', new THREE.Matrix4()); u('uInvVP', new THREE.Matrix4()); u('uRep', new THREE.Matrix4()); /* this frame's clip space to last frame's */ u('uView', new THREE.Matrix4()); u('uProj', new THREE.Matrix4());
 u('uJit', new THREE.Vector4()); u('uRes', new THREE.Vector4()); u('uMip', new THREE.Vector2(0, 1)); /* textures are read as fine as the finished picture is, not as the smaller one it is gathered from */ u('uDt', 1 / 60); u('uStill', 0); // 1 while the world stands still: what was moving must not be drawn as if it still did
 u('uSun', new THREE.Vector3(0, 1, 0)); u('uSunCol', new THREE.Vector3(10, 9, 8)); u('uNight', 0); u('uHour', 12); u('uEcl', 0); u('uLit', 0); u('uWet', 0.25); u('uRain', 0); u('uHaze', 1); u('uFogCol', new THREE.Vector3());
@@ -160,6 +160,8 @@ vec4 ssr(vec3 P,vec3 R,float maxD,float blur){ float j=ign(gl_FragCoord.xy); flo
     if(df>dr*.003){ /* the margin keeps rays that skim a distant surface from hitting that same surface */ if(df<max(st*1.6,.35)){ float lo=t-st,hi=t; for(int k=0;k<4;k++){ float m=(lo+hi)*.5; vec4 e=uPrevVP*vec4(P+R*m,1.0); vec2 w=e.xy/e.w*.5+.5; float zz=textureLod(tPrevDepth,w,0.0).r*2.0-1.0; if(e.w>B/(zz+A)) hi=m; else lo=m; uv=w; } vec2 ed=smoothstep(vec2(0),vec2(.08),uv)*smoothstep(vec2(0),vec2(.08),1.0-uv); return vec4(min(textureLod(tPrevCol,uv,log2(max(1.0,blur*t/dr*uRes.y))).rgb,vec3(40)),ed.x*ed.y*(1.0-smoothstep(maxD*.6,maxD,t))); } }
     st*=1.17; t+=st; if(t>maxD) break; } return o; }
 `;
+// water mirrors what is up to five kilometres off
+export const SSRFAR = SSR.replace('st*=1.17', 'st*=1.36').replace('df<max(st*1.6,.35)', 'df<max(st*1.3,.35)');
 export const OUT = /* glsl */`
 #ifdef ENVPASS
 layout(location=0) out vec4 oCol; void emit(vec4 c,vec3 N,float r,vec2 v,float dyn){ oCol=vec4(min(c.rgb,vec3(60)),1.0); }

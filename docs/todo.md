@@ -24,7 +24,7 @@ One branch (`feature/heroes`), one pull request. `[x]` done, `[~]` started, `[ ]
 - [x] Grass blades that bend in the wind and around people
 - [x] Trees from scans: fir, pine, broadleaf, palm, bush; full near, light at a distance, forest colour at the horizon
 - [x] Rocks and cliffs from scans
-- [~] Rivers, lakes and sea with waves, foam at the shore, depth colour, wakes
+- [x] Rivers, lakes and sea with waves, foam at the shore, depth colour, wakes
 - [x] Country roads, villages, bridges, fences, power lines, farms
 
 ## 4 Four cities
@@ -78,7 +78,7 @@ For each: body, suit, gear, cloth, movement, camera, attacks, powers, finishers,
 
 ## 10 Realism for everything, New Meridian too
 - [ ] Clouds, haze, sun and shade with more depth
-- [ ] Water with real waves
+- [x] Water with real waves
 - [ ] Cars with better bodies, paint and glass
 - [x] Trees and grass from section 3 in the old parks
 - [ ] Weight in the way people, capes and vehicles move
