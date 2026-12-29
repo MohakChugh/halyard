@@ -1,9 +1,9 @@
 // Which place is loaded, for everything that asks where it is. New Meridian answers from plan.js; a land puts its own answers in their place (lands/index.js).
-import { onLand, district, DNAMES, PARK, shoreW, shoreE } from './plan.js';
+import { onLand, district, DNAMES, PARK, shoreW, shoreE } from './plan.js'; import { EDGE } from './atlas.js';
 const park = (x, z) => x > PARK.x0 && x < PARK.x1 && z > PARK.z0 && z < PARK.z1;
 export const here = {
   id: 'meridian', city: 'New Meridian', names: DNAMES, start: [236.5, 74.7, 1788], yaw: Math.PI, test: [-160, .2, 500],
-  onLand, district, park, edge: [-2500, -3900, 3500, 3900], // as far as anything that drives, floats or flies may go
+  onLand, district, park, edge: EDGE.meridian, // as far as anything that drives, floats or flies gets: there the way into the next land begins (game/border.js)
   // the name shown for a place: what it is called, or null
   place: (x, z) => park(x, z) ? 'park' : onLand(x, z, -60) ? district(x, z) : 'harbor',
   // metres to the nearest shore for somebody on land, as far as anyone can hear it
