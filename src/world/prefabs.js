@@ -4,6 +4,7 @@ export const M = { plain: 0, wood: 1, glass: 2, lamp: 3, board: 4, sign: 5, leaf
  hand: 24, dressed: 41, weave: 42, dune: 43,
  cloth: 61, canvas: 62,
  crystal: 44,
+ fruit: 60 /* round things heaped up: b.s(colour, rough, how thick one is / 25 cm, M.fruit, 0, how much they differ), aU in metres */,
  scan: 64 /* and everything above it: surfaces.js */ };
 
 const hex = h => [(h >> 16 & 255), (h >> 8 & 255), h & 255], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nrm = a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
