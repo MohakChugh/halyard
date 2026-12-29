@@ -67,6 +67,12 @@ test('a box with cut edges is closed and looks outwards', () => {
   assert.equal(I.length / 3, 44);
 });
 
+test('a face for which no coordinates are given can be drawn with any pen', () => {
+  const face = u => [...new PB().s(0x808080).quad([0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], u, null, true).data().U];
+  assert.deepEqual(face(null), [0, 0, 1, 0, 1, 1, 0, 1]);
+  assert.deepEqual(face(undefined), face(null));
+});
+
 test('a pen keeps its flags, its share of colour and its room apart', () => {
   const b = new PB();
   for (const name of ['planks', 'stucco', 'paintedMetal']) for (const room of [0, .34, .7, 1]) for (const inst of [0, .5, 1]) {

@@ -108,9 +108,9 @@ export class Border {
   top(x, z, y = 3000) { const { col, horizon } = this.G, w = col.water(x, z); return max(col.floor(x, z, y, this.out).y, w > -90 ? w : -99, horizon?.height?.(x, z) ?? -99); }
   // the highest point on the next stretch of the way
   ridge(x, z, hx, hz, l = 1500) { let m = -99; for (let s = -80; s <= l; s += 40) m = max(m, this.top(x + hx * s, z + hz * s)); return m; }
-  // the nearest dry and level ground, first ahead, then all around
+  // the nearest dry and level ground inside the borders, or the way back would open at once
   firm(x, z, r1 = 7000) {
-    const { col, land } = this.G, dry = (X, Z) => { if (col.water(X, Z) > -90 || !land && !here.onLand(X, Z, 3)) return null; const y = col.floor(X, Z, 3000, this.out).y; if (this.out.p > 0 && y > col.base(X, Z) + 3) return null; for (const [a, b] of [[2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]]) if (abs(col.floor(X + a, Z + b, y + 3, this.out).y - y) > 1.4) return null; return col.clear(X, y, Z, 1) ? [X, y, Z] : null; };
+    const { col, land } = this.G, e = here.edge, dry = (X, Z) => { if (X < e[0] + 30 || X > e[2] - 30 || Z < e[1] + 30 || Z > e[3] - 30 || col.water(X, Z) > -90 || !land && !here.onLand(X, Z, 3)) return null; const y = col.floor(X, Z, 3000, this.out).y; if (this.out.p > 0 && y > col.base(X, Z) + 3) return null; for (const [a, b] of [[2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]]) if (abs(col.floor(X + a, Z + b, y + 3, this.out).y - y) > 1.4) return null; return col.clear(X, y, Z, 1) ? [X, y, Z] : null; };
     for (let r = 0; r <= r1; r += 40) { const n = r ? min(48, 8 + r / 40) : 1; for (let i = 0; i < n; i++) { const a = i / n * 2 * PI, p = dry(x + cos(a) * r, z + sin(a) * r); if (p) return p; } }
     return here.start;
   }

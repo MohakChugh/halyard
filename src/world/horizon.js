@@ -4,7 +4,7 @@
 // Horizon draws the part of it that lies round the land that is open now. Its ground is made of the same pictures and by the same rules as the land's own (lands/earth.js), so that nobody sees the edge.
 import * as THREE from 'three';
 import { U, HAZE } from '../render/glsl.js';
-import { FARSEA, WAVE } from '../render/waves.js';
+import { FACE as WET, WAVE } from '../render/waves.js';
 import { surface } from '../render/mats.js';
 import { mat, blit, rt } from '../render/pass.js';
 import { asset, assetImage, clamp, lerp, smooth } from '../core/util.js';
@@ -164,9 +164,9 @@ vec3 deep(vec2 p,vec3 al,float sh){ vec2 q=abs(p-(uSq.xy+uSq.zw)*.5)-${SIDE / 2}
 #ifdef LAND
  al=mix(uBack,al,smoothstep(0.0,4000.0,max(q.x,q.y)));
 #endif
- return al/PI*(irr(vec3(0,1,0))+uSunCol*sh*max(uSun.y,0.0)); }
+ return al*(.5+texture(tNoise,p/2300.0).g)/PI*(irr(vec3(0,1,0))+uSunCol*sh*max(uSun.y,0.0)); }
 `;
-const FS = LIT + 'uniform vec3 uSea,uBack; uniform float uDisc;' + FARSEA + DEEP + LAID + SPUR + /* glsl */`in vec3 vP; uniform vec3 uTown;
+const FS = LIT + 'uniform vec3 uSea,uBack;' + WET + LAID + DEEP + SPUR + /* glsl */`in vec3 vP; uniform vec3 uTown;
 void main(){ vec3 V=uCam-vP,dx=dFdx(vP),dy=dFdy(vP); float d=length(V); V/=d; vec2 p=vP.xz,m=(p+uWO.xy)/uWO.zw,px=dx.xz,pz=dy.xz;
  vec4 a=texture(tWA,m),c=vec4(0); vec3 al=texture(tWC,m).rgb,mk=texture(tWM,m).rgb,N=vec3(0,1,0); float sh=wsh(vP,m)*cloudShade(vP),wet=1.0-smoothstep(.08,.20,a.w);
 #ifdef DRY
@@ -213,15 +213,13 @@ void main(){ vec3 V=uCam-vP,dx=dFdx(vP),dy=dFdy(vP); float d=length(V); V/=d; ve
   { float m=mk.r*(1.0-rock)*(1.0-sn),q=(1.0-z)*far*smoothstep(.02,.12,m)*smoothstep(.98,.85,m); if(q>.01) al*=mix(1.0,mix(1.25,.60,smoothstep(-.1,.1,m-.5+(ns.g-.5)*1.3))/mix(1.25,.60,m),q); }
   float w=.75*uWet*uWet*(1.0-sn); al*=mix(1.0,.52,w); ro=mix(ro,.36,w*.8); ro=mix(ro,.62,sn);
   c=lit(vP,Ns,V,min(al,vec3(.86)),sh,a.z,ro,mix(sp,.04,w),.16*max(0.0,1.0-rock-f)*green*(1.0-sn)+.30*f*smoothstep(uTree*.6,uTree,d)); c.rgb+=uTown*mk.b*(al*1.6+.02); }
- if(wet>0.0){ sh=wetsh(vP,m); c=mix(c,vec4(farSea(vP,V,uSea.x*3.0,uSea.y,deep(p,al,sh),sh),.3),wet); }
+ if(wet>0.0){ sh=wetsh(vP,m); c=mix(c,vec4(seen(rough(p,uSea.x*3.0,uSea.y*wind(p,d)),vP,V,deep(p,al,sh),sh),.3),wet); }
  emit(vec4(air(vP,c.rgb,d),c.w),N,.9,vec2(0),0.0); }`;
 // water nearer than NEAR, with its waves and with what stands behind it in the mirror, as the land has it (WFS in land.js). It is drawn before the ground and hides it: it lies a hair higher (LIFT). An offset in depth would not do, the mirror would find the water itself
-const NEAR = 1890, RIM = Math.ceil(NEAR * N0 / SIDE), POND = LIT + 'uniform vec3 uBack;' + WAVE + FARSEA + DEEP + /* glsl */`
+const NEAR = 1890, RIM = Math.ceil(NEAR * N0 / SIDE), POND = LIT + 'uniform vec3 uBack;' + WAVE + EARTH.slice(EARTH.indexOf('float wind('), EARTH.indexOf('\n', EARTH.indexOf('float wind('))) + DEEP + /* glsl */`
 in vec3 vP; void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; vec2 p=vP.xz,m=(p+uWO.xy)/uWO.zw; if(d>${NEAR}.0||texture(tWA,m).w>.08) discard;
- float sh=wetsh(vP,m),k=smoothstep(1400.0,1850.0,d); vec3 z=deep(p,texture(tWC,m).rgb,sh)*mix(.5+texture(tNoise,p/2300.0).g,1.0,k),c=vec3(0),N=vec3(0,1,0);
- if(k<1.0){ Sea w=sea(p,d,uSea.x*3.0,uSea.y); vec3 R; float F,sa; face(w,V,N,R,F,sa); vec4 h=ssr(vP,R,5200.0,.01+sa*.6); vec3 r=mix(envSample(R,pow(w.v+.0004,.25)),skyGas(R),smoothstep(.10,.30,R.y)*.5);
-  c=z*(1.0-F)+mix(fogOn(vP.y,R.y,r),h.rgb,h.a)*(1.0+uNight)*F+glint(w,V)*sh; }
- if(k>0.0) c=mix(c,farSea(vP,V,uSea.x*3.0,uSea.y,z,sh),k); emit(vec4(air(vP,c,d),.25),N,.08,vec2(0),0.0); }`;
+ float sh=wetsh(vP,m); Sea w=sea(p,d,uSea.x*3.0,uSea.y*wind(p,d)); vec3 N,R; float F,sa; face(w,V,N,R,F,sa); vec4 h=ssr(vP,R,5200.0,.01+sa*.6); h.a*=smoothstep(${NEAR}.0,1600.0,d);
+ vec3 c=deep(p,texture(tWC,m).rgb,sh)*(1.0-F)+mix(fogOn(vP.y,R.y,skied(R,w.v,d)),h.rgb,h.a)*(1.0+uNight)*F+glint(w,V)*sh; emit(vec4(air(vP,c,d),.25),N,.08,vec2(0),0.0); }`;
 
 // ---- the houses: a box for each, or one for a few, and a point of light for each lamp. The numbers in them: build-world.mjs
 const HOUSE = /* glsl */`in vec4 iA,iB; uniform vec4 uWO; uniform float uPx; // metres a pixel covers at a distance of one metre

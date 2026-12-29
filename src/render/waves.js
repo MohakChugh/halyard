@@ -2,42 +2,41 @@
 import * as THREE from 'three'; import { U, u } from './glsl.js'; import { mat, blit, rt, HF } from './pass.js'; import { rng } from '../core/util.js';
 const SIZE = [61, 7.3], COUNT = [36, 44], TAU = Math.PI * 2, C = .7986, S = .6018, PEAK = 17, LIFT = 12, SHIPS = 8, STEP = 1 / 60; // LIFT: the longest waves, the ones that move a boat
 u('tWv', null); u('tWk', null); u('uSea', new THREE.Vector3(.4, .9, 0)); /* how high the waves go from trough to crest in metres, how strong the ripples are, how much of it breaks */ u('uWk', new THREE.Vector4()); u('uDisc', 1); /* how clearly the sun's disc shows through the clouds */
-// gusts: patches of rough, dark water that wander over it, from fifty metres to two kilometres wide. In no two directions alike and bent a little, so that from a mountain no pattern can be seen
-const GUST = `
-#ifndef GUST
-#define GUST
-float gust(vec2 p){ p+=(textureLod(tNoise,p/5300.0,4.0).rb-.5)*700.0; return smoothstep(.35,.67,texture(tNoise,p/7100.0+uTime*.0002).g*.30+texture(tNoise,vec2(p.x+p.y*.4,p.y*3.0-p.x*.7)/2300.0+uTime*.0008).r*.35+texture(tNoise,p.yx/900.0-uTime*.0015).b*.20+texture(tNoise,mat2(.6,.8,-.8,.6)*p/211.0-uTime*.004).a*.15); }
-#endif
-`;
-export const WAVE = /* glsl */`
-uniform mediump sampler2DArray tWv; uniform sampler2D tWk; uniform vec3 uSea; uniform vec4 uWk; uniform float uDisc; const mat2 WR=mat2(${C},${S},-${S},${C});
+// what needs no picture of the waves
+export const FACE = /* glsl */`uniform float uDisc; const mat2 WR=mat2(${C},${S},-${S},${C});
 struct Sea{ vec2 s; float v,h,foam,lace; }; // slope; how much the waves too small for this pixel would add to it; height; foam, and the web it hangs in
-${GUST}vec2 ring(vec2 p){ vec2 i=floor(p); vec3 h=hash32(i); float t=fract(uTime*1.3+h.z); vec2 f=fract(p)-(.3+.4*h.xy); float r=length(f)-t*.42; return f*sin(r*70.0)*exp(-abs(r)*26.0)*(1.0-t); }
-Sea sea(vec2 p,float d,float big,float rip){ Sea w; vec2 q=WR*p; vec4 a=texture(tWv,vec3(p/${SIZE[0]}.0,0),uMip.x),b=texture(tWv,vec3(q/${SIZE[0]}.0+.37,0),uMip.x),c=texture(tWv,vec3(p/${SIZE[1]},1),uMip.x),e=texture(tWv,vec3(q/9.7+.21,1),uMip.x);
- float gu=gust(p); rip*=(.55+1.05*gu)*(1.0+.7*uRain);
- w.s=(a.xy+b.xy*WR)*big+(c.xy+e.xy*WR)*rip; w.v=max(a.z+b.z-dot(a.xy,a.xy)-dot(b.xy,b.xy),0.0)*big*big+max(c.z+e.z-dot(c.xy,c.xy)-dot(e.xy,e.xy),0.0)*rip*rip+.0003+.0010*rip*rip; w.h=(a.w+b.w)*big; w.lace=max(c.w,e.w*.8); w.foam=smoothstep(1.7,3.2,(a.w+b.w)*4.0)*min(uSea.z+uRain*.3,.6)*(.4+gu);
- float fa=smoothstep(9.0,38.0,d); w.v+=.005*rip*rip*fa; if(fa<1.0){ const mat2 M=mat2(.362,.932,-.932,.362); vec4 m=texture(tWv,vec3(M*p/1.31+vec2(uTime*.07,0),1),uMip.x); float n=rip*.8*(1.0-fa); w.s+=m.xy*M*n; w.v+=max(m.z-dot(m.xy,m.xy),0.0)*n*n; } /* close by, ripples a finger long */
- if(uRain>.05&&d<45.0){ vec2 r=ring(p*3.2)+ring(p*2.3+.5); w.s-=r*2.0*uRain*(1.0-smoothstep(15.0,45.0,d)); }
- if(uWk.w>0.0){ vec2 k=(p-uWk.xy)*uWk.z,m=abs(k-.5); if(max(m.x,m.y)<.49){ float n=uWk.w; vec4 o=textureLod(tWk,k,0.0); w.s+=vec2(textureLod(tWk,k+vec2(n,0),0.0).r-textureLod(tWk,k-vec2(n,0),0.0).r,textureLod(tWk,k+vec2(0,n),0.0).r-textureLod(tWk,k-vec2(0,n),0.0).r)*uWk.z/n; w.foam+=o.b; } }
- return w; }
+// gusts: dark patches of rough water that wander over it. They come in three sizes, turned and shifted against each other, or one would see from high up that they stand in rows
+float gusts(vec2 p){ p+=(textureLod(tNoise,p/5300.0,4.0).rb-.5)*700.0; vec2 q=WR*p; return smoothstep(.38,.62,texture(tNoise,p/590.0+uTime*.0019).g*.36+texture(tNoise,q/1930.0+uTime*.0006).r*.40+texture(tNoise,q/143.0-uTime*.0045).r*.24); }
 // the slope the eye sees, where it mirrors (R) and how much (F): waves that face the eye hide the ones that turn away
 void face(Sea w,vec3 V,out vec3 N,out vec3 R,out float F,out float sa){ float l=max(length(V.xz),1e-4); vec2 h=V.xz/l; sa=sqrt(w.v*.5); vec2 j=vec2(ign(gl_FragCoord.xy+17.0),ign(gl_FragCoord.yx*1.3+3.0))*2.0-1.0,n=-w.s+h*w.v*.5/sqrt(V.y*V.y+.32*w.v)+(h*j.x+vec2(-h.y,h.x)*j.y)*sa; float k=dot(n,V.xz)+V.y-.03; if(k<0.0) n-=h*k/l;
  N=normalize(vec3(n.x,1,n.y)); float nv=clamp(dot(N,V),.02,1.0); F=.02+.98*pow(1.0-nv,5.0*exp(-2.69*sa))/(1.0+22.7*pow(sa,1.5)); R=reflect(-V,N); R.y=abs(R.y)+.003; R=normalize(R); }
 // the sun on it: how many of the waves in this pixel stand just so
 vec3 glint(Sea w,vec3 V){ vec3 H=normalize(uSun+V); vec2 q=-H.xz/max(H.y,.08)-w.s; float v=w.v+.00006,y=H.y*H.y; return uSunCol*uDisc*min(exp(-dot(q,q)/v)/(PI*v*4.0*max(y*y,.001)*sqrt(V.y*V.y+.08*v)),260.0)*(.02+.98*pow(1.0-max(dot(V,H),0.0),5.0)); }
+// so far away that no wave can be told from the next one: only how rough they all make the water, which is what the smallest copies of the pictures in sea() say
+Sea rough(vec2 p,float big,float rip){ rip*=(.55+1.05*gusts(p))*(1.0+.7*uRain); return Sea(vec2(0),.0263*big*big+.0258*rip*rip+.0003,0.0,0.0,0.0); }
+// what it mirrors besides what ssr() finds: near water also the clear sky itself. The ground of a land, which draws far water, has no room for that picture (17 are one too many)
+vec3 skied(vec3 R,float v,float d){ vec3 c=envSample(R,pow(v+.0004,.25));
+#ifdef WAVES
+ c=mix(c,skyGas(R),smoothstep(.10,.30,R.y)*.5*smoothstep(1890.0,1600.0,d));
+#endif
+ return c; }
+// all the light that comes from such water. body: what shines up from below
+vec3 seen(Sea w,vec3 P,vec3 V,vec3 body,float sh){ vec3 N,R; float F,sa; face(w,V,N,R,F,sa); return body*(1.0-F)+fogOn(P.y,R.y,skied(R,w.v,distance(P,uCam)))*(1.0+uNight)*F+glint(w,V)*sh; }
+`;
+export const WAVE = /* glsl */`
+#define WAVES
+uniform mediump sampler2DArray tWv; uniform sampler2D tWk; uniform vec3 uSea; uniform vec4 uWk; ${FACE}
+vec2 ring(vec2 p){ vec2 i=floor(p); vec3 h=hash32(i); float t=fract(uTime*1.3+h.z); vec2 f=fract(p)-(.3+.4*h.xy); float r=length(f)-t*.42; return f*sin(r*70.0)*exp(-abs(r)*26.0)*(1.0-t); }
+Sea sea(vec2 p,float d,float big,float rip){ Sea w; vec2 q=WR*p; vec4 a=texture(tWv,vec3(p/${SIZE[0]}.0,0),uMip.x),b=texture(tWv,vec3(q/${SIZE[0]}.0+.37,0),uMip.x),c=texture(tWv,vec3(p/${SIZE[1]},1),uMip.x),e=texture(tWv,vec3(q/9.7+.21,1),uMip.x);
+ float gu=gusts(p); rip*=(.55+1.05*gu)*(1.0+.7*uRain);
+ w.s=(a.xy+b.xy*WR)*big+(c.xy+e.xy*WR)*rip; w.v=max(a.z+b.z-dot(a.xy,a.xy)-dot(b.xy,b.xy),0.0)*big*big+max(c.z+e.z-dot(c.xy,c.xy)-dot(e.xy,e.xy),0.0)*rip*rip+.0003+.0010*rip*rip; w.h=(a.w+b.w)*big; w.lace=max(c.w,e.w*.8); w.foam=smoothstep(1.7,3.2,(a.w+b.w)*4.0)*min(uSea.z+uRain*.3,.6)*(.4+gu);
+ float fa=smoothstep(9.0,38.0,d); w.v+=.005*rip*rip*fa; if(fa<1.0){ const mat2 M=mat2(.362,.932,-.932,.362); vec4 m=texture(tWv,vec3(M*p/1.31+vec2(uTime*.07,0),1),uMip.x); float n=rip*.8*(1.0-fa); w.s+=m.xy*M*n; w.v+=max(m.z-dot(m.xy,m.xy),0.0)*n*n; } /* close by, ripples a finger long */
+ if(uRain>.05&&d<45.0){ vec2 r=ring(p*3.2)+ring(p*2.3+.5); w.s-=r*2.0*uRain*(1.0-smoothstep(15.0,45.0,d)); }
+ if(uWk.w>0.0){ vec2 k=(p-uWk.xy)*uWk.z,m=abs(k-.5); if(max(m.x,m.y)<.49){ float n=uWk.w; vec4 o=textureLod(tWk,k,0.0); w.s+=vec2(textureLod(tWk,k+vec2(n,0),0.0).r-textureLod(tWk,k-vec2(n,0),0.0).r,textureLod(tWk,k+vec2(0,n),0.0).r-textureLod(tWk,k-vec2(0,n),0.0).r)*uWk.z/n; w.foam+=o.b; } }
+ return w; }
 // a crest with the sun behind it lets some light through
 float glow(Sea w,vec3 V){ return sat(w.h*2.5/(uSea.x+.05))*pow(sat(-dot(V.xz,uSun.xz)/(length(uSun.xz)*length(V.xz)+1e-3)),3.0)*sat(1.0-uSun.y*1.3)*2.5; }
 float foam(Sea w,float a,float d){ float f=smoothstep(1.0-a,1.35-a,w.lace); return mix(f,sat(a)*sat(a)*.8,smoothstep(40.0,160.0,d))*step(.01,a); }
-`;
-// the same water so far off that its waves melt together: how they lean on the whole, how rough they make it, and where the wind presses on it. body: what shines up from below, already lit. Needs uSea, uDisc and tNoise
-export const FARSEA = GUST + /* glsl */`
-vec3 farSea(vec3 P,vec3 V,float big,float rip,vec3 body,float sh){ vec2 p=P.xz; float l=max(length(V.xz),1e-4),D=distance(P,uCam),fp=D*.0012/sqrt(max(V.y,.01)),s1=smoothstep(22.0,8.0,fp)*smoothstep(4500.0,2000.0,D),s2=smoothstep(60.0,22.0,fp)*smoothstep(8000.0,3500.0,D),gu=mix(gust(p),.5,smoothstep(5000.0,14000.0,D)); vec2 h=V.xz/l; rip*=(.55+1.05*gu)*(1.0+.7*uRain); // fp: metres of water in a pixel
- float A=(big*.5+rip*.1)*.75,v=.0257*big*big+.026*rip*rip+.0003; v=max(v-.067*A*A*(s1*s1+s2*s2),v*.45); // what is seen as swell is no longer roughness
- vec2 e=((texture(tNoise,mat2(.7648,-.6442,.6442,.7648)*p/vec2(97,223)+vec2(uTime*.018,0)).rg-.517)*s1+(texture(tNoise,mat2(.9397,.3420,-.3420,.9397)*p/vec2(263,611)-vec2(uTime*.007,0)).ba-.515)*s2)*A;
- float sa=sqrt(v*.5); vec2 j=vec2(ign(gl_FragCoord.xy+17.0),ign(gl_FragCoord.yx*1.3+3.0))*2.0-1.0,n=h*v*.5/sqrt(V.y*V.y+.32*v)-e+(h*j.x+vec2(-h.y,h.x)*j.y)*sa; float k=dot(n,V.xz)+V.y-.03; if(k<0.0) n-=h*k/l;
- vec3 N=normalize(vec3(n.x,1,n.y)),R=reflect(-V,N),H=normalize(uSun+V); R.y=abs(R.y)+.003; R=normalize(R); float F=.02+.98*pow(1.0-clamp(dot(N,V),.02,1.0),5.0*exp(-2.69*sa))/(1.0+22.7*pow(sa,1.5)),y=H.y*H.y; vec2 q=-H.xz/max(H.y,.08)-e;
- vec3 rf=fogOn(P.y,R.y,mix(envSample(R,pow(v+.0004,.25)),envSample(R,.06),smoothstep(.10,.30,R.y)*.5))*(1.0+uNight); /* the clear sky has a picture of its own, but the ground of a land has no room for one more */
- return body*(1.0-F)+rf*F+uSunCol*uDisc*sh*min(exp(-dot(q,q)/v)/(PI*v*4.0*max(y*y,.001)*sqrt(V.y*V.y+.08*v)),260.0)*(.02+.98*pow(1.0-max(dot(V,H),0.0),5.0)); }
 `;
 const TILE = `uniform vec4 uW[N]; uniform sampler2D tLace; uniform float uL; out vec4 o; void main(){ vec2 p=vUv,g=vec2(0),D=vec2(0); float h=0.0,c=0.0;
 #ifdef FULL
