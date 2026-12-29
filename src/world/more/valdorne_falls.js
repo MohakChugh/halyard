@@ -8,11 +8,12 @@ import { AT, WIRE, at } from './valdorne_at.js';
 import * as F from './valdorne_fine.js';
 import * as P from './valdorne_pens.js';
 import * as Q from './valdorne_parts.js';
-import { ball, disc, hoop, tube, turned } from './valdorne_shapes.js';
+import { ball, hoop, tube, turned } from './valdorne_shapes.js';
 import { blob, boulder, brick, egg, parts, su } from './valdorne_blob.js';
 import { lid, outline, thin, wall } from './valdorne_solid.js';
 import { otter, placed } from './valdorne_animals.js';
 import { bow, drop, mist, sheet } from './valdorne_water.js';
+import { film } from './valdorne_calc.js';
 const { TAU, bev, beam, boards, clamp, cos, lerp, noise, sin, skin, smooth } = F, { put } = Q;
 const hyp = (x, z) => Math.sqrt(x * x + z * z), C = 9, FLOOR = 6.2, LIP = 12.4;
 // lanterns under the roof of the gallery: they also shine into the water
@@ -228,7 +229,6 @@ function stairs(b, R, g) {
 }
 // the bathroom of the otters: a pool beside the river, a line with towels, soap, a duck
 function bathroom(b, R) {
-  b.s(0x2d5b5c, .03); disc(b, -2.6, 24.58, -3, 2.1, 26);
   b.s(0xf4f8f8, .35); for (let i = 0; i < 46; i++) { const a = R() * TAU, q = 1.1 + R() * .9, r = .03 + R() ** 2 * .1; ball(b, [-2.6 + cos(a) * q, 24.58 + r * .3, -3 + sin(a) * q * .92], [r, r * .8, r], 7, 5); }
   placed(b, -2.9, 24.6, -3.1, .7, 1.15, () => otter(b));
   placed(b, -.95, 25.05, -4.9, -.6, 1.15, () => otter(b, { pose: 1 }));
@@ -311,7 +311,7 @@ export function live(G) {
   const M = [], R = rng(9), puff = (n, x, y, z, r, size, up, away, life, dense) => { for (let i = 0; i < n; i++) { const p = pos(x + (R() - .5) * r * 2, y + R() * r * .3, z + (R() - .5) * r); M.push([...p, size * (.7 + R() * .7), out[0] * away, up * (.6 + R() * .8), out[1] * away, life * (.8 + R() * .5), dense]); } };
   puff(26, 9, -98, 30, 11, 13, 3.2, 2.2, 8, .5); puff(8, 9, 25, -19, 5, 4.5, 1.2, .5, 5, .34); puff(9, 8.4, -229, 138, 7, 7, 1.2, 1.4, 7, .4); puff(6, 9, 8.5, 13.5, 9, 3.4, -.2, -1, 5, .10);
   for (const k of [2, 4, 6, 8, 10]) { const d = down.steps[k]; if (d < down.len) { const p = down.pos(0, d); puff(3, p[0], p[1] + 1, p[2], 3, 4.5, 1, .8, 5, .3); } }
-  const all = [flow(up, 3.6, 5), brim, fall(1, 0, 1, 1.05, .02), fall(2, -.8, .92, .8, .2), fall(4, .9, .8, .7, .34), flow(down, 4.2, 6), mist(G, M, { glows, far: 2200 }), bow(G, pos(9, -70, 46), 95)], c = pos(9, -30, 16);
+  const all = [flow(up, 3.6, 5), brim, fall(1, 0, 1, 1.05, .02), fall(2, -.8, .92, .8, .2), fall(4, .9, .8, .7, .34), flow(down, 4.2, 6), mist(G, M, { glows, far: 2200 }), bow(G, pos(9, -70, 46), 95), film(G, pos(-2.6, 24.5, -3), [{ at: pos(-2.6, 24.58, -3), edge: a => { const p = pos(-2.6 + cos(a * TAU) * 2.35, 0, -3 + sin(a * TAU) * 2.15); return [p[0], p[2]]; } }])], c = pos(9, -30, 16);
   let t = 0;
   return {
     // how loud the water is where p stands

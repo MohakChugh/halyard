@@ -69,7 +69,7 @@ const KIND = {
       const yaw = atan2(q.dx, q.dz), nose = -asin(clamp(q.dy, -1, 1)), turn = dt > 0 ? angDiff(c.last ?? yaw, yaw) / dt : 0; c.last = yaw;
       c.lean = damp(c.lean, clamp(-turn * c.sp * .03, -.5, .5) + I.mx * .16, 6, dt); D.put(c, q.x, q.y + (hang ? ROPE - BAR - c.hy : 0), q.z, yaw, nose * (hang ? .25 : 1), c.lean, dt);
       // round a tower there is only wall behind them: the camera swings out and looks in
-      c.bend = damp(c.bend, turn, 2, dt); c.wide = damp(c.wide, smooth(.12, .22, abs(c.bend) / c.sp) * sign(c.bend), 1, dt); const w = abs(c.wide), cam = G.S.cam;
+      c.bend = damp(c.bend, turn, 2, dt); c.wide = damp(c.wide, smooth(.18, .30, abs(c.bend) / c.sp) * sign(c.bend), 1, dt); const w = abs(c.wide), cam = G.S.cam;
       cam.yaw = yaw + c.wide * 1.15 + w * clamp(c.bend, -5, 5) / 4; cam.k = lerp(2.6, 4, w); cam.d = lerp(5.4, 6.4, w);
       c.vx = q.dx * c.sp; c.vy = q.dy * c.sp; c.vz = q.dz * c.sp; G.S.v.set(c.vx, c.vy, c.vz); if (hang) D.wheels(c, q, yaw, nose);
       if ((c.dust -= dt) < 0 && c.sp > 5) { c.dust = o.wet ? .02 : .06; if (o.wet) D.spatter(c, q); else G.fx.puff({ x: q.x, y: q.y + (hang ? ROPE : .08), z: q.z }, 1, .6, .14); }
@@ -120,9 +120,10 @@ const KIND = {
   // a telescope. to: what it points at. Whatever has a name says it when the view rests on it
   look: { ask: 'Look through',
     start(D, o) {
-      const c = D.take(o, 'idle', { d: 4, h: 1, k: 0, p: 0 }), [x, y, z] = o.to, a = atan2(x - o.x, z - o.z), ey = o.y + (o.eye ?? 1.6);
-      const f = D.ahead(o, ey, a, (y - ey) / max(1, hypot(x - o.x, z - o.z))); Object.assign(c, { ex: o.x + sin(a) * f, ey, ez: o.z + cos(a) * f, a, fov: 40, want: 15, rest: 0, on: null });
+      const c = D.take(o, 'idle', { d: 4, h: 1, k: 0, p: 0 }), [x, y, z] = o.to, a = atan2(x - o.x, z - o.z);
+      Object.assign(c, { ex: o.x + sin(a) * .9, ey: o.y + (o.eye ?? 1.6), ez: o.z + cos(a) * .9, a, fov: 40, want: 15, rest: 0, on: null });
       c.b = atan2(y - c.ey, hypot(x - c.ex, z - c.ez)); D.G.view.m.setVisible(false); D.glass(1);
+      D.G.P.peep = 6; // neither the tube nor the edge of the terrace is in its way
     },
     move(D, c, dt) { D.put(c, c.o.x, c.o.y, c.o.z, c.a, 0, 0, dt); if (c.t > 4) D.did(c.o); },
     eye(D, c, dt, cam) {
@@ -131,7 +132,7 @@ const KIND = {
       c.a -= (I.lx + I.mx * dt * .9) * z; c.b = clamp(c.b - I.ly * z + I.my * dt * .9 * z, -1.2, 1.2); const p = cos(c.b); cam.position.set(c.ex, c.ey, c.ez); cam.fov = c.fov;
       cam.lookAt(c.ex + sin(c.a) * p, c.ey + sin(c.b), c.ez + cos(c.a) * p); cam.updateProjectionMatrix(); D.name(c, dt);
     },
-    end(D) { D.glass(0); D.G.P.flags.cut = 1; } },
+    end(D) { D.glass(0); D.G.P.peep = 0; D.G.P.flags.cut = 1; } },
 
   // sits down, and time passes quickly
   sit: { ask: 'Sit down',
@@ -205,18 +206,14 @@ export class Doings {
   // how far a bell has swung since it was last rung, in radians: for whoever draws it
   sway(id, w = 4) { const o = this.list.find(o => o.id === id), t = o ? this.t - o.t0 : 99; return t > 14 ? 0 : .5 * o.amp * sin(t * w) * exp(-t * .4); }
 
-  // how far in front of a telescope the eye has to be until the edge of the terrace under it no longer hides what lies below. dip: how steeply it looks down
-  ahead(o, y, a, dip) {
-    const { col } = this.G, s = sin(a), c = cos(a); for (let f = .9; f < 6 && !(f > 1 && col.ray(o.x, y, o.z, s, 0, c, f + .2, {})); f += .3) {
-      let d = .5; while (d < 14 && col.floor(o.x + s * (f + d), o.z + c * (f + d), y + dip * d + .4).y < y + dip * d - .2) d += .5; if (d >= 14) return f;
-    }
-    return .9;
-  }
-  // from where to look at somebody who sits: null if there is room behind them the way the view is now, else the side with the most of it, best a little turned
+  // from where to look at somebody who sits: from behind one sees a bench and no more, so the camera comes round to their side, if there is room. null: it is well placed as it is
   roomy(o, yaw) {
-    const { col, cam } = this.G, y = o.y + 1.1, room = a => col.ray(o.x, y, o.z, -sin(a), .08, -cos(a), 5.4, {})?.t ?? 5.4; if (room(cam.yaw) > 3.6) return null;
-    let best = null, most = 0; for (const t of [0, .6, -.6, 1.2, -1.2, 1.8, -1.8, 2.5, -2.5, PI]) { const r = min(room(yaw + t), 4.4) - abs(t) * .15; if (r > most) { most = r; best = yaw + t; } }
-    return best;
+    const { col, cam } = this.G, y = o.y + 1.1, now = angDiff(yaw, cam.yaw), s = now < 0 ? -1 : 1, room = t => col.ray(o.x, y, o.z, -sin(yaw + t), .08, -cos(yaw + t), 5.4, {})?.t ?? 5.4;
+    if (abs(now) > .7 && room(now) > 3.6) return null; let best = 0, most = -1;
+    [1.1, -1.1, .8, -.8, 1.4, -1.4, 1.9, -1.9, 2.5, -2.5, .4, -.4, 0, PI].forEach((t, i) => {
+      const r = min(room(t * s), 4.2) - i * .05; if (r > most) { most = r; best = t * s; }
+    });
+    return yaw + best;
   }
 
   // ---- taking the hero along
@@ -287,7 +284,7 @@ export class Doings {
         const a = R() * TAU, h = R(), w = R() * 1.3;
         G.fx.add(2, x + cos(a) * .12, y + h * s, z + sin(a) * .12, cos(a) * w, (3 + 5 * h) * s, sin(a) * w, .008 + R() ** 3 * .035, 1.1, FOAM, .8, { g: 13, dr: .3 });
       }
-      G.P.waves?.press(x, z, 0, 0, 1.6 * s, .10, 0, 1.4);
+      G.P.waves?.press(x, z, 0, 0, 1.2 + 1.1 * s, .025, 0, 1.6); // a wide patch of foam, hardly a wave: a deep wide hole would be a mirror
     }]);
   }
   // the thrown water of this frame, and what comes a moment after a splash
