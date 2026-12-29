@@ -176,7 +176,7 @@ void main(){ GRID(vP.xz) id=int(vB.y+.5); int kind=int(vK.x+.5); N=normalize(vN)
   if(part!=3&&has>.5){ vec2 c2=vec2(cell.x,floor(q.y/sz.y)); f=q-c2*sz; gc=c2; if(shop||lobby||kind==3) f=vec2(q.x-cell.x*bw,shop||lobby?q.y:q.y+sz.y); if(kind==3) gc.y=-1.0; if(kind==0&&dA==0.0) gc=cell; if(inWin(f,rc,arch)){ vec2 f1=f-slope*dB; if(inWin(f1,rc,arch)){ f=f1; part=2; gm=1.0; dep+=dB; vec2 e=f1+ls*dB; float so=.02+dB*.06; sunv*=smoothstep(rc.x-so,rc.x+so,e.x)*(1.0-smoothstep(rc.z-so,rc.z+so,e.x))*smoothstep(rc.y-so,rc.y+so,e.y)*(1.0-smoothstep(rc.w-so,rc.w+so,e.y)); vec2 m=min(f1-rc.xy,rc.zw-f1); ao*=(.5+.5*sat(m.x/(dB*1.1)))*(.45+.55*sat((rc.w-f1.y)/(dB*1.4))); }
     else { vec2 tt2=vec2(slope.x>0.0?(f.x-rc.x)/slope.x:(f.x-rc.z)/min(slope.x,-1e-4),slope.y>0.0?(f.y-rc.y)/slope.y:(f.y-rc.w)/min(slope.y,-1e-4)); float t=min(tt2.x,tt2.y); bool sd=tt2.x<tt2.y; if(arch>.5&&t>dB) sd=false; t=min(t,dB); f-=slope*t; n=sd?vec3(sign(slope.x),0,0):vec3(0,sign(slope.y),0); part=3; vec2 e=f+n.xy*.01+ls*t; sunv*=inWin(e,rc,arch)?1.0:0.0; ao*=mix(1.0,.42,t/dB)*(n.y<0.0?.6:1.0); dep+=t; } } } }
 #ifdef LAND
- if((lk>.5&&(kind==0||kind==3)||shop)&&lod<.98){ if(box){ part=4; n=hN; } if(px<.3){ vec2 k=among(part==2||part==3?f+gc*sz:P,box?rE-hT:part==2?-dB:part==3?-dep:0.0,ls); sunv*=k.x; ao*=mix(1.0,k.y,1.0-smoothstep(.15,.3,px)); } }
+ if((lk>.5&&(kind==0||kind==3)||shop)&&lod<.98){ if(box){ part=4; n=hN; } if(px<.3){ vec2 k=among(part==2||part==3?f+gc*sz:P,box?rE-hT:part==2?-dB:part==3?-dep:0.0,ls,sh>0.0&&l.z>.01); sunv*=k.x; ao*=mix(1.0,k.y,1.0-smoothstep(.15,.3,px)); } }
 #endif
  float cx=cov(P.x,bw,rw.x,rw.z,fw.x),cy=(shop||lobby)?step(rw.y,P.y)*step(P.y,rw.w):cov(P.y,sz.y,rw.y,rw.w,fw.y); float mask=has*mix(gm,cx*cy,lod); if(kind==4) mask*=1.0-lod*.9;
  // ---- solid parts
@@ -264,7 +264,7 @@ void main(){ GRID(vP.xz) id=int(vB.y+.5); int kind=int(vK.x+.5); N=normalize(vN)
 #endif
     in3=mix(in3,far3,smoothstep(.5,1.0,lod));
 #if defined LAND && PART==0
-    if(lk>.5){ if(lk!=13.0&&lod<.98){ vec2 sl2=rd.xy/max(rd.z,.12),p=f-rc.xy; vec3 lt=(am*.60+uSunCol*sl*.80)/PI*(.55+.45*smoothstep(0.0,.35,(rs.y-p.y)/rs.y+.1)); vec4 d=hang((p+sl2*.09)/rs,p+sl2*.09,rs,vec3(mix(fract(h.x*7.13),h2.x,.45),h2.yz),px); in3=mix(in3,d.rgb*(lt+on*lamp*vec3(1.0,.74,.50)*.55),d.a*(ajar?.35:1.0)*(1.0-.6*smoothstep(.6,1.0,lod)));
+    if(lk>.5){ if(lk!=13.0&&lod<.98){ vec2 sl2=rd.xy/max(rd.z,.12),p=f-rc.xy; vec3 lt=(am*.60+uSunCol*sl*.80)/PI*(.55+.45*smoothstep(0.0,.35,(rs.y-p.y)/rs.y+.1)); vec4 d=hang((p+sl2*.09)/rs,p+sl2*.09,rs,vec3(mix(fract(h.x*7.13),h2.x,.45),h2.yz),px); vec2 g=(p/rs-vec2(.25+.5*h2.y,.40+.45*h2.x))*rs; in3=mix(in3,d.rgb*(lt+on*lamp*vec3(1.0,.74,.50)*(.22+.62*exp(-1.3*dot(g,g)))),d.a*(ajar?.35:1.0)*(1.0-.6*smoothstep(.6,1.0,lod)));
       if(px<THINGS&&fract(h2.x*31.7)<.40){ vec3 em; vec4 o=still(p+sl2*.05,rs,vec3(fract(h2.y*17.3),h2.z,fract(h2.x*53.1)),on,px,em); in3=mix(in3,o.rgb*(lt*1.15+on*lamp*.5),o.a)+em; } } }
     else
 #endif
