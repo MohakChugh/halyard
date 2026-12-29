@@ -46,7 +46,7 @@ function shapes() {
 }
 // how wet it is there, 0 to 1, and the stone that goes with it: dark and shining where water runs, green where it sprays
 const wet = (x, y, z) => clamp(smooth(10.5, 6.5, Math.abs(x - C)) * Math.max(smooth(6, 11, z), smooth(22, 24, y)) + smooth(16, 8, Math.abs(x - C)) * smooth(2, 11, z) * .5);
-const ROCK = Array.from({ length: 12 }, (_, i) => { const k = i / 11; return [F.blend(0xa19c92, 0x43433f, k ** .8), { moss: .15 + .65 * sin(k * 2.6), rough: lerp(.85, .2, smooth(.3, 1, k)) }]; });
+const ROCK = Array.from({ length: 12 }, (_, i) => { const k = i / 11; return [F.blend(0xa19c92, 0x43433f, k ** .8), { moss: .12 + .4 * sin(k * 2.6), rough: lerp(.9, .34, smooth(.55, 1, k)) }]; });
 const stone = (b, k) => P.granite(b, ...ROCK[clamp(Math.round(k * 11), 0, 11)]);
 const pen = b => (x, y, z) => stone(b, wet(x, y, z) + (noise(x * .5, y * .16, z * .5) - .5) * .7 + (noise(x * 1.7, y * 1.1, z * 1.7) - .5) * .35 + .06);
 const brow = (b, S, g, cell, part) => blob(b, S.rock, [-17, -40, -30], [41, 29, 18], cell, { pen: pen(b), L: 2.4, part, keep: (x, y, z) => y > g(x, z) - 1.6 });
@@ -70,17 +70,17 @@ export function course(g, path, half, lift = 1.4) {
   // the height of its bed: nearly level for one half of each step, then it drops
   const top = d => { let k = 0; while (k < K.length - 2 && K[k + 1] < d) k++; const f = clamp((d - K[k]) / (K[k + 1] - K[k])); return lerp(Y[k], Y[k + 1], f < .5 ? f * .3 : .15 + .85 * smooth(.5, .96, f)); };
   // seconds the water needs to get there, and how torn it is
-  const M = 160, T = [0], W = []; for (let i = 0; i <= M; i++) { const s = (top(i / M * len) - top((i + 1) / M * len)) / len * M; W.push(clamp(.14 + s * .2, .1, .72)); T.push(T[i] + len / M * Math.sqrt(1 + s * s) / (4 + Math.max(0, s) * 3)); }
+  const M = 160, T = [0], W = []; for (let i = 0; i <= M; i++) { const s = (top(i / M * len) - top((i + 1) / M * len)) / len * M; W.push(clamp(.12 + s * .12, .1, .42)); T.push(T[i] + len / M * Math.sqrt(1 + s * s) / (4 + Math.max(0, s) * 3)); }
   const pick = (l, d) => { const q = clamp(d / len) * M, i = Math.min(M - 1, Math.floor(q)); return lerp(l[i], l[i + 1], q - i); };
   // its banks are never alike: how far they reach, how high they are, where the ledges break off
   const pos = (u, d) => {
     const [x, z, dx, dz] = on(d), a = Math.abs(u), s = u > 0 ? 1 : 5, reach = half * lerp(1, .55 + .9 * noise(d * .09, s, 4), smooth(.3, .9, a)), X = x - dz * u * reach, Z = z + dx * u * reach;
     const y = top(clamp(d + (noise(u * 1.9 + 3, d * .07, 5) - .5) * 7 * smooth(.1, .5, a), 0, len)), up = smooth(.3, .56, a) * (.5 + 4.2 * noise(d * .21, s * 3.1 + u * 2, 7) ** 1.5);
-    return [X, lerp(y + up, g(X, Z) - 1.8, smooth(.55, 1, a)) + (noise(X * .45, d * .45, Z * .45) - .5) * 1.6 * smooth(.15, .5, a) + .2 * (noise(X, d, Z) - .5), Z];
+    return [X, lerp(y + up, g(X, Z) - 1.8, smooth(.55, 1, a)) + (noise(X * .45, d * .45, Z * .45) - .5) * 1.6 * smooth(.15, .5, a) + .9 * (noise(X * .8, d * .8, Z * .8) - .5) + .34 * (noise(X * 2.1, d * 2.1, Z * 2.1) - .5), Z];
   };
   return { len, half, on, top, pos, time: d => pick(T, d), torn: d => pick(W, d), steps: K };
 }
-const bed = (b, q, n, m) => skin(b, n, m, (u, v) => q.pos(u * 2 - 1, v * q.len), { pen: (u, v) => stone(b, 1.15 - Math.abs(u * 2 - 1) * 1.35 + (noise(u * 7, v * 60, 2) - .5) * .4) });
+const bed = (b, q, n, m) => skin(b, n, m, (u, v) => q.pos(u * 2 - 1, v * q.len), { pen: (u, v) => { const [c, o] = ROCK[clamp(Math.round((1.15 - Math.abs(u * 2 - 1) * 1.35 + (noise(u * 7, v * 60, 2) - .5) * .4) * 11), 0, 11)]; P.granite(b, c, { ...o, size: 2.6 }); } });
 function banks(b, q, R, n) {
   for (let i = 0; i < n; i++) {
     const d = (i + R()) / n * q.len, s = R() < .5 ? 1 : -1, u = s * (.44 + R() * .5), [x, y, z] = q.pos(u, d), r = .5 + R() ** 2 * 1.9;

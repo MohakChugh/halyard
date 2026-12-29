@@ -10,7 +10,7 @@ const ok = (w, c, x = '') => { if (!c) bad++; console.log(`${c ? 'ok  ' : 'FAIL'
 
 // ---- the words alone. The names of the conditions stand in the comment on top of milestones.js
 const NAMES = new Set([...src('milestones.js').split('\nimport ')[0].matchAll(/^\/\/ {3}(\w+) +/gm)].map(m => m[1]));
-const KINDS = ['car', 'bus', 'tuk', 'metro', 'rail', 'boat', 'sail', 'ship', 'longboat', 'matboat', 'heli', 'jet', 'airliner', 'cabin'];
+const KINDS = ['car', 'bus', 'tuk', 'metro', 'rail', 'boat', 'sail', 'ship', 'longboat', 'matboat', 'dragonboat', 'heli', 'jet', 'airliner', 'cabin'];
 // Explore says what there is, never which button to press
 const CONTROLS = /\b(press|tap|click|buttons?|joystick|thumb|swipe|keyboard|mouse|trigger|gamepad|wasd|space ?bar|controls?)\b/i;
 // Small children play this. What would be dangerous for anybody else is told as something only this hero can do (ONLY), never as what somebody ordinary did for fun (KIN):
@@ -97,15 +97,23 @@ const look = async L => {
       const [x, y, z, r] = m.at, g = C.floor(x, z, y + r).y;
       if (x < x0 || x > x1 || z < z0 || z > z1 || g < y - r || C.base(x, z) > y + r) o.out.push(`${m.id} (${f(m.at)}, ground ${g.toFixed(1)})`);
     }
-    const to = m.to ?? (m.when === 'done' ? [...m.at.slice(0, 3), 0] : null); if (!to) continue;
+    // what names no spot of its own: the game looks for a free one beside it, and so does this
+    const to = m.to ?? (m.when === 'done' ? G.explore.stand([, ...m.at.slice(0, 3), 0, 0]) : null);
+    if (!to) { if (m.when === 'done') o.fall.push(m.id + ': nowhere to stand beside it'); continue; }
     // set down there: a moment later still there, dry, on both feet, with room around, and no wall in front of the nose
-    o.n++; const [x, y, z, a] = to; G.place([x, y, z], a); G.skip(1.6); await wait(4);
+    o.n++; const [x, y, z, a = 0] = to; G.place([x, y, z], a); G.skip(1.6); await wait(4);
     const d = Math.hypot(S.p.x - x, S.p.z - z), h = S.feet - y, no = [];
     if (d > 2.5 || Math.abs(h) > 1.2) no.push(`went ${d.toFixed(1)} m away and ${h.toFixed(1)} m up`);
     // what carries somebody can be wider than what is drawn: nobody may stand on air. The legs hide some of the eight points, and a ledge may end beside a foot
-    const air = [0, 1, 2, 3, 4, 5, 6, 7].filter(i => below(S.p.x + Math.sin(i * .785) * .35, S.feet, S.p.z + Math.cos(i * .785) * .35) > .45).length;
+    const eight = g => [0, 1, 2, 3, 4, 5, 6, 7].filter(i => g(Math.sin(i * .785), Math.cos(i * .785))).length;
+    const bare = () => eight((u, w) => below(S.p.x + u * .35, S.feet, S.p.z + w * .35) > .45);
+    // near by everything is drawn finer, and that takes a moment
+    let air = bare(); for (let i = 0; i < 6 && air > 3; i++) { await wait(20); air = bare(); }
     if (air > 3) no.push(`hardly anything drawn under the feet (nothing at ${air} of 8 points)`);
-    if (S.water) no.push('in the water'); if (!S.grounded) no.push('not on the ground'); if (!C.clear(S.p.x, S.feet, S.p.z, .35)) no.push('in a wall');
+    if (S.water) no.push('in the water'); if (!S.grounded) no.push('not on the ground');
+    // whoever is about to ring a bell or to slide may touch it, as long as nothing pushes them away and there is a way out
+    const room = eight((u, w) => C.clear(S.p.x + u * .7, S.feet, S.p.z + w * .7, .35));
+    if (!C.clear(S.p.x, S.feet, S.p.z, .35) && (m.when !== 'done' || !room || d > .5)) no.push(`in a wall (${room} of 8 ways out, pushed ${d.toFixed(1)} m)`);
     const w = m.to && m.when !== 'done' && C.ray(x, y + 1.5, z, Math.sin(a), 0, Math.cos(a), 3, {}); if (w && w.p >= 0) no.push(`a wall ${w.t.toFixed(1)} m in front`);
     if (m.at && m.when !== 'done' && Math.hypot(S.p.x - m.at[0], S.feet - m.at[1], S.p.z - m.at[2]) >= m.at[3]) no.push('not in its circle');
     if (no.length) o.fall.push(`${m.id} (${f(to)}): ${no.join(', ')}`);

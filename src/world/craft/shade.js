@@ -9,15 +9,19 @@ in vec4 iS; // metres rolled or an angle, steering, undercarriage, one more
 #else
 #define TURN vec4(0)
 #endif
+vec3 rot(vec3 p,float a);
 void spin(inout vec2 p,inout vec2 n,vec2 c,float a){ float x=cos(a),y=sin(a); mat2 m=mat2(x,y,-y,x); p=c+m*(p-c); n=m*n; }
 vec3 rig(int k,vec3 p,vec2 c,vec4 s,inout vec3 n){ vec2 a,b;
- if(k<3||k==5||k==10){ /* about the axle: wheels on rails, on the ground, a tail rotor, a leg that folds */ float t=k==1?s.x/max(c.x-.15,.05):k==2?s.x/max(c.x,.05):k==5?s.x:s.z; a=p.yz; b=n.yz; spin(a,b,c,t); p.yz=a; n.yz=b; }
+ if(k<3||k==5||k==10){ /* about the axle: wheels on rails, on the ground, a tail rotor, a leg that folds */ float t=k==1?s.x/max(c.x-.15,.05):k==2?s.x/max(c.x,.05):k==5?s.x:s.z; a=p.yz; b=n.yz; spin(a,b,c,t); p.yz=a; n.yz=b; if(k==5&&s.w>.6) p=vec3(p.x,c); }
  else if(k==3) p.yz+=c.x*vec2(cos(s.x/.82+c.y),sin(s.x/.82+c.y)); /* rods on the pins of the big wheels */
  else if(k==4) p.z+=c.x*sin(s.x/.82+c.y); /* what slides to and fro at their other end */
- else if(k==6||k==11){ /* about the length: propellers, a leg that folds inwards */ a=p.xy; b=n.xy; spin(a,b,c,k==6?s.x:s.z*sign(c.x)); p.xy=a; n.xy=b; }
+ else if(k==6||k==11){ /* about the length: propellers, a leg that folds inwards */ a=p.xy; b=n.xy; spin(a,b,c,k==6?s.x:-s.z*sign(c.x)); p.xy=a; n.xy=b; }
  else if(k==7||k==8){ /* about the upright: a radar, the motor at the stern */ a=p.zx; b=n.zx; spin(a,b,c.yx,k==7?uTime*1.7:s.y); p.zx=a; n.zx=b; }
  else if(k==9){ /* a steering wheel on its slanting column, right of the middle */ vec3 o=vec3(-.5,c),x=vec3(0,.42,-.9075),q=p-o; float t=-s.y*3.2,C=cos(t),S=sin(t); p=o+q*C+cross(x,q)*S+x*dot(x,q)*(1.0-C); n=n*C+cross(x,n)*S+x*dot(x,n)*(1.0-C); }
+ else if(k==13||k==14){ /* a turning rotor: a veil when it is fast, blades when it is not */ if((s.w>.6)==(k==14)) p=vec3(0,p.y,0); }
  else if(k==12){ /* a flag: aK.x tells how far from its staff */ float d=aK.x,t=uTime*6.5-d*7.0+iA.x; p.x+=sin(t)*d*.17+sin(t*.53)*d*.12; p.y-=d*d*.10; n=normalize(n+vec3(0,0,cos(t)*.75)); }
+ else if(k==15){ /* smoke: clouds that always face the eye, rise, spread and stay behind when the thing moves on. n.xy: which corner, n.z: which cloud, c: how large it begins, how long it lives */ float h=n.z*1.016,a=fract(uTime/c.y+h),t=a*c.y,r=c.x*(1.0+t*1.5+.5*fract(h*7.3)); vec2 q=n.xy;
+  p+=vec3(sin(h*47.0)*.16*t,1.5*(1.0-exp(-t*2.4))+.75*t,cos(h*61.0)*.12*t-s.w*(t-(1.0-exp(-t*4.0))*.25)); vec3 E=normalize(rot(uCam-iA.xyz,-iA.w)-p),R=normalize(vec3(E.z,0,-E.x)); n=E; vU=q; vL=vec3(h,t,smoothstep(0.0,.06,a)*pow(1.0-a,1.5)*mix(.35,1.0,min(1.0,abs(s.w)*.2))); p+=(R*q.x+cross(E,R)*q.y)*r; }
  return p; }
 `;
 // how each surface looks. g: its slope along u and v
@@ -73,7 +77,9 @@ void gear(int m,vec3 tint,float v,float lit,vec4 nz,vec4 nf,inout vec3 N,inout S
 // Glass to look through. Drawn into the effects after everything solid, so what is behind it is already there: it adds what the pane mirrors and takes away what it holds back. vK.z: how dark it is
 export const PANE = /* glsl */`in vec3 vP,vN,vL; in vec2 vU; flat in vec4 vC,vK; flat in vec3 vI; flat in float vF; uniform sampler2D tFx,tNoise; out vec4 o;
 void main(){ float z=texture(tFx,gl_FragCoord.xy*uRes.zw).r*2.0-1.0,d=uProj[3][2]/(z+uProj[2][2]),me=1.0/gl_FragCoord.w; if(d<me-.004-me*.0004||vF<.5) discard;
- vec3 V=normalize(cameraPosition-vP),N=normalize(vN); if(!gl_FrontFacing) N=-N; float nv=max(dot(N,V),0.0),F=.043+.957*pow(1.0-nv,5.0),R=2.0*F/(1.0+F),vis; vec3 b; giAt(vP,N,vis,b); vec3 c=envSample(reflect(-V,N),.02)*R*sat(vis*1.6+.12);
+ if(vK.x>.5&&vK.y>.5){ /* smoke and steam: lit from above, soft where it touches something. vL: which cloud, its age, how thick it still is */ float r=length(vU); if(r>1.0) discard; vec2 q=vU*.5; float n=texture(tNoise,q*.42+vL.x*7.3).r*.6+texture(tNoise,q*1.1+vL.x*3.1-vec2(0,vL.y*.06)).g*.4,a=smoothstep(1.0,.25,r+(n-.5)*1.3)*vL.z*vC.a*sat((d-me)/.8)*smoothstep(.5,3.0,me); vec3 c=vC.rgb*vC.rgb*(irr(vec3(0,1,0))*(.8+.25*vU.y)+uSunCol*.24*sunShadow(vP,vec3(0,1,0))*(.7+.5*vU.y+.8*(n-.5))); o=vec4(c*a,a); return; }
+ if(vK.x>.5){ /* blades that turn too fast to be seen: thin outside, thicker towards the hub, a light rim where the tips are painted. vU.y: 0 at the hub, 1 at the tip */ float r=vU.y,w=fwidth(r),a=.10+.10*pow(1.0-r,3.0)+.05*sin(vU.x*25.13)*(1.0-r*.5),t=smoothstep(.90,.93,r); a*=smoothstep(1.0,1.0-max(w,.012),r)*smoothstep(.0,.05,r); vec3 c=mix(vC.rgb*vC.rgb,vec3(.55,.40,.05),t)*(irr(vec3(0,1,0))+uSunCol*.25*sunShadow(vP,vec3(0,1,0))); o=vec4(c*a,a); return; }
+ vec3 V=normalize(cameraPosition-vP),N=normalize(vN); if(!gl_FrontFacing) N=-N; float nv=max(dot(N,V),0.0),F=.043+.957*pow(1.0-nv,5.0),R=2.0*F/(1.0+F),vis; vec3 b; giAt(vP,N,vis,b); vec3 c=envSample(reflect(-V,N),mix(.02,.26,uLit))*R*sat(vis*1.6+.12);
  float n=max(dot(N,normalize(uSun+V)),0.0); c+=uSunCol*sunShadow(vP,N)*F*.16*D_GGX(n,.012);
  vec4 A=texture(tNoise,vL.xy*.9+vL.z*vec2(.7,.4)),C=texture(tNoise,vec2((vL.x+vL.z)*2.6,vL.y*.35)); float dust=.018+.09*smoothstep(.48,.82,A.r*.6+C.g*.4),k=1.0-vK.z; c+=vC.rgb*vC.rgb*irr(N)*(dust*.55+vK.z*.05);
  o=vec4(c,1.0-(1.0-R)*k*(1.0-dust)); }`;
