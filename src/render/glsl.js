@@ -19,12 +19,13 @@ u('uSand', new THREE.Vector4()); u('uPool', new THREE.Vector4()); u('uPoolC', ne
 u('uNite', new THREE.Vector3(1, 0, 0)); // the night map: the share of its height that is the world, the row where the strip under it begins, how wide the picture of moving lights in there is
 u('uBeam', new THREE.Vector4(0, 0, 1, 0)); // moving lights: corner of the square they are drawn in, its width, whether there are any
 u('uLampN', 0); u('uLampP', Array.from({ length: 8 }, () => new THREE.Vector4())); u('uLampC', Array.from({ length: 8 }, () => new THREE.Vector3())); // lanterns, fires and magic close by: place and 1/reach² (negative: a floodlight), colour
+u('uBore', new THREE.Vector4()); u('uBoreB', new THREE.Vector4()); u('uBoreC', new THREE.Vector3()); // the tunnel whose mouth is nearest: the mouth (x, z) and its direction, out of the hill; height of the road, half its width (0: none), length if both ends are open, how far in it goes; light of its lamps. Set by game/border.js
 
 export const HEAD = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler3D; precision highp sampler2DArray; precision highp samplerCube; precision highp usampler2D;
 #define PI 3.14159265359
 #define sat(x) clamp(x,0.0,1.0)
-uniform float uTime,uHour,uFrame,uStill,uNight,uEcl,uLit,uPow,uWet,uRain,uHaze,uGIH,uDt,uExposure,uCloudMix,uLawn; uniform vec3 uCam,uSun,uSunCol,uFog,uHero,uNite; uniform vec4 uBeam; uniform mat4 uVP,uPrevVP,uInvVP,uRep,uView,uProj; uniform vec4 uJit,uRes,uWorld; uniform vec2 uMip,uWind; uniform vec4 uCov; uniform vec3 uClA,uClB,uSunHi; uniform float uShade; uniform int uLampN; uniform vec4 uLampP[8]; uniform vec3 uLampC[8];
+uniform float uTime,uHour,uFrame,uStill,uNight,uEcl,uLit,uPow,uWet,uRain,uHaze,uGIH,uDt,uExposure,uCloudMix,uLawn; uniform vec3 uCam,uSun,uSunCol,uFog,uHero,uNite; uniform vec4 uBeam; uniform mat4 uVP,uPrevVP,uInvVP,uRep,uView,uProj; uniform vec4 uJit,uRes,uWorld; uniform vec2 uMip,uWind; uniform vec4 uCov; uniform vec3 uClA,uClB,uSunHi; uniform float uShade; uniform vec4 uBore,uBoreB; uniform vec3 uBoreC; uniform int uLampN; uniform vec4 uLampP[8]; uniform vec3 uLampC[8];
 #ifdef LAND
 uniform sampler2D tLS; uniform vec4 uLd,uCty,uSand,uPool,uPoolC; uniform vec3 uLA;
 vec2 ldM(vec2 p){ return 1.0-abs(mod((p-uLd.xy)/uLd.z,2.0)-1.0); } // past its edge the country goes on as in a mirror
@@ -148,15 +149,17 @@ vec3 envSample(vec3 R,float rough){ return textureLod(tEnv,R,sqrt(rough)*6.5).rg
 #endif
 // the few lamps, fires and spells close by. They cast no shadows, so none of them reaches far
 vec3 lamps(Surf s,float nv,vec3 F0,float a,out vec3 sp){ vec3 e=vec3(0); sp=e; for(int i=0;i<uLampN;i++){ vec3 d=uLampP[i].xyz-s.P; float l=dot(d,d),w=uLampP[i].w,q=1.0-l*abs(w); if(q>0.0){ d*=inversesqrt(max(l,1e-4)); float nl=max(dot(s.N,d),0.0); vec3 E=uLampC[i]*(q*q/(w<0.0?1.0:1.0+l*.35)); /* below nothing: a floodlight, as bright far away as close by */ e+=E*(.12+.88*nl); sp+=E*nl*F0*(D_GGX(max(dot(s.N,normalize(d+s.V)),0.0),max(a,.02))*V_Smith(nv,nl,a)); } } return e; }
+// in a tunnel: how much of the daylight is gone (added to room), and what its lamps give instead, brighter below each of them. Walls and road there know that by themselves (world/tunnel.js)
+vec3 bore(inout Surf s){ if(uBoreB.y<=0.0||s.room>0.0) return vec3(0); vec2 q=s.P.xz-uBore.xy; float d=-dot(q,uBore.zw),h=s.P.y-uBoreB.x; if(d<0.0||d>uBoreB.w||h>6.6||h<-1.5||abs(dot(q,vec2(uBore.w,-uBore.z)))>uBoreB.y+d*.25) return vec3(0); if(uBoreB.z>0.0) d=min(d,uBoreB.z-d); float k=1.0-1.0/(1.0+d*d*.035),p=.5+.5*cos(6.28319*(d/12.0-.5)); s.room=k; return uBoreC*k*(.35+.65*p*p)*(.6+.4*s.N.y); }
 // returns radiance; w = share that came from ambient light (lets screen-space AO darken only that part)
-vec4 shade(Surf s,vec3 gN){ float nv=max(dot(s.N,s.V),.02); vec3 F0=mix(vec3(s.spec),s.alb,s.metal),dif=s.alb*(1.0-s.metal),dm=mix(dif,vec3(luma(dif)),s.mono*uNight); float vis; vec3 bo; giAt(s.P,gN,vis,bo);
+vec4 shade(Surf s,vec3 gN){ vec3 tl=bore(s); float nv=max(dot(s.N,s.V),.02); vec3 F0=mix(vec3(s.spec),s.alb,s.metal),dif=s.alb*(1.0-s.metal),dm=mix(dif,vec3(luma(dif)),s.mono*uNight); float vis; vec3 bo; giAt(s.P,gN,vis,bo);
   float nl=dot(s.N,uSun); float sh=nl>0.0||s.trans>0.0?s.sun*(s.sh>=0.0?s.sh:sunShadow(s.P,gN)):0.0; vec3 L=uSunCol*(sh*gapAt(s.P)); vec3 H=normalize(uSun+s.V); float a=max(s.rough*s.rough,.002),nh=max(dot(s.N,H),0.0),vh=max(dot(s.V,H),0.0); float ss=sat(s.spec*25.0+s.metal); vec3 F=(F0+(1.0-F0)*pow(1.0-vh,5.0))*ss;
   float nlp=max(nl,0.0); vec3 dir=L*nlp*(dm/PI*(1.0-F)+F*D_GGX(nh,a)*V_Smith(nv,nlp,a)); if(s.trans>0.0) dir+=L*dm/PI*s.trans*max(0.0,.35-.65*nl);
   vec3 ls,sl=vec3(0),sq=sl; float near=0.0;
 #ifndef ENVPASS
   sl=street(s,nv,F0,a,sq,near);
 #endif
-  vec3 ng=nightLight(s.P,gN,near); if(s.mono<.5){ ng=mix(ng,vec3(luma(ng)),.55); sl=mix(sl,vec3(luma(sl)),.55); } /* the eye takes the lamplight off a face */ vec3 amb=(irr(s.N)*vis+bo*(1.0+.25*s.N.y)*(1.0-.3*vis))*(1.0-s.room)+ng+sl; /* the lamps cast no shadows: what the corners take off the rest of the light they take off theirs, too */ amb+=lamps(s,nv,F0,a,ls); dir+=(ls+sq)*ss; vec3 aD=(amb*dif+uNight*(1.0-s.room)*vec3(.058,.082,.138)/(1.0+9.0*luma(ng+sl))*(.3+.7*vis)*dm)/PI*s.ao; /* moonlight, which nobody notices beside a lamp */
+  vec3 ng=nightLight(s.P,gN,near); if(s.mono<.5){ ng=mix(ng,vec3(luma(ng)),.55); sl=mix(sl,vec3(luma(sl)),.55); } /* the eye takes the lamplight off a face */ vec3 amb=(irr(s.N)*vis+bo*(1.0+.25*s.N.y)*(1.0-.3*vis))*(1.0-s.room)+ng+sl+tl; /* the lamps cast no shadows: what the corners take off the rest of the light they take off theirs, too */ amb+=lamps(s,nv,F0,a,ls); dir+=(ls+sq)*ss; vec3 aD=(amb*dif+uNight*(1.0-s.room)*vec3(.058,.082,.138)/(1.0+9.0*luma(ng+sl))*(.3+.7*vis)*dm)/PI*s.ao; /* moonlight, which nobody notices beside a lamp */
   vec3 R=reflect(-s.V,s.N); R=normalize(mix(R,s.N,a)); vec2 ab=envBRDF(s.rough,nv); float so=sat(pow(nv+s.ao,exp2(-16.0*s.rough-1.0))-1.0+s.ao); vec3 sp=envSample(R,s.rough)*(F0*ab.x+ab.y)*so*mix(1.0,sat(vis*1.6+.12),s.rough)*(1.0-s.room);
   sp=mix(sp,vec3(luma(sp)),.45*s.rough)*ss; vec3 am=aD+sp; vec3 c=dir+am+s.emi; return vec4(c,luma(am)/max(luma(c),1e-5)); }
 vec3 bump(vec3 P,vec3 N,float h){ vec3 a=dFdx(P),b=dFdy(P),r1=cross(b,N),r2=cross(N,a); float det=dot(a,r1); vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2); return normalize(abs(det)*N-g); }

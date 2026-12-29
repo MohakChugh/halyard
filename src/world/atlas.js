@@ -34,3 +34,15 @@ export const port = (id, x, z, dx, dz) => { const l = Math.hypot(dx, dz) || 1, [
     const q = d * (1.7 - .7 * (ex * dx + ez * dz) / (d * l || 1)) + 4000 * (1 - on); if (q < bd) { bd = q; b = { to, x: px, z: pz }; }
   }
   return b; };
+// Roads and railways that go on into the next land, through a tunnel: both ends, [land, name of the way there, where its mouth is: x, z]. They are dug by lands/mouths.js and more/meridian_tube.js
+export const LINKS = [
+  [['hanlu', 'Pass Road', 6481, -666], ['ravipura', 'Field Road', -6258, -4478]],
+  [['hanlu', 'Coast Road', 4576, 5752], ['carillon', 'North Road', 1578, -8101]],
+  [['hanlu', 'Valley Road', -5939, -1601], ['meridian', 'The Tube', 2560, 300]],
+  [['valdorne', 'River Road', -6384, 558], ['carillon', 'Cliff Road', 5595, -8066]],
+  [['valdorne', 'South Road', 6706, 1374], ['ravipura', 'Tower Road', 5527, -1000]],
+  [['valdorne', 'Lake Road', 5762, -815], ['ravipura', 'Hill Road', 4837, -1897]],
+  [['hanlu', 'Coast Line', 4591, 5372], ['ravipura', 'Desert Mail', -6018, -5114]],
+];
+// where a way of a land leads to: the land, the way there, and how many metres lie between the two mouths
+export const link = (id, way) => { for (const l of LINKS) for (const k of [0, 1]) { const [a, w, x, z] = l[k], [b, on, u, v] = l[1 - k]; if (a === id && w === way) return { to: b, on, far: apart(a, x, z, b, u, v), at: [u, v] }; } return null; };

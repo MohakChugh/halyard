@@ -6,6 +6,8 @@ import { picture } from './pick.js';
 import { assetImage, clamp, lerp, smooth, rng } from '../core/util.js';
 
 const { sin, cos, max, min, round, hypot, PI } = Math, PUFF = 512, OPEN = 1200;
+// tunnels of each land: walls below and above, their colours, and the light of the lamps
+const BORE = { hanlu: ['facadeTile', 'concrete', [205, 226, 218], [176, 180, 178], [.88, 1, 1.02]], carillon: ['ashlar', 'brickMix', [138, 128, 114], [150, 128, 112], [1, .66, .32]], valdorne: ['granite', 'concrete', [160, 158, 152], [172, 170, 164], [1, .84, .60]], ravipura: ['sandstone', 'concrete', [214, 176, 142], [214, 200, 176], [1, .78, .48]], meridian: ['facadeTile', 'concrete', [236, 226, 204], [196, 190, 176], [1, .88, .66]] };
 const el = (tag, cls = '') => Object.assign(document.createElement(tag), { className: cls });
 const rgb = (c, k = 1, add = 0) => c.map(v => round(clamp(v * k + add, 0, 255))), css = c => `rgb(${c.join()})`;
 const mix = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
@@ -69,52 +71,55 @@ export class Veil {
       this.sky.append(c);
     }
   }
-  // a vault with two rows of lamps. The walls stand still, ribs and lamps come nearer one after the other; the way out is a light in the middle
-  tunnel(tones, s, rail) {
-    const night = this.G.U?.uNight.value ?? 0, end = css(rgb(mix([246, 236, 214], [52, 62, 82], night))), n = this.small ? 7 : 9, N = 512, X = N / 2, Y = N * .47, r = N * .4, deck = .82, side = .78;
-    const one = el('canvas'), g = one.getContext('2d'), arch = k => { g.beginPath(); g.moveTo(X - k * r, Y + deck * r); g.lineTo(X - k * r, Y); g.arc(X, Y, k * r, PI, 0); g.lineTo(X + k * r, Y + deck * r); }; one.width = one.height = N;
-    this.sky.append(this.walls(deck, side, rail)); this.sky.style.background = '#0b0a09';
-    g.lineWidth = 17; g.strokeStyle = '#3b352e'; arch(1.02); g.stroke(); g.lineWidth = 3; g.strokeStyle = '#a08d72'; arch(.985); g.stroke();
-    for (const q of [-1, 1]) {
-      const a = -PI / 2 + q * side, x = X + cos(a) * r * .97, y = Y + sin(a) * r * .97, glow = g.createRadialGradient(x, y, 0, x, y, 100);
-      glow.addColorStop(0, 'rgba(255,226,170,.95)'); glow.addColorStop(.1, 'rgba(255,196,116,.55)'); glow.addColorStop(.4, 'rgba(255,170,90,.18)'); glow.addColorStop(1, 'rgba(255,170,90,0)');
-      g.fillStyle = glow; g.fillRect(x - 100, y - 100, 200, 200); g.save(); g.translate(x, y); g.rotate(a + PI / 2); g.fillStyle = '#fff2d6'; g.fillRect(-17, -4, 34, 9); g.restore();
-    }
-    const y = Y + deck * r;
-    if (rail) { g.fillStyle = '#2f2821'; g.fillRect(X - 84, y - 2, 168, 12); }
-    else { g.fillStyle = '#e9dfc9'; g.beginPath(); g.moveTo(X - 4, y - 14); g.lineTo(X + 4, y - 14); g.lineTo(X + 9, y + 24); g.lineTo(X - 9, y + 24); g.fill(); }
-    const spot = el('b', 'end'); spot.style.background = `radial-gradient(circle,${end} 0 30%,rgba(255,232,190,.3) 40%,rgba(255,232,190,0) 70%)`; this.sky.append(spot);
-    for (let i = 0; i < n; i++) { const c = el('canvas', 'rib'); c.width = c.height = N; c.getContext('2d').drawImage(one, 0, 0); c.style.animationDelay = -i / n * s + 's'; c.style.transform = `scale(${.08 * 1.75 ** i})`; this.sky.append(c); }
-  }
-  // the lining of the tunnel as it is seen from its middle: for every point of the picture, where the look meets the vault, how far away that is and how much light the lamps leave there
-  walls(deck, side, rail) {
-    const c = el('canvas', 'wall'), n = this.small ? 384 : 512, g = c.getContext('2d'), im = g.createImageData(n, n), p = im.data, line = (e, w, px) => smooth(w + px, w, e); c.width = c.height = n;
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-      const u = (i + .5) / n * 2 - 1, v = (j + .5) / n * 2 - 1, d = hypot(u, v), a = Math.atan2(Math.abs(u), -v), wall = v > 0 ? d / Math.abs(u) : 1, road = v > 0 ? deck * d / v : 9, R = min(wall, road), z = R / d, px = 3 / n * z, x = Math.abs(u * z);
-      let l, col = [176, 158, 132];
-      if (road < wall) {
-        l = .15 + .12 * Math.exp(-x * x * 2.5) + (rail ? 0 : .1 * smooth(.78, .82, x)); col = [120, 114, 106]; const w = rail ? line(Math.abs(x - .27), .012, px) : line(Math.abs(x - .7), .014, px);
-        l = lerp(l, .55, w); col = mix(col, rail ? [210, 206, 198] : [226, 214, 188], w);
-      } else {
-        const q = a * 3.4, low = smooth(1.62, 1.64, a); l = .12 + .5 * Math.exp(-((a - side) ** 2) * 5) + .07 * low; col = mix(col, [196, 188, 172], low);
-        l *= 1 - .45 * line(Math.abs(q - round(q)) / 3.4, .004, 3 / n / d) - .3 * line(Math.abs(a - 1.63), .01, 3 / n / d);
-      }
-      l *= .15 + .85 * smooth(.75, 2.2, z); const k = (j * n + i) * 4, air = .8 * (1 - Math.exp(-z * .05)); for (let q = 0; q < 3; q++) p[k + q] = min(255, lerp(col[q] * l, [250, 214, 158][q], air)); p[k + 3] = 255;
-    }
-    g.putImageData(im, 0, 0); return c;
+  // A tunnel: road, walls and vault as strips of canvas that lie in depth, all with the pictures of the surfaces of the game. Everything repeats from lamp to lamp, so it comes nearer by that much, again and again.
+  // look: the walls below and above, the light of the lamps; metres everywhere, as in world/tunnel.js
+  async tunnel(_, s, { rail, from }) {
+    const turn = this.turn, [low, high, tint, tone, lamp] = BORE[from] ?? BORE.meridian, pics = await Promise.all([low, high, rail ? 'gravel' : 'asphaltFine'].map(n => assetImage(n + '_c.webp').catch(() => null))); if (this.turn !== turn || !this.on) return;
+    const small = this.small, w = rail ? 4.9 : 5.2, h = w - .7, U = small ? 32 : 60, Z = small ? 14 : 24, GAP = 12, N = 8, vm = max(innerWidth, innerHeight) / 100, m = 8 * vm, eye = rail ? [1.6, 2.7] : [h * .5, 2.1];
+    const at = t => [cos(t) * w, 3.4 + sin(t) * 3.1], L = at(.585), pts = [[-w, 0], [-w, 3.4], ...[1, 2, 3, 4, 5, 6].map(i => at(PI - PI * i / 7)), [w, 3.4], [w, 0]], strips = pts.slice(1).map((b, i) => [pts[i], b]);
+    // how much light the lamps leave at a place that looks towards nx, ny
+    const lit = (x, y, z, nx, ny) => { let e = .035; for (const q of [-1, 1]) for (let i = -2; i < 3; i++) { const a = q * L[0] * .95 - x, b = L[1] - .15 - y, c = (i + .5) * GAP - z, r = a * a + b * b + c * c + .3, k = (a * nx + b * ny) / hypot(a, b, c); if (k > 0) e += k / r; } return e; };
+    const tube = el('div', 'tube'), lay = (c, [x0, y0], [x1, y1]) => { const l = hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / l, uy = (y1 - y0) / l; Object.assign(c.style, { width: l * m + 'px', height: N * GAP * m + 'px', transform: `matrix3d(${ux},${-uy},0,0,0,0,-1,0,${uy},${ux},0,0,${(x0 - eye[0]) * m},${(eye[1] - y0) * m},${72 * vm + GAP * m},1)` }); tube.append(c); };
+    // one strip from a to b: draw(g) paints one stretch between two lamps, in metres; then the light goes over it
+    const strip = (a, b, draw) => {
+      const l = hypot(b[0] - a[0], b[1] - a[1]), W = max(8, round(l * U)), H = GAP * Z, one = el('canvas'), g = one.getContext('2d'), nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, side = (0 - (a[0] + b[0]) / 2) * nx + (3 - (a[1] + b[1]) / 2) * ny > 0 ? 1 : -1; one.width = W; one.height = H;
+      g.save(); g.scale(U, Z); draw(g, l); g.restore();
+      const t = el('canvas'), q = t.getContext('2d'), A = max(2, round(l * 4)), B = 36, im = q.createImageData(A, B); t.width = A; t.height = B; for (let j = 0; j < B; j++) for (let i = 0; i < A; i++) { const k = (i + .5) / A, e = lit(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, (j + .5) / B * GAP, nx * side, ny * side), o = (j * A + i) * 4; for (let c = 0; c < 3; c++) im.data[o + c] = 255 * (1 - Math.exp(-e * lamp[c] * 7.5)); im.data[o + 3] = 255; } q.putImageData(im, 0, 0);
+      g.globalCompositeOperation = 'multiply'; g.drawImage(t, 0, 0, W, H); g.globalCompositeOperation = 'source-over';
+      const c = el('canvas'), f = c.getContext('2d'); c.width = W; c.height = H * N; for (let i = 0; i < N; i++) f.drawImage(one, 0, i * H); lay(c, a, b); return [f, H];
+    };
+    const fill = (g, pic, l, col, size = 2.4, off = 0) => { g.fillStyle = css(col); if (!pic) { g.fillRect(0, 0, l, GAP); return; } for (let x = -(off % size); x < l; x += size) for (let z = 0; z < GAP; z += size) g.drawImage(pic, x, z, size, size); g.globalCompositeOperation = 'multiply'; g.fillRect(0, 0, l, GAP); g.globalCompositeOperation = 'source-over'; };
+    const dark = (g, a, x, z, W, H) => { g.fillStyle = `rgba(0,0,0,${a})`; g.fillRect(x, z, W, H); }, R = rng(5); let run = 0;
+    strips.forEach(([a, b], i) => {
+      const wall = i === 0 || i === strips.length - 1, up = i === 0; strip(a, b, (g, l) => {
+        fill(g, wall ? pics[0] : pics[1], l, wall ? tint : tone, 2.4, wall ? 0 : run); if (!wall) run += l; for (const z of [0, 4, 8]) dark(g, .5, 0, z, l, .09);
+        // water has run down here and there; at its foot a wall is dirty; the cables lie in a tray at three metres
+        for (let k = 0; k < 5; k++) { const z = R() * GAP; dark(g, .10 + .16 * R(), 0, z, l, .10 + .35 * R()); } if (wall) { const y = v => up ? v : l - v; for (let k = 0; k < 7; k++) dark(g, .09, min(y(0), y(.16 * k)), 0, .16 * k, GAP); dark(g, .82, min(y(3.02), y(3.16)), 0, .14, GAP); dark(g, .35, min(y(2.8), y(3.02)), 0, .22, GAP); }
+      });
+    });
+    const [f, H] = strip([-w, 0], [w, 0], (g, l) => {
+      fill(g, pics[2], l, rail ? [150, 140, 128] : [120, 120, 122], 2.6); for (const x of [0, l - .7]) { g.fillStyle = '#8f8b84'; g.fillRect(x, 0, .7, GAP); for (let z = 0; z < GAP; z++) dark(g, .55, x, z, .7, .05); dark(g, .7, x ? x - .05 : .66, 0, .09, GAP); }
+      if (rail) { for (let z = .3; z < GAP; z += .6) { g.fillStyle = '#6b6156'; g.fillRect(w + 1.6 - 1.3, z, 2.6, .26); } for (const q of [-.72, .72]) { dark(g, .5, w + 1.6 + q - .12, 0, .24, GAP); g.fillStyle = '#d8d4cc'; g.fillRect(w + 1.6 + q - .035, 0, .07, GAP); } }
+      else { g.fillStyle = '#e9e6dc'; for (const z of [0, 6]) g.fillRect(w - .07, z, .14, 3.4); for (const x of [.95, l - 1.07]) g.fillRect(x, 0, .12, GAP); for (const q of [-1, 1]) for (const t of [-.8, .8]) dark(g, .10, w + q * h * .5 + t - .25, 0, .5, GAP); }
+    });
+    // the lamps shine back from the worn road; their own glass, and the glow around it
+    f.globalCompositeOperation = 'lighter'; for (let i = 0; i < N; i++) for (const q of [-1, 1]) { const x = (w + q * w * .62) * U, z = (i + .5) * H, k = f.createRadialGradient(0, 0, 0, 0, 0, 1); k.addColorStop(0, `rgba(${rgb(lamp, 90).join()},.75)`); k.addColorStop(1, 'rgba(0,0,0,0)'); f.save(); f.translate(x, z); f.scale(.5 * U, H * .62); f.fillStyle = k; f.fillRect(-1, -1, 2, 2); f.restore(); }
+    for (let i = 0; i < N; i++) for (const q of [-1, 1]) { const b = el('b', 'lamp'), z = 72 * vm + GAP * m - (i + .5) * GAP * m, r = 1.5 * m; Object.assign(b.style, { width: 2 * r + 'px', height: 2 * r + 'px', transform: `translate3d(${(q * L[0] * .95 - eye[0]) * m - r}px,${(eye[1] - L[1] + .15) * m - r}px,${z}px)`, background: `radial-gradient(circle,#fff 0 4%,rgba(${rgb(lamp, 255).join()},.75) 7%,rgba(${rgb(lamp, 230).join()},.22) 22%,transparent 62%)` }); tube.append(b); }
+    tube.style.setProperty('--gap', GAP * m + 'px'); const night = this.G.U?.uNight.value ?? 0, end = el('b', 'end'); end.style.background = `radial-gradient(circle,${css(rgb(mix([236, 238, 236], [40, 50, 72], night)))} 0 34%,rgba(${rgb(lamp, 150).join()},.35) 44%,transparent 70%)`;
+    this.sky.append(tube, el('div', 'gloom'), end);
   }
   // the picture of the place, slowly coming nearer
   plain(_, s, id) { const im = el('img'); im.alt = ''; this.sky.append(im, el('div', 'dim')); picture(`pick_${id}.webp`).then(u => { im.src = u; return im.decode(); }).then(() => im.classList.add('in'), () => { }); }
 
-  // text: the id of a land, or any words. fast: metres a second, for clouds and lamps that pass as quickly. o.now: at once, for a page that starts with it; o.rail: a tunnel for trains
+  // text: the id of a land, or any words. fast: metres a second, for clouds and lamps that pass as quickly. o.now: at once, for a page that starts with it; o.rail: a tunnel for trains, o.from: in which land it begins
   show(kind, text = '', fast = 40, o = {}) {
     const P = PLACES[text]; this.name.textContent = P?.name ?? text; this.line.textContent = P?.line ?? '';
     if (this.on) return this.shut;
     this.on = true; this.to = P ? text : null; clearTimeout(this.gone); this.small = !!this.G.touch; this.progress(0, '');
     const tones = this.tones(), s = clamp(150 / max(20, fast), 1.6, 5), [t, m, l] = tones.map(c => css(rgb(c)));
-    this.sky.replaceChildren(); this.sky.style.background = `linear-gradient(${t},${m} 48%,${l})`; this.el.dataset.k = kind; this.el.style.setProperty('--s', s + 's');
+    this.sky.replaceChildren(); this.sky.style.background = kind === 'tunnel' ? '#050505' : `linear-gradient(${t},${m} 48%,${l})`; this.el.dataset.k = kind; this.el.style.setProperty('--s', s + 's');
     const dark = kind === 'cloud' || kind === 'fog' ? smooth(120, 165, tones[1][0] * .3 + tones[1][1] * .59 + tones[1][2] * .11) > .5 : false; this.el.classList.toggle('ink', dark);
-    const draw = () => this[kind](tones, s, kind === 'plain' ? text : o.rail), turn = this.turn = (this.turn ?? 0) + 1;
+    const draw = () => this[kind](tones, s, kind === 'plain' ? text : o), turn = this.turn = (this.turn ?? 0) + 1;
     if (kind === 'cloud' || kind === 'fog') this.ready().then(() => { if (this.on && this.turn === turn && this.got) draw(); }); else draw();
     this.el.classList.remove('out'); this.el.classList.toggle('now', !!o.now); void this.el.offsetWidth; this.el.classList.add('on');
     return this.shut = new Promise(r => setTimeout(r, o.now ? 60 : 700));

@@ -1,14 +1,16 @@
 // Where one land ends and the next one begins. A quiet line says what lies ahead, the air thickens to cloud or sea fog, and behind it is the next land:
-// with the same speed and direction, in the same vehicle. Boats come in from the sea. During a job of the story everybody turns back as before.
+// with the same speed and direction, in the same vehicle. Boats come in from the sea; roads and railways go through a tunnel (world/lands/mouths.js) and come out of
+// one there. During a job of the story everybody turns back as before.
 import { PLACES } from './cast.js';
 import { Bank } from './bank.js';
 import { here } from '../world/here.js';
 import { PLACE, beyond, port, apart, toWorld } from '../world/atlas.js';
-import { H } from '../hero/sim.js';
+import { U } from '../render/glsl.js';
 import { clamp, damp, lerp, smooth, angDiff } from '../core/util.js';
 
 const { sin, cos, atan2, hypot, min, max, abs, round, PI } = Math, KEY = 'halyard.cross', TOP = 1290 /* nobody flies higher than 1400 */;
 const PLANE = { jet: 1, airliner: 1 }, AIR = { jet: 1, airliner: 1, heli: 1 };
+const LAMP = { hanlu: [.86, 1, 1.04], carillon: [1, .6, .25], valdorne: [1, .8, .54], ravipura: [1, .74, .42], meridian: [1, .86, .62] }; // colour of the lamps in the tunnels: glow() in world/tunnel.js
 export const km = m => m < 950 ? `${max(50, round(m / 50) * 50)} m` : `${m < 9950 ? (m / 1000).toFixed(1) : round(m / 1000)} km`;
 
 export class Border {
@@ -21,23 +23,42 @@ export class Border {
   // ---- on the way there
   update(dt) {
     const { G } = this, { S, wheel, cam, quests } = G, v = wheel.v, o = v ? v.it : S.p, e = here.edge;
-    if (!e || this.going) return;
+    this.dusk(G.P.camera.position); if (!e || this.going) return;
     // how fast whatever carries the hero really moves, whoever steers it
     if (this.at && dt > 0) { const x = (o.x - this.at[0]) / dt, z = (o.z - this.at[1]) / dt; if (hypot(x, z) < 400) { this.vx = damp(this.vx, x, 8, dt); this.vz = damp(this.vz, z, 8, dt); } }
     this.at = [o.x, o.z];
     const sp = hypot(this.vx, this.vz), look = cam.yaw, hx = sp > 2 ? this.vx / sp : sin(look), hz = sp > 2 ? this.vz / sp : cos(look);
     const job = !!quests.cur && !quests.cur.def.free, kind = v ? v.kind : S.grounded && !S.on ? 'foot' : 'air', d = this.ahead(o.x, o.z, hx, hz);
     if (this.shut > 0) this.shut -= dt; const no = this.shut > 0; here.open = !job && !no; if (!no) here.why = 'The next land can wait until this job is done'; // the old wall: moves.js and drive.js
-    const free = here.open && !G.hop && !G.over && !G.talk && v?.kind !== 'train' && v?.kind !== 'cabin', far = max(1500, sp * 16);
+    // a road or a railway that leads into the next land: no haze, no cloud, one is over before the tunnel gets dark
+    const calm = !G.hop && !G.over && !G.talk, roof = !v && S.on?.k === 'train', g = calm && (!v || v.kind === 'car' || v.tr) ? this.tube(roof ? S.on : o, hx, hz, dt) : null, deep = g ? -this.left : 0;
+    if (g && !here.open && deep > 100 && !v?.tr && !roof) { this.turn(); G.ui.toast(here.why, 'Turning back'); }
+    if (g && here.open && deep > (kind === 'foot' ? 30 : 60)) return this.go({ to: g.to, x: g.at[0], z: g.at[1], far: g.far, g, roof: roof ? S.on.t.cars.indexOf(S.on) : -1 }, 'tube', sp);
+    const free = here.open && calm && !g && !v?.tr && !roof && v?.kind !== 'cabin', far = max(1500, sp * 16);
     const near = free && d < far, reach = clamp(sp * 7, 240, 1100), goal = free ? .999 * smooth(reach, 0, max(0, d)) : 0;
     if (near && (this.t -= dt) <= 0) { this.t = .5; this.next = this.to(o.x + hx * max(0, d), o.z + hz * max(0, d), hx, hz, kind); }
     if (!near) this.t = 0; else if (!this.on) { G.veil.ready(); G.ahead?.(this.next.to); }
-    this.tell(near && this.next ? this.next.to : null, near && this.next ? d + this.next.far : 0);
+    if (g && here.open) this.tell(g.to, max(0, this.left) + g.far); else this.tell(near && this.next ? this.next.to : null, near && this.next ? d + this.next.far : 0);
     this.fog(goal, dt, kind); this.bank.update(dt, near, o.y, kind === 'air' || !!AIR[kind]);
     if (free && this.next && d < sp * .35) this.go(this.next, kind, sp);
   }
   // metres to the border on this course; below nothing: already past it
   ahead(x, z, hx, hz) { const e = here.edge; let d = 1e9; for (const [q, c] of [[x - e[0], -hx], [e[2] - x, hx], [z - e[1], -hz], [e[3] - z, hz]]) if (c > .2) d = min(d, q / c); return d; }
+  // people and vehicles in a tunnel: which one is nearest, for the light in there (bore() in render/glsl.js)
+  dusk(c) {
+    let b = null, bd = 260; for (const m of here.mouths ?? []) { const d = hypot(m.x - c.x, m.z - c.z); if (d < bd) { bd = d; b = m; } } U.uBoreB.value.y = b ? b.h + 1 : 0; if (!b) return;
+    U.uBore.value.set(b.x, b.z, b.tx, b.tz); U.uBoreB.value.set(b.y, b.h + 1, b.long ?? 0, b.long || b.deep || 175); const k = lerp(1.7, 1, U.uNight.value), q = LAMP[here.id]; U.uBoreC.value.set(q[0] * k, q[1] * k, q[2] * k);
+  }
+  // the tunnel somebody is on the way to, on its road or its rails and in its direction; left: metres to its mouth, less than nothing inside
+  tube(o, hx, hz, dt) {
+    if ((this.tt = (this.tt ?? 0) - dt) <= 0) {
+      this.tt = .25; this.g = null; for (const g of here.gates ?? []) {
+        if (hypot(g.x - o.x, g.z - o.z) > 1500) continue; const W = here.ways, q = g.l ? W.near(g.l, o.x, o.z) : null, p = q ? W.pos(g.l, q.s, 0, this.q ??= {}) : g, tx = p.nz * g.d, tz = -p.nx * g.d, side = (o.x - p.x) * p.nx + (o.z - p.z) * p.nz, on = (o.x - p.x) * tx + (o.z - p.z) * tz;
+        this.s = q ? (q.s - g.s) * g.d + on : on; if (abs(side) < g.h + 2.5 && abs(o.y - p.y) < 6.5 && this.s < (g.l ? 1500 : 260) && hx * tx + hz * tz < (this.s < 0 ? 0 : -.4)) { this.g = g; this.left = this.s; }
+      }
+    }
+    const g = this.g; if (g && this.left < 120) this.left = (o.x - g.x) * g.tx + (o.z - g.z) * g.tz; return g;
+  }
   // the land that lies there, where one comes out in it, and how far that is from the border
   to(x, z, hx, hz, kind) { const a = here.id, n = kind === 'boat' ? port(a, x, z, hx, hz) : beyond(a, x, z, hx, hz); n.far = apart(a, x, z, n.to, n.x, n.z); return n; }
   // name and distance, for as long as somebody is on the way there
@@ -53,22 +74,26 @@ export class Border {
 
   // ---- over the border
   async go(n, kind, sp) {
-    const { G } = this; this.going = true; this.tell(null); const how = { from: here.id, veil: kind === 'boat' || kind === 'foot' || kind === 'car' ? 'fog' : 'cloud' };
+    const { G } = this; this.going = true; this.tell(null); const how = { from: here.id, veil: n.g ? 'tunnel' : kind === 'boat' || kind === 'foot' || kind === 'car' ? 'fog' : 'cloud' };
     // the picture on the screen can only be read right after it was drawn
-    await new Promise(r => requestAnimationFrame(() => r(G.veil.show(how.veil, n.to, sp))));
+    await new Promise(r => requestAnimationFrame(() => r(G.veil.show(how.veil, n.to, sp, { rail: !!n.g?.l && n.g.l.kind !== 'road', from: here.id }))));
     if (G.mode !== 'play' || G.busy) { this.going = false; G.veil.hide(); return; }
     Object.assign(how, this.pack(n)); if (await G.cross(n.to, how) === false) this.back(n);
   }
   // that land cannot be had now (no connection, and it is not on this device): out of the cloud again on the side where somebody went in
   back(n) {
-    const { G } = this, { S, cam, wheel: { v } } = G; if (v) { v.vx *= -1; v.vz *= -1; v.it.yaw += PI; } else { S.v.x *= -1; S.v.z *= -1; S.f.x *= -1; S.f.z *= -1; }
-    cam.yaw += PI; cam.fresh = true; G.P.flags.cut = 1; this.vx *= -1; this.vz *= -1; this.at = null; this.going = false; this.shut = 30; here.why = `${PLACES[n.to].name} is not on this device yet`; G.ui.toast(here.why, 'Turning back');
+    if (!(n.roof >= 0)) this.turn(); this.going = false; this.shut = 30; here.why = `${PLACES[n.to].name} is not on this device yet`; this.G.ui.toast(here.why, 'Turning back');
+  }
+  // round, on the spot
+  turn() {
+    const { G } = this, { S, cam, wheel } = G, v = wheel.v, t = v?.tr; if (t) { t.dir *= -1; if (t.loop) t.off *= -1; v.it = wheel.head(t); } else if (v) { v.vx *= -1; v.vz *= -1; v.it.yaw += PI; } else { S.v.x *= -1; S.v.z *= -1; S.f.x *= -1; S.f.z *= -1; }
+    cam.yaw += PI; cam.fresh = true; G.P.flags.cut = 1; this.vx *= -1; this.vz *= -1; this.at = this.g = null;
   }
   // everything that goes along
   pack(n) {
     const { G } = this, { S, cam, wheel } = G, v = wheel.v, it = v?.it, sp = hypot(this.vx, this.vz), yaw = v && !PLANE[v.kind] && v.kind !== 'heli' ? atan2(v.vx, v.vz) : sp > 3 ? atan2(this.vx, this.vz) : cam.yaw, y = it?.y ?? S.feet;
     return { hero: G.who, at: [n.x, y, n.z], up: y - this.top(it?.x ?? S.p.x, it?.z ?? S.p.z, y + 1), yaw, turn: angDiff(yaw, cam.yaw), pitch: cam.pitch, v: v ? [v.vx, v.vy, v.vz] : S.v.toArray(), state: v ? 'drive' : S.state,
-      ride: v ? { kind: v.kind, p: it.p ?? it.k, type: it.type, tint: it.tint, f: v.f, cl: v.cl, thr: v.thr } : null, tod: G.sky.tod, way: this.way() };
+      ride: v ? { kind: v.kind, p: it.p ?? it.k, type: it.type, tint: it.tint, f: v.f, cl: v.cl, thr: v.thr } : n.roof >= 0 ? { kind: 'train', roof: n.roof } : null, mouth: n.g?.on, tod: G.sky.tod, way: this.way() };
   }
   // the marker somebody has set on the map goes along, and keeps its place in the world
   way() { const w = this.G.way; return w && !w.ride ? [...toWorld(here.id, w.x, w.z), w.y] : null; }
@@ -87,7 +112,7 @@ export class Border {
     const { G } = this; how.put = this.going = true;
     if (how.way) { const { at: a, from: b } = PLACE[here.id], [x, z, y] = how.way; G.way = { x: x - a[0] + b[0], z: z - a[1] + b[1], y }; } // where it lies on the chart
     const m = how.mast && G.world.masts.find(m => m.D === how.mast); if (m) how.spot = [...m.at, this.look(m.at)];
-    if (how.spot) G.place(how.spot.slice(0, 3), how.spot[3]); else if (!how.at) G.place(here.start, here.yaw); else { this.set(how); this.k = how.ride?.kind === 'train' ? 0 : 1; }
+    if (how.spot) G.place(how.spot.slice(0, 3), how.spot[3]); else if (!how.at) G.place(here.start, here.yaw); else { const g = here.gates?.find(g => g.way === how.mouth); g ? this.emerge(how, g) : this.set(how); this.k = how.mouth ? 0 : 1; }
   }
   async arrive(how) {
     const { G } = this, { P, S, cam, veil } = G, done = how.put, t0 = performance.now(), pause = ms => new Promise(r => setTimeout(r, ms)); if (!done) { this.put(how); P.flags.reset = 2; }
@@ -133,6 +158,20 @@ export class Border {
     if (!R) { if (air) { S.reset(x, y, z); S.v.set(hx * sp, min(0, vy), hz * sp); if (how.state === 'fly' && S.kit?.fly) S.set('fly'); else if (how.state === 'coat' && S.kit?.coat) S.spread(); else if (how.state === 'sail' && !S.kit) S.set('sail'); } else { S.reset(...ground); S.set('ground'); S.v.set(hx * sp, 0, hz * sp); } }
     else this.board(how, x, y, z, yaw, sp, ground);
     cam.yaw = yaw + clamp(how.turn ?? 0, -1.2, 1.2); cam.pitch = how.pitch ?? -.12; cam.fresh = true; G.safe = ground; S.f.set(hx, 0, hz); S.prev.copy(S.p);
+  }
+  // out of a tunnel: on the right-hand side of its road, thirty metres before the daylight. A train is the one that runs on that line
+  emerge(how, g) {
+    const { G } = this, { S, cam, wheel, rails } = G, R = how.ride, sp = hypot(how.v[0], how.v[2]), D = 30, W = here.ways, off = g.h * .5, yaw = atan2(g.tx, g.tz);
+    const o = g.l ? W.pose(g.l, g.s - g.d * D, 1.4, g.d * off, g.d, {}) : { x: g.x - g.tx * D - g.tz * off, y: g.y, z: g.z - g.tz * D + g.tx * off, yaw }, go = (o, v) => S.v.set(sin(o.yaw) * v, 0, cos(o.yaw) * v);
+    G.place([o.x, o.y, o.z], o.yaw); const t = R?.kind === 'train' && rails.trains.filter(t => t.l === g.l).sort((a, b) => abs(a.s - g.s) - abs(b.s - g.s))[0];
+    if (t) {
+      t.dir = g.d; if (t.loop) t.off = abs(t.off) * g.d; t.s = clamp(g.s - g.d * (D + t.H), t.lo, t.hi); t.v = min(sp, t.vmax); t.wait = 0; t.last = null; rails.pull(t);
+      if (R.roof >= 0) { const c = t.cars[min(R.roof, t.cars.length - 1)], a = { yaw: c.yaw + (c.turn < 0 ? PI : 0) }; S.reset(c.x, c.y + c.shape[0][4] + .02, c.z); S.set('ground'); go(a, t.v); }
+      else { const h = wheel.head(t); S.reset(h.x, h.y + 1, h.z); wheel.enter(['train', h]); wheel.v.f = t.v; wheel.v.far = true; }
+    } else if (R?.kind === 'car') {
+      const it = wheel.park({ type: R.type, x: o.x, y: o.y + .02, z: o.z, yaw: o.yaw, tint: R.tint }); S.reset(o.x, o.y, o.z); wheel.enter(['car', it]); const v = wheel.v, s = min(sp, 34); v.vx = sin(o.yaw) * s; v.vz = cos(o.yaw) * s; v.f = s; go(o, s);
+    } else { S.reset(o.x, o.y, o.z); S.set('ground'); go(o, min(sp, 30)); }
+    cam.yaw = o.yaw + clamp(how.turn ?? 0, -1.2, 1.2); cam.pitch = how.pitch ?? -.12; cam.fresh = true; S.f.set(sin(o.yaw), 0, cos(o.yaw)); S.prev.copy(S.p);
   }
   // the same vehicle, at the same speed
   board(how, x, y, z, yaw, sp, ground) {

@@ -1,0 +1,27 @@
+// The world's chart and the lands agree: every road and railway that leads into another land has its mouth where atlas.js says, and there is a gate for it
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
+import { LINKS, EDGE, PLACE, beyond, link } from '../src/world/atlas.js';
+test('roads and railways into other lands start and end where the chart says', async () => {
+  // a page without a screen: whatever is painted on a canvas goes nowhere
+  const brush = new Proxy({}, { get: (o, k) => k === 'measureText' ? () => ({ width: 9 }) : o[k] ?? (() => { }), set: (o, k, v) => (o[k] = v, true) });
+  globalThis.document ??= { getElementById: () => null, baseURI: 'http://127.0.0.1/', createElement: () => ({ getContext: () => brush }) };
+  globalThis.fetch = async u => new Response(fs.readFileSync(new URL('../assets/' + String(u).split('/').pop().split('?')[0], import.meta.url)));
+  const { Land } = await import('../src/world/lands/land.js'), { gate } = await import('../src/world/lands/mouthshapes.js'), { PREFABS } = await import('../src/world/prefabs.js'), { Ways } = await import('../src/world/lands/ways.js'), { clear, gates } = await import('../src/world/lands/mouths.js'); await import('../src/world/lands/landprefabs.js');
+  for (const id of ['hanlu', 'carillon', 'valdorne', 'ravipura']) {
+    const land = await new Land(id).load(), all = LINKS.flat().filter(e => e[0] === id); assert.equal(land.mouths.length, all.length, id);
+    for (const [, way, x, z] of all) {
+      const m = land.mouths.find(m => m.way === way), l = land.ways.find(w => w.name === way), e = EDGE[id]; assert.ok(Math.hypot(m.x - x, m.z - z) < 15, `${id}: ${way} begins at ${Math.round(m.x)}, ${Math.round(m.z)}`);
+      assert.ok(m.x > e[0] && m.x < e[2] && m.z > e[1] && m.z < e[3], way + ' lies inside the borders'); assert.ok(PREFABS[gate(id, l.w / 2)], `${id} has a gate as wide as ${way}`); assert.equal(link(m.to, m.on).to, id, 'and back');
+      // over the tunnel there is a hill
+      let least = 1e9, far = 0; for (let i = 1; i < l.n; i++) { const q = i * 4; far += Math.hypot(l.p[q] - l.p[q - 4], l.p[q + 2] - l.p[q - 2]); if (far > m.s + 18) least = Math.min(least, land.h(l.p[q], l.p[q + 2]) - l.p[q + 1]); }
+      assert.ok(least > 7, `${way}: ${least.toFixed(1)} m of hill over the road`);
+    }
+    // everything that stands at the mouths has a shape and a place, and the crossings learn where they lead to
+    const things = [], scene = { add() { } }, country = { id, land, ways: new Ways(land, { id, roads: [] }), plots: [], fixed: [], take() { }, prop: (...a) => things.push(a) }, st = { lamps: [], shrubs: [] }; clear(country);
+    const G = gates({ scene, env: scene }, country, st, n => n); assert.equal(G.length, all.length, id + ': gates'); for (const g of G) assert.ok(all.some(e => e[1] === g.way) && g.far > 1000 && Math.hypot(g.tx, g.tz) > .99 && g.l && PLACE[g.to], g.way);
+    assert.ok(things.length > 40 && st.lamps.length >= all.length * 3); for (const [n, ...p] of things) assert.ok(PREFABS[n] && p.slice(0, 4).every(Number.isFinite), `${id}: ${n} ${p}`); for (const l of [...st.lamps, ...st.shrubs, ...country.fixed]) assert.ok(l.slice(0, 3).every(v => typeof v !== 'number' || Number.isFinite(v)), id + ': ' + l);
+  }
+});
+test('whichever way one leaves a land, another one lies ahead', () => {
+  for (const id in PLACE) { const e = EDGE[id]; for (let a = 0; a < 6.28; a += .1) { const n = beyond(id, (e[0] + e[2]) / 2 + Math.cos(a) * 6900, (e[1] + e[3]) / 2 + Math.sin(a) * 6900, Math.cos(a), Math.sin(a)); assert.ok(n.to in PLACE && n.to !== id, id); const t = EDGE[n.to]; assert.ok(n.x > t[0] && n.x < t[2] && n.z > t[1] && n.z < t[3], `${id} to ${n.to}`); } }
+});
