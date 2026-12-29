@@ -4,6 +4,8 @@ import { rng, lerp, clamp, packRGB, lin } from '../../core/util.js';
 import * as G from '../poly.js';
 import { PREFABS as D, M } from '../prefabs.js';
 import { LOD, RANGE, NOSH, BIG } from '../props.js';
+import { plot, LAYOUT } from '../lands/earth.js';
+import { SPAN, NM } from '../lands/geo.js';
 export const { sin, cos, atan2, hypot, min, max, abs, sqrt, floor, ceil, round, PI } = Math;
 export const TAU = PI * 2, SEA = -1.7, tone = h => packRGB(lin(h));
 export const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -188,6 +190,18 @@ export class Kit {
   bell(id, x, y, z, yaw, frame = 'bellPost', body = 'bellBody', up = 1.62) { this.put(frame, x, y, z, yaw); this.bells.push([id, body, x, y + up, z, yaw]); }
   // no wild plants here
   bare(x, z, r) { this.c.plots.push([x, z, r]); }
+  // no farmer's parcel within r of (x, z): what the land had ploughed or planted there stays grass. The land keeps for the middle of every parcel whether it is farmed (lands/earth.js)
+  fallow(x, z, r) {
+    const { land } = this, F = LAYOUT[land.id].farm;
+    for (let u = -r; u <= r; u += 7) for (let v = -r; v <= r; v += 7) { if (hypot(u, v) > r) continue; const p = plot(x + u, z + v, F), i = floor((p.mx - land.x0) / SPAN * NM), j = floor((p.mz - land.z0) / SPAN * NM); if (i >= 0 && j >= 0 && i < NM && j < NM) land.M[(j * NM + i) * 4 + 3] = 0; }
+    const t = land.un?.tLM?.value; if (t) t.needsUpdate = true;
+  }
+  // a round yard of worn cobbles in a ring of kerbstones. It follows the ground, and its rim goes down into it
+  pave(x, z, r, { stone = 0xb4aa98, rim = 0xa09a8c, lift = .05, far = 260 } = {}) {
+    const n = 40, m = max(3, round(r / 1.3)), y = this.h(x, z), R = rng(floor(x * 7 + z)), at = (d, a, up) => { const u = cos(a) * d, v = sin(a) * d; return [u, this.h(x + u, z + v) - y + up, v]; };
+    this.shape(b => { b.scan('cobble', stone, { wear: .6, moss: .25 }); skin(b, Array.from({ length: m + 1 }, (_, i) => Array.from({ length: n }, (_, j) => at(max(.02, r * i / m), j / n * TAU, lift))), { wrap: 1 }); const k = round(r * TAU / .62); for (let i = 0; i < k; i++) { const a = (i + .5) / k * TAU, p = at(r + .1, a, 0); pen(b, 'stone', blend(rim, 0x7a7468, R() * .5), { seed: i % 7 }); b.at(p[0], p[1], p[2], PI / 2 - a + (R() - .5) * .05); b.bev(-.30, -.25, -.11, .30, lift + .045 + R() * .02, .11, .02); b.at(); } }, x, y, z, 32 + r, [[far, null]]);
+    this.bare(x, z, r + .4);
+  }
   // the lone houses that the country had put within r of (x, z) are not built
   clear(x, z, r) {
     const { c, C } = this, gone = [];
@@ -195,8 +209,8 @@ export class Kit {
     if (gone.length) for (let i = C.prisms.length - 1; i >= 0; i--) { const p = C.prisms[i], q = p.poly ?? p.p; if (!q || p.roof === undefined) continue; const u = q.reduce((s, v) => s + v[0], 0) / q.length, v = q.reduce((s, v) => s + v[1], 0) / q.length; if (gone.some(g => hypot(g[0] - u, g[2] - v) < .3 && abs(p.y0 + 2.8 - g[1]) < .3)) C.prisms.splice(i, 1); }
     return gone.length;
   }
-  // a single large thing, seen from any distance. (x, y, z) is its origin, r: a ball round (x, y + 30, z) that holds all of it; less: [[from how far on, a simpler fn], ...]; yaw: turned that way
-  shape(fn, x, y, z, r, less, yaw = 0) { this.shapes.push([fn, x, y, z, r, less, yaw]); }
+  // a single large thing, seen from any distance. (x, y, z) is its origin, r: a ball round (x, y + 30, z) that holds all of it; less: [[from how far on, a simpler fn], ...]; yaw: turned that way; name: 'v_...' for ships, whose pens need another shader
+  shape(fn, x, y, z, r, less, yaw = 0, name) { this.shapes.push([fn, x, y, z, r, less, yaw, name]); }
   // ---- solid things. None of them counts as a roof to fight on
   solid(p, y0, y1) { return this.C.prism(G.ccw(p), y0, y1, { soft: 1 }); }
   // w across, d along the direction yaw looks
@@ -249,9 +263,9 @@ export class Kit {
   // of a thing with several versions only the one that is seen is drawn, whichever camera looks: the game's, a photograph's, a cut scene's
   dress(props) {
     const c = props.P?.camera?.position;
-    for (const [fn, x, y, z, r, less, yaw] of this.shapes) [[0, fn], ...less ?? []].forEach(([near, f], i) => {
+    for (const [fn, x, y, z, r, less, yaw, name] of this.shapes) [[0, fn], ...less ?? []].forEach(([near, f], i) => {
       if (!f) return; /* nothing is seen of it from there */
-      const far = less?.[i]?.[0] ?? 1e6, o = props.fixed(f, x, y, z, r, 0, 0, { yaw, near, far }), a = near * .88, e = far * 1.01, seen = { get() { const d = hypot(c.x - x, c.y - y, c.z - z); return d >= a && d < e; }, set() {} };
+      const far = less?.[i]?.[0] ?? 1e6, o = props.fixed(f, x, y, z, r, 0, 0, { yaw, near, far, name }), a = near * .88, e = far * 1.01, seen = { get() { const d = hypot(c.x - x, c.y - y, c.z - z); return d >= a && d < e; }, set() {} };
       if (c && less?.length) for (const q of [o, o.twin]) Object.defineProperty(q, 'visible', seen);
     });
   }
