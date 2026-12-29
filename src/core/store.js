@@ -275,4 +275,4 @@ export async function settle(all) {
   return S.has.has(here) && S.has.has(code) ? weigh(Object.keys(LIST)) - weigh(missing(Object.keys(LIST))) + extra() : 0;
 }
 // gives all the room back. What is in use now stays in memory
-export async function clear() { await shelf; if (!S) return; post?.({ stop: 1, room: 1 }); haul.full = ''; for (const u of [...S.has]) { S.has.delete(u); await S.c.delete(u); } learnt('made', {}); }
+export async function clear() { await shelf; if (!S) return; post?.({ stop: 1, room: 1 }); haul.full = ''; for (let l; (l = [...S.has]).length;) { S.has.clear(); await Promise.all(l.map(u => S.c.delete(u).catch(() => { }))); } /* again if something has just come in */ learnt('made', {}); }
