@@ -91,7 +91,7 @@ const look = async L => {
   }
   return o;
 };
-await Promise.all((some.length ? some : LANDS).map(async id => {
+const city = async id => {
   const p = await b.newPage({ viewport: { width: 640, height: 360 } }), err = [];
   p.on('pageerror', e => err.push(e.message)); p.on('console', m => { if (loud(m) && !/404/.test(m.text())) err.push(m.text().slice(0, 300)); });
   await p.goto(`http://127.0.0.1:${port}/?test=1&${id === 'meridian' ? '' : 'land=' + id}`); await p.waitForFunction(() => window.__game?.ready, null, { timeout: 120000 });
@@ -101,5 +101,7 @@ await Promise.all((some.length ? some : LANDS).map(async id => {
   ok(id + ' firm ground and a free view wherever somebody is set down', !r.fall.length, r.fall.join('; ') || r.n + ' spots');
   ok(id + ' nobody on foot where a car may go fast', !r.folk.length, r.folk.join('; ') || r.fast + ' stretches of road');
   ok(id + ' no errors', !err.length, err.slice(0, 4).join(' | ')); await p.close();
-}));
+};
+// two at a time: all five would not fit into every memory
+const ids = some.length ? some : LANDS; await Promise.all([0, 1].map(async k => { for (const id of ids.filter((_, i) => i % 2 === k)) await city(id); }));
 await b.close(); srv.kill(); console.log(bad ? bad + ' problems' : 'no problems'); process.exit(bad ? 1 : 0);
