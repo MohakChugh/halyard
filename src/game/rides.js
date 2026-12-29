@@ -114,13 +114,26 @@ export class Rides {
     }
     return b && { type, ...b, y: .012, home: b, L, W, H: h, stand: 1, tint: T.tint(type, this.R), ext: 1, out: 1, v: 0, brake: 0, turn: null, nxt: null };
   }
+  // the same for the open country: a car at the edge of the nearest road there. With a run-up it stands that many metres before the place, and looks at it
+  verge(x, z, run = 0, far = 2600) {
+    const { G } = this, R = G.here.ways, { l: L, w: W, h: H } = SPEC.sedan, q = {}; let b = null, bd = far;
+    for (const l of R?.list ?? []) if (l.kind === 'road') for (let s = 40; s < l.len - 40; s += 20) { R.pos(l, s, 0, q); const d = hypot(q.x - x, q.z - z); if (d < bd) { bd = d; b = [l, s]; } }
+    if (b) for (const dir of [1, -1]) for (let k = 0; k < 9; k++) {
+      const [l] = b, s = b[1] - dir * (run + k * 12); if (s < 30 || s > l.len - 30) continue;
+      const { x: X, y, z: Z, yaw, pitch, over } = R.pose(l, s, 1.4, (l.h - W - .15) * dir, dir, {}); if (over === 2 || !this.room(X, Z, sin(yaw), cos(yaw), L, W, y + .2)) continue;
+      return { type: 'sedan', x: X, y: y + .02, z: Z, yaw, pitch, home: { x: X, y: y + .02, z: Z, yaw, pitch }, L, W, H, stand: 1, tint: G.traffic.tint('sedan', this.R), ext: 1, out: 1, v: 0, brake: 0, turn: null, nxt: null };
+    }
+    return null;
+  }
+  // it is there from now on, until somebody drives off with it. The oldest one goes when there are too many
+  add(c) { this.extra.push(c); if (this.extra.length > 6) this.extra.shift().stand = 0; return this.of(c); }
   // nothing stands there yet: no other car, no pillar, no other bus
-  room(x, z, ux, uz, L, W) {
+  room(x, z, ux, uz, L, W, y = .1) {
     const { G } = this, l = G.solids.near(x, z, L + 1, []);
     for (let a = -L - .5; a <= L + .5; a += 1) {
       const X = x + ux * a, Z = z + uz * a;
       for (const s of l) { let d = -9; for (const e of s.e) d = max(d, e[0] * X + e[1] * Z - e[2]); if (d < W + (s.k === 'car' ? .25 : -.1)) return false; }
-      if (!G.col.clear(X, .1, Z, W)) return false;
+      if (!G.col.clear(X, y, Z, W)) return false;
     }
     return ![...this.stops ?? [], ...this.extra].some(c => hypot(c.x - x, c.z - z) < c.L + L + 2);
   }
@@ -159,7 +172,7 @@ export class Rides {
     const T = this.G.traffic, D = r => hypot(r.x - x, r.z - z) + (r.moves && !r.it.t ? 250 : 0), road = kind === 'bus' || kind === 'tuk' || kind === 'car';
     const l = this.list().filter(r => r.kind === kind); if (kind === 'car' || kind === 'tuk') for (const s of this.cars(x, z, 260, 5, kind === 'tuk')) l.push(this.of(s));
     l.sort((a, b) => D(a) - D(b)); if (road && (!l[0] || D(l[0]) > 260) && (kind !== 'tuk' || T.dyn.tuk)) {
-      const c = this.kerb(kind === 'car' ? 'sedan' : kind, x, z, 400); if (c) { this.extra.push(c); if (this.extra.length > 6) this.extra.shift().stand = 0; return this.of(c); }
+      const c = this.kerb(kind === 'car' ? 'sedan' : kind, x, z, 400) ?? (kind === 'car' ? this.verge(x, z) : null); if (c) return this.add(c);
     }
     for (const r of l.slice(0, 6)) if (road || r.it.t || this.spot(r)) return r;
     return null;

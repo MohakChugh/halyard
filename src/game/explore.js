@@ -31,7 +31,7 @@ export const tally = (save, land, hero) => {
 export class Explore {
   constructor(G) {
     this.G = G; this.list = milesOf(here.id, G.who); this.by = Object.fromEntries(this.list.map(m => [m.id, m])); this.q = fresh(); this.voice = VOICE[here.id].radio;
-    this.aim = null; this.news = []; this.wait = 0; this.next = 1e9; this.shy = 0; this.slow = 1; this.hold = 0; this.told = {}; this.last = []; this.t = 0; this.sat = -99; this.card = this.run = null; }
+    this.aim = null; this.news = []; this.wait = 0; this.next = 1e9; this.shy = 0; this.slow = 1; this.hold = 0; this.told = {}; this.last = []; this.t = 0; this.sat = -99; this.card = this.run = null; this.cars = {}; }
   has(m) { const d = this.G.save.d; return !!(m.g === 'power' ? d.can : d.did)[m.id]; }
   get got() { return this.list.filter(m => this.has(m)).length; }
 
@@ -91,12 +91,15 @@ export class Explore {
   // what there is to go to: a vehicle, or a place { x, y, z }. Null for what can be done anywhere
   where(m) {
     const { G } = this, { world: W } = G, p = G.S.p, d = G.save.d, kinds = m.ride ?? m.near ?? (m.when === 'low' && !m.to ? AFLOAT : null), at = m.at ?? m.to, least = (l, o = p) => l.length ? l.reduce((a, b) => far(a, o) < far(b, o) ? a : b) : null;
-    /* one that is needed at a certain place (then) comes from there */ if (kinds) { const then = m.near && m.at ? { x: at[0], y: at[1], z: at[2] } : null, o = then ?? p, ride = least([].concat(kinds).map(k => G.rides.near(k, o.x, o.z)).filter(Boolean), o); return ride && { ride, then }; }
+    /* one that is needed at a certain place (then) comes from there */
+    if (kinds) { const then = m.near && m.at ? { x: at[0], y: at[1], z: at[2] } : null, o = then ?? p, ride = then && this.start(m) || least([].concat(kinds).map(k => G.rides.near(k, o.x, o.z)).filter(Boolean), o); return ride && { ride, then }; }
     if (at) return { p: { x: at[0], y: at[1], z: at[2] }, r: m.at?.[3] ?? 0, to: m.to };
     if (m.when === 'town') { const q = least(W.masts.filter(o => town(G, o.D) && !d.been['d' + o.D] && !d.seen['d' + o.D])); return q && { p: { x: q.x, y: q.y, z: q.z }, D: q.D, r: 0 }; }
     if (m.when === 'photo') { const q = W.nearest('view'); return q && { p: { x: q.x, y: q.y, z: q.z }, view: W.views[q.i], r: 0, /* most of them are places with a good spot to look at them from */ to: this.list.find(o => o.to && o.at && !HOUR[o.when] && far({ x: o.at[0], z: o.at[2] }, q) < 160)?.to }; }
     if (m.when === 'find') { const q = least(W.tokens.map(([x, y, z], i) => ({ x, y, z, i })).filter(o => !d.tok[o.i])); return q && { p: { x: q.x, y: q.y, z: q.z }, r: 0, tok: q.i }; }
     if (m.when !== 'cross' || !here.edge) return null; /* the nearest side of this land */ const [a, b, c, e] = here.edge, l = [[p.x - a, a, p.z], [c - p.x, c, p.z], [p.z - b, p.x, b], [e - p.z, p.x, e]].reduce((q, r) => r[0] < q[0] ? r : q); return { p: { x: l[1], y: max(p.y, 40), z: l[2] }, r: 0, out: true }; }
+  // the car for an empty road waits at its edge, a run-up before the place. It is the same one until somebody has driven off with it
+  start(m) { const { rides: R } = this.G; if (m.near !== 'car') return null; if (R.extra.includes(this.cars[m.id])) return R.of(this.cars[m.id]); const c = this.cars[m.id] = R.verge(m.at[0], m.at[2], 240); return c && R.add(c); }
   // where the marker of a goal is: on the vehicle, and once somebody sits in it at the place it is needed for
   spot(a) { return a.on && a.then ? a.then : a.ride ?? a.p; }
   // the marker: where it is comes from the vehicle as long as that moves. A hidden place is only marked roughly
@@ -107,7 +110,9 @@ export class Explore {
   // once in a while: is it still there, is the hero on it, is the time up?
   steer(t) {
     const { G, aim: a } = this, { m } = a, d = G.save.d, on = G.wheel.on, close = !a.then || far(a.then, G.S.p) <= m.at[3]; if ((a.left -= t) < 0 || a.p && m.hide && far(a.p, G.S.p) < 45 || this.has(m) && (a.ride ? on && close : a.p && m.at && this.within(m))) return this.stop(true); if (a.p && !a.set && HOUR[m.when] && m.at && this.within(m)) this.weather(m);
-    /* one more part of the town, one more find: on to the next. Out of the car again: the nearest one */ if (a.D && (d.been['d' + a.D] || d.seen['d' + a.D]) || a.tok !== undefined && d.tok[a.tok] || a.ride && a.on && !on) return void this.goal(m.id);
+    /* one more part of the town, one more find: on to the next. Out of the car again: the nearest one. But if it has to get somewhere it is needed again, as long as it is any good */
+    const out = a.ride && !on && (a.then ? a.mine && (a.ride.it.dead || far(a.ride, G.S.p) > 300) : a.on); if (a.D && (d.been['d' + a.D] || d.seen['d' + a.D]) || a.tok !== undefined && d.tok[a.tok] || out) return void this.goal(m.id);
+    if (a.then && on && !a.on) { a.ride = G.rides.of(G.wheel.v.it); a.mine = true; }
     if (a.pin && !a.ride && !m.at && a.to && !a.view && far(a.p, G.S.p) < 25) { this.unpin(); a.left = 120; }
     if (a.ride) { G.rides.hold(a.ride, 3); if (on !== !!a.on) { a.on = on; this.track(); } const see = !on || !close; if (a.pin.pin !== see) { a.pin.pin = see; a.pin.range = 0; G.world.dirty = true; } } }
   unpin() { const { G, aim: a } = this, l = G.world.pins, i = l.indexOf(a.pin); if (i >= 0) l.splice(i, 1); a.pin = null; G.world.dirty = true; }
