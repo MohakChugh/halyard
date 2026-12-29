@@ -4,7 +4,7 @@
 // Horizon draws the part of it that lies round the land that is open now. Its ground is made of the same pictures and by the same rules as the land's own (lands/earth.js), so that nobody sees the edge.
 import * as THREE from 'three';
 import { U, HAZE } from '../render/glsl.js';
-import { FACE as WET, WAVE } from '../render/waves.js';
+import { FARSEA, WAVE } from '../render/waves.js';
 import { surface } from '../render/mats.js';
 import { mat, blit, rt } from '../render/pass.js';
 import { asset, assetImage, clamp, lerp, smooth } from '../core/util.js';
@@ -136,7 +136,7 @@ vec3 place(){ float lv=floor(aI.w),pt=step(.25,aI.w-lv),s=aI.z/uG,st=1.0+pt; vec
  if(o<200.0){ y+=(max(land(c,d).x,lvl(c))-cub(c))*(1.0-smoothstep(0.0,200.0,o));
   if(o<.5){ vec2 m=(uSq.xy+uSq.zw)*.5; w+=sign(m-w)*step(abs(abs(w-m)-${SIDE / 2}.0),vec2(.5))*24.0; float g=land(w,d).x,l=lvl(w); y=min(y,max(g,l))-(l>g?1.5:4.0); } }
 #endif
- vP=vec3(w.x,y,w.y); return vP; }`;
+ y+=LIFT*d; vP=vec3(w.x,y,w.y); return vP; }`;
 // light: shared by the ground and the houses
 const LIT = HAZE + /* glsl */`uniform vec4 uWO; uniform sampler2D tWA,tWM,tWS,tWC,tNoise;
 #ifndef LAND
@@ -158,7 +158,15 @@ const LAID = VNG + PLOT + `uniform sampler2DArray tGC,tGN; uniform sampler2D tLM
 const SPUR = /* glsl */`vec3 spur(vec2 p,vec2 g){ vec2 i=floor(p),k=vec2(-g.y,g.x)*6.2832; vec3 s=vec3(0); float w=0.0;
  for(int a=0;a<9;a++){ vec2 c=vec2(a%3-1,a/3-1),o=p-i-c-.2-.6*hash22(i+c); float e=exp(-3.2*dot(o,o)),f=dot(o,k); s+=e*vec3(cos(f),-sin(f)*k); w+=e; } return s/w; }
 `;
-const FS = LIT + 'uniform vec3 uSea;' + WET + LAID + SPUR + /* glsl */`in vec3 vP; uniform vec3 uTown;
+// what shines up from deep water, lit: at the edge of the land it has the colour the land gives it, further out the one of the world's picture. A low shore throws no shadow on it
+const DEEP = /* glsl */`float wetsh(vec3 P,vec2 m){ return wsh(P+vec3(0,13,0),m)*cloudShade(P); }
+vec3 deep(vec2 p,vec3 al,float sh){ vec2 q=abs(p-(uSq.xy+uSq.zw)*.5)-${SIDE / 2}.0;
+#ifdef LAND
+ al=mix(uBack,al,smoothstep(0.0,4000.0,max(q.x,q.y)));
+#endif
+ return al/PI*(irr(vec3(0,1,0))+uSunCol*sh*max(uSun.y,0.0)); }
+`;
+const FS = LIT + 'uniform vec3 uSea,uBack; uniform float uDisc;' + FARSEA + DEEP + LAID + SPUR + /* glsl */`in vec3 vP; uniform vec3 uTown;
 void main(){ vec3 V=uCam-vP,dx=dFdx(vP),dy=dFdy(vP); float d=length(V); V/=d; vec2 p=vP.xz,m=(p+uWO.xy)/uWO.zw,px=dx.xz,pz=dy.xz;
  vec4 a=texture(tWA,m),c=vec4(0); vec3 al=texture(tWC,m).rgb,mk=texture(tWM,m).rgb,N=vec3(0,1,0); float sh=wsh(vP,m)*cloudShade(vP),wet=1.0-smoothstep(.08,.20,a.w);
 #ifdef DRY
@@ -178,7 +186,7 @@ void main(){ vec3 V=uCam-vP,dx=dFdx(vP),dy=dFdy(vP); float d=length(V); V/=d; ve
    vec3 t=pow(abs(N),vec3(5)); t/=t.x+t.y+t.z; t*=step(.1,t); t/=t.x+t.y+t.z;
    // under trees that are drawn one by one lies what falls from them, and hardly any light gets down there
    { float u=f*(1.0-smoothstep(uTree*.55,uTree*.95,d)); al=mix(al,uWd[2]*(.75+lum*5.0),smoothstep(.1,.5,u)*.85); al*=1.0-.55*smoothstep(.15,.6,u); }
-   float over=uAir.z*green*smoothstep(.40,.60,N.y+.16*(ns.g-.5)); rock=max(rock,smoothstep(.80,.60,N.y+.12*(nt.r-.5))*(1.0-over)); f*=1.0-rock;
+   float over=uAir.z*green*smoothstep(.40,.60,N.y+.16*(ns.g-.5)); rock=max(rock,smoothstep(.80,.60,N.y+.12*(nt.r-.5))*(1.0-over)); f*=1.0-rock; al=mix(al,uMean[5]*(1.35*luma(al)/luma(uMean[5])),.8*rock*green*z*(1.0-sn)); // bare rock is not green
 #ifdef LAND
    // the farmers' parcels go on across the edge of the land. Further out the picture of the world shows them
    vec2 q=abs(p-(uSq.xy+uSq.zw)*.5)-${SIDE / 2}.0; float out_=max(q.x,q.y); Plot fd;
@@ -205,15 +213,15 @@ void main(){ vec3 V=uCam-vP,dx=dFdx(vP),dy=dFdy(vP); float d=length(V); V/=d; ve
   { float m=mk.r*(1.0-rock)*(1.0-sn),q=(1.0-z)*far*smoothstep(.02,.12,m)*smoothstep(.98,.85,m); if(q>.01) al*=mix(1.0,mix(1.25,.60,smoothstep(-.1,.1,m-.5+(ns.g-.5)*1.3))/mix(1.25,.60,m),q); }
   float w=.75*uWet*uWet*(1.0-sn); al*=mix(1.0,.52,w); ro=mix(ro,.36,w*.8); ro=mix(ro,.62,sn);
   c=lit(vP,Ns,V,min(al,vec3(.86)),sh,a.z,ro,mix(sp,.04,w),.16*max(0.0,1.0-rock-f)*green*(1.0-sn)+.30*f*smoothstep(uTree*.6,uTree,d)); c.rgb+=uTown*mk.b*(al*1.6+.02); }
- if(wet>0.0){ float big=uSea.x*3.0,rip=uSea.y*wind(p,d); c=mix(c,vec4(seen(rough(p,big,rip),vP,V,al*(.5+texture(tNoise,p/2300.0).g)/PI*(irr(vec3(0,1,0))+uSunCol*sh*max(uSun.y,0.0)),sh),.3),wet); }
+ if(wet>0.0){ sh=wetsh(vP,m); c=mix(c,vec4(farSea(vP,V,uSea.x*3.0,uSea.y,deep(p,al,sh),sh),.3),wet); }
  emit(vec4(air(vP,c.rgb,d),c.w),N,.9,vec2(0),0.0); }`;
-// water nearer than NEAR, with its waves and with what stands behind it in the mirror, as the land has it (WFS in land.js). It is drawn before the ground and hides it
-const NEAR = 1890, RIM = Math.ceil(NEAR * N0 / SIDE), POND = LIT + WAVE + EARTH.slice(EARTH.indexOf('float wind('), EARTH.indexOf('\n', EARTH.indexOf('float wind('))) + /* glsl */`
+// water nearer than NEAR, with its waves and with what stands behind it in the mirror, as the land has it (WFS in land.js). It is drawn before the ground and hides it: it lies a hair higher (LIFT). An offset in depth would not do, the mirror would find the water itself
+const NEAR = 1890, RIM = Math.ceil(NEAR * N0 / SIDE), POND = LIT + 'uniform vec3 uBack;' + WAVE + FARSEA + DEEP + /* glsl */`
 in vec3 vP; void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; vec2 p=vP.xz,m=(p+uWO.xy)/uWO.zw; if(d>${NEAR}.0||texture(tWA,m).w>.08) discard;
- float big=uSea.x*3.0,rip=uSea.y*wind(p,d),k=smoothstep(1500.0,1750.0,d),sh=wsh(vP,m)*cloudShade(vP); Sea w=rough(p,big,rip),q=sea(p,d,big,rip); w.s=q.s*(1.0-k); w.v=mix(q.v,w.v,k);
- vec3 N,R; float F,sa; face(w,V,N,R,F,sa); vec4 h=ssr(vP,R,5200.0,.01+sa*.6); h.a*=smoothstep(${NEAR}.0,1600.0,d);
- vec3 c=texture(tWC,m).rgb*(.5+texture(tNoise,p/2300.0).g)/PI*(irr(vec3(0,1,0))+uSunCol*sh*max(uSun.y,0.0));
- c=c*(1.0-F)+mix(fogOn(vP.y,R.y,skied(R,w.v,d)),h.rgb,h.a)*(1.0+uNight)*F+glint(w,V)*sh; emit(vec4(air(vP,c,d),.25),N,.08,vec2(0),0.0); }`;
+ float sh=wetsh(vP,m),k=smoothstep(1400.0,1850.0,d); vec3 z=deep(p,texture(tWC,m).rgb,sh)*mix(.5+texture(tNoise,p/2300.0).g,1.0,k),c=vec3(0),N=vec3(0,1,0);
+ if(k<1.0){ Sea w=sea(p,d,uSea.x*3.0,uSea.y); vec3 R; float F,sa; face(w,V,N,R,F,sa); vec4 h=ssr(vP,R,5200.0,.01+sa*.6); vec3 r=mix(envSample(R,pow(w.v+.0004,.25)),skyGas(R),smoothstep(.10,.30,R.y)*.5);
+  c=z*(1.0-F)+mix(fogOn(vP.y,R.y,r),h.rgb,h.a)*(1.0+uNight)*F+glint(w,V)*sh; }
+ if(k>0.0) c=mix(c,farSea(vP,V,uSea.x*3.0,uSea.y,z,sh),k); emit(vec4(air(vP,c,d),.25),N,.08,vec2(0),0.0); }`;
 
 // ---- the houses: a box for each, or one for a few, and a point of light for each lamp. The numbers in them: build-world.mjs
 const HOUSE = /* glsl */`in vec4 iA,iB; uniform vec4 uWO; uniform float uPx; // metres a pixel covers at a distance of one metre
@@ -259,11 +267,11 @@ export class Horizon {
     for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const a = j * (G + 1) + i; ix.push(a, a + G + 1, a + 1, a + 1, a + G + 1, a + G + 2); }
     this.a = new THREE.InstancedBufferAttribute(new Float32Array(480 * 4), 4); this.a.setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('aG', new THREE.BufferAttribute(v, 2)); g.setAttribute('aI', this.a); g.setIndex(ix); g.instanceCount = 0;
-    this.add(g, surface({ vs: VS, fs: FS, uniforms: un, defines: land ? {} : { DRY: 1 }, polygonOffset: land ? 0 : -4 }).main, 8.5);
+    this.add(g, surface({ vs: VS, fs: FS, uniforms: un, defines: land ? { LIFT: '0.0' } : { LIFT: '0.0', DRY: 1 }, polygonOffset: land ? 0 : -4 }).main, 8.5);
     if (land) { // the same patches once more where there is water close by, with 32 x 32 of their points
       const g = this.gw = new THREE.InstancedBufferGeometry(), s = G / 32, q = []; this.aw = new THREE.InstancedBufferAttribute(new Float32Array(160 * 4), 4); this.aw.setUsage(THREE.DynamicDrawUsage);
       for (let j = 0; j < G; j += s) for (let i = 0; i < G; i += s) { const a = j * (G + 1) + i, b = a + s * (G + 1); q.push(a, b, a + s, a + s, b, b + s); }
-      g.setAttribute('aG', this.g.attributes.aG); g.setAttribute('aI', this.aw); g.setIndex(q); g.instanceCount = 0; this.pond = this.add(g, surface({ vs: VS, fs: POND, uniforms: un, ssr: 'far', polygonOffset: -2 }).main, 8.4);
+      g.setAttribute('aG', this.g.attributes.aG); g.setAttribute('aI', this.aw); g.setIndex(q); g.instanceCount = 0; this.pond = this.add(g, surface({ vs: VS, fs: POND, uniforms: un, ssr: 'far', defines: { LIFT: '.0004' } }).main, 8.4);
       // which squares of the finest kind have water in them, as far out as anybody at the edge can see waves
       const w = this.wide = N0 + 2 * RIM, c = SIDE / N0; this.soak = new Uint8Array(w * w);
       for (let k = 0; k < w * w; k++) { const i = k % w - RIM, j = (k / w | 0) - RIM; if (i < 0 || j < 0 || i >= N0 || j >= N0) for (let v = 4; v < c; v += 14) for (let u = 4; u < c; u += 14) if (A.wet(at[0] + i * c + u, at[1] + j * c + v)) this.soak[k] = 1; }

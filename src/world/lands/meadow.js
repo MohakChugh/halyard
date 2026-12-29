@@ -5,12 +5,12 @@ import { HGT } from './land.js'; import { PLOT } from './earth.js'; import { NM,
 const val = v => ({ value: v }), GN = 18, GB = 121; // clumps along the side of a block, most blocks in a ring
 
 // the map. o: height, its two slopes, how much grows; oF: number of the crop with a number by chance behind the point (-1: none), metres across the parcel, which way it runs, metres to its edge. Number 8: reeds at the edge of a lake
-const MAP = HGT + PLOT + /* glsl */`uniform sampler2D tLN,tLM; uniform highp sampler2D tLW; uniform vec4 uGm; uniform vec3 uSnow; layout(location=0) out vec4 o; layout(location=1) out vec4 oF;
+const MAP = HGT + PLOT + /* glsl */`uniform sampler2D tLN,tLM; uniform highp sampler2D tLW; uniform vec4 uGm,uLoose; uniform vec3 uSnow; layout(location=0) out vec4 o; layout(location=1) out vec4 oF;
 void main(){ vec2 w=uGm.xy+vUv*uGm.z,m=ldM(w); vec4 mk=textureLod(tLM,m,0.0); float free=(textureLod(tLN,m,0.0).b*255.0-128.0)/16.0; vec3 h=land(w,0.0);
  float wl=texelFetch(tLW,min(ivec2(m*${NW}.0),${NW - 1}),0).r,a=(1.0-smoothstep(.35,.75,mk.r)*.72)*(1.0-smoothstep(.25,.6,mk.g)),g=smoothstep(-.70,-.05,free)*smoothstep(.95,.75,length(h.yz));
  float snow=1.0-smoothstep(uSnow.x-uSnow.y,uSnow.x,h.x)*min(1.0,uSnow.z*1.4),reed=wl>1.5&&free>.5?smoothstep(-.55,-.25,h.x-wl)*smoothstep(.75,.35,h.x-wl)*smoothstep(.46,.60,vng(w/21.0).x)*snow:0.0;
  g*=smoothstep(wl+.25,wl+.75,h.x)*smoothstep(-4.2,-4.0,h.x)*snow; oF=vec4(reed>.05?8.0:-1.0,mk.r>.05?smoothstep(.08,.40,mk.r)*(.45+.55*thick(w,smoothstep(.06,.5,mk.r))):0.0,0,0); /* where nothing is sown: how much sky the trees keep away */
- if(free>1.9&&reed<.05&&textureLod(tLM,m,3.5).a>.02&&mk.r<.46){ Plot f=plot(w); if(texelFetch(tLM,ivec2(ldM(f.mid)*${NM}.0),0).a>.5){ float t=abs(f.t); a=1.0;
+ if(free>1.9&&reed<.05&&h.x-wl>(uLoose.x>3.5?2.1:1.2)&&textureLod(tLM,m,3.5).a>.02&&mk.r<.46){ Plot f=plot(w); if(texelFetch(tLM,ivec2(ldM(f.mid)*${NM}.0),0).a>.5){ float t=abs(f.t); a=1.0;
   if(t<1.8) g*=smoothstep(.50,.30,t)+smoothstep(1.2,1.5,t); else if(f.e>.55) oF=vec4(floor(f.id*7.999)+.98*fract(f.id*97.31),f.u.y,atan(f.a.y,f.a.x),f.e); } }
  o=vec4(h.x-uGm.w,h.yz,max(a*g,reed)); }`;
 
@@ -40,7 +40,7 @@ vec3 place(){ int id=gl_InstanceID,b=id/${GN * GN},k=id-b*${GN * GN}; vec2 ic=uB
  float wd=max(.0016+.0018*q.y,uGr.w*d)*(1.0-H*.5)*wf*(carries>.5?.55:1.0); vec3 p=vec3(cx.x+off.x,0.0,cx.y+off.y); p.y=y0+dot(off,gm.gb)+tall*H*(1.0-.30*bend-.75*nr)-.02; if(head<.5) p.xz+=sd*position.x*wd;
  vN=normalize(vec3(-gm.g,1.0,-gm.b)+vec3(dir.x*.4,.0,dir.y*.4)+vec3(sd.x,0,sd.y)*position.x*.35); 
  // colour: that of the photograph, but fresh and bluish here, yellow there, and dead blades between them; dark where they come out of the ground
- vec3 ph=textureLod(tLC,vec3(ldM(w),0),1.0).rgb; float l=max(luma(ph),.004),lm=clamp(l,.018,uCap*luma(uLA)*1.15); vec3 g=mix(ph*lm/l,uGt.rgb*lm,.62)*(.74+.52*q.x)*mix(vec3(1.20,1.04,.74),vec3(.80,.99,1.06),p3*.6+p2*.4);
+ vec3 ph=textureLod(tLC,vec3(ldM(w),0),1.0).rgb; { float g=smoothstep(.0,.25,(ph.g-ph.r)/(ph.g+.004)); ph.b=min(ph.b,mix(ph.b,.44*ph.g,g)); ph.r=max(ph.r,.64*ph.g*g); } /* no plant is teal: as in earth.js */ float l=max(luma(ph),.004),lm=clamp(l,.018,uCap*luma(uLA)*1.15); vec3 g=mix(ph*lm/l,uGt.rgb*lm,.62)*(.74+.52*q.x)*mix(vec3(1.20,1.04,.74),vec3(.84,1.0,.94),p3*.6+p2*.4);
  g=mix(g,lm*vec3(2.35,1.90,1.02),.85*step(uFl[1].w-.16*(1.0-p1),q.y*.35+q.z*.65)); if(kd>5.5) g=mix(vec3(.060,.088,.026),vec3(.20,.155,.075),step(.72,q.z))*(.7+.6*q.x); else if(kd>-.5) g=(kd<.5?mix(cc,mix(g,cc,.45),.25+.55*p2):cc)*(.80+.40*q.x)*(kd>4.5?mix(1.0,1.35,H):1.1); vC=g*mix(mix(.34,1.52,H),1.02,smoothstep(20.0,64.0,d)*.85);
  if(head>.5){ float a=position.x*1.0472,rim=step(1.5,head); if(carries<1.5){ float s=max(.010+.010*r2.z,d*uGr.w*1.5); vec3 n=normalize(vec3(r.x-.5,.75,r.y-.5)+.55*normalize(uCam-p)),u=normalize(cross(n,vec3(0,0,1))),v=cross(n,u);
    p+=(u*cos(a)+v*sin(a))*s*rim*(mod(position.x,2.0)>.5?.62:1.0); vN=n; vec3 fc=uFl[int(r.y*3.999)].rgb; vC=rim>.5?fc*.72:(fc.r>.8&&fc.b<.5?vec3(.50,.22,.02):vec3(.60,.42,.05)); }
@@ -54,7 +54,7 @@ export class Meadow {
   // kind: { h: height in metres, tint, fl: colours of its flowers, share: how many, dead: the smaller, the more dead blades }
   constructor(P, land, kind, lean) { this.P = P; this.land = land; const u = land.un, reach = this.reach = lean ? 15 : 70; u.uGk.value = reach; this.box = new THREE.Box3();
     this.size = (reach + 5) * 2; this.map = rt(lean ? 256 : 512, lean ? 256 : 512, { count: 2 }); this.at = val(new THREE.Vector4(1e9, 0, this.size, 0)); this.map.textures[1].minFilter = this.map.textures[1].magFilter = THREE.NearestFilter;
-    this.draw = mat(MAP, { tLH: u.tLH, tLW: u.tLW, tLM: u.tLM, tLN: u.tLN, uSnow: u.uSnow, uFarm: u.uFarm, uGm: this.at });
+    this.draw = mat(MAP, { tLH: u.tLH, tLW: u.tLW, tLM: u.tLM, tLN: u.tLN, uSnow: u.uSnow, uFarm: u.uFarm, uLoose: u.uLoose, uGm: this.at });
     // metres between clumps, from, to, width by distance, blades in a clump, are they bent, blocks along a side
     this.rings = (lean ? [[.26, 0, 15, .0012, 7, 0, 7]] : [[.16, 0, 9, .0007, 10, 1, 7], [.30, 9, 27, .0009, 11, 0, 11], [.80, 27, 70, .0010, 14, 0, 11]]).map(([c, a, b, k, m, bent, n]) => {
       const g = new THREE.InstancedBufferGeometry(), v = [], x = [], bl = Array.from({ length: GB }, () => new THREE.Vector2());
