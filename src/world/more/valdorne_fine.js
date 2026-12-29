@@ -2,15 +2,17 @@
 // No two pieces are quite alike: R is always a row of random numbers of the caller's own (rng(seed)).
 import { sin, cos, hypot } from '../../core/exact.js';
 import { clamp, lerp, smooth } from '../../core/util.js';
+import { M } from '../prefabs.js';
 import { TAU, add, sub, mul, mix, cross, nrm } from './valdorne_shapes.js';
 
 // ---- numbers and colours
-const wave = (x, y, z) => { const s = sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
+// a random number for every corner of a grid
+const wave = (x, y, z) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 2147483647 - 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); h = Math.imul(h ^ h >>> 16, 2246822519); return ((h ^ h >>> 15) >>> 0) / 4294967296; };
 // soft noise in space, 0..1
 export function noise(x, y, z) {
-  const a = Math.floor(x), b = Math.floor(y), c = Math.floor(z), f = v => v * v * (3 - 2 * v), u = f(x - a), v = f(y - b), w = f(z - c);
-  const e = (i, j) => lerp(lerp(wave(a, b + i, c + j), wave(a + 1, b + i, c + j), u), 0, 0);
-  return lerp(lerp(e(0, 0), e(1, 0), v), lerp(e(0, 1), e(1, 1), v), w);
+  const a = Math.floor(x), b = Math.floor(y), c = Math.floor(z); x -= a; y -= b; z -= c; const u = x * x * (3 - 2 * x), v = y * y * (3 - 2 * y), w = z * z * (3 - 2 * z);
+  const p = wave(a, b, c), q = wave(a, b + 1, c), r = wave(a, b, c + 1), s = wave(a, b + 1, c + 1), P = p + (wave(a + 1, b, c) - p) * u, Q = q + (wave(a + 1, b + 1, c) - q) * u, R = r + (wave(a + 1, b, c + 1) - r) * u, S = s + (wave(a + 1, b + 1, c + 1) - s) * u;
+  const l = P + (Q - P) * v; return l + (R + (S - R) * v - l) * w;
 }
 export const rough = (x, y, z) => noise(x, y, z) * .55 + noise(x * 2.1 + 5, y * 2.1, z * 2.1) * .28 + noise(x * 4.3, y * 4.3 + 9, z * 4.3) * .17;
 // a colour a little lighter or darker, a little warmer or colder: k is how much
@@ -22,23 +24,24 @@ export const blend = (a, b, t) => [16, 8, 0].reduce((s, k) => s | Math.round(ler
 
 // ---- a block with rounded edges. o: its middle, X Y Z: from there to the middle of three of its sides, e: how much is taken off the edges.
 // skip: sides nobody sees, a small letter for the side against its arrow, a capital for the side it points to ('y' is the underside of an upright block)
-const SIDES = [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]];
+const ID = new Int32Array(24), UV = new Float64Array(8), at3 = [0, 0, 0], n3 = [0, 0, 0], e4 = [0, 0, 0, 0];
 export function block(b, o, X, Y, Z, e = .015, skip = '') {
-  if (cross(X, Y)[0] * Z[0] + cross(X, Y)[1] * Z[1] + cross(X, Y)[2] * Z[2] < 0) { Z = mul(Z, -1); skip = skip.replace(/z/gi, c => c === 'z' ? 'Z' : 'z'); }
-  const A = [X, Y, Z], L = A.map(v => hypot(...v)), N = A.map((v, i) => mul(v, 1 / (L[i] || 1))), k = Math.min(e, L[0] * .45, L[1] * .45, L[2] * .45), I = {};
-  const long = L[0] >= L[1] && L[0] >= L[2] ? 0 : L[1] >= L[2] ? 1 : 2, off = (f, t) => skip.includes('xyz'[f][t > 0 ? 'toUpperCase' : 'toLowerCase']());
-  // the corner s as the side f sees it; every side has its four corners once, and the rounded edges borrow them
-  const at = (f, s) => I[f + ',' + s] ??= (() => {
-    let p = o; for (let i = 0; i < 3; i++) p = add(p, mul(N[i], s[i] * (L[i] - (i === f || off(i, s[i]) ? 0 : k))));
-    const [g, h] = [(f + 1) % 3, (f + 2) % 3], v = g === long || h !== long && L[g] > L[h] ? g : h, u = v === g ? h : g;
-    return b.v(p, mul(N[f], s[f]), s[u] * L[u] + L[u], s[v] * L[v] + L[v]);
-  })();
-  const quad = (a, c, d, f, flip) => flip ? b.I.push(a, d, c, a, f, d) : b.I.push(a, c, d, a, d, f), S = (f, t, g, u, h, w) => { const s = [0, 0, 0]; s[f] = t; s[g] = u; s[h] = w; return s; };
-  for (const [f, t] of SIDES) if (!off(f, t)) { const g = (f + 1) % 3, h = (f + 2) % 3, c = (u, w) => at(f, S(f, t, g, u, h, w)); quad(c(-1, -1), c(1, -1), c(1, 1), c(-1, 1), t < 0); }
-  if (k > .0005) for (let f = 0; f < 3; f++) for (const t of [1, -1]) for (const u of [1, -1]) {
-    const g = (f + 1) % 3, h = (f + 2) % 3; if (off(f, t) || off(g, u)) continue;
-    quad(at(f, S(f, t, g, u, h, -1)), at(f, S(f, t, g, u, h, 1)), at(g, S(f, t, g, u, h, 1)), at(g, S(f, t, g, u, h, -1)), t * u > 0);
-    if (f === 0) for (const w of [1, -1]) if (!off(2, w)) { const s = [t, u, w]; t * u * w > 0 ? b.I.push(at(0, s), at(1, s), at(2, s)) : b.I.push(at(0, s), at(2, s), at(1, s)); }
+  if ((X[1] * Y[2] - X[2] * Y[1]) * Z[0] + (X[2] * Y[0] - X[0] * Y[2]) * Z[1] + (X[0] * Y[1] - X[1] * Y[0]) * Z[2] < 0) { Z = [-Z[0], -Z[1], -Z[2]]; if (skip) skip = skip.replace(/z/gi, c => c === 'z' ? 'Z' : 'z'); }
+  const A = [X, Y, Z], L = [0, 0, 0]; for (let i = 0; i < 3; i++) L[i] = Math.sqrt(A[i][0] * A[i][0] + A[i][1] * A[i][1] + A[i][2] * A[i][2]) || 1e-6;
+  const k = Math.min(e, L[0] * .45, L[1] * .45, L[2] * .45), scan = b.k[3] >= M.scan, long = L[0] >= L[1] && L[0] >= L[2] ? 0 : L[1] >= L[2] ? 1 : 2; let no = 0; if (skip) for (const c of skip) no |= 1 << 'xXyYzZ'.indexOf(c);
+  // every side has its four corners once, and the rounded edges borrow them. The corner with the signs (a, c) of side s has the number s * 4 + a + 2 * c
+  for (let s = 0; s < 6; s++) {
+    if (no >> s & 1) continue; const f = s >> 1, t = s & 1 ? 1 : -1, g = (f + 1) % 3, h = (f + 2) % 3, F = A[f], G = A[g], H = A[h]; n3[0] = F[0] / L[f] * t; n3[1] = F[1] / L[f] * t; n3[2] = F[2] / L[f] * t; e4[2] = L[g]; e4[3] = L[h];
+    const put = q => { const a = q & 1 ? 1 : -1, c = q & 2 ? 1 : -1, u = a * (no >> (g * 2 + (a > 0)) & 1 ? 1 : 1 - k / L[g]), v = c * (no >> (h * 2 + (c > 0)) & 1 ? 1 : 1 - k / L[h]); at3[0] = o[0] + F[0] * t + G[0] * u + H[0] * v; at3[1] = o[1] + F[1] * t + G[1] * u + H[1] * v; at3[2] = o[2] + F[2] * t + G[2] * u + H[2] * v; e4[0] = a; e4[1] = c; };
+    if (scan) { const l = b.lay([0, 1, 3, 2].map(q => { put(q); return [at3[0], at3[1], at3[2]]; }), n3); [0, 1, 3, 2].forEach((q, i) => { UV[q * 2] = l[i][0]; UV[q * 2 + 1] = l[i][1]; }); b.on = true; }
+    else { const v = g === long || h !== long && L[g] > L[h] ? 1 : 0; for (let q = 0; q < 4; q++) { const a = (q & 1 ? 2 : 0) * L[g], c = (q & 2 ? 2 : 0) * L[h]; UV[q * 2] = v ? c : a; UV[q * 2 + 1] = v ? a : c; } }
+    for (let q = 0; q < 4; q++) { put(q); ID[s * 4 + q] = b.v(at3, n3, UV[q * 2], UV[q * 2 + 1], scan ? e4 : null); } b.on = false;
+    const i = ID[s * 4]; t < 0 ? b.I.push(i, i + 3, i + 1, i, i + 2, i + 3) : b.I.push(i, i + 1, i + 3, i, i + 3, i + 2);
+  }
+  if (k > .0005) for (let f = 0; f < 3; f++) for (let t = 0; t < 2; t++) for (let u = 0; u < 2; u++) {
+    const g = (f + 1) % 3, s = f * 2 + t, r = g * 2 + u; if (no >> s & 1 || no >> r & 1) continue; // side s and side r share an edge along h
+    const p = ID[s * 4 + u], q = ID[s * 4 + u + 2], c = ID[r * 4 + t * 2], d = ID[r * 4 + t * 2 + 1]; t === u ? b.I.push(p, d, q, p, c, d) : b.I.push(p, q, d, p, d, c);
+    if (f === 0) for (let w = 0; w < 2; w++) if (!(no >> (4 + w) & 1)) { const x = ID[t * 4 + u + 2 * w], y = ID[(2 + u) * 4 + w + 2 * t], z = ID[(4 + w) * 4 + t + 2 * u]; (t + u + w) & 1 ? b.I.push(x, y, z) : b.I.push(x, z, y); }
   }
   return b;
 }
@@ -66,6 +69,12 @@ export function skin(b, n, m, f, { pen, both = 0, hole, round = 0 } = {}) {
 }
 
 // ---- wood
+// a face a b c d of a board whose grain runs along g; every one shows another part of the picture
+export function grain(b, P, g, u) {
+  if (b.k[3] < M.scan) return b.quad(...P, u);
+  const { m, n: N, n0 } = b.q, n = nrm(cross(sub(P[1], P[0]), sub(P[3], P[0]))), t = nrm(cross(g, n)), dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2], r = wave(b.n, P[0][0] * 97 | 0, P[0][2] * 89 | 0), c = dot(mix(P[0], P[2], .5), t) / m;
+  const s = (N ? n0 + (Math.floor(r * N) + .5) / N : r * 7) - c, i = b.n; b.on = true; for (const p of P) b.v(p, n, dot(p, t) / m + s, dot(p, g) / m + r * 9); b.on = false; b.I.push(i, i + 1, i + 2, i, i + 2, i + 3); return b;
+}
 // boards side by side: from o along U (their length) and V (across all of them), both as arrows; w: how wide one is, t: how thick, they lie with their face to N
 export function boards(b, o, U, V, w, t, R, { pen, gap = .008, e = .008, ends = .02, back = false, wob = .003 } = {}) {
   const lv = hypot(...V), n = Math.max(1, Math.round(lv / w)), d = mul(V, 1 / n), N = nrm(cross(U, V)), un = nrm(U), vn = nrm(V), W = lv / n;
@@ -79,10 +88,16 @@ export function boards(b, o, U, V, w, t, R, { pen, gap = .008, e = .008, ends = 
 export function log(b, p, q, r, R, { n = 9, m = 3, pen, cut, wob = .035, caps = 3 } = {}) {
   const d = sub(q, p), a = nrm(d), s = nrm(cross(a, Math.abs(a[1]) > .9 ? [1, 0, 0] : [0, 1, 0])), w = cross(s, a), k = Array.from({ length: n }, () => 1 + (R() - .5) * wob * 2), bend = (R() - .5) * r * .5, tw = R() * TAU;
   const row = (t, f) => { const c = add(add(p, mul(d, t)), mul(s, bend * sin(t * Math.PI))), g = 1 + (R() - .5) * wob; return Array.from({ length: n }, (_, i) => { const x = i / n * TAU + tw, l = r * f * g * k[i]; return add(c, add(mul(s, cos(x) * l), mul(w, sin(x) * l))); }); };
-  const L = hypot(...d), c = Math.min(.02, r * .2) / L, rows = [row(0, .9), row(c, 1), ...Array.from({ length: m - 1 }, (_, i) => row((i + 1) / m, 1)), row(1 - c, 1), row(1, .9)], M = rows.length;
-  pen?.(b); const o = b.n; for (let j = 0; j < M; j++) for (let i = 0; i <= n; i++) { const g = rows[j], e = i % n, x = sub(g[e], mul(g.reduce(add, [0, 0, 0]), 1 / n)); b.v(g[e], nrm(add(x, mul(a, j === 0 ? -r : j === M - 1 ? r : 0))), i / n * TAU * r, j / M * L); }
-  for (let j = 0; j < M - 1; j++) for (let i = 0; i < n; i++) { const g = o + j * (n + 1) + i, h = g + n + 1; b.I.push(g, h, g + 1, g + 1, h, h + 1); }
-  cut?.(b); for (const [bit, g, f] of [[1, rows[0], -1], [2, rows[M - 1], 1]]) if (caps & bit) { const N = mul(a, f), c0 = b.v(mul(g.reduce(add, [0, 0, 0]), 1 / n), N, 0, 0); for (let i = 0; i <= n; i++) { const x = i / n * TAU; b.v(g[i % n], N, cos(x) * r, sin(x) * r); if (i) f > 0 ? b.I.push(c0, c0 + i + 1, c0 + i) : b.I.push(c0, c0 + i, c0 + i + 1); } }
+  const L = hypot(...d), c = Math.min(.02, r * .2) / L, rows = [row(0, .9), row(c, 1), ...Array.from({ length: m - 1 }, (_, i) => row((i + 1) / m, 1)), row(1 - c, 1), row(1, .9)], Q = rows.length;
+  pen?.(b); const o = b.n, uv = b.k[3] >= M.scan ? b.roll(r) : (u, v) => [u * TAU * r, v]; b.on = b.k[3] >= M.scan;
+  for (let j = 0; j < Q; j++) for (let i = 0; i <= n; i++) { const g = rows[j], e = i % n, x = sub(g[e], mul(g.reduce(add, [0, 0, 0]), 1 / n)); b.v(g[e], nrm(add(x, mul(a, j === 0 ? -r : j === Q - 1 ? r : 0))), ...uv(i / n, j / Q * L)); }
+  b.on = false; for (let j = 0; j < Q - 1; j++) for (let i = 0; i < n; i++) { const g = o + j * (n + 1) + i, h = g + n + 1; b.I.push(g, h, g + 1, g + 1, h, h + 1); }
+  // the ends: dark heart, pale rings, and the last one under the bark dark again
+  for (const [bit, g, f] of [[1, rows[0], -1], [2, rows[Q - 1], 1]]) if (caps & bit) {
+    const N = mul(a, f), c = add(mul(g.reduce(add, [0, 0, 0]), 1 / n), mul(add(mul(s, R() - .5), mul(w, R() - .5)), r * .3)), l = r > .055 ? [0, .3, .52, .74, .93, 1] : [0, 1]; cut?.(b); const C = b.c;
+    for (let j = 1; j < l.length; j++) { const k = l.length < 3 ? 1 : [.74, 1.03, .88, 1.06, .72][j - 1]; b.c = [C[0] * k, C[1] * k, C[2] * k * k, C[3]]; const o = b.n; for (let i = 0; i <= n; i++) for (const q of [l[j - 1], l[j]]) b.v(mix(c, g[i % n], q), N, 0, 0); for (let i = 0; i < n; i++) { const e = o + i * 2; f > 0 ? b.I.push(e, e + 3, e + 1) : b.I.push(e, e + 1, e + 3); if (j > 1) f > 0 ? b.I.push(e, e + 2, e + 3) : b.I.push(e, e + 3, e + 2); } }
+    b.c = C;
+  }
   return b;
 }
 // split shingles on a slope: o the lower left corner seen from outside, U along the eaves, V up to the ridge. Row over row, every piece hangs a little differently
@@ -91,7 +106,7 @@ export function shingles(b, o, U, V, R, { pen, row = .24, w = .34, t = .028, lif
   for (let j = 0; j < m; j++) for (let u = -R() * w * .5; u < lu - .01;) {
     const a = Math.max(0, u), c = Math.min(lu, u + w * (.6 + R() * .8)); u += w * (.6 + R() * .8); if (c - a < .04) { u = c; continue; } u = c;
     const v0 = j * h - R() * .05 - .02, v1 = Math.min(lv, (j + 1) * h + .05), y = lift + R() * .014, k = (R() - .5) * .012, g = .006; pen?.(b, j);
-    b.quad(P(a + g, v0, y + t + k), P(c - g, v0 - (R() - .5) * .02, y + t - k), P(c - g, v1, t * .6), P(a + g, v1, t * .6), [a, v0, c, v1]); b.quad(P(a + g, v0, y + k - t * .4), P(c - g, v0, y - k - t * .4), P(c - g, v0, y + t - k), P(a + g, v0, y + t + k), [a, 0, c, t]);
+    grain(b, [P(a + g, v0, y + t + k), P(c - g, v0 - (R() - .5) * .02, y + t - k), P(c - g, v1, t * .6), P(a + g, v1, t * .6)], vn, [a, v0, c, v1]); b.quad(P(a + g, v0, y + k - t * .4), P(c - g, v0, y - k - t * .4), P(c - g, v0, y + t - k), P(a + g, v0, y + t + k), [a, 0, c, t]);
   }
   return b;
 }
