@@ -63,9 +63,9 @@ export class Meadow {
       g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(v), 3)); g.setIndex(x); g.instanceCount = 0;
       const s = surface({ vs: VS, fs: FS, side: THREE.DoubleSide, uniforms: { tGm: val(this.map.textures[0]), tGf: val(this.map.textures[1]), uGm: this.at, tLC: u.tLC, uCap: u.uCap, uCrop: u.uCrop, uGr: val(new THREE.Vector4(c, a, b, k)), uGt: val(new THREE.Vector4(...kind.tint, kind.h)),
         uFl: val([0, 1, 2, 3].map(i => new THREE.Vector4(...kind.fl[i % kind.fl.length], i === 1 ? kind.dead : kind.share))), uBl: val(bl) } }), o = new THREE.Mesh(g, s.main); o.frustumCulled = false; o.renderOrder = 6; P.scene.add(o); return { g, o, c, a, b, n, bl, d: new Float32Array(GB + 1) }; }); }
-  // fr: what the camera sees. The map is drawn anew when the camera has come five metres
-  update(p, fr) { const { box, land, at: { value: M } } = this, alt = U.uCty.value.w, S = this.size;
-    if (alt * .6 < this.reach && Math.max(Math.abs(M.x + S / 2 - p.x), Math.abs(M.y + S / 2 - p.z)) > 4.5) { const r = this.P.r, old = r.getRenderTarget(); M.set(Math.round(p.x - S / 2), Math.round(p.z - S / 2), S, Math.round(land.h(p.x, p.z))); blit(r, this.draw, this.map); r.setRenderTarget(old); }
+  // fr: what the camera sees. The map is drawn anew when the camera has come five metres. trod: the footpaths (paths.js), where nothing grows
+  update(p, fr, trod) { trod?.update(p); const { box, land, at: { value: M } } = this, alt = U.uCty.value.w, S = this.size;
+    if (alt * .6 < this.reach && Math.max(Math.abs(M.x + S / 2 - p.x), Math.abs(M.y + S / 2 - p.z)) > 4.5) { const r = this.P.r, old = r.getRenderTarget(); M.set(Math.round(p.x - S / 2), Math.round(p.z - S / 2), S, Math.round(land.h(p.x, p.z))); blit(r, this.draw, this.map); trod?.stamp(r, M); r.setRenderTarget(old); }
     for (const G of this.rings) { let n = 0; const w = G.c * GN, i0 = Math.floor(p.x / w) - (G.n >> 1), j0 = Math.floor(p.z / w) - (G.n >> 1);
       if (alt * .6 < G.b) for (let j = 0; j < G.n; j++) for (let i = 0; i < G.n; i++) { const x = (i0 + i) * w, z = (j0 + j) * w, ax = Math.abs(x + w / 2 - p.x), az = Math.abs(z + w / 2 - p.z), e = Math.max(ax - w / 2, 0) ** 2 + Math.max(az - w / 2, 0) ** 2, d = ax * ax + az * az;
         if (e > G.b * G.b || (ax + w / 2) ** 2 + (az + w / 2) ** 2 < (G.a * .62) ** 2) continue; const y = land.h(x + w / 2, z + w / 2); box.min.set(x - .3, y - w * .5, z - .3); box.max.set(x + w + .3, y + w * .5 + 1, z + w + .3); if (!fr.intersectsBox(box)) continue;
