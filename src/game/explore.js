@@ -124,9 +124,11 @@ export class Explore {
   go() {
     const { G, aim: a } = this; if (!a) return; this.on({ type: 'map' }); if (a.ride) return G.rides.go(a.ride); const to = a.D ? [...G.world.masts.find(o => o.D === a.D).at] : a.to ?? this.stand(a.view ?? [, a.p.x, a.p.y, a.p.z, 0, 0]); if (!to) return;
     G.warp(to.slice(0, 3), () => { this.weather(a.m); if (to[4] !== undefined) G.cam.pitch = to[4]; }, to[3]); }
-  // a dry spot from which a place can be seen, for those that do not say where to stand. Null if there is none
+  // a dry spot in a place or from which it can be seen, for those that do not say where to stand. Null if there is none
   stand([, x, y, z, a, b]) {
-    const { col } = this.G, o = {}; for (const r of b ? [a + (b - a) * .35, a + (b - a) * .15, a + (b - a) * .7] : [0, 4, 9, 16]) for (let i = 0; i < 24; i++) {
+    const { col } = this.G, o = {}; /* first on its own level: many hidden places are under a roof or high up, and whoever wants to go back wants to stand in them, not below */ if (!b) for (const r of [0, 1.5, 3, 5]) for (let i = 0; i < 12; i++) {
+      const w = i * PI / 6, X = x + Math.sin(w) * r, Z = z + Math.cos(w) * r, f = col.floor(X, Z, y + 1.4, o).y; if (abs(f - y) < 1.8 && col.water(X, Z) <= f && col.clear(X, f, Z, .5) && abs(col.floor(X + .5, Z, f + 1, o).y - f) < .5) return [X, f + .02, Z, r ? atan2(x - X, z - Z) : undefined]; }
+    for (const r of b ? [a + (b - a) * .35, a + (b - a) * .15, a + (b - a) * .7] : [0, 4, 9, 16]) for (let i = 0; i < 24; i++) {
       const w = i * PI / 12, X = x + Math.sin(w) * r, Z = z + Math.cos(w) * r, f = col.floor(X, Z, r ? max(col.floor(X, Z, 3).y, 0) + 3 : y + 3, o).y; if (col.water(X, Z) > f || !col.clear(X, f, Z, .6) || abs(col.floor(X + .6, Z, f + 1, o).y - f) > .5) continue;
       const dx = x - X, dy = y - f - 1.6, dz = z - Z, l = hypot(dx, dy, dz) || 1, h = b && col.ray(X, f + 1.6, Z, dx / l, dy / l, dz / l, l, o); if (h && h.t < l * .8) continue; return [X, f + .02, Z, r ? atan2(dx, dz) : undefined, r ? min(.5, atan2(dy, hypot(dx, dz)) * .5) : undefined]; }
     return null; }
