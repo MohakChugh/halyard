@@ -1,6 +1,6 @@
 // The large kites over Kite Hill: a carp of cloth, a swallow, a sun, a box with lights in it and a long centipede of drums. Shapes first, then how they stand in the wind.
-import { rng, lerp, clamp, smooth, packRGB, lin } from '../../core/util.js';
-import { add, pen, glow, skin, tube, curve, plate, blend, nrm, sin, cos, atan2, hypot, min, abs, PI, TAU } from './hanlu_kit.js';
+import { lerp, smooth, packRGB, lin } from '../../core/util.js';
+import { add, pen, glow, skin, tube, curve, plate, blend, sin, cos, hypot, min, max, PI, TAU } from './hanlu_kit.js';
 import { REELS } from './hanlu_harbour.js';
 const FAR = 2600, RED = 0xc8321f, GOLD = 0xe8b040, CREAM = 0xf0e6d0, INK = 0x1c1a24, TEAL = 0x2a8a86, BLUE = 0x2f5fa8;
 // a piece of cloth over sticks, drawn in the plane of x and y: outline and colour, a little in front of what lies under it
@@ -39,18 +39,22 @@ const drum = b => { patch(b, GOLD, round8(0, 0, .82, 22)); patch(b, TEAL, round8
 const drake = b => { patch(b, RED, [[-1.05, -.5], [-.6, -1.0], [.6, -1.0], [1.05, -.5], [1.15, .4], [.7, 1.0], [-.7, 1.0], [-1.15, .4]]); patch(b, GOLD, round8(0, .05, .82, 22, .9), .03); both(s => { patch(b, CREAM, round8(s * .45, .34, .3), .06); patch(b, INK, round8(s * .42, .3, .15), .09); patch(b, TEAL, [[s * .1, .75], [s * .8, .95], [s * .9, .7], [s * .3, .62]][s > 0 ? 'slice' : 'reverse'](), .07); pen(b, 'cloth', GOLD); tube(b, curve([[s * .5, .95, 0], [s * .8, 1.6, -.1], [s * .6, 2.1, -.2]], 5), i => .1 - i * .008, 6); pen(b, 'cloth', TEAL); tube(b, curve([[s * .5, -.4, .1], [s * 1.3, -.9, .3], [s * 1.5, -1.9, .1], [s * 1.9, -2.5, 0]], 5), i => .05 - i * .002, 5); }); patch(b, RED, [[-.6, -.3], [-.3, -.62], [.3, -.62], [.6, -.3]], .06); patch(b, CREAM, [[-.42, -.32], [-.28, -.5], [.28, -.5], [.42, -.32]], .08); both(s => patch(b, INK, round8(s * .14, -.08, .07, 10), .07)); };
 for (const [n, f] of [['kiSwallow', swallow], ['kiSun', sun], ['kiBox', box], ['kiDrum', drum], ['kiDrake', drake]]) add(n, FAR, f);
 
+// the swing that hangs under the carp: a board with a cushion on two ropes, bells on the corners. (0, 0, 0) is .45 under the seat
+add('kiSeat', 500, b => { pen(b, 'lacquer', 0xa82a1c); b.box(-.62, .34, -.24, .62, .40, .24); pen(b, 'cloth', 0xe0b050); b.box(-.46, .40, -.2, .46, .45, .2); pen(b, 'rope', 0xcbb88a); both(s => { tube(b, curve([[s * .56, .37, 0], [s * .56, 1.6, 0], [s * .3, 2.6, .05], [s * .1, 3.3, .1]], 4), .022, 6); pen(b, 'brass', GOLD); for (const z of [-.18, .18]) b.lathe([[.045, .22], [.04, .27], [.018, .31], [0, .33]], 8, s * .56, z); pen(b, 'rope', 0xcbb88a); }); pen(b, 'cloth', RED); for (let i = -4; i < 5; i++) b.tri([i * .13 - .05, .345, .245], [i * .13 + .05, .345, .245], [i * .13, .2, .25]); });
 const tone = h => packRGB(lin(h)), WHITE = tone('#ffffff'), DRUMS = 15;
 export class Kites {
-  constructor(G, k) {
-    this.G = G; this.k = k; const D = (a, c, n) => G.props.dynamic(a, c, n); this.d = { sw: D('kiSwallow', null, 1), sun: D('kiSun', null, 1), box: D('kiBox', null, 1), drum: D('kiDrum', null, DRUMS), drake: D('kiDrake', null, 1), carp: CARP.map((_, i) => D('kiCarp' + i, 'kiCarpF' + i, 1)) };
-    this.reel = REELS.map(([x, z]) => [x, k.h(x, z) + 1.15, z]); this.L = [120, 132, 118, 104, 146]; this.ride = 0; this.rt = 0; this.q = [0, 0, 0, 0]; this.A = { x: 0, y: 0, z: 0 }; this.B = { x: 0, y: 0, z: 0 }; this.C = { x: 0, y: 0, z: 0 }; this.P = [0, 0, 0]; this.R = rng(6); this.row = Array.from({ length: DRUMS }, () => [0, 0, 0]);
-    this.paths = { carp: t => this.up(t) };
+  constructor(G, A) {
+    const { k } = A; this.G = G; const D = (a, c, n) => G.props.dynamic(a, c, n); this.d = { sw: D('kiSwallow', null, 1), sun: D('kiSun', null, 1), box: D('kiBox', null, 1), drum: D('kiDrum', null, DRUMS), drake: D('kiDrake', null, 1), seat: D('kiSeat', null, 1), carp: CARP.map((_, i) => D('kiCarp' + i, 'kiCarpF' + i, 1)) };
+    this.reel = REELS.map(([x, z]) => [x, k.h(x, z) + 1.15, z]); this.L = [120, 5, 118, 104, 146]; this.ride = 0; this.rt = 0; this.q = [0, 0, 0, 0]; this.A = { x: 0, y: 0, z: 0 }; this.B = { x: 0, y: 0, z: 0 }; this.C = { x: 0, y: 0, z: 0 }; this.P = [0, 0, 0]; this.row = Array.from({ length: DRUMS }, () => [0, 0, 0]);
+    A.paths.carp = t => this.up(t); this.seat = [0, 0, 0, 0];
   }
   // where kite i stands at second t with that much line; the wind comes from the sea and turns a little
-  at(i, t, L, o) { const [x, y, z] = this.reel[i], w = -2.5 + .16 * sin(t * .11 + i) + (i - 2) * .13 + .10 * sin(t * .37 + i * 2.1), e = .92 + .10 * sin(t * .29 + i * 1.7) + (i & 1) * .09, c = cos(e) * L; o[0] = x + sin(w) * c; o[1] = y + sin(e) * L + 2.2 * sin(t * .8 + i); o[2] = z + cos(w) * c; o[3] = w; return o; }
-  // on the string of the carp: it comes down, takes somebody up, stays there for a while and brings them back
-  up(t) { this.ride = 1; this.rt = t; if (t > 74) return null; const o = this.at(1, this.t ?? 0, this.line(t), this.P); return [o[0], o[1] - 3.0, o[2], o[3] + PI * .0, 0, .06 * sin(t * 1.1)]; }
-  line(t) { return lerp(7, this.L[1], smooth(0, 15, t) * (1 - smooth(62, 74, t))); }
+  at(i, t, L, o) { const [x, y, z] = this.reel[i], w = -2.5 + .16 * sin(t * .11 + i) + (i - 2) * .13 + .10 * sin(t * .37 + i * 2.1), e = .92 + .10 * sin(t * .29 + i * 1.7) + (i & 1) * .09, c = cos(e) * L; o[0] = x + sin(w) * c; o[1] = y + sin(e) * L + 2.2 * sin(t * .8 + i) * min(1, L / 90); o[2] = z + cos(w) * c; o[3] = w; return o; }
+  // on the swing under the carp, which waits close over its reel: up on its line, over the harbour for a while, and down again
+  up(t) { if (t > 78) return null; this.ride = 1; this.rt = t; this.hang(this.line(t)); const s = this.seat; return [s[0], s[1], s[2], s[3], this.sw * .5, .05 * sin(t * 1.1)]; }
+  // where the swing is while the carp stands on L metres of line; it looks out over the town
+  hang(L) { const o = this.at(1, this.t ?? 0, L, this.P), s = this.seat, w = this.sw = .16 * sin((this.t ?? 0) * 1.5) * min(1, L / 40); s[0] = o[0] - sin(o[3]) * w * 3; s[1] = max(o[1] - 3.55, this.reel[1][1] - .75); s[2] = o[2] - cos(o[3]) * w * 3; s[3] = o[3]; return s; }
+  line(t) { return lerp(5, 132, smooth(0, 18, t) * (1 - smooth(62, 77, t))); }
   string(a, p, k = 1) { const { A, B, C } = this, F = this.G.fx, col = [.85, .82, .75]; A.x = a[0]; A.y = a[1]; A.z = a[2]; C.x = p[0]; C.y = p[1]; C.z = p[2]; const s = hypot(p[0] - a[0], p[1] - a[1], p[2] - a[2]) * .035 * k; B.x = (A.x + C.x) / 2; B.y = (A.y + C.y) / 2 - s; B.z = (A.z + C.z) / 2; F.ray(A, B, .014, col, 3, -.7); F.ray(B, C, .014, col, 3, -.7); }
   update(dt, t, c) {
     this.t = t; const { d, q, P } = this, far = hypot(c.x - 700, c.z - 1890) > 2400; if (far) { for (const k in d) (Array.isArray(d[k]) ? d[k] : [d[k]]).forEach(o => o.flush()); return; } const near = hypot(c.x - 700, c.z - 1890) < 420;
@@ -62,9 +66,8 @@ export class Kites {
     p = this.at(4, t, this.L[4], P); if (near) this.string(this.reel[4], p); put(d.drake, p[0], p[1], p[2], p[3] + PI, 1.25, -.3, .08 * sin(t * 1.1)); const w = p[3], hx = p[0], hy = p[1], hz = p[2];
     for (let i = 0; i < DRUMS; i++) { const s = (i + 1) * 1.75, u = sin(t * 1.5 - i * .5), x = hx + sin(w) * s + cos(w) * u * (.3 + i * .09), z = hz + cos(w) * s - sin(w) * u * (.3 + i * .09), y = hy - s * .18 + cos(t * 1.2 - i * .45) * (.2 + i * .07); put(d.drum, x, y, z, w + PI + u * .2, 1 - i * .022, -.3, u * .22); }
     // the carp swims
-    if (this.ride && t - this.seen > .3) this.ride = 0; this.seen = this.ride && this.rt !== this.last ? t : this.seen ?? 0; this.last = this.rt; this.now = lerp(this.now ?? this.L[1], this.ride ? this.line(this.rt) : this.L[1], this.ride ? 1 : min(1, dt * .8)); p = this.at(1, t, this.now, P); if (near) this.string(this.reel[1], [p[0], p[1] - .9, p[2]], this.now / 140); const W = p[3], ry = W + PI;
+    if (this.ride && t - this.seen > .3) this.ride = 0; this.seen = this.ride && this.rt !== this.last ? t : this.seen ?? 0; this.last = this.rt; this.now = lerp(this.now ?? this.L[1], this.ride ? this.line(this.rt) : this.L[1], this.ride ? 1 : min(1, dt * .3)); p = this.at(1, t, this.now, P); if (near) this.string(this.reel[1], [p[0], p[1] - .9, p[2]], this.now / 140); const W = p[3], ry = W + PI, st = this.hang(this.now); if (hypot(st[0] - c.x, st[1] - c.y, st[2] - c.z) < 500) put(d.seat, st[0], st[1], st[2], st[3], 1, this.sw * .5, 0);
     for (let i = 0; i < 6; i++) { const s = i * 2.0, u = sin(t * 2.3 - i * .75), a = .10 + i * .11, x = p[0] + sin(W) * s + cos(W) * u * a, z = p[2] + cos(W) * s - sin(W) * u * a, y = p[1] + .06 * s * sin(t * .7); put(d.carp[i], x, y, z, ry + cos(t * 2.3 - i * .75) * a * .42, 1.12, 0, 0, hypot(x - c.x, y - c.y, z - c.z) > 160); }
     for (const k in d) (Array.isArray(d[k]) ? d[k] : [d[k]]).forEach(o => o.flush());
   }
 }
-void nrm; void atan2; void clamp; void abs;

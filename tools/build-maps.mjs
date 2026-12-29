@@ -22,7 +22,7 @@ const read = async () => {
     }; cut(0, p.length - 1); return p.filter((q, i) => keep.has(i)).flat().map(r);
   };
   return { png: c.toDataURL('image/png'), box: box.map(r), masts: G.world.masts.map(q => [q.D, G.here.names[q.D], r(q.x), r(q.z)]),
-    names: (m.view.k = .5, m.names().map(q => [q[0], r(q[1]), r(q[2]), q[4] ?? 0])), ways: (land?.ways ?? []).map(w => [w.kind, w.name, w.w, thin(Array.from({ length: w.n }, (_, i) => [w.p[i * 4], w.p[i * 4 + 2]]))]) };
+    at: G.here.start.filter((v, i) => i !== 1).map(r), names: (m.view.k = .5, Object.getPrototypeOf(m).names.call(m).map(q => [q[0], r(q[1]), r(q[2]), q[4] ?? 0])), ways: (land?.ways ?? []).map(w => [w.kind, w.name, w.w, thin(Array.from({ length: w.n }, (_, i) => [w.p[i * 4], w.p[i * 4 + 2]]))]) };
 };
 for (const id of Object.keys(PLACE)) {
   if (ids.length && !ids.includes(id)) { all[id] = old[id]; continue; }
@@ -32,5 +32,5 @@ for (const id of Object.keys(PLACE)) {
   all[id] = d; console.log(id, d.box.join(' '), `${d.masts.length} masts, ${d.ways.length} ways, ${(fs.statSync(f).size / 1024).toFixed(0)} KB`); await p.close();
 }
 const line = v => JSON.stringify(v).replace(/"/g, "'").replace(/,/g, ', ');
-fs.writeFileSync(OUT, `// Written by tools/build-maps.mjs, for the giant map. In each land's own measure. box: what assets/map_<place>.webp shows, masts: [id, name, x, z], names: [name, x, z, 1: a place of its own],\n// ways: [kind, name, width, points: x, z, x, z ...]\nexport const CHART = {\n${Object.entries(all).map(([id, d]) => `  ${id}: {\n    box: ${line(d.box)},\n    masts: ${line(d.masts)},\n    names: ${line(d.names)},\n    ways: [\n${d.ways.map(w => `      ${line(w)},\n`).join('')}    ] },\n`).join('')}};\n`);
+fs.writeFileSync(OUT, `// Written by tools/build-maps.mjs, for the giant map. In each land's own measure. box: what assets/map_<place>.webp shows, at: where somebody arrives, masts: [id, name, x, z], names: [name, x, z, 1: a place of its own],\n// ways: [kind, name, width, points: x, z, x, z ...]\nexport const CHART = {\n${Object.entries(all).map(([id, d]) => `  ${id}: {\n    box: ${line(d.box)}, at: ${line(d.at)},\n    masts: ${line(d.masts)},\n    names: ${line(d.names)},\n    ways: [\n${d.ways.map(w => `      ${line(w)},\n`).join('')}    ] },\n`).join('')}};\n`);
 await b.close(); srv.kill(); process.exit(0);
