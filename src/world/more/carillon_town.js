@@ -1,7 +1,7 @@
 // What fills the streets of Carillon: goods and picture signs at the shops, steps and flowers at the doors, washing over the lanes, adverts, ivy and hoists on the walls, gulls and weathervanes on the chimneys, beans and rabbits in the yards.
 // Everything finds its place from what the town already is: the walls are read back from the meshes, whatever stands in the street is left alone.
 import * as G from '../poly.js'; import { rng, lerp, packRGB, lin } from '../../core/util.js'; import { hypot, sin, cos, atan2 } from '../../core/exact.js'; import { PICTURES } from './carillon_prefabs.js';
-const { floor, ceil, min, max, abs, round, PI, fround } = Math, hex = h => packRGB(lin(h)), Y = .16, WHITE = 16777215;
+const { floor, ceil, min, max, round, PI, fround } = Math, hex = h => packRGB(lin(h)), Y = .16, WHITE = 16777215;
 const BOARD = ['#23463a', '#6e1f1a', '#1d3350', '#3a2f2a', '#7a5a1c', '#4a2440', '#e3d6b8', '#2a2a2c'].map(hex), PAINT = ['#4f6f62', '#6f3a34', '#40586e', '#7c6a44', '#8a8578', '#35443c'].map(hex);
 // the same dice as in the shader (render/glsl.js): where the door of a shop is
 const fr = x => x - floor(x), hash12 = (x, y) => { let a = fr(fround(x * .1031)), b = fr(fround(y * .1031)), c = a; const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); a += d; b += d; c += d; return fr((a + b) * c); };
@@ -58,4 +58,4 @@ export function town(st, c, ground, walls) { const { C, plan, land } = c, R = rn
 
   // ---- ducks on the canal, tubs along its quays
   for (const k of plan.canals) for (let t = k.a + 30; t < k.b - 30; t += R.range(38, 80)) { const o = R.range(-2, 2), x = k.x + k.ux * t - k.uz * o, z = k.z + k.uz * t + k.ux * o, y = land.water(x, z); if (y < -90) continue; for (let i = 0; i < R.int(2, 5); i++) put('cr_duck', x + R.range(-1.6, 1.6), y, z + R.range(-1.2, 1.2), R() * 6.28, { tint: R.pick([0xb9b4a8, 0x9c7a54, 0xb9b4a8, 0xe9e4d6]) }); }
-  void lerp; void PAINT; }
+  }
