@@ -3,7 +3,7 @@ import { sin, cos } from '../../core/exact.js';
 const PI = Math.PI;
 export const AT = {
   // Sunday Island, middle -1150, 3560
-  pier: [-1170, 1.7, 3410, PI], arch: [-1170, 1.55, 3412, PI], band: [-1150, 2, 3566, 0], wheel: [-1216, 2, 3594, 0], derby: [-1100, 2.1, 3530, 0], cork: [-1062, 10.6, 3622, 0], pillow: [-1120, 2, 3654, 0],
+  pier: [-1170, 1.7, 3410, PI], arch: [-1170, 1.55, 3412, PI], band: [-1150, 2, 3566, 0], wheel: [-1216, 2, 3594, 0], derby: [-1100, 2.1, 3530, 0], cork: [-1062, 10.6, 3622, 0], pillow: [-1120, 2, 3654, 0], tent: [-1208, 2, 3524, 1.2], striker: [-1127, 2.05, 3526, .32], balloons: [-1160, 1.9, 3527, 1.35],
 };
 // a point of a site in the world, with a direction: x, y, z from its middle
 export const on = (id, x = 0, y = 0, z = 0, yaw = 0) => { const [X, Y, Z, A] = AT[id], c = cos(A), s = sin(A), r = v => Math.round(v * 100) / 100; return [r(X + x * c + z * s), r(Y + y), r(Z - x * s + z * c), r(yaw + A)]; };

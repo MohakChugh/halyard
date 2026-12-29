@@ -7,8 +7,8 @@ export const T2 = PI * 2, V = { sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] -
   cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
   nrm: a => { const l = hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, mix: (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], len: a => hypot(a[0], a[1], a[2]) };
 const { sub, add, cross, nrm, mix, dot, len } = V;
-// surfaces of craft/shade.js: true glass, ship's side, laid deck, cloth, rope, rubber, instruments, metal skin, upholstery, lining of a cabin, ribbed steel, pictures and letters
-export const K = { pane: 40, hull: 41, deck: 42, cloth: 43, rope: 44, rubber: 45, dial: 46, skin: 47, seat: 48, lining: 49, rib: 50, decal: 51, chrome: 52 };
+// surfaces of craft/shade.js: true glass, ship's side, laid deck, cloth, rope, rubber, a lit window, metal skin, upholstery, lining of a cabin, ribbed steel, pictures and letters, bare metal, things in a lit cabin, lamps at the ends of a train, painted scales
+export const K = { pane: 40, hull: 41, deck: 42, cloth: 43, rope: 44, rubber: 45, port: 46, skin: 47, seat: 48, lining: 49, rib: 50, decal: 51, chrome: 52, room: 53, beam: 54, scale: 55 };
 // a smooth line through points: seg pieces between two of them
 export const curve = (p, seg = 6, closed = false) => { const n = p.length, o = [], g = i => closed ? p[(i + n) % n] : p[max(0, min(n - 1, i))];
   for (let i = 0; i < (closed ? n : n - 1); i++) for (let j = 0; j < seg; j++) { const t = j / seg, a = g(i - 1), b = g(i), c = g(i + 1), d = g(i + 2);
@@ -21,14 +21,18 @@ export const along = p => { const n = p.length, m = p.map((_, i) => i === 0 || i
 // a rope that hangs between two points
 export const hang = (a, b, sag, n = 8) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, p = mix(a, b, t); p[1] -= sag * 4 * t * (1 - t); return p; });
 export class Kit {
-  constructor(b, far = false) { this.b = b; this.far = far; this.m = null; this.sw = false; this.rig = 0; this.piv = null; this.stack = []; this.cut = .32; }
-  // how many pieces something round is made of
-  n(k, least = 4) { return this.far ? max(least, round(k * .42)) : k; }
+  constructor(b, far = false) { this.b = b; this.far = far; this.m = null; this.sw = false; this.rig = 0; this.piv = null; this.stack = []; this.cut = .32; this.fine = 1; }
+  // how many pieces something round is made of. fine: less than 1 for what nobody can get close to
+  n(k, least = 4) { return this.far ? max(least, round(k * .42)) : this.fine < 1 ? max(min(k, least + 2), round(k * this.fine)) : k; }
+  // the same for turned parts and tubes
+  few(n) { return this.fine < 1 ? max(min(n, 5), round(n * this.fine)) : n; }
   // from far away: is a part of this size worth its corners?
   no(...d) { return this.far && max(...d) < this.cut; }
   // ---- pens: colour, roughness, metal, kind, share of the vehicle's own colour, glow
   s(...a) { this.b.s(...a); return this; }
   paint(c, r = .3, tint = 0) { return this.s(c, r, 0, M.paint, tint); }
+  // a photographed surface (prefabs.js b.scan)
+  scan(...a) { this.b.scan(...a); return this; }
   steel(c = 0xb9bec2, r = .32) { return this.s(c, r, .92, K.chrome); }
   chrome() { return this.s(0xdfe3e6, .10, 1, K.chrome); }
   iron(c = 0x2a2d30, r = .62) { return this.s(c, r, .35, M.metal); }
@@ -37,10 +41,18 @@ export class Kit {
   rope(c = 0xc9bfa4, r = .014) { return this.s(c, .9, 0, K.rope, 0, min(1, r * 14)); } // r: how thick it is, the thicker the longer its twist
   deck(c = 0xa9805a, r = .55) { return this.s(c, r, 0, K.deck); }
   wood(c = 0x6b4226, r = .3) { return this.s(c, r, 0, M.wood); }
-  seat(c = 0xe6dcc6, r = .55) { return this.s(c, r, 0, K.seat); }
+  seat(c = 0xe6dcc6, r = .55, e = 0) { return this.s(c, r, e, K.seat); }
+  // what stands in a cabin with lamps of its own, e: how much of their light it gets
+  room(c, r = .6, e = .8) { return this.s(c, r, 0, K.room, 0, e); }
+  // lamps at both ends of a train: white ones that shine where it goes, red ones where it comes from
+  beam(red = 0) { return this.s(red ? 0xff3a22 : 0xfff0d8, .1, red, K.beam, 0, 1); }
+  // painted scales with golden rims, p metres wide
+  scales(c, p = .08, tint = 0) { return this.s(c, .3, p * 4, K.scale, tint); }
   lining(c = 0x3a3d40, r = .7, glow = .35) { return this.s(c, r, 0, K.lining, 0, glow); }
   // see-through glass: d how much light it keeps back, e how bright the room behind it looks from afar at night
-  glass(d = .25, e = .5, c = 0x9fb4b0) { return this.far ? this.s(0x10161a, .06, 0, M.window, 0, e) : this.s(c, .04, 0, K.pane, 0, d); }
+  glass(d = .25, e = .5, c = 0x9fb4b0) { return this.far ? this.port(e) : this.s(c, .04, 0, K.pane, 0, d); }
+  // a window one does not look through: dark by day, a warm room at night
+  port(e = .8, c = 0x10161a) { return this.s(c, .06, 0, K.port, 0, e); }
   lamp(c = 0xfff4dc, e = 1) { return this.s(c, .1, 0, M.lens, 0, e); }
   glow(c = 0xffe2ae, e = .8) { return this.s(c, .3, 0, M.lamp, 0, e); }
   // ---- where things go: a stack of places. at(x, y, z, turn, nod, lean, size), then end()
@@ -59,7 +71,8 @@ export class Kit {
   v(p, n, u = 0, w = 0) { const b = this.b, m = this.m; let [x, y, z] = p, [a, c, d] = n;
     if (m) { const X = m[0] * x + m[1] * y + m[2] * z + m[3], Y = m[4] * x + m[5] * y + m[6] * z + m[7], Z = m[8] * x + m[9] * y + m[10] * z + m[11]; x = X; y = Y; z = Z;
       const A = m[0] * a + m[1] * c + m[2] * d, C = m[4] * a + m[5] * c + m[6] * d, D = m[8] * a + m[9] * c + m[10] * d, l = hypot(A, C, D) || 1; a = A / l; c = C / l; d = D / l; }
-    b.P.push(x, y, z); b.N.push(a * 127, c * 127, d * 127, this.rig); b.C.push(b.c[0], b.c[1], b.c[2], b.c[3]); b.K.push(b.k[0], b.k[1], b.k[2], b.k[3]); this.piv ? b.U.push(this.piv[0], this.piv[1]) : b.U.push(u, w); return b.n++; }
+    if (b.k[3] >= M.scan) return b.v([x, y, z], [a, c, d]); // photographed: the picture is laid on by the shader
+    b.E.push(0, 0, 127, 127); b.P.push(x, y, z); b.N.push(a * 127, c * 127, d * 127, this.rig); b.C.push(b.c[0], b.c[1], b.c[2], b.c[3]); b.K.push(b.k[0], b.k[1], b.k[2], b.k[3]); this.piv ? b.U.push(this.piv[0], this.piv[1]) : b.U.push(u, w); return b.n++; }
   t(i, j, l) { this.sw ? this.b.I.push(i, l, j) : this.b.I.push(i, j, l); }
   quad(a, b, c, d, uv, n) { n ??= nrm(cross(sub(b, a), sub(d, a))); uv ??= [0, 0, len(sub(b, a)), len(sub(d, a))];
     const i = this.v(a, n, uv[0], uv[1]); this.v(b, n, uv[2], uv[1]); this.v(c, n, uv[2], uv[3]); this.v(d, n, uv[0], uv[3]); if (dot(n, cross(sub(b, a), sub(d, a))) < 0) { this.t(i, i + 2, i + 1); this.t(i, i + 3, i + 2); } else { this.t(i, i + 1, i + 2); this.t(i, i + 2, i + 3); } return this; }
@@ -84,17 +97,17 @@ export class Kit {
   // a beam between two points, w wide and h high, with cut edges
   bar(a, b, w, h = w, r = min(w, h) * .18) { const d = nrm(sub(b, a)), up = abs(d[1]) > .95 ? [1, 0, 0] : [0, 1, 0], x = nrm(cross(up, d)), y = cross(d, x); this.frame(a, x, y, d); this.box(-w / 2, -h / 2, 0, w / 2, h / 2, len(sub(b, a)), r); return this.end(); }
   // turned on a lathe: [[radius, height], ...] round the line from o along d. Corners sharper than 35 degrees stay sharp
-  turn(pr, n, o = [0, 0, 0], d = [0, 1, 0], turn = 1, a0 = 0) { d = nrm(d); const up = abs(d[1]) > .95 ? [1, 0, 0] : [0, 1, 0], x = nrm(cross(up, d)), y = cross(d, x), m = pr.length, S = []; n = max(3, n); if (this.no(2 * max(...pr.map(q => q[0])), abs(pr[m - 1][1] - pr[0][1]))) return this; // the normals of its pieces, then those of its corners
+  turn(pr, n, o = [0, 0, 0], d = [0, 1, 0], turn = 1, a0 = 0) { d = nrm(d); const up = abs(d[1]) > .95 ? [1, 0, 0] : [0, 1, 0], x = nrm(cross(up, d)), y = cross(d, x), m = pr.length, S = []; n = max(3, this.few(n)); if (this.no(2 * max(...pr.map(q => q[0])), abs(pr[m - 1][1] - pr[0][1]))) return this; // the normals of its pieces, then those of its corners
     for (let j = 0; j < m - 1; j++) { const a = pr[j + 1][0] - pr[j][0], b = pr[j + 1][1] - pr[j][1], l = hypot(a, b) || 1; S.push([b / l, -a / l]); } let run = 0; const ring = (r, h, q, v) => { const i = this.b.n; for (let k = 0; k <= n; k++) { const g = a0 + k / n * T2 * turn, c = cos(g), s = sin(g), e = [x[0] * c + y[0] * s, x[1] * c + y[1] * s, x[2] * c + y[2] * s];
       this.v([o[0] + e[0] * r + d[0] * h, o[1] + e[1] * r + d[1] * h, o[2] + e[2] * r + d[2] * h], [e[0] * q[0] + d[0] * q[1], e[1] * q[0] + d[1] * q[1], e[2] * q[0] + d[2] * q[1]], k / n * T2 * max(r, .02), v); } return i; };
     for (let j = 0; j < m - 1; j++) { const g = i => { const p = S[i]; if (p === undefined) return S[j]; const c = p[0] * S[j][0] + p[1] * S[j][1]; if (c < .82) return S[j]; const l = hypot(p[0] + S[j][0], p[1] + S[j][1]); return [(p[0] + S[j][0]) / l, (p[1] + S[j][1]) / l]; }, h = hypot(pr[j + 1][0] - pr[j][0], pr[j + 1][1] - pr[j][1]); if (h < 1e-6) continue;
       const a = ring(pr[j][0], pr[j][1], g(j - 1), run), b = ring(pr[j + 1][0], pr[j + 1][1], g(j + 1), run += h); for (let k = 0; k < n; k++) { this.t(a + k, a + k + 1, b + k); this.t(a + k + 1, b + k + 1, b + k); } } return this; }
   // a round bar from a to b with cut rims
   cyl(a, b, r0, r1 = r0, n = 12, cap = 3) { const d = sub(b, a), L = len(d), c = this.far ? 0 : min(r0, r1 || r0, L) * .14, p = []; n = this.n(n); if (cap & 1) p.push([0, 0], [r0 - c, 0]); p.push(...(c && cap & 1 ? [[r0, c]] : [[r0, 0]])); p.push(...(c && cap & 2 ? [[r1, L - c]] : [[r1, L]])); if (cap & 2) p.push([r1 - c, L], [0, L]); return this.turn(p, n, a, d); }
-  // a tube along a line; r: its radius, or what it is at t. shut: rounded ends. u runs round it in turns, v along it in metres
-  tube(pts, r, n = 6, { shut = true, loop = false } = {}) { if (this.far) { const l = pts.reduce((a, p, i) => i ? a + len(sub(p, pts[i - 1])) : 0, 0); if (l < this.cut * 2) return this; if (pts.length > 6) pts = pts.filter((_, i) => i % 3 === 0 || i === pts.length - 1 && !loop); n = 3; shut = false; } const m = pts.length, R = typeof r === 'function' ? r : () => r, i0 = this.b.n; let x = null, run = 0; const D = i => nrm(loop ? sub(pts[(i + 1) % m], pts[(i + m - 1) % m]) : sub(pts[min(m - 1, i + 1)], pts[max(0, i - 1)])), M1 = loop ? m + 1 : m;
+  // a tube along a line; r: its radius, or what it is at t. shut: rounded ends. u runs round it in turns (times wide), v along it in metres
+  tube(pts, r, n = 6, { shut = true, loop = false, wide = 1 } = {}) { if (this.far) { const l = pts.reduce((a, p, i) => i ? a + len(sub(p, pts[i - 1])) : 0, 0); if (l < this.cut * 2) return this; if (pts.length > 6) pts = pts.filter((_, i) => i % 3 === 0 || i === pts.length - 1 && !loop); n = 3; shut = false; } else n = n > 4 ? max(4, this.few(n)) : n; const m = pts.length, R = typeof r === 'function' ? r : () => r, i0 = this.b.n; let x = null, run = 0; const D = i => nrm(loop ? sub(pts[(i + 1) % m], pts[(i + m - 1) % m]) : sub(pts[min(m - 1, i + 1)], pts[max(0, i - 1)])), M1 = loop ? m + 1 : m;
     for (let i = 0; i < M1; i++) { const p = pts[i % m], d = D(i % m); if (!x) x = nrm(cross(abs(d[1]) > .9 ? [1, 0, 0] : [0, 1, 0], d)); else x = nrm(add(x, d, -dot(x, d))); const y = cross(d, x), q = R(i / (M1 - 1)); if (i) run += len(sub(p, pts[(i - 1) % m]));
-      for (let k = 0; k <= n; k++) { const g = k / n * T2, c = cos(g), s = sin(g), e = [x[0] * c + y[0] * s, x[1] * c + y[1] * s, x[2] * c + y[2] * s]; this.v(add(p, e, q), e, k / n, run); } }
+      for (let k = 0; k <= n; k++) { const g = k / n * T2, c = cos(g), s = sin(g), e = [x[0] * c + y[0] * s, x[1] * c + y[1] * s, x[2] * c + y[2] * s]; this.v(add(p, e, q), e, k / n * wide, run); } }
     for (let i = 0; i < M1 - 1; i++) for (let k = 0; k < n; k++) { const a = i0 + i * (n + 1) + k, c = a + n + 1; this.t(a, a + 1, c); this.t(a + 1, c + 1, c); }
     if (shut && !loop) for (const e of [0, 1]) { const p = pts[e ? m - 1 : 0], d = D(e ? m - 1 : 0), f = e ? d : d.map(q => -q), q = R(e), o = i0 + (e ? (m - 1) * (n + 1) : 0), i = this.v(add(p, f, q * .55), f, .5, e ? run : 0); for (let k = 0; k < n; k++) e ? this.t(i, o + k, o + k + 1) : this.t(i, o + k + 1, o + k); } return this; }
   // a ring: tyre, lifebuoy, coil. axis: what it turns about; sq: how much flatter it is than round
