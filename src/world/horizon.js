@@ -193,10 +193,8 @@ void main(){ vec3 V=uCam-vP,dx=dFdx(vP),dy=dFdy(vP); float d=length(V); V/=d; ve
     Ns=normalize(mix(Ns,normalize(N+vec3(e.x,0,-e.y)*1.25),k)); f=max(f*(1.0-z),k); } }
   float w=.75*uWet*uWet*(1.0-sn); al*=mix(1.0,.52,w); ro=mix(ro,.36,w*.8); ro=mix(ro,.62,sn);
   c=lit(vP,Ns,V,min(al,vec3(.86)),sh,a.z,ro,mix(sp,.04,w),.16*max(0.0,1.0-rock-f)*green*(1.0-sn)+.30*f*smoothstep(uTree*.6,uTree,d)); c.rgb+=uTown*mk.b*(al*1.6+.02); }
- if(wet>0.0){ vec3 n=vec3(0,1,0),R=reflect(-V,n),H=normalize(uSun+V),e=al/PI*(irr(n)+uSunCol*sh*max(uSun.y,0.0)); float wd=mix(gust(p),.5,smoothstep(5000.0,14000.0,d)),nv=max(V.y,.02),fr=(.02+.72*pow(1.0-nv,5.0))*mix(1.12,.80,wd); R.y=R.y*.9+mix(.03,.15,wd);
-  vec3 b=e*(1.0-fr)+envSample(normalize(R),.1)*fr+uSunCol*sh*min(D_GGX(max(H.y,0.0),.035)*.25/max(nv,.10),60.0)*.05;
-  if(d<1750.0){ Sea w=sea(p,d,uSea.x*2.0,uSea.y); vec3 M,Q; float F,sa; face(w,V,M,Q,F,sa); b=mix(e*(1.0-F)+envSample(Q,pow(w.v+.0004,.25))*F+glint(w,V)*sh,b,smoothstep(1500.0,1750.0,d)); }
-  c=mix(c,vec4(b,.3),wet); }
+ if(wet>0.0){ float big=uSea.x*3.0,rip=uSea.y*wind(p,d); Sea w=rough(p,big,rip); if(d<1750.0){ Sea q=sea(p,d,big,rip); float k=smoothstep(1500.0,1750.0,d); w.s=q.s*(1.0-k); w.v=mix(q.v,w.v,k); }
+  c=mix(c,vec4(seen(w,vP,V,al*(.5+texture(tNoise,p/2300.0).g)/PI*(irr(vec3(0,1,0))+uSunCol*sh*max(uSun.y,0.0)),sh),.3),wet); }
  emit(vec4(air(vP,c.rgb,d),c.w),N,.9,vec2(0),0.0); }`;
 
 // ---- the houses: a box for each, or one for a few, and a point of light for each lamp. The numbers in them: build-world.mjs
