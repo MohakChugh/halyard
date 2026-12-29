@@ -63,7 +63,7 @@ add('stoneLamp', 420, b => { pen(b, 'stone', 0xa39e92); b.lathe([[.42, 0], [.42,
 // ---- Kite Hill: a reel for every giant kite, a pavilion, wind wheels in the grass
 export const REELS = [[640, 1905], [690, 1938], [742, 1915], [780, 1860], [706, 1850]];
 export function kiteHill(k) {
-  const [x0, z0] = KITES, R = k.R; k.bare(x0, z0, 95); const y = (x, z) => k.h(x, z);
+  const [x0, z0] = KITES, R = k.R; k.bare(x0, z0, 95); k.clear(x0, z0 + 20, 125); const y = (x, z) => k.h(x, z);
   k.put('pavilion', x0, y(x0, z0) + .1, z0, 0, { s: 1.35 }); k.disc(x0, z0, 4.4, y(x0, z0) - 2, y(x0, z0) + .1 + .43, 8); k.lamp(x0, y(x0, z0) + 3.6, z0, .7, 16);
   REELS.forEach(([x, z], i) => { k.put('reelH', x, y(x, z), z, i); k.box(x, z, 1.6, 1.2, i, y(x, z) - 1, y(x, z) + 1.3); k.who(x + sin(i) * 1.7, y(x + sin(i) * 1.7, z + cos(i) * 1.7), z + cos(i) * 1.7, i + PI, 'look'); });
   for (let i = 0; i < 46; i++) { const a = i * 2.4, r = 12 + 9.4 * Math.sqrt(i), x = x0 + cos(a) * r, z = z0 + sin(a) * r * 1.15; if (k.land.water(x, z) > -90 || y(x, z) < 4) continue; k.put('pinwheel', x, y(x, z) - .05, z, -.9 + R.range(-.5, .5), { s: R.range(.8, 1.5), tint: tone(R.pick(['#e0483a', '#f0b63a', '#3f8f9a', '#e87a9a', '#6fae5a', '#f0e8d8'])) }); }
