@@ -13,6 +13,8 @@ export class Site {
     let seed = 7; for (const k of id) seed = seed * 31 + k.charCodeAt(0) | 0;
     Object.assign(this, { c, id, x, y, z, yaw, near, mid, far, co: cos(yaw), si: sin(yaw), R: rng(seed), b: new PB(), f: new PB(), g: new PB(), folk: [], lamps: [], soft: [] }); (c.city.plots ??= []).push(this);
   }
+  // a row of random numbers of one's own
+  static row(seed) { return rng(seed); }
   // a point of the site in the world
   w(x, z) { return [this.x + x * this.co + z * this.si, this.z - x * this.si + z * this.co]; }
   // the same with height and direction, the way the tables of extra/ want it

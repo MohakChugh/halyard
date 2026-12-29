@@ -34,8 +34,8 @@ for (const [land, hero] of [...tour, ...first]) {
   ok(`${n} ${hero} in ${land}${veil ? ', ' + veil : ''}`, r.did === true && here === `${land},${hero},play,false,false` && fine && err.length === was && (c.alive === 1 || !cdp), `${r.ms} ms, longest stop ${r.hang}  ${JSON.stringify(c)}${here === `${land},${hero},play,false,false` ? '' : '  ' + here}${err.length > was ? '  ' + err.slice(was).join(' | ') : ''}`);
 }
 for (let i = 0; i < first.length; i++) {
-  const a = seen[i], z = seen[tour.length + i], more = k => z[k] - a[k];
-  ok(`memory of ${first[i].join(' with ')} after ${tour.length} changes`, more('geo') <= 8 && more('tex') <= 4 && z.prog - seen[tour.length - 1].prog <= 3 /* compiled shaders stay, so where somebody has been before nothing new comes */ && z.alive <= 2 && more('page') <= 40 && !(more('heap') > 12), JSON.stringify({ first: a, last: z }));
+  const all = [...tour, ...first].flatMap(([l], n) => l === first[i][0] ? [seen[n]] : []), long = all.length > 2, a = all[long ? 1 : 0] /* the second visit: by then the browser has made ready the code of all five places, some 15 MB, and keeps it */, z = seen[tour.length + i], more = k => z[k] - a[k];
+  ok(`memory of ${first[i].join(' with ')} after ${tour.length} changes`, more('geo') <= 8 && more('tex') <= 4 && z.prog - seen[tour.length - 1].prog <= 3 /* compiled shaders stay, so where somebody has been before nothing new comes */ && z.alive <= 2 && more('page') <= 40 && !(more('heap') > (long ? 8 : 26)), JSON.stringify({ before: a, last: z }));
 }
 ok('one page all the time', loads === 1, `loaded ${loads} times`); console.log(`    a change takes ${Math.round(times.reduce((s, t) => s + t, 0) / times.length)} ms, at most ${Math.max(...times)}`);
 await b.close(); srv.kill(); console.log(bad ? bad + ' problems' : 'no problems'); process.exit(bad ? 1 : 0);
