@@ -45,7 +45,7 @@ export function hull(b, f, far = false) {
     { const y = 3.4, z = s * (half(4, y) + .02); b.at(4, y, z, s > 0 ? 0 : PI); pen.plain(b, 0xe8e2d2, .7); turnZ(b, [[.38, 0], [.45, 0], [.45, .012], [.38, .012]], 28); slab(b, -.72, -.035, 0, .72, .035, .014, .004); b.t = null; }
   }
   if (far) return; // stern: name and home port
-  const aft = (y, z) => { let a = -52, c = -40; for (let i = 0; i < 30; i++) { const m = (a + c) / 2; half(m, y) < abs(z) ? a = m : c = m; } return c; };
+  const aft = (y, z) => { let a = -52, c = -40; for (let i = 0; i < 30; i++) { const m = (a + c) / 2; half(m, y) <= abs(z) ? a = m : c = m; } return c; };
   for (const [t, y, h] of [['PERPETUA', 6.9, .7], ['OF NO FIXED ADDRESS', 6.3, .3]]) { pen.plain(b, 0xf0ead8, .6); const n = t.length, at = w => aft(y, w); let z = 0; const P = []; for (let i = 0; i < n; i++) P.push((i - (n - 1) / 2) * h * 6 / 7); for (let i = 0; i < n; i++) { const w = P[i], X = at(w), g = atan2(at(w + .12) - at(w - .12), .24); b.at(X - .11, y, w, -PI / 2 + g, atan2(aft(y, w) - aft(y + h, w), h)); write(b, t[i], 0, 0, 0, h); } b.t = null; void z; }
 }
 // a round profile that looks along +z: [radius, out]
@@ -160,4 +160,3 @@ export function flight(b, x0, y0, x1, y1, z, w = .9) { const l = hypot(x1 - x0, 
 // signal flags on a line: three plain patterns, bright colours. The wind moves them
 const FLAG = [0xd9402e, 0xf2c14e, 0x2f5d9c, 0xf4efe0, 0x1f2a33, 0x3e8f5a];
 export function flags(b, p, q, sag, step = 1.15, seed = 1) { const R = rng(seed), l = hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]), n = max(3, round(l / step)), P = hang(p, q, sag, n); pen.rope(b, 0xd8cdb4); tube(b, P, .012, 4); for (let i = 1; i < n; i++) { const a = P[i], c = P[i + 1], k = .62, d = [(c[0] - a[0]) * k, (c[1] - a[1]) * k, (c[2] - a[2]) * k], h = .62, C = FLAG[R() * 6 | 0]; let D = FLAG[R() * 6 | 0]; if (D === C) D = 0xf4efe0; const kind = R() * 4 | 0, F = (u0, u1, v0, v1, col) => { pen.flying(b, col); b.quad(...[[u0, v1], [u1, v1], [u1, v0], [u0, v0]].map(([u, v]) => [a[0] + d[0] * u, a[1] + d[1] * u - .03 - v * h, a[2] + d[2] * u])); }; if (kind === 0) { F(0, .5, 0, 1, C); F(.5, 1, 0, 1, D); } else if (kind === 1) { F(0, 1, 0, .34, C); F(0, 1, .34, .67, D); F(0, 1, .67, 1, C); } else if (kind === 2) { F(0, 1, 0, .5, C); F(0, 1, .5, 1, D); } else F(0, 1, 0, 1, C); } }
-export { leaf, wide, rivets, boards, ladder, chain, ball, hang, post, slab, beam, tube, ring, turn, M };
