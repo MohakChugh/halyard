@@ -137,4 +137,4 @@ async function boot() {
   if (came) { await new Promise((done, no) => open(id, who, pack, painted, Object.assign(came.how, { anew: 1, done })).catch(no)); await G.border.arrive(came.how); } else await open(id, who, pack, painted);
   for (const k of ['pointerdown', 'keydown']) addEventListener(k, () => audio.start(), { once: true });
 }
-boot().catch(e => { console.error(e.stack || e); G.ui?.fail('Something broke while loading: ' + e.message); G.ready = true; });
+boot().catch(e => { if (G.mode !== 'lost') { console.error(e.stack || e); G.ui?.fail('Something broke while loading: ' + e.message); } G.ready = true; }); // (lost: the page says already that the graphics driver has stopped)

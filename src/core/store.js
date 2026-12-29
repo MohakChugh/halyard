@@ -194,7 +194,7 @@ export const APPLE = /^Apple/.test(globalThis.navigator?.vendor);
 const crew = { l: [], on: new Map(), n: 0, rest: 0 };
 // a picture without holes for the graphics chip: the bitmap, or in Safari { data, width, height }. Either has to be close()d. One with holes needs assetImage(): a canvas forgets the colour of what cannot be seen
 export async function assetPixels(name, flip, size) {
-  const b = new Blob([await asset(name)]), how = look(flip, size); if (!APPLE) return createImageBitmap(b, how);
+  const b = new Blob([await asset(name)]), how = look(flip, size); if (!APPLE || solo()) return createImageBitmap(b, how); // (a worker of a page opened from the disk may not read a Blob in Safari)
   try {
     if (!crew.l.length) crew.l = Array.from({ length: Math.min(4, Math.max(2, (navigator.hardwareConcurrency || 4) - 1)) }, () => {
       const w = new Worker(URL.createObjectURL(new Blob([`const on=(${unroll})((m,l)=>postMessage(m,l??[]));onmessage=e=>on(e.data)`], { type: 'text/javascript' })));

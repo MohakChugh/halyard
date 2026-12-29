@@ -32,7 +32,7 @@ const sum = d => createHash('sha256').update(d).digest('hex').slice(0, 10), upda
 };
 
 // ---- somebody who comes to it
-let bad = 0; const ok = (v, t) => { if (!v) bad++; console.log(`  ${v ? 'ok  ' : 'FAIL'} ${t}`); return v; }, b = await open();
+let bad = 0; const LAX = +process.env.LAX || 1 /* on a busy computer: every time limit that many times longer */, ok = (v, t) => { if (!v) bad++; console.log(`  ${v ? 'ok  ' : 'FAIL'} ${t}`); return v; }, b = await open();
 const PC = { viewport: { width: 1280, height: 720 } }, PHONE = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true };
 // line: what the browser says about its connection. home: opened from the home screen of an iPhone, or not. app: installed on a computer. js: something else to do before the page begins
 const visit = async (o, { line, home, app, js } = {}) => {
@@ -42,7 +42,7 @@ const visit = async (o, { line, home, app, js } = {}) => {
   if (app) await c.addInitScript(() => { const m = matchMedia.bind(window); window.matchMedia = q => /standalone/.test(q) ? { matches: true, addEventListener() { } } : m(q); });
   if (js) await c.addInitScript(js);
   p.on('pageerror', e => ok(false, 'error on the page: ' + e.message)); p.on('console', m => { if (loud(m) && !/Failed to load resource|due to access control|net::|ServiceWorker|service worker|reading the Blob argument/i.test(m.text()) /* the last: Safari's word for a page that is left while pictures are still being unpacked */) ok(false, 'said: ' + m.text().slice(0, 300)); });
-  const G = s => p.evaluate(`(()=>{ const G=window.__game; return (${s}); })()`), until = (s, ms = 90000) => p.waitForFunction(`(()=>{ const G=window.__game; return !!(${s}); })()`, null, { timeout: ms, polling: 60 });
+  p.setDefaultTimeout(30000 * LAX); const G = s => p.evaluate(`(()=>{ const G=window.__game; return (${s}); })()`), until = (s, ms = 90000) => p.waitForFunction(`(()=>{ const G=window.__game; return !!(${s}); })()`, null, { timeout: ms * LAX, polling: 60 });
   const press = s => o.hasTouch ? p.tap(s) : p.click(s), shot = n => p.screenshot({ path: `shots/app_${kind}_${n}.jpg`, type: 'jpeg', quality: 85 }), says = () => G(`G.ui.stock.el?.querySelector('.txt').innerText.replace(/\\n+/g,' | ')`);
   const me = { c, p, G, until, press, shot, says,
     // the first page: who to be. n: which of the five
