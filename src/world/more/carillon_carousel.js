@@ -247,7 +247,7 @@ export default () => ({ id: 'carousel',
     const keep = e => { e.was[0] = e[0]; e.was[1] = e[1]; e.was[2] = e[2]; e.was[3] = e[3]; };
     return {
       paths: { carousel: () => { const a = mine / N * T + A; seat[0] = X + cos(a) * RIDE; seat[1] = Y + FLOOR + UP + BACK + .075 - .45 + bob(mine); seat[2] = Z + sin(a) * RIDE; seat[3] = PI / 2 - a; return seat; } },
-      on: (id, k) => { if (id !== 'carousel') return; on = k; if (k) { const p = G.S.p, a = atan2(p.z - Z, p.x - X) - A; mine = ((round(a / T * N) % N) + N) % N; } },
+      on: (id, k) => { if (id !== 'vaneride') return; on = k; if (k) { const p = G.S.p, a = atan2(p.z - Z, p.x - X) - A; mine = ((round(a / T * N) % N) + N) % N; } },
       update: dt => {
         const c = G.P.camera.position, far = hypot(c.x - X, c.z - Z); if (far > 3000) return;
         t += dt; w += ((on ? .52 : .16) - w) * min(1, dt * .5); const da = w * dt; A += da; keep(turn); turn[3] = -A; keep(cock); cock[3] = 1 + .5 * sin(t * .21) + .16 * sin(t * .83);
