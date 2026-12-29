@@ -27,7 +27,7 @@ export const concrete = (b, t = 0xffffff, o) => scan(b, 'concrete', t, { wear: .
 export const plaster = (b, t = 0xf0ece2, o) => scan(b, 'stucco', t, { wear: .7, moss: .1, ...o });
 export const slate = (b, t = 0xffffff, o) => scan(b, 'slate', t, { wear: .5, moss: .4, ...o });
 export const shingle = (b, t = 0xffffff, o) => scan(b, 'shingle', t, { wear: .5, moss: .35, ...o });
-export const cliff = (b, t = 0xffffff, o) => scan(b, 'cliff', t, { wear: .5, moss: .35, ...o }, 'rock');
+export const cliff = (b, t = 0xffffff, o) => scan(b, 'crack', t, { wear: .5, moss: .35, ...o }, 'rock');
 export const tiles = (b, t = 0xffffff, o) => scan(b, 'whitetile', t, { wear: .3, ...o }, 'facadeTile', 0xe6e4da);
 // ---- cloth and rope
 export const canvas = (b, t = 0xffffff) => b.s(t, .95, 0, M.canvas);
@@ -38,6 +38,8 @@ export const rope = (b, t = 0xb49a6c) => b.s(t, .95, 0, M.plain);
 export const gloss = (b, t = 0xffffff, i = 0) => b.s(t, .3, 0, M.paint, i);
 export const plain = (b, t, rough = .8, i = 0) => b.s(t, rough, 0, M.plain, i);
 export const glass = b => b.s(0x101418, .05, 0, M.glass);
+// glass one really looks through: it is drawn over what lies behind it (kind 40, craft/shade.js). dark: how much it holds back
+export const clear = (b, dark = .1, t = 0xdfeee8) => b.s(t, .05, 0, 40, 0, dark);
 export const pane = (b, t = 0xffd9a0, on = 1) => b.s(t, .1, 0, M.window, 0, on);
 export const lit = (b, t = 0xffe2b0, on = 1) => b.s(t, .4, 0, M.lamp, 0, on);
 export const RED = 0xb8392e, CREAM = 0xeee4cb, BLUE = 0x2f5d7c, GREEN = 0x3e6b52, GOLD = 0xc9a24a, TEAL = 0x3b8783;
