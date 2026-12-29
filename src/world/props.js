@@ -86,7 +86,7 @@ RIGCODE#endif
 vec2 cell(float v,vec2 g,vec2 q){ float n=floor(v*g.x*g.y); return (vec2(mod(n,g.x),g.y-1.0-floor(n/g.x))+clamp(q,.004,.996))/g; }
 void main(){ GRID(vP.xz) bool gone=vF<.99&&ign(gl_FragCoord.xy+7.0)>vF;
 #ifdef MAINPASS
- { vec3 a=uHero-uCam,q=vP-uCam; float k=dot(q,a)/dot(a,a); gone=gone||k>0.0&&k<.88&&ign(gl_FragCoord.xy+3.0)>mix(.10,1.0,smoothstep(.30,.80,length(q-a*k))); } // posts and branches between the camera and the hero turn see-through
+ { vec3 a=uHero-uCam,q=vP-uCam,n=normalize(vN); float k=dot(q,a)/dot(a,a); gone=gone||k>0.0&&k<.88&&!(n.y>.8&&abs(dot(a,n))<.45*length(a))&&ign(gl_FragCoord.xy+3.0)>mix(.10,1.0,smoothstep(.30,.80,length(q-a*k))); } // posts and branches between the camera and the hero turn see-through; a floor one looks along hides nobody
 #endif
  int m=int(vK.w*255.0+.5); vec3 N=normalize(vN),V=cameraPosition-vP; float dist=length(V); V/=dist; vec3 tint=unpackRGB(vI.x); if(m!=6&&!gl_FrontFacing) N=-N;
  Surf s=surf(vP,N,V); s.alb=vC.rgb*vC.rgb*mix(vec3(1),tint,m==12?0.0:vK.y); s.rough=vC.w; s.metal=vK.x; float v=vI.y,lit=uLit; vec4 nz=texture(tNoise,vL.xz*.31+vL.y*vec2(.23,.41)+v*7.0),nf=texture(tNoise,vL.xy*1.7+vL.z*.9); float clear=0.0,lens=0.0;
