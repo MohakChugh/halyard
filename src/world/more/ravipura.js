@@ -1,2 +1,5 @@
-// More to see in this city: what is built, what stands in the streets and what moves. See more/index.js for the four moments a city is asked.
-export default {};
+// More to see and to do around Ravipura. Each place is described in one of the files beside this one.
+import { shape, SITE } from './ravipura_land.js';
+export default {
+  build(c) { shape(c.land); c.plots.push([SITE.sand[0], SITE.sand[2], 312]); },
+};
