@@ -424,7 +424,7 @@ export function build(c) {
   solids(s, g, S, small);
   for (const [[x, y, z], w] of LANDINGS) s.lamp(x - w + .42, y + 1.9, z + .6, .75, 9); s.lamp(-1, DECK.y + 1.9, 1, .9, 9); s.lamp(10.6, DECK.y + 1.9, .9, .9, 9); s.lamp(4.4, DECK.y + 2.5, 3.4, .5, 9); s.lamp(-4.4, S.hi + 1.2, -59.4, .7, 7);
   s.body(3.4, DECK.y + .02, 4.12, Math.PI, 'sit', 'sit'); s.body(7.2, DECK.y + .02, 4.12, Math.PI, 'sitPhone', 'sit'); s.body(-.5, DECK.y, 3.1, 2.5, 'look'); s.body(8.8, DECK.y, 2.2, 2.7, 'point'); { const [x, y, z] = STAIR[3]; s.body(x + .5, y, z + .1, 1.5, 'look'); }
-  for (const [x, z, k, w] of [[-27, -4, 'fir', 1], [-31, -16, 'fir', 1.2], [-29, -34, 'fir', .9], [-33, -47, 'birch', 1], [-30, -63, 'fir', 1.1], [-34, -80, 'fir', .8], [-29, -96, 'birch', .9], [-24, -114, 'fir', 1.1], [21, -20, 'fir', 1], [25, -33, 'birch', 1], [22, -46, 'fir', 1.2], [24, -66, 'fir', .9], [26, -84, 'fir', 1.1], [27, -100, 'birch', .9], [14, -121, 'fir', 1], [25, 8, 'birch', 1.1], [-12, 13, 'birch', 1], [2, 14, 'fir', .9]]) s.tree(x, z, k, w);
+  for (const [x, z, k, w] of [[-27, -4, 'fir', 1], [-31, -16, 'fir', 1.2], [-29, -34, 'fir', .9], [-33, -47, 'broad', 1], [-30, -63, 'fir', 1.1], [-34, -80, 'fir', .8], [-29, -96, 'broad', .9], [-24, -114, 'fir', 1.1], [21, -20, 'fir', 1], [25, -33, 'broad', 1], [22, -46, 'fir', 1.2], [24, -66, 'fir', .9], [26, -84, 'fir', 1.1], [27, -100, 'broad', .9], [14, -121, 'fir', 1], [25, 8, 'broad', 1.1], [-12, 13, 'broad', 1], [2, 14, 'fir', .9]]) s.tree(x, z, k, w);
   for (let i = 0; i < 26; i++) { const z = -4 - i * 4.4, e = i % 2 ? -1 : 1, x = e < 0 ? -20 - (i * 7 % 5) : 19 + (i * 5 % 6); s.bush(x, z, 'bush', .7 + (i * 3 % 4) * .12); }
 }
 
@@ -477,7 +477,7 @@ export function live(G) {
       const h = G.S.p, q = bath(h), v = Math.min(6, hyp(G.S.v.x, G.S.v.z)), u = skin.material.uniforms.uWho.value, L = q ? s.y + q.L : 0; w += ((q ? .35 + v * .2 : 0) - w) * Math.min(1, dt * 4); if (q) { u.x = h.x; u.y = L; u.z = h.z; } u.w = w;
       const I = .3 + G.fx.lum * .55, spray = (x, y, z, n, k) => { for (let i = 0; i < n; i++) { const a = G.R() * TAU, r = G.R() * k; G.fx.add(KIND.FOAM, x + cos(a) * .3, y, z + sin(a) * .3, cos(a) * r, 1 + G.R() * k * 1.3, sin(a) * r, .05 + G.R() * .09, .5 + G.R() * .5, [I, I * 1.02, I * 1.04], .6, { g: 9.8 }); } };
       if (q && v > 2.2 && G.R() < dt * 26) spray(h.x, L, h.z, 2, 1.2);
-      const run = G.doings?.cur?.o.id; if (run !== 'ninedown') { level = -1; return; } if (q && q.k !== level) { level = q.k; spray(h.x, L, h.z, 46, 4.4); G.audio.play('splash', { at: h, v: .7, r: .94 + q.k * .03 }); } else if (!q && G.R() < dt * 40) spray(h.x, G.S.feet + .15, h.z, 2, 1.6);
+      if (G.doings?.cur?.o.id !== 'ninedown') { level = -1; return; } if (q && q.k !== level) { level = q.k; spray(h.x, L, h.z, 46, 4.4); G.audio.play('splash', { at: h, v: .7, r: .94 + q.k * .03 }); }
     },
     dispose() { drop(all); }
   };
