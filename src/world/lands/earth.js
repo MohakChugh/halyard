@@ -5,8 +5,9 @@ import { hash2, clamp } from '../../core/util.js'; import { SPAN, NM, NW } from 
 // the pictures, the same places in the row for every land: 0 grass, 1 floor of the woods, 2 dry grass, 3 sand, 4 loose stones, 5 rock close up, 6 steep ground from the air, 7 snow, 8 bark,
 // 9 open ground from the air where it is green, 10 woods from the air, 11 soil, 12 pebbles, 13 open ground where it is dry
 const ROW = (floor, rock, steep, dry, id) => ['grass', floor, 'straw', 'sand', 'scree', rock, steep, 'snow', 'bark', 'down', 'crowns_' + id, 'dirt', 'gravel', dry];
-export const GROUND = { hanlu: ROW('mould', 'crack', 'fell', 'fell', 'hanlu'), carillon: ROW('moss', 'crack', 'fell', 'fell', 'carillon'), valdorne: ROW('needles', 'cliff', 'crag', 'fell', 'valdorne'),
-  ravipura: ROW('litter', 'crack', 'slabs', 'stony', 'ravipura') };
+export const GROUND = { hanlu: ROW('mould', 'crack', 'fell', 'fell', 'hanlu'), carillon: ROW('autumn', 'crack', 'fell', 'fell', 'carillon'), valdorne: ROW('needles', 'cliff', 'crag', 'fell', 'valdorne'),
+  ravipura: ROW('litter', 'crack', 'slabs', 'stony', 'ravipura'),
+  meridian: [, , , , , 'cliff', 'crag', , , 'down', 'crowns_hanlu', , , 'fell'] }; // only what the hills on the horizon need (horizon.js)
 
 // how it is laid out. air: metres in the picture of open ground, of steep ground, how much of a slope is overgrown, metres in the picture of the woods
 // aer: how thick the haze is on a clear day (a city: 1), how blue the distance
@@ -14,9 +15,10 @@ export const GROUND = { hanlu: ROW('mould', 'crack', 'fell', 'fell', 'hanlu'), c
 // crops: red, green, blue, kind (0 hay, 1 rows of leaves, 2 ploughed, 3 stubble, 4 rice, 5 corn)
 export const LAYOUT = {
   hanlu: { fall: [0, 0], cap: 1.05, wood: [.064, .046, .027, .35], air: [84, 78, 1, 128], farm: [360, .5, .3, .62], aer: [.62, 1.1], steep: .15, top: 140, crops: [[.050, .112, .020, 4], [.150, .148, .034, 4], [.040, .084, .020, 1], [.060, .122, .024, 4], [.070, .100, .030, 0], [.056, .092, .026, 1], [.105, .074, .045, 2], [.054, .116, .022, 4]] },
-  carillon: { fall: [.85, 1], cap: 1.9, wood: [.070, .055, .028, .75], air: [80, 74, .55, 128], farm: [560, 1, .75, .74], aer: [.40, 1.3], steep: .13, top: 210, crops: [[.052, .092, .020, 0], [.104, .116, .044, 0], [.225, .170, .082, 3], [.068, .048, .033, 2], [.044, .092, .018, 5], [.080, .100, .031, 0], [.215, .165, .070, 5], [.064, .092, .028, 0]] },
-  valdorne: { fall: [.20, .7], cap: 1.7, wood: [.058, .042, .027, .55], air: [88, 62, .45, 128], farm: [600, 1.1, .35, .92], aer: [.34, 1.4], steep: .10, top: 700, crops: [[.054, .104, .021, 0], [.096, .140, .038, 0], [.032, .070, .017, 1], [.232, .180, .085, 3], [.250, .195, .076, 5], [.082, .058, .038, 2], [.066, .110, .027, 0], [.076, .106, .033, 0]] },
-  ravipura: { fall: [.34, .12], cap: 2.1, wood: [.080, .062, .036, .12], air: [80, 82, .12, 128], farm: [520, .8, .4, .55], aer: [.60, .8], steep: .09, top: 200, crops: [[.340, .275, .032, 5], [.062, .110, .023, 5], [.250, .178, .092, 2], [.142, .122, .044, 1], [.195, .122, .064, 2], [.290, .218, .118, 3], [.078, .116, .029, 5], [.232, .164, .083, 2]] },
+  carillon: { fall: [.42, 1], cap: 1.9, wood: [.070, .055, .028, .75], air: [80, 74, .55, 128], farm: [560, 1, .75, .74], aer: [.40, 1.3], steep: .13, top: 210, crops: [[.052, .092, .020, 0], [.104, .116, .044, 0], [.225, .170, .082, 3], [.068, .048, .033, 2], [.044, .092, .018, 5], [.080, .100, .031, 0], [.215, .165, .070, 5], [.064, .092, .028, 0]] },
+  valdorne: { fall: [.16, .6], cap: 1.7, wood: [.058, .042, .027, .55], air: [88, 62, .45, 128], farm: [600, 1.1, .35, .92], aer: [.34, 1.4], steep: .10, top: 700, crops: [[.054, .104, .021, 0], [.096, .140, .038, 0], [.032, .070, .017, 1], [.232, .180, .085, 3], [.250, .195, .076, 5], [.082, .058, .038, 2], [.066, .110, .027, 0], [.076, .106, .033, 0]] },
+  // wild: what people visit there (more/ravipura_land.js): the well, the dunes, the lake, the sundials, the fair, the banyan, the quarry, the potters' village
+  ravipura: { fall: [.30, .12], cap: 2.1, wood: [.080, .062, .036, .12], air: [80, 82, .12, 128], farm: [520, .8, .4, .55], wild: [[-1010, -5090, 190], [-3650, -8330, 480], [5680, 1440, 440], [4850, -4450, 200], [-70, 2900, 210], [-2850, -1700, 150, 34, .8], [2486, -2420, 210], [-4950, -600, 170]], aer: [.60, .8], steep: .09, top: 200, crops: [[.340, .275, .032, 5], [.062, .110, .023, 5], [.250, .178, .092, 2], [.142, .122, .044, 1], [.195, .122, .064, 2], [.290, .218, .118, 3], [.078, .116, .029, 5], [.232, .164, .083, 2]] },
 };
 
 // ---- numbers by chance, and a smooth hill and dale made of them (height, and its two slopes)
@@ -61,14 +63,17 @@ export function plot(px, pz, F) {
   P.mx = px + co * (L / 2 - u) - si * (W / 2 - v); P.mz = pz + si * (L / 2 - u) + co * (W / 2 - v); P.h = ih(s + up * 17 + 21, t + up * 5 + 21) < F[2] ? up ? W - v : v : 99; P.up = up ? 1 : -1; return P;
 }
 // where the ground is farmed: level, open, dry and not too high. Written into the fourth number of every point of the mask (trees, bare rock, open sky, farmed)
+// wild, if there is one: circles [x, z, r, r2, share] that nobody farms; within r2 of the middle the ground is what lies under trees, as much as share says
 export function farm(land, D, photo) {
   const { M } = land, n = 4, m = NM / n, w = SPAN / m, A = new Uint8Array(m * m);
   for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const x = land.x0 + (i + .5) * w, z = land.z0 + (j + .5) * w; let tr = 0, rk = 0;
     for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) { const k = ((j * n + b) * NM + i * n + a) * 4; tr += M[k]; rk += M[k + 1]; }
     const y = land.at(x, z), sl = Math.max(Math.hypot(land.at(x + 40, z) - land.at(x - 40, z), land.at(x, z + 40) - land.at(x, z - 40)) / 80, Math.abs(land.at(x + 60, z + 60) - y) / 90, Math.abs(land.at(x - 60, z - 60) - y) / 90), wl = land.level(x, z);
+    if (D.wild?.some(c => (x - c[0]) ** 2 + (z - c[1]) ** 2 < c[2] * c[2])) continue;
     if (sl > D.steep || tr > .30 * 255 * 16 || rk > .35 * 255 * 16 || y < Math.max(wl + 1.1, -4) || y > D.top) continue; // some fields in Ravipura lie lower than the sea, behind dikes
     const q = plot(x, z, D.farm), o = (j * m + i) * 4, r = photo[o], g = photo[o + 1], vivid = (Math.max(g - r, (Math.min(r, g) - photo[o + 2]) * .5) / (g + 9) - .06) * 5; // whole regions are farmed or left alone, and rather farmed where the photograph is green or yellow
     A[j * m + i] = q.r < D.farm[3] + (wave(q.rx, q.rz, 1900) - .5) * .6 + clamp(vivid, 0, 1) * .8 ? 1 : 0; }
+  for (const [x, z, , r, k] of D.wild || []) if (r) { const c = SPAN / NM, a = (x - land.x0) / c, b = (z - land.z0) / c, q = r / c; for (let j = Math.floor(b - q); j <= b + q; j++) for (let i = Math.floor(a - q); i <= a + q; i++) { const d = Math.sqrt((i + .5 - a) ** 2 + (j + .5 - b) ** 2) / q, o = (j * NM + i) * 4; if (d < 1) M[o] = Math.max(M[o], 255 * k * Math.min(1, (1 - d) * 3)); } }
   const near = (i, j) => { let c = 0; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) c += A[clamp(j + b, 0, m - 1) * m + clamp(i + a, 0, m - 1)]; return c; }; // no parcel lies all alone
   land.F = new Uint8Array(m * m); land.Fn = m;
   for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const on = A[j * m + i] && near(i, j) > 12 ? 255 : 0; if (on) for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) land.F[clamp(j + b, 0, m - 1) * m + clamp(i + a, 0, m - 1)] = 1; for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) M[((j * n + b) * NM + i * n + a) * 4 + 3] = on; }
@@ -80,6 +85,15 @@ export const EARTH = WATER + 'uniform vec3 uSea; uniform float uDisc; uniform sa
 #define Q 1.0
 #endif
 in vec3 vP,vN; uniform sampler2D tLN,tLM; uniform sampler2DArray tLC,tGC,tGN; uniform vec4 uLoose,uSnow,uTurf,uAir,uCrop[8]; uniform float uTree,uGk,uCap,uMoss; uniform vec2 uFall; uniform vec3 uWd[3],uMean[14]; uniform vec4 uHole[8];${SAND}
+// leaves that have come down, each by itself in a shadow of its own: ovals and, where the woods are colourful, leaves with five points. fp: metres of ground in a pixel; further off only their colour is left
+void leaves(inout vec3 al,inout vec3 n,vec2 p,float w,float fp){ float k=smoothstep(.024,.008,fp); vec3 far=mix(vec3(.130,.088,.048),vec3(.250,.135,.045),uFall.y); al=mix(al,far*(luma(al)/.06*.4+.6),w*.34*(1.0-k)); if(k<=0.0) return;
+ for(int i=0;i<(Q>1.5?2:3);i++){ float z=float(i),a=1.1*z+.4,c=cos(a),s=sin(a); vec2 q=mat2(c,s,-s,c)*p*(10.2+2.6*z)+z*17.3,f=floor(q); ivec2 g=ivec2(f)+i*379; if(ih(g)>w) continue;
+  float h=ih(g+71),h3=fract(h*57.31),h4=fract(h*313.7),t=h*43.98,l=.24+.15*h3,e; q=q-f-.5-.30*(vec2(fract(h*13.7),h3)-.5); q=mat2(cos(t),sin(t),-sin(t),cos(t))*q;
+  if(h4<.5*uFall.y){ float A=atan(q.y,q.x); e=length(q)-l*(.42+.58*pow(abs(cos(A*2.5)),.8))*(1.0-.3*smoothstep(2.3,3.0,abs(A))); } else { float x=q.x/l; e=abs(q.y-.5*l*(h3-.5)*(1.0-x*x))-.48*l*(1.0-x*x)*(1.0-.25*x)+max(abs(x)-1.0,0.0)*l; }
+  float in_=smoothstep(.022,-.022,e)*k; al*=1.0-.42*smoothstep(.10,.0,e)*(k-in_); if(in_<=0.0) continue;
+  vec3 d=mix(vec3(.150,.100,.056),h<.34?vec3(.36,.215,.050):h<.58?vec3(.30,.115,.028):h<.72?vec3(.205,.056,.019):h<.86?vec3(.43,.30,.055):vec3(.20,.18,.055),uFall.y*(.25+.75*fract(h3*7.7)))*(.62+.55*h4)*(1.0+.5*(h3-.5)*sign(q.y));
+  al=mix(al,d*(1.0-.3*smoothstep(.03,.0,abs(q.y))),in_); n=mix(n,vec3(q.y*3.0*(h3-.3)+.35*(h-.5),0,q.x*1.6*(h3-.5)),in_*.8); } }
+
 // what has been laid so far: share of light against the picture's mean, its own colour, tilt, roughness, weight. Where two things meet, what sticks out of each covers the other
 struct G{ vec3 r,o,n; float ro,w; };
 void put(inout G g,float w,int l,vec3 c,vec3 n,vec3 U1,vec3 V1){ vec3 m=uMean[l]; float h=luma(c)/luma(m); w*=.05+h*h; g.r+=w*c/m; g.o+=w*c; g.n+=w*(n.x*U1-n.y*V1); g.ro+=w*n.z; g.w+=w; }
@@ -95,11 +109,6 @@ void hexT(float l,vec2 p,vec2 dx,vec2 dy,out vec3 c,out vec3 n){ vec2 u=p*3.4641
 void hexFlat(inout G g,float w,int l,vec2 p,vec2 px,vec2 pz,float s){ if(w<.02) return; vec3 c,n; hexT(float(l),p/s,px/s,pz/s,c,n); put(g,w,l,c,n,vec3(1,0,0),vec3(0,0,1)); }
 void hexRock(inout G g,float w,int l,vec3 p,vec3 a,vec3 b,vec3 t,float s){ if(w<.02) return; const vec2 k=vec2(1,-1); vec3 c,n; if(t.x>.0){ hexT(float(l),p.zy*k/s,a.zy*k/s,b.zy*k/s,c,n); put(g,w*t.x,l,c,n,vec3(0,0,1),vec3(0,-1,0)); }
  if(t.y>.0){ hexT(float(l),p.xz/s,a.xz/s,b.xz/s,c,n); put(g,w*t.y,l,c,n,vec3(1,0,0),vec3(0,0,1)); } if(t.z>.0){ hexT(float(l),p.xy*k/s,a.xy*k/s,b.xy*k/s,c,n); put(g,w*t.z,l,c,n,vec3(1,0,0),vec3(0,-1,0)); } }
-
-// leaves that have come down, each by itself: pointed ovals as long as a finger, in three layers. fp: metres of ground in a pixel; further off only their colour is left
-void leaves(inout vec3 al,inout vec3 n,vec2 p,float w,float fp){ float k=smoothstep(.030,.010,fp); vec3 far=mix(vec3(.150,.105,.060),vec3(.330,.175,.050),uFall.y); al=mix(al,far*(luma(al)/.06*.4+.6),w*.42*(1.0-k)); if(k<=0.0) return;
- for(int i=0;i<(Q>1.5?2:3);i++){ float z=float(i),a=1.1*z+.4,c=cos(a),s=sin(a); vec2 q=mat2(c,s,-s,c)*p*(8.6+1.7*z)+z*17.3,f=floor(q); ivec2 g=ivec2(f)+i*379; float h=ih(g); if(h>w*.72) continue; float h2=ih(g+71),h3=fract(h2*57.31),t=h2*43.98; q=q-f-.5-.36*(vec2(fract(h2*13.7),h3)-.5); q=mat2(cos(t),sin(t),-sin(t),cos(t))*q; float l=.30+.13*h3,x=q.x/l,e=abs(q.y)-.52*l*(1.0-x*x)*(1.0-.25*x);
-  float in_=smoothstep(.02,-.02,e)*step(abs(x),1.0)*k; if(in_<=0.0) continue; vec3 d=mix(vec3(.170,.115,.062),h2<.40?vec3(.52,.33,.050):h2<.70?vec3(.43,.17,.030):h2<.86?vec3(.29,.075,.022):vec3(.30,.30,.070),uFall.y*(.55+.45*fract(h3*7.7)))*(.75+.4*h3); d*=1.0-.35*smoothstep(.035,.0,abs(q.y)); al=mix(al,d,in_); n=mix(n,vec3(q.y*3.0*(h3-.3)+.35*(h2-.5),0,q.x*1.6*(h3-.5)),in_*.8); } }
 
 // a parcel and what grows on it: rows, swaths, the wheels of whoever works there, a margin of grass, the track round the region. fp: metres of ground in a pixel, fv: the same across the rows
 void crop(inout vec3 al,inout vec3 n,inout float ro,inout float sp,Plot f,float w,float fp,float fv,float d,vec4 nt,vec4 ns,float lum,vec3 nr){ vec4 c=uCrop[int(f.id*7.999)]; float k=c.a,v=f.u.y,by=fract(f.id*97.31); vec2 b=vec2(-f.a.y,f.a.x); vec3 soil=uMean[11]*(.85+.3*by);
@@ -141,10 +150,10 @@ void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; if(d<3000.0){ bool gone=fa
  float lum=luma(ph),wl=lvl(p),up=vP.y-wl,sd=uSand.z>0.0?1.0-smoothstep(.80,1.0,length(p-uSand.xy)/uSand.z+.16*(ns.r-.5)):0.0; // dunes: nothing but sand
  if(sd>0.0){ ph=mix(ph,vec3(.62,.345,.140),sd); mk.rg*=1.0-sd; lum=luma(ph); }
  // how much of the ground is rock, floor of the woods, loose stuff, snow, bushes, grass. can: how much of the sky the trees overhead keep away
- float green=smoothstep(-.02,.10,(ph.g-ph.r)/(lum+.004)),steep=smoothstep(.80,.60,N.y+.12*(nt.r-.5)),over=uAir.z*green*smoothstep(.40,.60,N.y+.16*(ns.g-.5)),rock=max(mk.g*.9,steep*(1.0-sd)*(1.0-over)),f=mk.r*(1.0-rock),can=mk.r>.05&&d<uTree?smoothstep(.08,.40,mk.r)*(.45+.55*thick(p,smoothstep(.06,.5,mk.r))):0.0,hu=0.0;
+ float green=smoothstep(-.02,.10,(ph.g-ph.r)/(lum+.004)),steep=smoothstep(.80,.60,N.y+.12*(nt.r-.5)),over=uAir.z*green*smoothstep(.40,.60,N.y+.16*(ns.g-.5)),rock=max(mk.g*.9*(1.0-.85*smoothstep(.90,.975,N.y)*smoothstep(.47,.60,nt.g*.45+nt.a*.25+texture(tNoise,p/11.3).r*.3)),steep*(1.0-sd)*(1.0-over)),f=mk.r*(1.0-rock),can=mk.r>.05&&d<uTree?smoothstep(.08,.40,mk.r)*(.45+.55*thick(p,smoothstep(.06,.5,mk.r))):0.0,hu=0.0;
  if(rock*green>.01){ ph=mix(ph,uMean[5]*(1.35*lum/luma(uMean[5])),.8*rock*green); lum=luma(ph); } // what is bare is not green, even if the photograph saw a veil of plants there
  if(f>.02&&d<160.0){ vec4 e=texture(tNoise,p/13.7); float k=smoothstep(160.0,60.0,d),mo; hu=f*k*smoothstep(.56,.66,e.r*.65+nt.g*.35)*.9; mo=(f*k-hu)*smoothstep(.52,.64,e.g*.65+nt.b*.35); { vec4 g=texture(tNoise,p/2.9); ph*=mix(1.0,.52+.96*smoothstep(.28,.72,g.r*.55+e.b*.45),f*k*.85); } ph*=mix(vec3(1),vec3(.44,.37,.32),hu); ph=mix(ph,luma(ph)*vec3(.94,1.20,.30),mo*uMoss); lum=luma(ph); } // bare black earth between the leaves, and moss
- float shore=smoothstep(2.4,.5,up+1.6*(nt.g-.5)); if(shore>.0&&uLoose.x<3.5){ ph=mix(ph,uMean[3]*clamp(lum/luma(uMean[3]),.72,1.30),shore*.85); lum=luma(ph); } // a photograph shows water there: a beach is made of sand
+ float shore=smoothstep(2.4,.5,up+1.6*(nt.g-.5)); if(shore>.0&&uLoose.x<3.5){ ph=mix(ph,uMean[3]*clamp(1.6*lum/luma(uMean[3]),1.15,1.90),shore*.88); lum=luma(ph); } // a photograph shows water there: a beach is made of sand
  float loose=max(shore,(1.0-f)*smoothstep(.93,.83,N.y)*(1.0-rock)*(1.0-over)*.8*uLoose.y)*(1.0-rock); loose=max(loose,sd);
  float sn=uSnow.z*smoothstep(uSnow.x-uSnow.y,uSnow.x+uSnow.y,vP.y+(ns.g-.5)*500.0+(q.w-.5)*700.0+(nt.b-.5)*160.0)*smoothstep(.55,.74,N.y+.12*(nt.r-.5)),turf=max(0.0,1.0-rock-f-loose),scrub=over*smoothstep(.93,.80,N.y+.1*(nt.b-.5))*(1.0-f)*(1.0-loose)*(1.0-rock);
  vec3 al=ph,Ns=N,n=vec3(0),nr=vec3(1); float ro=.93,sp=.025; const mat2 R=mat2(.8,.6,-.6,.8),R3=mat2(.342,.940,-.940,.342); vec3 t=pow(abs(N),vec3(5)); t/=t.x+t.y+t.z; t*=step(.1,t); t/=t.x+t.y+t.z;
@@ -181,8 +190,7 @@ void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; if(d<3000.0){ bool gone=fa
   float top=sw.y*1.5+.16+.22*(ns.a-.5),b=abs(g-top)/(.05+.12*nt.b),wr=smoothstep(1.0,.2,b)*smoothstep(.42,.62,texture(tNoise,p/2.9).g*.55+texture(tNoise,p/.61).r*.45)*loose*smoothstep(150.0,50.0,d)*step(.02,sw.y); // the wrack line
   al=mix(al,mix(vec3(.035,.030,.012),vec3(.11,.085,.05),smoothstep(.4,.7,texture(tNoise,p/.37).b)),wr*.92); n+=vec3(.8,0,.8)*wr*(texture(tNoise,p/.5).rgb-.5); ro=mix(ro,.55,wr);
   ro=mix(ro,.07+.10*sw.z,film*(1.0-wr)); sp=mix(sp,.055,film); Ns=normalize(mix(Ns,N,film*.92)); al*=1.0-.25*film; }
- wet=sat(max(wet,damp*.9)); al*=mix(1.0,.52,wet*(1.0-damp)); ro=min(ro,mix(ro,
-.36,wet*.8)); al=min(al,vec3(.86));
+ wet=sat(max(wet,damp*.9)); al*=mix(1.0,.52,wet*(1.0-damp)); ro=min(ro,mix(ro,.36,wet*.8)); al=min(al,vec3(.86));
  if(up<0.0&&d>1750.0){ float sh=farShadow(vec3(vP.x,wl,vP.z)),dep=-up; emit(vec4(farSea(vP,V,uSea.x*mix(1.0,3.0,smoothstep(5.0,22.0,dep)),uSea.y,tone(mix(uBack,al,exp(-uEat*dep*2.6)),sh),sh),.3),vec3(0,1,0),.2,vec2(0),0.0); return; } // water, too far away for a surface of its own
  Surf s=surf(vP,Ns,V); s.alb=al; s.rough=clamp(ro,.12,1.0); s.ao=mix(1.0,sat(q.w*1.5+.1),.55*(1.0-.8*sd))*(1.0-.62*can); s.spec=mix(sp,.04,wet); s.trans=.16*turf*green+.30*f*smoothstep(uTree*.6,uTree,d);
  if(sn>.4&&d<60.0){ float w=exp2(ceil(log2(max(fp*1.4,.006)))); ivec2 c=ivec2(floor(p/w)); float a=ih(c),b=ih(c+71); // crystals that lie at the right angle flash in the sun

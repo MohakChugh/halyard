@@ -29,7 +29,7 @@ const clone = v => Array.isArray(v) ? v.map(clone) : v?.clone?.() ?? v, back = (
 // called once, when everything that stays is there and nothing of a land is
 export function lands(G) {
   const { P } = G, five = [P.scene, P.shadow, P.env, P.fx, P.over], first = live(), keys = new Set([...Object.keys(G), 'tune', 'pulse', 'cross', 'ahead', 'crossed', 'clips', 'crowd']), rules = { ...T }, shapes = { ...PREFABS };
-  const own = ['land', 'lamps', 'night', 'onShadowPass', 'eye', 'near', 'far', 'air'].map(k => [k, P[k]]), nums = ['uWorld', 'uLd', 'uCty', 'uLA', 'uSea', 'uSand', 'uPool', 'tLS', 'uGap', 'uGapK', 'uBow', 'uGrid', 'uPow', 'uLawn', 'uLampN'].map(k => [k, clone(U[k].value)]); /* what lands write into the numbers all shaders share. The rest is the sky's and the camera's */
+  const own = ['land', 'lamps', 'night', 'onShadowPass', 'eye', 'near', 'far', 'air'].map(k => [k, P[k]]), nums = ['uWorld', 'uLd', 'uCty', 'uLA', 'uSea', 'uSand', 'uPool', 'uHush', 'tLS', 'uGap', 'uGapK', 'uBow', 'uGrid', 'uPow', 'uLawn', 'uLampN'].map(k => [k, clone(U[k].value)]); /* what lands write into the numbers all shaders share. The rest is the sky's and the camera's */
   let old = [], both = false;
   // What was compiled once is never compiled again: Safari needs seconds for the shaders of a land. three.js forgets one as soon as nobody has it, so the last material that is thrown away with it stays, emptied
   const kept = new Set(), held = new Set(), { dispose } = Material.prototype;
@@ -49,25 +49,26 @@ export function lands(G) {
       for (const c of P.envCam.children) { c.far = 4000; c.updateProjectionMatrix(); }
       for (const k in rules) if (k !== 'gravity') T[k] = rules[k]; /* a cheat may have changed that one */
       for (const k in PREFABS) if (!shapes[k]) delete PREFABS[k]; Object.assign(PREFABS, shapes); /* a shape that a land has made up for itself knows that land */
-      home(); propGrid(); G.ui.map = null; G.input.onUnlock = null; P.r.renderLists.dispose(); P.cars.length = 0; P.hid = true;
-      const stay = this.stay = reach([G, ...first], P.r);
+      home(); propGrid(); G.ui.chart?.off.abort(); G.ui.map = G.ui.chart = G.ui.wm = null; G.input.onUnlock = null; P.r.renderLists.dispose(); P.cars.length = 0; P.hid = true;
+      const stay = reach([G, ...first], P.r); this.stay = [...stay].filter(o => o.isMaterial && o.defines);
       for (const o of live()) if (!stay.has(o) && !kept.has(o)) { if (!o.isMaterial) { o.dispose(); continue; } if (o.uniforms !== U) for (const k in o.uniforms) delete o.uniforms[k]; old.push(o); }
     },
     // the four lands are drawn by other shaders than New Meridian: what stays has to change over
     shade(land) {
       if (!!DEF.LAND === land) return;
       const set = d => { d.LAND = land && 1; }; set(DEF); both = true;
-      for (const m of this.stay) if (m.isMaterial && m.defines) { set(m.defines); m.needsUpdate = true; }
+      for (const m of this.stay) { set(m.defines); m.needsUpdate = true; }
+      const s = new Scene(), o = new Mesh(); s.children = this.stay.map(m => new Mesh(o.geometry, m)); P.r.compile(s, P.camera); /* all at once and now: the browser does it on the side while the land is being built */
     },
     settle() { for (const m of old) m.dispose(); old = []; },
-    // somebody comes near a place of the other kind for the first time: its shaders are compiled one by one while the game goes on, so that already the first way over is a short one
+    // somebody comes near a place of the other kind for the first time, or looks at it in the menu: its shaders are compiled one by one while the game goes on, so that already the first way over is a short one
     async ahead(land) {
       if (both || !!DEF.LAND === land) return; both = true;
       const o = new Mesh(), s = new Scene(), { programs } = P.r.info; s.add(o);
       for (const m of live()) {
         const d = m.defines, n = programs.length; if (!d || !('LAND' in d) || !!d.LAND === land) continue;
         o.material = new RawShaderMaterial({ glslVersion: m.glslVersion, vertexShader: m.vertexShader, fragmentShader: m.fragmentShader, defines: { ...d, LAND: land && 1 } });
-        P.r.compile(s, P.camera); o.material.dispose(); if (programs.length > n) await new Promise(r => setTimeout(r, 100));
+        P.r.compile(s, P.camera); o.material.dispose(); if (programs.length > n) await new Promise(r => setTimeout(r, G.mode === 'play' ? 100 : 20));
         if (!!DEF.LAND === land) return; /* they are there already */
       }
     },

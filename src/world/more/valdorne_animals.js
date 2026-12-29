@@ -172,3 +172,48 @@ export function otter(b, { pose = 0, g = 1 } = {}) {
   for (const s of [1, -1]) for (let i = 0; i < 3; i++) b.bar([s * .025, N[1] - .012 - i * .005, N[2] - .012], [s * .095, N[1] - .01 - i * .014, N[2] - .03], .0012);
   return b;
 }
+
+// ---- a bear that takes a bath: it sits on y = 0 up to its chest in the water, leans against the rim behind it and has both arms on it; asleep, a folded towel on its head
+const BEAR = [0x74492a, 0x9c7049, 0x3c281a, 0x4b301c];
+export function bear(b, { g = 1, towel = 1 } = {}) {
+  const f = beast([['o', 0, .5, .05, .46, .5, .42], ['o', 0, .95, -.05, .43, .42, .34], ['l', [0, 1.2, -.12], [.35, 1.16, -.16], .27, .21], ['l', [0, 1.3, -.08], [0, 1.55, .02], .25, .2],
+    ['o', 0, 1.68, .04, .225, .2, .225], ['l', [0, 1.635, .2], [0, 1.605, .35], .112, .08], ['o', .105, 1.62, .1, .11, .11, .12], ['o', .165, 1.86, -.02, .062, .07, .034, .03],
+    ['l', [.4, 1.15, -.17], [.76, 1.24, -.5], .165, .13], ['l', [.76, 1.24, -.5], [1.06, 1.28, -.56], .13, .105], ['o', 1.17, 1.27, -.56, .12, .085, .13, .05],
+    ['l', [.2, .2, .2], [.3, .35, .62], .2, .15], ['l', [.3, .35, .62], [.3, .12, .95], .14, .11], ['o', .3, .12, 1.02, .12, .13, .09]], .09);
+  const c = (x, y, z) => {
+    const X = Math.abs(x), wet = y < 1.1 + .05 * noise(x * 6, 1, z * 6);
+    if (z > .24 && y > 1.5 && X < .11) return BEAR[1];
+    if (X > 1.06 || z > .92) return BEAR[2];
+    if (y > 1.8 && X > .12 && z > -.03) return BEAR[3];
+    return wet ? 0x46301f : y > 1.25 && noise(x * 5, y * 5, z * 5) > .6 ? 0x85572f : BEAR[0];
+  };
+  pelt(b, g, 7600, { len: .055, w: .13, lay: [0, -.85, -.35], bare: [[0, 1.66, .43, .06], [.075, 1.72, .22, .03]] },
+    () => blob(b, f, [-1.36, -.02, -.78], [1.36, 2.0, 1.18], .045 * g, { pen: fray(.05 * g, (x, y, z) => fur(b, c(x, y, z))) }));
+  b.s(BLACK, .22); ball(b, [0, 1.655, .425], [.05, .034, .03], 10, 7);
+  b.s(0x241710, .7);
+  for (const s of [1, -1]) {
+    tube(b, Array.from({ length: 7 }, (_, i) => { const a = i / 6 * Math.PI; return [s * .078 + cos(a) * .032, 1.735 - sin(a) * .016, .232 + .012 * sin(a)]; }), .0062, 5);
+    tube(b, Array.from({ length: 6 }, (_, i) => { const t = i / 5; return [s * t * .075, 1.578 - .02 * sin(t * Math.PI) + .014 * t, .395 - .1 * t * t]; }), .005, 4);
+    for (let i = 0; i < 4; i++) { b.s(0x1c1512, .4); b.bar([s * (1.1 + i * .045), 1.24, -.45], [s * (1.11 + i * .047), 1.19, -.415], .011); }
+  }
+  if (!towel) return b;
+  for (let i = 0; i < 3; i++) {
+    const w = .17 - i * .006, y = 1.862 + i * .034, d = .115;
+    for (let k = 0; k < 7; k++) { P.wool(b, k === 1 || k === 5 ? 0x2f6fa3 : 0xf2eee4); const x = -w + k / 7 * 2 * w, X = x + 2 * w / 7; bevel(b, x, y + .02 * cos(x * 8), X, -d, d, .034); }
+  }
+  return b;
+}
+// one strip of a folded towel, round at its front
+const bevel = (b, x, y, X, z0, z1, h) => { const n = 7; for (let i = 0; i < n; i++) { const p = k => { const a = (k / n - .5) * Math.PI; return [y + h / 2 + sin(a) * h / 2, z1 + cos(a) * h / 2]; }, [y0, u] = p(i), [y1, w] = p(i + 1); b.quad([x, y0, u], [X, y0, u], [X, y1, w], [x, y1, w]); } b.quad([x, y + h, z1], [X, y + h, z1], [X, y + h, z0], [x, y + h, z0]); };
+// a fire salamander, a hand long, black and yellow and shining; it sits up with its hands on the edge of something
+export function salamander(b, { g = 1 } = {}) {
+  const f = beast([['l', [0, .012, -.055], [0, .05, .04], .024, .021], ['l', [0, .05, .04], [0, .072, .062], .018, .018], ['o', 0, .078, .083, .025, .0165, .03], ['o', .017, .089, .078, .0085, .0085, .01, .006],
+    ['l', [.018, .045, .038], [.034, .05, .062], .0075, .006], ['l', [.034, .05, .062], [.03, .056, .08], .006, .005], ['o', .03, .057, .086, .009, .004, .008, .004],
+    ['l', [.018, .006, -.04], [.045, .0, -.025], .009, .007], ['l', [0, .01, -.06], [0, .0, -.13], .02, .012], ['l', [0, .0, -.13], [0, .012, -.2], .012, .003]], .012);
+  blob(b, f, [-.07, -.03, -.215], [.07, .11, .125], .0062 * g, { pen: (x, y, z) => {
+    const k = noise(Math.abs(x) * 55 + 3, y * 40, z * 42 + 9) + (Math.abs(Math.abs(x) - .015) < .006 && z > .06 ? .2 : 0);
+    if (y < .03 + z * .3 && z > -.03) b.s(0x2a2622, .3); else b.s(k > .6 ? 0xf0b416 : 0x15130f, .16);
+  } });
+  for (const s of [1, -1]) { b.s(BLACK, .05); ball(b, [s * .0205, .0915, .084], .0058, 7, 5); b.s(0xf4e7b0, .2); ball(b, [s * .0238, .0935, .0868], .0014, 4, 3); }
+  b.s(0x6a3a22, .5); tube(b, Array.from({ length: 9 }, (_, i) => { const a = (i / 8 - .5) * 2.5; return [sin(a) * .0235, .0735 + .004 * a * a * .5, .083 + cos(a) * .0285]; }), .0009, 4); return b;
+}

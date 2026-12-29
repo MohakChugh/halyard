@@ -71,10 +71,10 @@ function step(props, p, q, ms) {
   if (!q.shade) { S.remove(s); s.material.dispose(); } o.visible = s.visible = false; q.o = o; q.s = q.shade ? s : null; return true;
 }
 // For a structure with a material of its own: draw(..., { skin: coat(make) }), where make(P) gives what surface() of mats.js gives.
-// In its shaders: position, aN, aC (the four numbers of the pen) in the axes of the spot; uAt, uTurn: where that is; uFar: from where to where it is seen
-export const coat = make => (props, d, p, q) => {
+// In its shaders: position, aN, aC (the four numbers of the pen) in the axes of the spot; uAt, uTurn: where that is; uFar: from where to where it is seen; uv: also aU, the two numbers every corner carries
+export const coat = (make, uv) => (props, d, p, q) => {
   const g = new THREE.BufferGeometry(), at = (k, a, n, norm) => g.setAttribute(k, new THREE.BufferAttribute(a, n, norm)), { x, y, z, s, k } = p.spot, m = make(props.P);
-  at('position', d.P, 3); at('aN', d.N, 4, true); at('aC', d.C, 4, true); g.setIndex(new THREE.BufferAttribute(d.I, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(x, y + p.r * .3, z), p.r * 1.3);
+  at('position', d.P, 3); at('aN', d.N, 4, true); at('aC', d.C, 4, true); if (uv) at('aU', d.U, 2); g.setIndex(new THREE.BufferAttribute(d.I, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(x, y + p.r * .3, z), p.r * 1.3);
   Object.assign(m.main.uniforms, { uAt: { value: new THREE.Vector3(x, y, z) }, uTurn: { value: new THREE.Vector2(k, s) }, uFar: { value: new THREE.Vector2(q.near, q.far) } });
   const hang = (mat, scene) => { const o = new THREE.Mesh(g, mat); scene.add(o); return o; }; return { o: hang(m.main, props.P.scene), s: q.shade ? hang(m.shadow, props.P.shadow) : null };
 };

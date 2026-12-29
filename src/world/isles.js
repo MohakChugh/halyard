@@ -27,10 +27,10 @@ const shelf = d => SEA + d * .05 - 6 * smooth(-10, -66, d), steep = d => SEA + d
 const beach = (d, top, w) => d < 0 ? shelf(d) : lerp(SEA + d * .1, top, smooth(w * .25, w, d));
 // a round hill
 const hill = (x, z, a, b, r, h) => h * smooth(1, 0, hypot(x - a, z - b) / r);
-// how far a point is from a line of points
-const off = (p, x, z) => { let m = 1e9; for (let i = 1; i < p.length; i++) { const [ax, az] = p[i - 1], bx = p[i][0] - ax, bz = p[i][1] - az, t = clamp(((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz || 1), 0, 1); m = min(m, hypot(x - ax - bx * t, z - az - bz * t)); } return m; };
-// a line of points [x, z, height] somebody has levelled: w metres to either side, then m metres until the ground is as it was
-const level = (p, x, z, w, m, y) => { let e = 1e9, h = 0; for (let i = 1; i < p.length; i++) { const [ax, az, ay] = p[i - 1], bx = p[i][0] - ax, bz = p[i][1] - az, t = clamp(((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz || 1), 0, 1), d = hypot(x - ax - bx * t, z - az - bz * t); if (d < e) { e = d; h = lerp(ay, p[i][2], t); } } return e < w + m ? lerp(h, y, smooth(w, w + m, e)) : y; };
+// a line of points [x, z, height] made ready for the two questions below: every piece as its start, its run, one over the square of its length and its heights; and the box round all of it
+const line = p => { const L = new Float64Array((p.length - 1) * 7), X = p.map(q => q[0]), Z = p.map(q => q[1]); for (let i = 1; i < p.length; i++) { const [ax, az, ay = 0] = p[i - 1], bx = p[i][0] - ax, bz = p[i][1] - az; L.set([ax, az, bx, bz, 1 / (bx * bx + bz * bz || 1), ay, (p[i][2] ?? 0) - ay], i * 7 - 7); } return { L, x0: min(...X), x1: max(...X), z0: min(...Z), z1: max(...Z), h: 0 }; };
+// how far a point is from it, or 1e9 if that is more than m metres; q.h: its height there
+const off = (q, x, z, m) => { if (x < q.x0 - m || x > q.x1 + m || z < q.z0 - m || z > q.z1 + m) return 1e9; const L = q.L; let d = 1e18; for (let i = 0; i < L.length; i += 7) { const u = x - L[i], v = z - L[i + 1], a = L[i + 2], b = L[i + 3]; let t = (u * a + v * b) * L[i + 4]; t = t < 0 ? 0 : t > 1 ? 1 : t; const e = u - a * t, f = v - b * t, k = e * e + f * f; if (k < d) { d = k; q.h = L[i + 5] + L[i + 6] * t; } } return sqrt(d); };
 const wavy = (r, ...w) => a => { let v = r; for (const [k, h, p] of w) v += h * sin(a * k + p); return v; };
 
 // id: also the name of the district. x, z: its middle, c: metres between two points of the grid, m: how far that goes on under water. r: the shore as a distance for every direction, or ring: points of it.
@@ -50,19 +50,25 @@ const LIST = [
     cuts: [[3.4, 5, [76, 14, .2], [64, 16, 2.4], [52, 15, 5], [42, 13, 7.3], [33, 11, 9.2]], [2.8, 4, [13, 12, 9.2], [5, 7, 11.6], [-2, 0, 14.6], [-9, -5, 17.6], [-12, -7, 18]], [2.4, 4, [-24, 2, 18], [-26, 12, 18.4], [-21, 21, 19.1]], [2.4, 4, [-22, 26, 19.1], [-32, 28, 19.3], [-38, 27, 19.4]],
       [2.2, 4, [-16, 28, 19], [-10, 36, 17], [-4, 44, 13.2], [1, 50, 10], [4, 53, 9.4]], [2.2, 4, [-22, -18, 18], [-27, -30, 19.6], [-28, -44, 21.2], [-28, -50, 21.6]], [3, 4, [-14, 7, 17.5], [-6, 9, 16.9], [4, 17, 15.1], [11, 22, 13.3], [20, 27, 11], [31, 33, 9.1], [41, 41, 7.2]]],
     ways: [[2.8, [80, 14], [64, 16], [52, 15], [42, 13], [31, 11]], [2.4, [14, 12], [5, 7], [-2, 0], [-9, -5], [-13, -7]], [2, [-23, 0], [-26, 12], [-21, 21], [-22, 26], [-32, 28], [-40, 27]], [1.8, [-17, 27], [-10, 36], [-4, 44], [3, 53]], [1.8, [-21, -17], [-27, -30], [-28, -50]], [13, [22, 10], [22.1, 10]], [15, [-20, -8], [-20.1, -8]]] },
+  { id: 'perpetua', n: 'The Perpetua', x: 2500, z: 4800, c: 3, m: 70, r: a => 1 / hypot(cos(a - .16) / 66, sin(a - .16) / 118) + sin(a * 3 + 1) * 6 + sin(a * 5) * 4 + sin(a * 8 + 2) * 2.5, rock: 2, way: 2, green: () => 0,
+    // she lies along the bank: the wind has blown the sand up against her far side, the tide has washed it out at both ends
+    y: (x, z, d) => { const u = x * .1593 - z * .9872, v = x * .9872 + z * .1593, e = hypot(max(0, abs(u) - 44) / 1.3, v), lee = smooth(6, 10, v) * smooth(30, 13, v) * smooth(52, 24, abs(u + 6)), dune = smooth(15, 40, d) * (rough(x * .035 + 4, z * .035) - .42) * 4.2 * smooth(10, 24, e); return beach(d, 1.4, 22) + max(-.5, dune) + lee * 2.6 - 1.5 * hill(u, v, 58, 0, 12, 1) * smooth(8, 20, d) - 1.7 * hill(u, v, -56, 0, 11, 1) * smooth(8, 20, d); } },
+  { id: 'bathtub', n: 'The Bathtub', x: 4700, z: 700, c: 3, m: 24, r: wavy(49, [2, 0, 0]), rock: 2, way: 1, y: (x, z, d) => d > 3 ? 1.0 : d > 0 ? lerp(SEA - 1, 1.0, d / 3) : steep(d) - 2.5, green: () => -1 },
 ];
 
 class Isle {
   constructor(o) { Object.assign(this, o); const { c, m } = o, p = this.ring = o.ring ?? Array.from({ length: 80 }, (_, i) => { const a = i / 80 * TAU, r = o.r(a); return [cos(a) * r, sin(a) * r]; }), X = p.map(q => q[0]), Z = p.map(q => q[1]);
     this.x0 = o.x + min(...X) - m; this.z0 = o.z + min(...Z) - m; this.nx = ceil((max(...X) - min(...X) + m * 2) / c) + 1; this.nz = ceil((max(...Z) - min(...Z) + m * 2) / c) + 1; this.x1 = this.x0 + (this.nx - 1) * c; this.z1 = this.z0 + (this.nz - 1) * c; }
   // the grid is made when somebody asks for the first time
-  get H() { if (this.H_) return this.H_; const { nx, nz, c, ways = [], flat = [], cuts = [] } = this, H = this.H_ = new Float32Array(nx * nz), W = this.W_ = new Float32Array(nx * nz * 2); let top = -9;
-    for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k++) { const x = this.x0 + i * c - this.x, z = this.z0 + j * c - this.z, d = this.shore(x, z); let y = max(-9, this.y(x, z, d)); for (const [w, m, ...p] of cuts) y = level(p, x, z, w / 2, m, y); for (const [a, b, r, h] of flat) y = lerp(h, y, smooth(r, r + 9, hypot(x - a, z - b))); H[k] = y; top = max(top, y); let t = 0; for (const [b, ...p] of ways) t = max(t, smooth(b / 2 + 1, b / 2 - 1, off(p, x, z))); W[k * 2] = this.green ? this.green(x, z, d, y) : smooth(16, 26, d + (soft(x * .05, z * .05) - .5) * 14); W[k * 2 + 1] = t; }
+  get H() { if (this.H_) return this.H_; const { nx, nz, c, flat = [] } = this, H = this.H_ = new Float32Array(nx * nz), W = this.W_ = new Float32Array(nx * nz * 2), cuts = (this.cuts ?? []).map(([w, m, ...p]) => ({ w: w / 2, m, q: line(p) })), ways = (this.ways ?? []).map(([b, ...p]) => ({ b: b / 2, q: line(p) })); let top = -9;
+    for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k++) { const x = this.x0 + i * c - this.x, z = this.z0 + j * c - this.z, d = this.shore(x, z); let y = max(-9, this.y(x, z, d)), t = 0;
+      for (const o of cuts) { const e = off(o.q, x, z, o.w + o.m); if (e < o.w + o.m) y = lerp(o.q.h, y, smooth(o.w, o.w + o.m, e)); } for (const f of flat) { const u = x - f[0], v = z - f[1], r = f[2]; if (u * u + v * v < (r + 9) * (r + 9)) y = lerp(f[3], y, smooth(r, r + 9, sqrt(u * u + v * v))); }
+      H[k] = y; top = max(top, y); for (const o of ways) { const e = off(o.q, x, z, o.b + 1); if (e < o.b + 1) t = max(t, smooth(o.b + 1, o.b - 1, e)); } W[k * 2] = this.green ? this.green(x, z, d, y) : smooth(16, 26, d + (soft(x * .05, z * .05) - .5) * 14); W[k * 2 + 1] = t; }
     this.top = top; return H; }
   // [how green, how trodden] for every point
   get W() { this.H; return this.W_; }
   // metres from the shore, positive on the island; x and z from its middle
-  shore(x, z) { const p = this.ring; let m = 1e9, in_ = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [ax, az] = p[i], [bx, bz] = p[j], ex = bx - ax, ez = bz - az, t = clamp(((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez), 0, 1), u = x - ax - ex * t, v = z - az - ez * t; m = min(m, u * u + v * v); if (az > z !== bz > z && x < ex * (z - az) / ez + ax) in_ = !in_; } return in_ ? sqrt(m) : -sqrt(m); }
+  shore(x, z) { const L = this.edge ??= line([...this.ring, this.ring[0]]).L; let m = 1e18, in_ = false; for (let i = 0; i < L.length; i += 7) { const u = x - L[i], v = z - L[i + 1], a = L[i + 2], b = L[i + 3]; let t = (u * a + v * b) * L[i + 4]; t = t < 0 ? 0 : t > 1 ? 1 : t; const e = u - a * t, f = v - b * t, k = e * e + f * f; if (k < m) m = k; if (v < 0 !== v < b && u < a * v / b) in_ = !in_; } return in_ ? sqrt(m) : -sqrt(m); }
   // height of the ground at a place of the world; g takes its slope along x and z
   at(x, z, g) { const H = this.H, { c, nx } = this, u = (x - this.x0) / c, v = (z - this.z0) / c, i = min(nx - 2, floor(u)), j = min(this.nz - 2, floor(v)), f = u - i, e = v - j, k = j * nx + i, a = H[k], b = H[k + 1], p = H[k + nx], q = H[k + nx + 1]; if (g) { g.x = (f > e ? b - a : q - p) / c; g.z = (f > e ? q - b : p - a) / c; } return f > e ? a + (b - a) * f + (q - b) * e : a + (q - p) * f + (p - a) * e; }
 }
