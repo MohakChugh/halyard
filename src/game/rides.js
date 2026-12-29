@@ -200,7 +200,7 @@ export class Rides {
   // travel there. A story mission has to be finished or left first: then nothing happens, and whoever asked says so
   go(r) {
     const { G } = this, q = G.quests.cur; if (q && !q.def.free) { G.audio.play('back', { ui: 1 }); G.ui.toast('Finish or leave the job first'); return false; }
-    const safe = G.safe; G.ui.tab = 0; G.setMode('play'); G.warp(() => this.there(r), () => { this.hold(r); if (r.moves && !r.it.t && !r.it.type) G.safe = safe; /* nobody is brought back onto a deck that has sailed on */ });
+    const safe = G.safe; G.ui.tab = 0; G.setMode('play'); G.explore.on({ type: 'map' }); G.warp(() => this.there(r), () => { this.hold(r); if (r.moves && !r.it.t && !r.it.type) G.safe = safe; /* nobody is brought back onto a deck that has sailed on */ });
     return true;
   }
   // while somebody looks at the big map the trains, boats and cabins on it move on, unless a job is on or one of them is right beside the hero
