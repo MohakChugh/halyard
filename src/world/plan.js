@@ -4,10 +4,11 @@ import { sin, cos, atan, hypot, pow } from '../core/exact.js';
 export const WORLD = { x0: -1536, z0: -3072, w: 4096, h: 6144 };
 const SH = [[-2800, -30, 40], [-2740, -260, 240], [-2560, -560, 480], [-2250, -830, 730], [-1850, -985, 915], [-1200, -1018, 962], [-400, -1030, 985], [400, -1040, 1002], [1000, -1022, 1010], [1500, -965, 1000], [1900, -820, 880], [2250, -620, 670], [2520, -420, 440], [2700, -230, 240], [2780, -40, 50]];
 const E2 = [[-3400, 1640], [-2600, 1500], [-1800, 1430], [-900, 1465], [0, 1500], [800, 1470], [1500, 1440], [2100, 1500], [2700, 1600], [3400, 1700]];
+const E3 = [[-3400, 2570], [-2600, 2588], [-1700, 2604], [-800, 2586], [0, 2594], [900, 2582], [1700, 2600], [2500, 2590], [3400, 2574]]; // where Brackwater ends: a promenade along the open sea
 const interp = (T, z, k) => { if (z <= T[0][0]) return T[0][k]; for (let i = 1; i < T.length; i++) if (z <= T[i][0]) { const a = T[i - 1], b = T[i], t = (z - a[0]) / (b[0] - a[0]), p = T[Math.max(0, i - 2)], n = T[Math.min(T.length - 1, i + 1)]; const m0 = (b[k] - p[k]) / (b[0] - p[0]) * (b[0] - a[0]), m1 = (n[k] - a[k]) / (n[0] - a[0]) * (b[0] - a[0]), t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * a[k] + (t3 - 2 * t2 + t) * m0 + (-2 * t3 + 3 * t2) * b[k] + (t3 - t2) * m1; } return T[T.length - 1][k]; };
-export const shoreW = z => interp(SH, z, 1), shoreE = z => interp(SH, z, 2), shore2 = z => interp(E2, z, 1);
+export const shoreW = z => interp(SH, z, 1), shoreE = z => interp(SH, z, 2), shore2 = z => interp(E2, z, 1), shore3 = z => interp(E3, z, 1), EAST = { z: 2990 }; // the far borough reaches as far north and south as that
 export const ISLET = { x: -560, z: 2790, r: 74 };
-export const onLand = (x, z, m = 0) => (z > -2790 && z < 2770 && x > shoreW(z) + m && x < shoreE(z) - m) || x > shore2(z) + m || hypot(x - ISLET.x, z - ISLET.z) < ISLET.r - m;
+export const onLand = (x, z, m = 0) => (z > -2790 && z < 2770 && x > shoreW(z) + m && x < shoreE(z) - m) || (x > shore2(z) + m && x < shore3(z) - m && z > m - EAST.z && z < EAST.z - m) || hypot(x - ISLET.x, z - ISLET.z) < ISLET.r - m;
 export const AVE = [[-880, 30], [-640, 28], [-400, 30], [-160, 28], [80, 30], [230, 20], [380, 24], [620, 28], [860, 28]];
 export const PARK = { x0: -385, x1: 65, z0: -1666, z1: -414 };
 const ST = z => ({ z, w: (Math.round(z / 80) % 8 === 0) ? 27 : 17 });
