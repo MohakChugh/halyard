@@ -1,2 +1,21 @@
-// More to see in this city: what is built, what stands in the streets and what moves. See more/index.js for the four moments a city is asked.
-export default {};
+// More of Valdorne: places in the mountains, by the lakes and in the town that nobody has a mission for. One file for each group of places; this one calls them.
+// build stands before the walls are made, street fills the streets, dress hangs the structures into the picture, live moves what moves.
+import { rng } from '../../core/util.js';
+import { hang, View } from './valdorne_kit.js';
+import './valdorne_things.js';
+import * as globe from './valdorne_globe.js';
+import * as summit from './valdorne_summit.js';
+const PLACES = [globe, summit];
+export default {
+  build(c) {
+    // own numbers: whatever the country draws from its random row stays as it was
+    const a = c.R, b = c.C.R; c.more = c.C.more = { pieces: [], lamps: [], trees: [], shrubs: [] }; c.R = rng(90210); c.C.R = rng(90211);
+    try { for (const p of PLACES) p.build(c); } finally { c.R = a; c.C.R = b; }
+  },
+  street(st, c, ground) { st.lamps.push(...c.more.lamps); st.trees.push(...c.more.trees); st.shrubs.push(...c.more.shrubs); for (const p of PLACES) p.street?.(st, c, ground); },
+  dress(props, c) { for (const p of c.more.pieces) hang(props, p); },
+  live(G) {
+    const l = PLACES.map(p => p.live?.(G)).filter(Boolean), view = new View(G.city.more.pieces, G.props), paths = Object.assign({}, ...l.map(p => p.paths)), run = Object.assign({}, ...l.map(p => p.run)), on = Object.assign({}, ...l.map(p => p.on));
+    return { paths, update(dt) { view.update(G.P.camera); for (const p of l) p.update?.(dt); }, run: (id, g) => run[id]?.(g), on: (id, n) => on[id]?.(n), dispose() { for (const p of l) p.dispose?.(); } };
+  }
+};
