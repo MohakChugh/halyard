@@ -53,6 +53,28 @@ export class Rides {
     for (const s of this.cars(p.x, p.z, 90, 6)) o.push(this.of(s));
     return o;
   }
+  // what the maps show of it: all of it on the big one, the nearest few on the small one, unless a mission is on. Kinds that are switched off in the legend are on neither
+  show(small, big, busy) {
+    const { G } = this, p = G.S.p, off = this.off, l = this.list().filter(r => !off[r.kind]); big.push(...l); if (busy) return;
+    const D = r => hypot(r.x - p.x, r.z - p.z); let n = 5, cars = 2;
+    for (const r of l.filter(r => D(r) < 280).sort((a, b) => D(a) - D(b))) if (n && (r.kind !== 'car' || cars-- > 0)) { n--; small.push(r); }
+  }
+  // kinds nobody wants to see on the map
+  get off() { return this.G.save.set.hide ?? {}; }
+  // cars at the kerb in a piece of the map, one for each square of so many metres: always the same ones, wherever the piece begins
+  squares(x0, z0, x1, z1, g) {
+    const o = new Map(), c = (x, z) => hypot((x / g - Math.floor(x / g) - .5), (z / g - Math.floor(z / g) - .5));
+    for (const s of this.cars((x0 + x1) / 2, (z0 + z1) / 2, hypot(x1 - x0, z1 - z0) / 2, 1e9)) { const k = Math.floor(s.x / g) * 4096 + Math.floor(s.z / g), b = o.get(k); if (!b || c(s.x, s.z) < c(b.x, b.z)) o.set(k, s); }
+    return [...o.values()].map(s => this.of(s));
+  }
+  // the marker that goes along with it. Null takes the marker away
+  mark(r) { const { G } = this; G.way = r && { ride: r, get x() { return r.x; }, get y() { return r.y; }, get z() { return r.z; } }; G.world.dirty = true; }
+  // the hero has got to the vehicle the marker is on: it waits a while, and the marker has done its work
+  met(r) {
+    const { G } = this, { it } = r, p = G.S.p, at = G.wheel.v; if (at && (at.it === it || it.t && at.tr === it.t)) return true; if (it.dead && !it.type) return true;
+    if (hypot(r.x - p.x, r.z - p.z) > max(14, (it.L ?? it.r) + 5) || p.y < r.y - 6 || p.y > r.y + r.up + 12) return false;
+    this.hold(r); return true;
+  }
   // cars at the kerb around a place, the nearest first
   cars(x, z, r, most = 60, tuk) {
     const l = this.G.solids.near(x, z, r, []).filter(s => s.k === 'car' && hypot(s.x - x, s.z - z) < r && (tuk === undefined || (typeOf(s) === 'tuk') === tuk));
