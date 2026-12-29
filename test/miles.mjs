@@ -100,8 +100,9 @@ const look = async L => {
     // what names no spot of its own: the game looks for a free one beside it, and so does this
     const to = m.to ?? (m.when === 'done' ? G.explore.stand([, ...m.at.slice(0, 3), 0, 0]) : null);
     if (!to) { if (m.when === 'done') o.fall.push(m.id + ': nowhere to stand beside it'); continue; }
-    // set down there: a moment later still there, dry, on both feet, with room around, and no wall in front of the nose
-    o.n++; const [x, y, z, a = 0] = to; G.place([x, y, z], a); G.skip(1.6); await wait(4);
+    // set down there: a moment later still there, dry, on both feet, with room around, and no wall in front of the nose.
+    // Railings, trees and cars push only once a picture has looked for those nearby, so a few pictures come first
+    o.n++; const [x, y, z, a = 0] = to; G.place([x, y, z], a); await wait(4); G.skip(1.6); await wait(4);
     const d = Math.hypot(S.p.x - x, S.p.z - z), h = S.feet - y, no = [];
     if (d > 2.5 || Math.abs(h) > 1.2) no.push(`went ${d.toFixed(1)} m away and ${h.toFixed(1)} m up`);
     // what carries somebody can be wider than what is drawn: nobody may stand on air. The legs hide some of the eight points, and a ledge may end beside a foot
