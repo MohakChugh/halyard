@@ -196,7 +196,7 @@ export class WorldMap {
   }
   lit() { for (const q of this.box.children) q.classList.toggle('on', +q.dataset.i === this.at); }
   show(i) {
-    const { chart: c } = this.G.ui, { lim } = this.map, l = this.all[i]; this.at = l ? i : -1; this.lit(); c.blip(); c.fly = null; c.aim = false;
+    const { chart: c } = this.G.ui, { lim } = this.map, l = this.all[i]; this.at = l ? i : -1; this.lit(); if (l) this.G.ahead?.(l.id, 1); c.blip(); c.fly = null; c.aim = false;
     c.sel = l && !l.home ? this.entry(l) : null; c.held = !!c.sel; c.said = 0; c.card(); if (!l) return this.fly(this.o[0] + W / 2, this.o[1] + H / 2, lim[4]);
     const [x0, z0, x1, z1] = l.box; this.fly(l.cx, l.cz, min((this.w - 60) / (x1 - x0), (this.h - 90) / (z1 - z0)) * .92);
   }
