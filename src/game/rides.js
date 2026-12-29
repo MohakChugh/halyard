@@ -117,15 +117,18 @@ export class Rides {
   }
   // the same for the open country: a car at the edge of the nearest road there. With a run-up it stands that many metres before the place, and looks at it. Less than 0: on the other side of it
   verge(x, z, run = 0, far = 2600) {
-    const { G } = this, R = G.here.ways, { l: L, w: W, h: H } = SPEC.sedan, q = {}; let b = null, bd = far;
+    const { G } = this, R = G.here.ways, { l: L, w: W } = SPEC.sedan, q = {}; let b = null, bd = far;
     for (const l of R?.list ?? []) if (l.kind === 'road') for (let s = 40; s < l.len - 40; s += 20) { R.pos(l, s, 0, q); const d = hypot(q.x - x, q.z - z); if (d < bd) { bd = d; b = [l, s]; } }
     if (b) for (const dir of run < 0 ? [-1, 1] : [1, -1]) for (let k = 0; k < 9; k++) {
       const [l] = b, s = b[1] - dir * (abs(run) + k * 12); if (s < 30 || s > l.len - 30) continue;
       const { x: X, y, z: Z, yaw, pitch, over } = R.pose(l, s, 1.4, (l.h - W - .15) * dir, dir, {}); if (over === 2 || !this.room(X, Z, sin(yaw), cos(yaw), L, W, y + .2)) continue;
-      return { type: 'sedan', x: X, y: y + .02, z: Z, yaw, pitch, home: { x: X, y: y + .02, z: Z, yaw, pitch }, L, W, H, stand: 1, tint: G.traffic.tint('sedan', this.R), ext: 1, out: 1, v: 0, brake: 0, turn: null, nxt: null };
+      return this.parked(X, y, Z, yaw, pitch);
     }
     return null;
   }
+  // and one that waits on open ground, looking that way
+  field(x, z, yaw) { const { col } = this.G, n = sin(yaw), c = cos(yaw), a = SPEC.sedan.l * .7, h = d => col.floor(x + n * d, z + c * d, col.base(x, z) + 3, this.o).y, f = h(a), b = h(-a); return this.parked(x, (f + b) / 2, z, yaw, -atan2(f - b, a * 2)); }
+  parked(x, y, z, yaw, pitch) { const { l: L, w: W, h: H } = SPEC.sedan, home = { x, y: y + .02, z, yaw, pitch }; return { type: 'sedan', ...home, home, L, W, H, stand: 1, tint: this.G.traffic.tint('sedan', this.R), ext: 1, out: 1, v: 0, brake: 0, turn: null, nxt: null }; }
   // it is there from now on, until somebody drives off with it. The oldest one goes when there are too many
   add(c) { this.extra.push(c); if (this.extra.length > 6) this.extra.shift().stand = 0; return this.of(c); }
   // nothing stands there yet: no other car, no pillar, no other bus
@@ -224,7 +227,7 @@ export class Rides {
   places(kind, { L, W, H, m }, moves, p) {
     const o = [], both = (a, b, lo, hi) => o.push([a, b, lo, hi], [a, -b, lo, hi]);
     // on its own top, not on a quay or another boat that reaches over it; far from the middle it goes up and down
-    const deck = () => { for (const [a, b] of [...this.deck(p), ...[0, .3, -.3, .55, -.55].map(a => [m + a * L, 0])]) o.push([a, b, H - .35 - .06 * abs(a), H + .35 + .06 * abs(a), 1]); };
+    const deck = () => { const d = this.deck(p); for (const [a, b] of d.length ? d : [0, .3, -.3, .55, -.55].map(a => [m + a * L, 0])) o.push([a, b, H - .35 - .06 * abs(a), H + .35 + .06 * abs(a), 1]); };
     if (kind === 'car' || kind === 'bus' || kind === 'tuk') {
       for (const b of [.7, 1, 1.35]) for (const a of [.1, .45, -.35, .75, -.7]) both(m + a * L, W + b, -.9, .9);
       for (const b of [.9, 1.3]) for (const g of [1, -1]) o.push([m + g * (L + b), 0, -.9, .9]);
@@ -269,7 +272,10 @@ export class Rides {
       [t.s, t.v, t.wait, t.last] = was; G.rails.pull(t); return null;
     }
     this.hold(r); if (it.type && !it.out) this.aside(it); else if (r.moves) it.w = 0;
-    const at = this.spot(r), T = G.traffic; if (!at && !it.type) it.hold = 0; /* a boat under a low bridge sails on, and has room a moment later */ if (at || !it.type) return at;
+    // under a low bridge there is no room on its deck, and another ship would run it down: then it sails on, in the dark, until it has the water to itself
+    const free = () => !(r.moves && !it.type && G.rails.items.some(o => o !== it && o.ride === 'boat' && !o.still && hypot(o.x - it.x, o.z - it.z) < it.L + o.L + 8)) && this.spot(r), T = G.traffic; let at = free();
+    if (!at && r.moves && !it.type) { it.hold = 0; for (let i = 0; i < 40 && !at; i++) { for (let k = 0; k < 10; k++) G.rails.update(.1, G.P.camera.position, null); at = free(); } at ||= this.spot(r); if (at) { this.hold(r); it.w = 0; } }
+    if (at || !it.type) return at || null;
     // others stand in the way: they are gone before anybody looks
     T.cars = T.cars.filter(q => q === it || q.keep || q.out || hypot(q.x - it.x, q.z - it.z) > 14); return this.spot(r);
   }

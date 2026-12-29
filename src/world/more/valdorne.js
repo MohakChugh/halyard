@@ -5,7 +5,8 @@ import { hang, View } from './valdorne_kit.js';
 import './valdorne_things.js';
 import * as globe from './valdorne_globe.js';
 import * as summit from './valdorne_summit.js';
-const PLACES = [globe, summit];
+import * as ice from './valdorne_ice.js';
+const PLACES = [globe, summit, ice];
 export default {
   build(c) {
     // own numbers: whatever the country draws from its random row stays as it was

@@ -5,6 +5,8 @@ import { SEA, Track, sin, cos, atan2, hypot, min, max, abs, floor, PI, TAU } fro
 import { TURTLE, pose, onHead } from './hanlu_sea.js';
 import { Kites } from './hanlu_kites.js';
 import { Hills } from './hanlu_moon.js';
+import { Lake } from './hanlu_lake.js';
+import { Springs } from './hanlu_springs.js';
 const WHITE = packRGB(lin('#ffffff')), CELL = 80;
 
 export class Alive {
@@ -12,7 +14,7 @@ export class Alive {
     Object.assign(this, { G, k: G.country.more, t: 0, paths: {}, acts: {}, calls: {}, hard: [] });
     this.calm(); const { rails } = G, old = rails.boxes; // what moves and carries somebody is asked for together with the boats and trains
     rails.boxes = (x, z, r, out) => { old.call(rails, x, z, r, out); for (const o of this.hard) if (hypot(o.x - x, o.z - z) < r + o.r) out.push(o); return out; };
-    this.parts = [Turtle, Kites, Ferries, Hills, Steam].map(P => new P(G, this));
+    this.parts = [Turtle, Kites, Ferries, Hills, Lake, Springs, Steam].map(P => new P(G, this));
   }
   // the boats of the bay keep out of the new places; whoever has started in one of them starts further out
   calm() {

@@ -31,7 +31,7 @@ const take = async u => {
 const lay = async (u, body, type) => { await S.c.put(u, new Response(body, { headers: { 'content-type': type } })); S.has.add(u); };
 
 // ---- the carrier: fetches files, checks that each is what the list means, and puts it on the shelf. It is sent into a worker as text, so it may use nothing from around it.
-// It is told { add: [name, address, fingerprint, bytes], now: somebody waits for it, so it goes first, again: it was here once and is gone }, { lanes: how many at a time },
+// It is told { add: [name, address, fingerprint, bytes], now: somebody waits for it, so it goes first, next: it comes right after those, again: it was here once and is gone }, { lanes: how many at a time },
 // { stop: 1 } for all nobody waits for. It says { at: [[name, bytes so far]...] }, { name, data } if somebody waits, then { name, ok: it is on the shelf, bad: why it did not come, said: by the server }
 // (somebody who waits is told after three tries, the others wait for the line), { lost: the line is gone, or back } and { full: there is no more room }, and to that it wants an answer: { room: has something been cleared away? }
 function carrier(tell) {
@@ -95,7 +95,8 @@ function carrier(tell) {
       const [name, url, h, z] = m.add; if (done.has(name) && !m.again) return tell({ name, ok: true }); // it came while the page was busy and had not heard yet
       const f = [...busy, ...list].find(f => f.name === name && !f.off) ?? { name, url, hash: h, size: z, k: 0 };
       if (!busy.has(f) && !list.includes(f)) list.push(f);
-      if (m.now) { f.now = true; list.sort((a, b) => !!b.now - !!a.now); }
+      if (m.now) f.now = true; if (m.next) f.next = true;
+      if (m.now || m.next) { const turn = f => f.now ? 0 : f.next ? 1 : 2; list.sort((a, b) => turn(a) - turn(b)); }
     }
     next();
   };
@@ -106,7 +107,7 @@ const jobs = new Map(), was = new Set(), late = n => new Error(`${n.split('/').p
 let post = null, wide = 6;
 // how it is going, for whoever shows it. lost: no line. full: no room. left: files still to come. part: bytes that are here of files that are not complete yet
 export const haul = { lost: false, full: '', get left() { return jobs.size; }, get part() { let n = 0; for (const j of jobs.values()) n += Math.min(j.k, j.z); return n; } };
-const order = (n, j) => ({ add: [n, full(n), LIST[n][0], j.z], now: !!j.data, again: was.has(n) });
+const order = (n, j) => ({ add: [n, full(n), LIST[n][0], j.z], now: !!j.data, next: !!j.next, again: was.has(n) });
 // no worker, or one that finds no storage: the same on this page
 const alone = () => { post = carrier(heard); post({ lanes: wide }); for (const [n, j] of jobs) post(order(n, j)); };
 const tell = m => {
@@ -128,15 +129,16 @@ function heard(m) {
   if (j.data && !j.given) m.bad ? j.fail(late(m.name)) : get(m.name, j).then(j.give, j.fail); // it was here before anybody waited, or could not be kept
 }
 // one file from the network. how, if somebody waits for it: { calm: asked when the line is gone, do they know and go on waiting?; tick: told how many bytes are here }
-const ask = (n, how) => {
-  let j = jobs.get(n); const is = !!j;
+const ask = (n, how, next) => {
+  let j = jobs.get(n); const is = !!j, up = next && !j?.next;
   if (!j) { j = { z: size(n), k: 0 }; j.home = new Promise(r => { j.end = r; }); jobs.set(n, j); }
   if (how) { j.calm = how.calm; j.tick ??= how.tick; j.data ??= new Promise((give, fail) => { j.give = give; j.fail = fail; }); }
-  if (!is || how && !j.given) tell(order(n, j));
+  if (up) j.next = true;
+  if (!is || up || how && !j.given) tell(order(n, j));
   return j;
 };
-// fetches whatever of these is not here yet, to keep it. True once all of it is
-export const bring = async l => { await shelf; return !!S && !(await Promise.all(missing([...new Set(l)].filter(n => LIST[n])).map(n => ask(n).home))).includes(false); };
+// Fetches whatever of these is not here yet, to keep it. True once all of it is. next: before everything else that nobody waits for, because somebody may want it soon
+export const bring = async (l, next) => { await shelf; return !!S && !(await Promise.all(missing([...new Set(l)].filter(n => LIST[n])).map(n => ask(n, null, next).home))).includes(false); };
 export const lanes = n => { wide = n; post?.({ lanes: n }); };
 // somebody asks for it although there was no room before
 export const again = () => { haul.full = ''; post?.({ room: 1 }); };
@@ -191,6 +193,14 @@ export async function made(key, make) {
   await shelf; const u = S && full('made/' + key) + '?v=' + CODE, b = u && await take(u); if (b) return unpack(b);
   const o = await make(); if (u) lay(u, packed(o), 'application/octet-stream').catch(() => { }); return o;
 }
+// Small things this version of the game has found out about this device: read with one argument (null if there is nothing yet), noted with two
+export const learnt = (key, v) => {
+  let all = null; if (LIST) try { all = JSON.parse(localStorage.getItem('halyard.device')); } catch { /* found out anew every time */ }
+  if (all?.code !== CODE) all = { code: CODE };
+  if (v === undefined) return all[key] ?? null;
+  all[key] = v; if (LIST) try { localStorage.setItem('halyard.device', JSON.stringify(all)); } catch { /* the same */ }
+  return v;
+};
 // a walkthrough clip as something a <video> can play
 export async function clip(name, tick) {
   const n = `clips/${name}.mp4`; return URL.createObjectURL(new Blob([await get(n, { tick: (k, all = size(n)) => all && tick(Math.min(1, k / all)) })], { type: 'video/mp4' }));
