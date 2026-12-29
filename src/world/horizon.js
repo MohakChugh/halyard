@@ -193,10 +193,8 @@ void main(){ vec3 V=uCam-vP,dx=dFdx(vP),dy=dFdy(vP); float d=length(V); V/=d; ve
     Ns=normalize(mix(Ns,normalize(N+vec3(e.x,0,-e.y)*1.25),k)); f=max(f*(1.0-z),k); } }
   float w=.75*uWet*uWet*(1.0-sn); al*=mix(1.0,.52,w); ro=mix(ro,.36,w*.8); ro=mix(ro,.62,sn);
   c=lit(vP,Ns,V,min(al,vec3(.86)),sh,a.z,ro,mix(sp,.04,w),.16*max(0.0,1.0-rock-f)*green*(1.0-sn)+.30*f*smoothstep(uTree*.6,uTree,d)); c.rgb+=uTown*mk.b*(al*1.6+.02); }
- if(wet>0.0){ vec3 n=vec3(0,1,0),R=reflect(-V,n),H=normalize(uSun+V),e=al/PI*(irr(n)+uSunCol*sh*max(uSun.y,0.0)); float wd=mix(gust(p),.5,smoothstep(5000.0,14000.0,d)),nv=max(V.y,.02),fr=(.02+.72*pow(1.0-nv,5.0))*mix(1.12,.80,wd); R.y=R.y*.9+mix(.03,.15,wd);
-  vec3 b=e*(1.0-fr)+envSample(normalize(R),.1)*fr+uSunCol*sh*min(D_GGX(max(H.y,0.0),.035)*.25/max(nv,.10),60.0)*.05;
-  if(d<1750.0){ Sea w=sea(p,d,uSea.x*2.0,uSea.y); vec3 M,Q; float F,sa; face(w,V,M,Q,F,sa); b=mix(e*(1.0-F)+envSample(Q,pow(w.v+.0004,.25))*F+glint(w,V)*sh,b,smoothstep(1500.0,1750.0,d)); }
-  c=mix(c,vec4(b,.3),wet); }
+ if(wet>0.0){ float big=uSea.x*3.0,rip=uSea.y*wind(p,d); Sea w=rough(p,big,rip); if(d<1750.0){ Sea q=sea(p,d,big,rip); float k=smoothstep(1500.0,1750.0,d); w.s=q.s*(1.0-k); w.v=mix(q.v,w.v,k); }
+  c=mix(c,vec4(seen(w,vP,V,al*(.5+texture(tNoise,p/2300.0).g)/PI*(irr(vec3(0,1,0))+uSunCol*sh*max(uSun.y,0.0)),sh),.3),wet); }
  emit(vec4(air(vP,c.rgb,d),c.w),N,.9,vec2(0),0.0); }`;
 
 // ---- the houses: a box for each, or one for a few, and a point of light for each lamp. The numbers in them: build-world.mjs
@@ -216,19 +214,15 @@ void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; vec2 m=(vP.xz+uWO.xy)/uWO.
   c+=(envSample(vec3(R.x,abs(R.y),R.z),.12)*open+uSunCol*sh*min(D_GGX(max(dot(vN,H),0.0),.09),30.0)*.10)*F*g; // glass
   if(uLit>.02){ vec2 w=vU/vec2(3.3,3.4),f=fwidth(w); c+=mix(vec3(1.0,.62,.31),vec3(.95,.92,.86),step(.72,hash12(floor(w*.25)+vI.z*17.0)))*(glitter(w,f,vI.z)*uLit*uPow*(.12+.30*uNight)*(.35+.65*g)); } }
  emit(vec4(air(vP,c,d),0.0),vN,.8,vec2(0),0.0); }`;
-
 // a lamp is a small round glow that is laid over the picture, always some pixels wide, so it never flickers. From far away a pixel covers many of them, most of them behind houses and trees: only as many
 // are drawn as there is room for, each for itself, or a city in the distance would be one blazing stripe. What the others give lies on the ground (uTown). A lamp with a height is the glow in the air over a whole town
-
 const LVS = HOUSE + /* glsl */`in vec2 aG; out vec2 vU; out vec3 vP; flat out vec3 vC; uniform vec2 uGlow; uniform vec4 uSq; uniform sampler2D tWM;
 vec3 place(){ vec3 f=foot(),D=f-uCam,c=tint(iB.w); float d=length(D),px=uPx*d,q=hash12(iA.xy),e=hash12(iA.yx+7.0),b=iB.x/128.0*(.30+2.4*e*e*e*e),red=step(c.g,.1); bool air=iB.y>0.0;
  float room=(max(-D.y/d,0.0)+.012)/(px*px*(textureLod(tWM,iA.xy/uWO.zw,1.0).b+.04)),see=max(max(red,float(air)),smoothstep(q*.75,q*1.1+.002,uGlow.y*room));
- vec2 own=step(uSq.xy,f.xz)*step(f.xz,uSq.zw); if(own.x*own.y>.5) see*=air?smoothstep(4000.0,9000.0,d):smoothstep(1500.0,3000.0,d)*(1.0-red); // the open city has lamps of its own, but not for that far
+ vec2 own=step(uSq.xy,f.xz)*step(f.xz,uSq.zw); if(own.x*own.y>.5) see*=air?smoothstep(4000.0,9000.0,d):smoothstep(2000.0,6000.0,d)*(1.0-red); // the open city has lamps of its own, but not for that far
  vec2 s=air?vec2(iB.z,iB.y*.0625):vec2(px*(1.2+.35*min(b,1.5))); if(d>${REACH}.0||uGlow.x<=0.0||see<=0.0) s=vec2(0);
  D/=d; vec3 r=normalize(vec3(-D.z,0,D.x)),u=cross(r,D); vU=aG; vP=f;
- vC=c*uGlow.x*see*(air?iB.x/128.0*.05*(.4+.6*uHaze):b*.8*pow(9000.0/max(d,2500.0),
-.8)*mix(1.0,
-1.6*smoothstep(-.2,.5,sin(uTime*3.6+f.x)),red));
+ vC=c*uGlow.x*see*(air?iB.x/128.0*.05*(.4+.6*uHaze):b*.8*pow(9000.0/max(d,2500.0),.5)*mix(1.0,1.6*smoothstep(-.2,.5,sin(uTime*3.6+f.x)),red));
  return f+r*aG.x*s.x+u*aG.y*s.y-D*(air?3000.0:30.0); }`;
 const LFS = HAZE + /* glsl */`in vec2 vU; in vec3 vP; flat in vec3 vC; void main(){ float r=dot(vU,vU),d=distance(vP,uCam); if(r>1.0) discard;
  oCol=vec4(vC*(exp(-r*4.5)-.011)*airy((vP-uCam)/d,vP,d).w,0); oNor=vec4(0); oVel=vec4(0); }`;
