@@ -7,10 +7,11 @@ import { fort } from './meridian_fort.js';
 import { fortLive } from './meridian_fort_live.js';
 import { bath } from './meridian_tub.js';
 import { tubLive } from './meridian_tub_live.js';
+import { ship } from './meridian_ship.js';
 import { Gulls } from './gulls.js';
 import { isleLook } from '../seaside.js';
 export default {
-  build(c) { fair(c); light(c); fort(c); bath(c); },
+  build(c) { fair(c); light(c); fort(c); bath(c); ship(c); },
   street(st, c) { toStreet(st, c.city); },
   dress(props, c) { toProps(props, c.city); },
   live(G) {
