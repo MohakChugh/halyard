@@ -18,6 +18,8 @@ in vec2 aG; in vec4 aI; uniform float uG;
 vec2 patchXZ(out float d,float q){ float lv=floor(aI.w),pt=step(.25,aI.w-lv),s=aI.z/uG,st=(1.0+pt)*q; vec2 g=aG; if(pt>.5) g-=mod(g,2.0*q); vec2 w=aI.xy+g*s; float r=${RANGE.toFixed(1)}*exp2(lv); d=length(vec3(w.x-uCam.x,uCty.w,w.y-uCam.z)); g-=mod(g,2.0*st)*clamp((d-r*.8)/(r*.2),0.0,1.0); return aI.xy+g*s; }
 `;
 const TVS = HGT + PATCH + 'out vec3 vP,vN; vec3 place(){ float d; vec2 w=patchXZ(d,Q); vec3 h=land(w,d); vP=vec3(w.x,h.x,w.y); vN=normalize(vec3(-h.y,1.0,-h.z)); return vP; }';
+
+
 // a flood: a round pool (x, z, radius, height) between two x, that runs out at its edge
 const FLOOD = 'uniform vec4 uFlood; uniform vec2 uFloodE;';
 // the bed under it; and how high the waves go over that depth: a third of the full height in a harbour, nothing on the beach
