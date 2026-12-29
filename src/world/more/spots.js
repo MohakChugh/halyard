@@ -10,6 +10,8 @@ export const AT = {
   fort: [560, 2, 3440, 0], cannon: [506.4, 13, 3440, -1.44], cannon2: [-1140, 1.8, 3682, 1.729], heap: [533.5, 2, 3415, .4], swing: [560 + 57.6 * Math.SQRT1_2, 13, 3440 + 57.6 * Math.SQRT1_2, PI / 4], jetty: [560, 1.2, 3324, 0],
   // The Bathtub, middle 4700, 700: a round floor; its long side looks towards the city
   tub: [4700, 1.2, 700, -PI / 2 + .35],
+  // The Perpetua, middle 2500, 4800: amidships, on the sand; x is towards the bow, which looks at the city
+  ship: [2500, 1.4, 4800, PI / 2 - .16],
   men: [-2478, 21.6, 1298, 0], arch2: [-2392, -1.7, 1300, .35], plank: [-2497.2, 19.35, 1372.5, -PI / 2],
 };
 // a point of a site in the world, with a direction: x, y, z from its middle

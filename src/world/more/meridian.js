@@ -8,16 +8,18 @@ import { fortLive } from './meridian_fort_live.js';
 import { bath } from './meridian_tub.js';
 import { tubLive } from './meridian_tub_live.js';
 import { theTube, tubeWay, tubeSigns } from './meridian_tube.js';
+import { ship } from './meridian_ship.js';
+import { shipLive } from './meridian_ship_live.js';
 import { Gulls } from './gulls.js';
 import { isleLook } from '../seaside.js';
 import { PLACES } from '../../game/cast.js';
 export default {
-  build(c) { fair(c); light(c); fort(c); bath(c); theTube(c); },
+  build(c) { fair(c); light(c); fort(c); bath(c); theTube(c); ship(c); },
   pave(g) { tubeWay(g); },
   street(st, c) { toStreet(st, c.city); },
   dress(props, c) { toProps(props, c.city); tubeSigns(props.P, k => PLACES[k].name); },
   live(G) {
-    const stage = new Stage(G), gulls = new Gulls(G), parts = [fairLive(G, stage, gulls), lightLive(G, stage, gulls), fortLive(G, stage, gulls), tubLive(G, stage, gulls)], all = k => Object.assign({}, ...parts.map(p => p[k])), paths = all('paths'), on = all('on'), run = all('run');
+    const stage = new Stage(G), gulls = new Gulls(G), parts = [fairLive(G, stage, gulls), lightLive(G, stage, gulls), fortLive(G, stage, gulls), tubLive(G, stage, gulls), shipLive(G, stage, gulls)], all = k => Object.assign({}, ...parts.map(p => p[k])), paths = all('paths'), on = all('on'), run = all('run');
     return { paths, on(id, n) { on[id]?.(n); }, run(id) { return run[id]?.(); }, update(dt) { isleLook(G.ground, G.P.camera.position, G.P.lod); stage.update(dt); gulls.update(dt); for (const p of parts) p.update?.(dt); } };
   },
 };
