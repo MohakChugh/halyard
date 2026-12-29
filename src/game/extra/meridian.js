@@ -3,12 +3,12 @@ import { on, cork } from '../../world/more/spots.js';
 const at = (...p) => on(...p).slice(0, 3), down = Array.from({ length: 73 }, (_, i) => at('cork', ...cork(i / 72, 0, .02)));
 
 export const PLACES = [
-  { id: 'sunday', n: 'Sunday Island', at: at('band'), r: 170, to: on('pier', 0, 0, 30, Math.PI), call: 'South of the point there is an island where it is always Sunday. I have checked on a Tuesday. The wheel turns, the snails race, and nobody has ever asked for a ticket.' },
+  { id: 'sunday', n: 'Sunday Island', at: at('band'), r: 170, to: on('pier', 0, 0, 5, Math.PI), call: 'South of the point there is an island where it is always Sunday. I have checked on a Tuesday. The wheel turns, the snails race, and nobody has ever asked for a ticket.' },
 ];
 
 export const SECRETS = [
-  { id: 'lostprop', n: 'The lost property office', at: at('pier', -.9, -2.35, 95.2), r: 3.4, hint: 'Everything ever dropped off the pier on Sunday Island has to be somewhere. It is not far. Think lower.', say: 'Nineteen umbrellas, eleven left gloves and one set of teeth. Nobody has ever come back for the teeth.' },
-  { id: 'axle', n: 'The still point', at: at('wheel', 1, 29.52, 3.4), r: 3, hint: 'Everything on the Slow Giant goes round. One place does not.', say: 'A table for one, a pot of tea, still warm. The whole island turns around this cup.' },
+  { id: 'lostprop', n: 'The lost property office', at: at('pier', -.9, -2.35, 95.2), r: 3.4, hint: 'Everything ever dropped off the pier has to be somewhere. Think lower.', call: 'Everything that was ever dropped off the pier on Sunday Island has to be somewhere. It is not far. Think lower.', say: 'Nineteen umbrellas, eleven left gloves and one set of teeth. Nobody has ever come back for the teeth.' },
+  { id: 'axle', n: 'The still point', at: at('wheel', 1, 29.52, 3.4), r: 3, hint: 'Everything on the Slow Giant goes round. One place does not.', call: 'Everything on the big wheel goes round. One place does not. I would have breakfast there.', say: 'A table for one and a pot of tea, still warm. The whole island turns around this cup.' },
 ];
 
 export const DOINGS = [
