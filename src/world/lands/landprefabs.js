@@ -1,10 +1,7 @@
 // Small things that only stand in the four lands: roof pavilions, bay windows, chimney pots. Same builder as ../prefabs.js; local +z faces the street.
-import { PREFABS as D, M } from '../prefabs.js'; import { LOD, RANGE, NOSH, BIG } from '../props.js';
+import { PREFABS as D, M, PEN } from '../prefabs.js'; import { LOD, RANGE, NOSH, BIG } from '../props.js';
 const add = (n, range, fn, o = {}) => { D[n] = fn; RANGE[n] = range; if (o.flat) NOSH.add(n); if (o.big) BIG.add(n); };
-// what things are made of: photographed surfaces (../surfaces.js) with a colour; without one each thing brings its own
-const scan = (n, o) => (b, c, p) => b.scan(n, c ?? 0xffffff, { inst: c === undefined ? 1 : 0, ...o, ...p });
-const wood = scan('planks', { wear: .6 }), iron = scan('paintedMetal', { rough: .55, metal: .4, wear: .5 }), paint = scan('paintedMetal', { rough: .5, metal: .1, wear: .5 }), bronze = scan('paintedMetal', { rough: .38, metal: .85, wear: .2 }), wall = scan('stucco', { wear: .7 }),
-  clay = scan('stucco', { size: .5, wear: .6 }), concrete = scan('concrete', { wear: .6 }), stone = scan('cutstone', { wear: .6 }), brick = scan('brickRed', { own: true, wear: .7, moss: .1 });
+const { wood, iron, paint, bronze, wall, clay, concrete, stone, brick } = PEN;
 // a box full of leaves: n of them round (x, y, z), w wide and d deep
 const tuft = (b, x, y, z, w, d, n, r) => { let k = 7; const R = () => (k = k * 16807 % 2147483647) / 2147483647; b.s(0xffffff, .8, 0, M.leaf, 0); b.c = [150, 190, 110, 204]; for (let i = 0; i < n; i++) { const K = b.leafCard([x + (R() - .5) * w, y + R() * r * .6, z + (R() - .5) * d], [R() - .5, .6, R() - .5], r, 0, R() * 6), j = b.n; K.slice(0, 4).forEach((v, q) => { const l = Math.hypot(v[0] - x, .5, v[2] - z); b.v(v, [(v[0] - x) / l, .5 / l, (v[2] - z) / l], q === 1 || q === 2 ? .5 : 0, q > 1 ? 1 : 0); }); b.I.push(j, j + 1, j + 2, j, j + 2, j + 3); } };
 add('pot', 240, b => { clay(b, 0x9a5a3c); b.cyl([0, 0, 0], [0, .5, 0], .13, .105, 7, 0); clay(b, 0x7b4a34); b.cyl([0, .46, 0], [0, .56, 0], .135, .135, 7); b.s(0x0a0a0a, .9); b.cyl([0, .561, 0], [0, .565, 0], .09, .09, 7, 2); }, { flat: 1 });

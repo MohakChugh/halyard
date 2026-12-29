@@ -129,7 +129,7 @@ Where things are:
 - `src/game/hints.js`, `src/game/cheats.js`: what to say to somebody who is stuck, and the codes
 - `src/game/assist.js`: the orange button; `src/ui/touch.js`: the touch controls; `src/ui/pick.js`: the choice of hero and city
 - `src/render/`: light, sky, water and picture; `src/render/squeeze.js` packs the textures on the graphics chip while the game loads
-- `src/core/util.js`: how files are fetched, checked and kept on the device; `sw.js` hands out the page without a connection, `src/ui/app.js` is the Install button and the progress code
+- `src/core/store.js`: how files are fetched, checked and kept on the device, and what takes long to work out as well; `src/ui/stock.js` is the page while everything arrives, `sw.js` hands out the page without a connection, `src/ui/app.js` is the part of the settings called This device, the Install button and the progress code
 - `src/core/exact.js`: why a city is the same in every browser
 - `tools/film/`: a pilot that plays the game and films the clips of the hints: `node tools/film/film.mjs` makes all of them again (needs [ffmpeg](https://ffmpeg.org))
 - `tools/build-*.mjs`: turn downloaded source material into `assets/`: people, heroes, trees, rooms, measured ground
@@ -140,7 +140,8 @@ Where things are:
 npm test                              the cities, everything that can be bumped into, saves, and a hint with a clip for every step
 bash test/check.sh                    every file parses and the game bundles
 node test/start.mjs                   starts it like a first visitor and times every step
-node test/app.mjs                     comes back, also without a connection, after an update and from the home screen of a phone
+node test/app.mjs [part ...]          comes back: everything arrives once and stays, over a line that breaks, on a full device, without a connection, after an update, from the home screen of a phone
+node test/onefile.mjs                 dist/halyard.html from the disk without any network, through all five cities
 node test/play.mjs [group ...]        plays the real game with keys, gamepad and thumbs
 node test/heroes.mjs [hero ...]       moves and fights with the four other heroes
 node test/lands.mjs [city ...]        towns, hills, water, people, traffic and maps of the four other cities
