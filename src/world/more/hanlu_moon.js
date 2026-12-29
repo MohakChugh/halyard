@@ -19,11 +19,12 @@ function hare(b, pose, n) {
 }
 for (const i of [0, 1, 2]) { add('gateHare' + i, 900, b => hare(b, i, 9)); add('gateHareF' + i, 900, b => hare(b, i, 4)); }
 // the moon itself, one metre in radius: plains of dust, craters with bright rims
-add('moonOrb', 3000, b => {
-  const R = rng(1969), K = Array.from({ length: 34 }, () => { const v = R() * 2 - 1, a = R() * TAU, q = Math.sqrt(1 - v * v); return [cos(a) * q, v, sin(a) * q, .05 + R() ** 3 * .24]; }), n = 112, m = 64, D = (i, j) => { const v = -cos(i / m * PI), q = Math.sqrt(max(0, 1 - v * v)), a = -j / n * TAU; return [cos(a) * q, v, sin(a) * q]; };
-  const S = Array.from({ length: m + 1 }, (_, i) => Array.from({ length: n }, (_, j) => { const p = D(i, j); let h = 0, c = .62 + .3 * smooth(.42, .62, chance(p[0] * 1.7 + 4, p[1] * 1.7, p[2] * 1.7)) + .12 * chance(p[0] * 9, p[1] * 9, p[2] * 9); for (const k of K) { const d = hypot(p[0] - k[0], p[1] - k[1], p[2] - k[2]) / k[3]; if (d < 1.5) { h += (d < 1 ? -.10 * (1 - d * d) : 0) * k[3] + .05 * k[3] * Math.exp(-(((d - 1) / .16) ** 2)); c += .22 * Math.exp(-(((d - 1) / .2) ** 2)) - (d < .85 ? .12 : 0); } } return [p.map(e => e * (1 + h)), clamp(c, .3, 1)]; }));
-  glow(b, 0xf4e8cc, .7); skin(b, S.map(r => r.map(q => q[0])), { wrap: 1, dye: (i, j) => blend(0x4e4a40, 0xe6dcc2, S[i][j][1]) });
-});
+const moon = b => {
+  const R = rng(1969), K = Array.from({ length: 58 }, () => { const v = R() * 2 - 1, a = R() * TAU, q = Math.sqrt(1 - v * v); return [cos(a) * q, v, sin(a) * q, .05 + R() ** 2.2 * .24]; }), n = 96, m = 56, D = (i, j) => { const v = -cos(i / m * PI), q = Math.sqrt(max(0, 1 - v * v)), a = -j / n * TAU; return [cos(a) * q, v, sin(a) * q]; };
+  const S = Array.from({ length: m + 1 }, (_, i) => Array.from({ length: n }, (_, j) => { const p = D(i, j); let h = 0, c = .16 + .56 * smooth(.36, .60, chance(p[0] * 1.6 + 4, p[1] * 1.6, p[2] * 1.6) + .16 * (chance(p[0] * 5, p[1] * 5, p[2] * 5) - .5)) + .22 * chance(p[0] * 11, p[1] * 11, p[2] * 11); for (const k of K) { const d = hypot(p[0] - k[0], p[1] - k[1], p[2] - k[2]) / k[3]; if (d < 1.5) { h += (d < 1 ? -.24 * (1 - d * d) : 0) * k[3] + .09 * k[3] * Math.exp(-(((d - 1) / .16) ** 2)); c += .30 * Math.exp(-(((d - 1) / .22) ** 2)) - (d < .85 ? .14 : 0); } } return [p.map(e => e * (1 + h)), clamp(c, 0, 1)]; }));
+  b.scan('rock', 0xe8dcc0, { own: true, size: 7, wear: 0, rough: .95 }); skin(b, S.map(r => r.map(q => q[0])), { wrap: 1, dye: (i, j) => blend(0xb4ab96, 0xfff4da, S[i][j][1]) });
+};
+add('moonOrb', 3000, moon);
 
 // ---- the tea rope: one rope that runs round a wheel at both ends with a basket every so often, and a second one without, for whoever is in a hurry
 const TOP = [...at(14, 15.4), GY + 2.95], BOTTOM = [-647.5, -4312], SAG = 21, HALF = 1.3, FAST = 2.5, PX = 3.35;
@@ -46,12 +47,11 @@ const sacks = b => {
   const R = rng(12), pinch = u => 1 - .93 * abs(u) ** 5;
   for (let i = 0; i < 26; i++) {
     const a = R() * TAU, r = R() ** .7 * 2.3, x = cos(a) * r * 1.25, z = sin(a) * r, y = max(0, .85 - r * .4) + R() * .06, t = R() * PI, l = .52 + R() * .1, w = .30 + R() * .05, f = R() * 6; pen(b, 'cloth', blend(0x9a8152, 0x7c6a48, R()));
-    skin(b, Array.from({ length: 13 }, (_, i) => Array.from({ length: 13 }, (_, j) => { const u = i / 6 - 1, g = -j / 12 * TAU, k = pinch(u), wide = 1 + .10 * u * u + .035 * sin(u * 17 + f), X = u * l, Y = .17 + sin(g) * .19 * k * (1 + .08 * sin(j * 2.1 + u * 9 + f)), Z = cos(g) * w * wide; return [x + X * cos(t) + Z * sin(t), y + Y, z - X * sin(t) + Z * cos(t)]; })));
-    pen(b, 'rope', 0xd8c8a0); for (const e of [1, -1]) tube(b, Array.from({ length: 7 }, (_, q) => { const Z = (q / 6 - .5) * w * 2, X = e * (l - .05); return [x + X * cos(t) + Z * sin(t), y + .17 + (q & 1 ? .02 : -.02), z - X * sin(t) + Z * cos(t)]; }), .008, 4);
+    skin(b, Array.from({ length: 10 }, (_, i) => Array.from({ length: 12 }, (_, j) => { const u = i / 4.5 - 1, g = -j / 11 * TAU, k = pinch(u), wide = 1 + .10 * u * u + .035 * sin(u * 17 + f), X = u * l, Y = .17 + sin(g) * .19 * k * (1 + .08 * sin(j * 2.1 + u * 9 + f)), Z = cos(g) * w * wide; return [x + X * cos(t) + Z * sin(t), y + Y, z - X * sin(t) + Z * cos(t)]; })));
   }
 };
 export function rope(k) {
-  const hB = k.h(...BOTTOM), [tx, tz] = TOP;
+  const hB = k.h(...BOTTOM), [tx, tz] = TOP; k.slide = SLIDE(k);
   k.shape(b => { station(b, 7, 1); const R = rng(8); pen(b, 'timber', 0x6a4830); for (const x of [-2.7, 0, 2.7]) b.bar([x, -.22, -.6], [x, -.22, 7.4], .16, .22); boards(b, 6.2, -.6, 7.4, .02, R, 0x9a7a52, .2, .05); for (const x of [-2.7, 2.7]) for (const z of [4.4, 7.1]) { const g = k.h(tx + x, tz + z) - GY - .3; pen(b, 'timber', 0x64503a, { moss: .4 }); b.bar([x, g, z], [x, -.3, z], .2, .2); pen(b, 'stone', 0x9a9484, { moss: .6 }); b.box(x - .35, g - .2, z - .35, x + .35, g + .35, z + .35, 'b'); } for (const z of [4.4, 7.1]) { const g = max(...[-2.7, 2.7].map(x => k.h(tx + x, tz + z) - GY)) + .4; pen(b, 'timber', 0x64503a); b.bar([-2.7, g, z], [2.7, -.5, z], .12, .12); b.bar([2.7, g, z], [-2.7, -.5, z], .12, .12); } pen(b, 'timber', 0x7a5636); for (const x of [-3.05, 3.05]) { for (const z of [2.6, 5, 7.3]) b.bar([x, 0, z], [x, 1.02, z], .09, .09); for (const y of [.55, 1.0]) b.bar([x, y, 2.6], [x, y, 7.3], .07, .07); } }, tx, GY, tz, 45, [[260, b => { station(b, 7, 1); pen(b, 'plank', 0x9a7a52); b.box(-3.1, -.25, -.6, 3.1, .02, 7.4); }]]);
   k.shape(b => { station(b, 7, -1); pen(b, 'plank', 0x8a6a48); for (let i = 0; i < 9; i++) b.box(-3.2, -.12, -1 + i * .5, 3.2, .05, -.54 + i * .5, 'b'); }, BOTTOM[0], hB, BOTTOM[1], 45, [[260, b => station(b, 7, -1)]]);
   k.shape(b => { b.s(0x5a5248, .8, .1, 21); for (const x of [-HALF, HALF, FAST]) { const n = 60; for (let i = 0; i < n; i++) { const p = ropeAt(k, i / n, x), q = ropeAt(k, (i + 1) / n, x); b.cyl([p[0] - tx, p[1] - 200, p[2] + 4700], [q[0] - tx, q[1] - 200, q[2] + 4700], x === FAST ? .028 : .022, x === FAST ? .028 : .022, 5, 0); } } }, tx, 200, -4700, 460);
@@ -82,7 +82,7 @@ export class Hills {
     }
     for (const h of this.h) h.flush();
     // the moon
-    if (on && far < 3000) { const z = smooth(0, 14.5, r) * (1 - smooth(T - 6, T - .6, r)), e = max(.01, z) * 11.5; q[0] = GX; q[1] = GY + C + .5 * sin(r * .8) * z; q[2] = GZ; q[3] = r * .12; this.m.push(q, q, WHITE, .5, false, e, .2, .1); const P = { x: GX, y: q[1], z: GZ }; G.fx.orb(P, e * 1.5, [.5, .44, .30].map(v => v * z), 1, .35); G.fx.light(P, [9 * z, 7.6 * z, 5 * z], 75, 1); }
+    if (on && far < 3000) { const z = smooth(0, 14.5, r) * (1 - smooth(T - 6, T - .6, r)), e = max(.01, z) * 11.5; q[0] = GX; q[1] = GY + C + .5 * sin(r * .8) * z; q[2] = GZ; q[3] = r * .12; this.m.push(q, q, WHITE, .5, false, e, .2, .1); const P = { x: GX, y: q[1], z: GZ }; G.fx.orb(P, e * 1.5, [.5, .44, .30].map(v => v * z), 1, .35); for (const [a, y, b] of [[0, .4, 1.7], [0, .4, -1.7], [1.7, .2, 0], [-1.7, .2, 0]]) G.fx.light({ x: P.x + a * e, y: P.y + y * e, z: P.z + b * e }, [7 * z, 6 * z, 4 * z], 40, 1); }
     this.m.flush();
     // the baskets: full ones come down on one side, empty ones go up on the other
     this.s = (this.s + dt * 1.9) % (this.L * 2 + TAU * HALF); const mid = hypot(c.x - TOP[0], c.z + 4700); if (mid < 1500) {

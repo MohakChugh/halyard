@@ -9,7 +9,7 @@ rocks, rooms    Poly Haven (polyhaven.com) and ambientCG (ambientcg.com), CC0 1.
                 from these scans of theirs: rock_wall_10, floor_tiles_02,
                 dark_planks, rough_wood, walnut_veneer, bamboo_wall,
                 bamboo_veneer, old_planks_02, marble_cliff_05, blue_metal_plate,
-                rough_linen, worn_rock_natural_01, clay_floor_001,
+                worn_rock_natural_01, clay_floor_001,
                 red_plaster_weathered, painted_plaster_wall, red_brick_03,
                 mud_cracked_dry_03, brown_planks_03, mossy_rock; Metal058C,
                 LeafSet024, Rock045, Rock064, Ground052, Ground056,

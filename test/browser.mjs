@@ -7,6 +7,8 @@ export const open = ({ free, sound } = {}) => kind === 'chrome' ? pw.chromium.la
 export const visitor = async (b, o) => { if (kind !== 'webkit') return b.newContext(o); const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'halyard-')), c = await pw.webkit.launchPersistentContext(dir, { headless: true, ...o }); c.on('close', () => fs.rmSync(dir, { recursive: true, force: true })); return c; };
 // what a page must never say: an error, or that the graphics driver was asked for something it refused, which browsers call a warning
 export const loud = m => m.type() === 'error' || /INVALID_(OPERATION|ENUM|VALUE|FRAMEBUFFER)|WebGL warning: (?!\w+: (Drawing without|Tex image .* lazy))/.test(m.text());
+// waits by the game's own clock: it counts 50 ms at most for one picture, so on a busy computer it falls behind the clock on the wall, and nothing is there yet when that one says so. wait.t: how much was waited so far
+export const pace = p => { const wait = async ms => { await p.evaluate(ms => new Promise(r => { let a = performance.now(), n = 0; const k = () => { const b = performance.now(); n += Math.min(50, b - a); a = b; n < ms ? requestAnimationFrame(k) : r(); }; requestAnimationFrame(k); }), ms); wait.t += ms; }; wait.t = 0; return wait; };
 // a port nobody uses: several tests may run at the same time
 export const port = await new Promise(r => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
 // serves this folder to this computer until the test is over, however it ends. With '--dev' the game is built again on every page load
