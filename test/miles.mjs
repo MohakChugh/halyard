@@ -15,7 +15,7 @@ const KINDS = ['car', 'bus', 'tuk', 'metro', 'rail', 'boat', 'sail', 'ship', 'lo
 const CONTROLS = /\b(press|tap|click|buttons?|joystick|thumb|swipe|keyboard|mouse|trigger|gamepad|wasd|space ?bar|controls?)\b/i;
 // Small children play this. What would be dangerous for anybody else is told as something only this hero can do (ONLY), never as what somebody ordinary did for fun (KIN):
 // these conditions, these heights, and every jump into the water from more than 5 m
-const DARING = /^(roof|fast|leap|drop|low|fall|wall|swing|trick|launch|ledge|still|sail|coat|swoop)$/, HIGH = /^(m_top|m_dawn|m_night|m_cross|h_summit|c_top|v_summit|r_line|._find)$/;
+const DARING = /^(roof|fast|leap|drop|low|fall|wall|swing|trick|launch|ledge|still|sail|coat|swoop)$/, HIGH = /^(m_top|m_dawn|m_night|m_cross|h_summit|c_top|v_summit|r_line|s_axle|._find)$/;
 const ONLY = /\b(nobody (else|but|can|could|may|rides)|only (you|your|one)|exactly one|everybody (else|except|but)|except you|other people)\b/i;
 const KIN = /\b(cousins?|nephews?|nieces?|uncles?|aunts?|brothers?|sisters?|gran|grand\w+|child|children|kids?|boys?|girls?|friends?)\b/i;
 const deep = new Set(LANDS.flatMap(l => (EXTRA[l]?.DOINGS ?? []).filter(o => o.k === 'dive' && o.at[1] - o.pool[1] > 5).map(o => 'd_' + o.id)));
