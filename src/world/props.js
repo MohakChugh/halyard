@@ -1,7 +1,7 @@
 // Instanced prop renderer: one shader, per-type instance lists sorted into 64 m cells and refilled around the camera every frame.
 import * as THREE from 'three'; import { surface } from '../render/mats.js'; import { U } from '../render/glsl.js'; import { PREFABS, buildPrefab, PB, CARS } from './prefabs.js';
 import { hypot, sin, cos } from '../core/exact.js'; import { CARV, CARF, CARM } from './carshade.js'; import { SCANF } from './surfaces.js'; import { SAND } from '../render/sand.js'; import { RIGV, RIGF, PANE } from './craft/shade.js'; import { artSheet } from './craft/art.js';
-const WHEELED = /^(car_|bus|v_gondola$)/; // these get the shader that draws what is on and in a vehicle
+const WHEELED = /^(car_|bus)/; // these get the shader that draws what is on and in a vehicle
 const RIGGED = /^(v_|longboat|matboat|rowboat|dragonboat|lorry|handcart|bus|car_)/; // and these the one for ships, trains and aircraft: craft/shade.js
 const under = n => { const k = CARS[n.replace?.(/^car_/, '')]; return k ? [k.L / 2 - .12, k.W / 2 - .07] : n === 'bus' ? [5.9, 1.2] : null; }; // the ground it stands over
 const CS = 64; let X0 = -1728, Z0 = -3456, CW = 70, CH = 108, Y0 = -3, Y1 = 420; // the grid covers New Meridian; the four lands ask for a wider one before the first Props is made
@@ -147,7 +147,7 @@ void main(){ GRID(vP.xz) bool gone=vF<.99&&ign(gl_FragCoord.xy+7.0)>vF;
  if(m>=64){ scan(m,tint,nz,nf,N,s); s.room=float(int(vK.z*255.0+.5)>>6)*.31; } /* the two bits above wear and moss: inside a room */
 #endif
 #ifdef RIG
- else if(m>39&&m<64) gear(m,tint,v,lit,nz,nf,N,s,clear,gone);
+ else if(m>38&&m<64) gear(m,tint,v,lit,nz,nf,N,s,clear,gone);
 #endif
 #ifdef CAR
 CARMAIN#endif
