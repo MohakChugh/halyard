@@ -7,10 +7,10 @@ const want = process.argv.slice(2).length ? process.argv.slice(2) : ['hanlu', 'c
 // runs in the game: places the trees and draws them in tiles, because a picture of 4096 x 4096 is too much at once. Gives back colour and height, then direction
 const shoot = async ([S, Z, SIDE, HIGH]) => {
   const G = window.__game, T = G.THREE, F = G.flora, W = F.W, r = G.P.r; let s = 12345; const rnd = () => (s = Math.imul(s, 1664525) + 1013904223 >>> 0) / 4294967296;
-  const tot = W.trees.reduce((a, k) => a + k[1], 0), list = [], far = v => Math.min(Math.abs(v), SIDE - Math.abs(v));
-  // big trees first, then smaller ones into the gaps, over the edge and round again
-  for (let pass = 0; pass < 3; pass++) for (let n = 0; n < 26000; n++) { let q = rnd() * tot, k = W.trees[0]; for (const e of W.trees) if ((q -= e[1]) < 0) { k = e; break; }
-    const big = [1, .78, .55][pass], size = (k[2] + (k[3] - k[2]) * rnd()) * big * 1.02, R = F.shapes[k[0]].R * size, x = rnd() * SIDE, z = rnd() * SIDE; if (list.some(t => Math.hypot(far(x - t.x), far(z - t.z)) < (R + t.R) * [.70, .62, .50][pass])) continue;
+  const grow = W.trees.filter(k => k[7] !== 2 && k[6] > 100), tot = grow.reduce((a, k) => a + k[1], 0), list = [], far = v => Math.min(Math.abs(v), SIDE - Math.abs(v));
+  // big trees first, then smaller ones into the gaps, over the edge and round again. None that only grow in the open or on the shore
+  for (let pass = 0; pass < 4; pass++) for (let n = 0; n < 30000; n++) { let q = rnd() * tot, k = grow[0]; for (const e of grow) if ((q -= e[1]) < 0) { k = e; break; }
+    const big = [1, .82, .66, .52][pass], size = (k[2] + (k[3] - k[2]) * rnd()) * big * 1.02, R = F.shapes[k[0]].R * size, x = rnd() * SIDE, z = rnd() * SIDE; if (list.some(t => Math.hypot(far(x - t.x), far(z - t.z)) < (R + t.R) * [.62, .55, .50, .46][pass])) continue;
     const c = k[4][Math.floor(rnd() * k[4].length)], u = .78 + .44 * rnd(); list.push({ k: k[0], x, z, s: size, R, w: rnd() * 6.2832, c: c.slice(0, 3).map(v => v * u), g: c[3] }); }
   const sc = new T.Scene(), kinds = [...new Set(list.map(t => t.k))];
   // the game's own shader for plants, but for its last part: colour with the shade inside the crown and how high the point lies, then which way it faces
