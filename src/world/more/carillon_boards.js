@@ -1,5 +1,5 @@
 // Adverts painted on the gables of Carillon: sixteen of them on one sheet, four by four. The shops are the ones down in the streets (lands/landstreet.js), the paint is older than most customers.
-import * as THREE from 'three'; import { rng } from '../../core/util.js';
+import * as THREE from 'three'; import { rng, shed } from '../../core/util.js';
 const { PI, cos, sin } = Math, W = 512, H = 256;
 // what it says in large, what it says below, paint and letters, the picture beside it
 const ADS = [['Pell’s Candles', 'They burn evenly', '#17302c', '#f0dfb4', 'candle'], ['GRIMSBOROUGH TEA', 'Made for fog', '#6e1f1a', '#f6e7c4', 'pot'], ['Fennimore Pies', 'Warm to the very end', '#d9b262', '#3a1c12', 'pie'], ['CRAKE & DAUGHTERS', 'Umbrellas that mind the wind', '#1c2f4a', '#e9dcc0', 'brolly'],
@@ -28,4 +28,4 @@ export function boards() { const c = document.createElement('canvas'); c.width =
     g.save(); g.translate(W - 112, 128); DRAW[k](g, bg); g.restore(); g.fillStyle = fg; g.textBaseline = 'middle'; const say = (t, f, y, w, s) => { do g.font = f.replace('%', s--); while (g.measureText(t).width > w); g.fillText(t, 38, y); }, old = i % 3 !== 1;
     const w = a.split(' '), two = a.length > 9 && w.length > 1, cut = Math.ceil(w.length / 2), F = old ? 'italic 700 %px Georgia, serif' : '700 %px Georgia, serif'; if (two) { say(w.slice(0, cut).join(' '), F, 66, 300, 66); say(w.slice(cut).join(' '), F, 134, 300, 66); } else say(a, F, 100, 300, 92); say(b, '700 %px Georgia, serif', 205, 330, 27);
     /* rain and sun have been at it: bare bricks show through, course by course */ for (let n = 0; n < 420; n++) { const y = Math.floor(R() * 40) * 6.4, q = R(); g.globalAlpha = .1 + q * q * .55; g.fillStyle = R() < .6 ? '#8d5a47' : '#b7a58e'; g.fillRect(R() * W, y, 6 + R() * 17, 5.2); } g.globalAlpha = .1; g.fillStyle = '#000'; for (let y = 0; y < H; y += 6.4) g.fillRect(0, y, W, 1); for (let n = 0; n < 7; n++) { g.globalAlpha = .05 + R() * .08; g.fillRect(R() * W, 0, 8 + R() * 26, H); } g.restore(); });
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.onUpdate = shed; return t; }
