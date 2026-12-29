@@ -1,6 +1,6 @@
 // Out in the bay. Old Button: an island that is a turtle. Grass and trees grow on its shell, somebody lives on top, there is a way in at the back, and when one scratches its neck it lifts its head.
 import { rng, lerp, clamp, smooth } from '../../core/util.js';
-import { add, pen, glow, skin, tube, curve, plate, boards, leaves, lantern, blend, chance, nrm, sub, cross, sin, cos, atan2, hypot, min, max, abs, sqrt, floor, round, PI, TAU, SEA } from './hanlu_kit.js';
+import { add, pen, glow, skin, tube, curve, leaves, boulder, blend, chance, nrm, cross, sin, cos, atan2, hypot, min, max, abs, sqrt, floor, round, PI, TAU, SEA } from './hanlu_kit.js';
 import { settle } from './hanlu_house.js';
 export const TURTLE = [-300, 3050];
 // ---- the shell. Everything about the turtle is measured from its middle at the water line; its head looks towards -z, to the town
@@ -24,11 +24,17 @@ const denFloor = (x, z) => { const [a, c] = along(x, z); return lerp(.45, -3.3, 
 const inDen = (x, z, o = 0) => { const [a, c] = along(x, z); return hypot(a, c) < 8.2 + o || a > 0 && a < REACH + 4 && abs(c) < 2.3 + o; };
 const roofDen = (x, z) => { const [a, c] = along(x, z), r = hypot(a, c); return r < 8.3 ? 6.5 - 4.4 * (r / 8.3) ** 3 : 2.3; };
 
-function turtle(b, N = 104) {
-  const P = Array.from({ length: N + 1 }, (_, i) => Array.from({ length: N + 1 }, (_, j) => { const u = j / N * 2 - 1, v = i / N * 2 - 1, X = u * sqrt(1 - v * v / 2), Z = v * sqrt(1 - u * u / 2), z = Z * B, x = X * wide(z); return [x, shell(x, z), z]; }));
-  const hole = (x, z, y) => { const [a, c] = along(x, z); return a > REACH - 3.2 && abs(c) < 2.0 && y < 3.4; };
+// a corner of the net that comes to lie beside a seam between two plates is moved onto it (g: how wide a mesh is), so that the seams run clean
+function onSeam(x, z, g) {
+  const d = PLATES.map((p, i) => [hypot(x - p[0], z - p[1]) / p[2], i]).sort((a, b) => a[0] - b[0]), [a, c] = d, p = PLATES[a[1]], q = PLATES[c[1]], f = c[0] - a[0], gx = (x - q[0]) / (q[2] * q[2] * c[0] || 1) - (x - p[0]) / (p[2] * p[2] * a[0] || 1), gz = (z - q[1]) / (q[2] * q[2] * c[0] || 1) - (z - p[1]) / (p[2] * p[2] * a[0] || 1), l = gx * gx + gz * gz, r = out(x, z);
+  if (l > .01 && f / sqrt(l) < g * .52 && r < .97 && r > .3) { x -= gx * f / l; z -= gz * f / l; } return [x, shell(x, z), z];
+}
+
+function turtle(b, N = 112) {
+  const P = Array.from({ length: N + 1 }, (_, i) => Array.from({ length: N + 1 }, (_, j) => { const u = j / N * 2 - 1, v = i / N * 2 - 1, X = u * sqrt(1 - v * v / 2), Z = v * sqrt(1 - u * u / 2), z = Z * B, x = X * wide(z); return onSeam(x, z, B * 2 / N); }));
+  const deep = (i, j) => plateAt(P[i][j][0], P[i][j][2])[1], hole = (x, z, y) => { const [a, c] = along(x, z); return a > REACH - 3.2 && abs(c) < 2.0 && y < 3.4; };
   const dye = (x, y, z) => { const [n, e] = plateAt(x, z), r = out(x, z), k = chance(n * 3.7, 1, n), g = chance(x * .19, 3, z * .19), f = chance(x * 1.5, 7, z * 1.5); let c = blend(blend(0x91876b, 0x6d6950, k), 0x55604a, g * .55); c = blend(c, 0xb8ad86, smooth(1.0, 2.8, e) * (.25 + .4 * f)); c = blend(c, 0x2c331a, smooth(1.0, .2, e) * .9); if (r < .3) c = blend(c, 0x5c6a34, smooth(.3, .22, r)); return y < 1.7 ? blend(c, 0x333a2c, smooth(1.7, .5, y) * .8) : c; };
-  pen(b, 'rock', 0x857d66, { moss: .42 }); skin(b, P, { side: -1, dye: (i, j) => dye(...P[i][j]), hole: (i, j) => hole((P[i][j][0] + P[i + 1][j + 1][0]) / 2, (P[i][j][2] + P[i + 1][j + 1][2]) / 2, P[i][j][1]) });
+  pen(b, 'rock', 0x857d66, { moss: .42 }); skin(b, P, { side: -1, flip: (i, j) => deep(i, j + 1) + deep(i + 1, j) < deep(i, j) + deep(i + 1, j + 1), dye: (i, j) => dye(...P[i][j]), hole: (i, j) => hole((P[i][j][0] + P[i + 1][j + 1][0]) / 2, (P[i][j][2] + P[i + 1][j + 1][2]) / 2, P[i][j][1]) });
   // the edge, thick and scalloped, and what is under water
   const M = N * 2, E = Array.from({ length: M }, (_, k) => { const s = floor(k / (M / 4)), t = (k % (M / 4)) / (M / 4) * N, i = round(t), p = s === 0 ? P[0][i] : s === 1 ? P[i][N] : s === 2 ? P[N][N - i] : P[N - i][0]; return p; });
   const rows = [[1, 0], [1.035, -.28], [1.05, -.75], [1.03, -1.3], [.95, -2.8], [.8, -4.3], [.5, -5.4], [.02, -5.8]].map(([s, dy], i) => E.map(p => { const [, e] = plateAt(p[0], p[2]), w = i && i < 4 ? smooth(.5, .05, e) * .5 : 0; return [p[0] * s - p[0] / A * w, i ? .9 + dy + arch(p[0] * .999, p[2] * .999) * (i < 4 ? 1 : i < 5 ? .55 : 0) : p[1], p[2] * s - p[2] / B * w]; }));
@@ -44,8 +50,10 @@ function den(b) {
   const rows = [[7.7, -4.2], [8.1, -2.4], [8.3, -.6], [8.2, .9], [7.9, 2.2], [7.2, 3.7], [5.9, 5.1], [4.1, 6.0], [2, 6.5], [.01, 6.7]].map(([r, y], i) => Array.from({ length: n }, (_, j) => { const a = a0 + j / n * TAU, q = (chance(cos(a) * 2.6 + 5, y * .5, sin(a) * 2.6) - .5) * 1.1 * (i < 9 ? 1 : 0); return at(max(.01, r + q), a, y + q * .3); }));
   pen(b, 'rock', 0x8a7f6a, { moss: .15, wear: .8 }); skin(b, rows, { wrap: 1, side: 1, dye: (i, j) => blend(blend(0x9a8c74, 0x5d5a4c, chance(j * .5, i * .7, 3)), 0x4a6a62, i < 3 ? .6 : i < 4 ? .3 : 0), hole: (i, j) => i < 4 && (j < 2 || j > n - 3) });
   // the way in: an arch, half of it under water
-  const arch = Array.from({ length: 11 }, (_, i) => { const g = i / 10 * PI; return [cos(g) * 2.45, i === 0 || i === 10 ? -4.2 : -.2 + sin(g) * 2.55]; }), W = Array.from({ length: 9 }, (_, i) => { const s = 6.4 + i * (REACH + 1.6 - 6.4) / 8; return arch.map(([c, y], j) => { const q = (chance(s * .7, j * .8, 4) - .5) * .5; return [DEN[0] + WAY[0] * s - up[0] * (c + q * sign(c)), y + (j && j < 10 ? q * .5 : 0), DEN[1] + WAY[2] * s - up[2] * (c + q * sign(c))]; }); });
-  pen(b, 'rock', 0x6d6654, { moss: .2, wear: .8 }); skin(b, W, { side: -1 });
+  const arch = Array.from({ length: 23 }, (_, i) => { const g = i / 22 * PI; return [cos(g) * 2.45, i === 0 || i === 22 ? -4.2 : -.2 + sin(g) * 2.55]; }), W = Array.from({ length: 15 }, (_, i) => { const s = 6.4 + i * (REACH + 1.2 - 6.4) / 14, flare = max(0, i - 11) * .09; return arch.map(([c, y], j) => { const q = (chance(s * .9, j * .42, 4) - .5) * .5 + (chance(s * 2.3, j * 1.1, 8) - .5) * .16 + flare; return [DEN[0] + WAY[0] * s - up[0] * (c + q * sign(c)), y + (j && j < 22 ? q * .5 : 0), DEN[1] + WAY[2] * s - up[2] * (c + q * sign(c))]; }); });
+  pen(b, 'rock', 0x6d6654, { moss: .2, wear: .8 }); skin(b, W, { side: -1, dye: (i, j) => blend(blend(0x857a66, 0x565344, chance(i * .5, j * .4, 6)), 0x3c5a50, smooth(.5, -.4, W[i][j][1]) * .7) });
+  for (let i = 0; i < 17; i++) { const g = (i + .5) / 17 * PI, c = cos(g) * 2.75, y = -.35 + sin(g) * 2.95, s = REACH + .95; pen(b, 'rock', [0x8d8570, 0x77705c, 0x9a917a][i % 3], { moss: .6 }); boulder(b, DEN[0] + WAY[0] * s - up[0] * c, y, DEN[1] + WAY[2] * s - up[2] * c, .52 + (i * 7 % 5) * .06, i + 60, 12, 8, .85); }
+  { const Q = rng(77); for (let i = 0; i < 9; i++) { const c = (Q() - .5) * 3.6, s = REACH + 1.35, y = 2.55 - c * c * .16, l = .5 + Q() * .9; for (let k = 0; k < 4; k++) leaves(b, DEN[0] + WAY[0] * s - up[0] * c, y - k * l / 4, DEN[1] + WAY[2] * s - up[2] * c, .3, l / 3, .3, 4, .17, Q, [96, 132, 58]); } }
   // the floor: sand that slopes into the water
   const F = Array.from({ length: 21 }, (_, i) => Array.from({ length: 21 }, (_, j) => { const u = j / 10 - 1, v = i / 10 - 1, x = DEN[0] + u * sqrt(1 - v * v / 2) * 8.4, z = DEN[1] + v * sqrt(1 - u * u / 2) * 8.4; return [x, denFloor(x, z), z]; })); pen(b, 'earth', 0xc8b488, { own: true }); skin(b, F, { side: -1, dye: (i, j) => blend(0xcdb98c, 0x6a6048, smooth(.2, -.4, F[i][j][1])) });
   // buttons: whoever had a wish has sewn one on. Mother of pearl, horn, brass, glass, all with their holes
@@ -54,7 +62,7 @@ function den(b) {
     const y = 1.0 + R() ** 1.4 * 4.2, a = a0 + .5 + R() * (TAU - 1), k = clamp((y - 1) / 5.7), r = 8.2 - 4.6 * k ** 2.6, p = at(r - .12 - (chance(cos(a) * 2.6 + 5, y * .5, sin(a) * 2.6) - .5) * -1.0, a, y), o = nrm([-cos(a), -.2 - k * .9, -sin(a)]), lit = i % 13 === 0; button(p, o, lit ? .26 : .07 + R() ** 2.4 * .3, lit ? [0xf0c878, 0x8fd8c8, 0xf0a890][i % 3] : [0xe8e2d4, 0xd8e0e0, 0x3f6f9a, 0xb8452e, 0xc8a24a, 0x5a8a6a, 0x7a4a6a, 0x4a3528][floor(R() * 8)], lit);
   }
   // the red thread that leads in from outside, and the needle it hangs on
-  const T = [...Array.from({ length: 9 }, (_, i) => { const s = REACH + 1.4 - i * 1.6, c = 2.1 - (s < 7 ? (7 - s) * .5 : 0); return [DEN[0] + WAY[0] * s - up[0] * c, 1.15 + (i & 1) * -.16 + (s < 7 ? .3 : 0), DEN[1] + WAY[2] * s - up[2] * c]; }), at(6.6, a0 + PI * .8, 1.7), at(6.2, a0 + PI, 2.25)]; pen(b, 'cloth', 0xb8281e); tube(b, curve(T, 4), .035, 6);
+  const T = [...Array.from({ length: 9 }, (_, i) => { const s = REACH + 1.4 - i * 1.6, c = 2.1 - (s < 7 ? (7 - s) * .5 : 0); return [DEN[0] + WAY[0] * s - up[0] * c, 1.15 + (i & 1) * -.16 + (s < 7 ? .3 : 0), DEN[1] + WAY[2] * s - up[2] * c]; }), at(6.6, a0 + PI * .8, 1.7), at(6.2, a0 + PI, 2.25)]; pen(b, 'cloth', 0xb8281e); tube(b, curve(T, 6), .02, 6);
   const nd = at(5.6, a0 + PI, 0), dir = [WAY[0] * .22, -.95, WAY[2] * .22]; pen(b, 'tin', 0xc8ccd0, { rough: .2 }); tube(b, Array.from({ length: 12 }, (_, i) => [0, 1, 2].map(k => nd[k] + (k === 1 ? 2.9 : 0) + dir[k] * i * .24 - (k === 1 ? 0 : WAY[k] * .5))), i => i < 9 ? .05 : .05 * (12 - i) / 4, 8);
 }
 const sign = v => v < 0 ? -1 : 1;
@@ -126,4 +134,3 @@ export function oldButton(k) {
   for (let i = 0; i < 1100; i++) { const a = R() * TAU, r = sqrt(R()) * .98, z = sin(a) * r * B, x = cos(a) * r * wide(z), [, e] = plateAt(x, z), g = chance(x * .19, 3, z * .19), y = shell(x, z); if (y < 2 || r < .3 && z < 1.5 && z > -6 || R() > smooth(1.0, .15, e) * .95 + smooth(.5, .8, g) * .55 + (r < .33 ? .4 : 0)) continue; const f = R(); f < .06 ? k.shrub(X + x, SEA + y - .1, Z + z, f < .03 ? 'fern' : 'fern2', .6 + R() * .5) : k.put(f < .82 ? 'tuft' + (i & 1) : 'bloom', X + x, SEA + y - .05, Z + z, R() * TAU, { s: .7 + R() * .7, tint: f < .82 ? [0xd8e0a0, 0xc0d890, 0xe8dca0][i % 3] : [0xf4f0e4, 0xf0c84a, 0xe89ab0, 0xb0a0e0][i % 4] }); }
   for (let i = 0; i < 40; i++) { const a = R() * TAU, z = sin(a) * B * 1.02, x = cos(a) * wide(z) * 1.02; k.put('barnacles', X + x, SEA + .1 + R() * .5, Z + z, atan2(cos(a), sin(a)), { s: .8 + R() * .9 }); }
 }
-void plate; void boards; void leaves; void lantern; void sub; void round;
