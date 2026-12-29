@@ -13,6 +13,8 @@ export class Site {
     let seed = 7; for (const k of id) seed = seed * 31 + k.charCodeAt(0) | 0;
     Object.assign(this, { c, id, x, y, z, yaw, near, mid, far, co: cos(yaw), si: sin(yaw), R: rng(seed), b: new PB(), f: new PB(), g: new PB(), folk: [], lamps: [], soft: [] }); (c.city.plots ??= []).push(this);
   }
+  // a row of random numbers of one's own
+  static row(seed) { return rng(seed); }
   // a point of the site in the world
   w(x, z) { return [this.x + x * this.co + z * this.si, this.z - x * this.si + z * this.co]; }
   // the same with height and direction, the way the tables of extra/ want it
@@ -23,6 +25,9 @@ export class Site {
   box(x, y, z, w, h, d, ry = 0) { return this.solid(G.rrect(x, z, w, d, -ry), y, y + h); }
   round(x, z, r, y0, y1, n = 12) { return this.solid(G.ngon(x, z, r, n, PI / n), y0, y1); }
   ramp(x0, z0, x1, z1, w, y0, y1, low = 1) { const l = hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / l, uz = (z1 - z0) / l, p = this.solid(G.rrect((x0 + x1) / 2, (z0 + z1) / 2, l, w, atan2(uz, ux)), min(y0, y1) - low, max(y0, y1)), [ax, az] = this.w(x0, z0), [bx, bz] = this.w(x1, z1), nx = (ax - bx) / l, nz = (az - bz) / l; p.slope = { y: this.y + y0, k: (y1 - y0) / l, E: [[nx, nz, nx * ax + nz * az]] }; return p; }
+  // a slab with a leaning top: P: its corners [x, y, z], all in one plane, t: how thick
+  plane(P, t = .3, o) { const [a, b, c] = [P[0], P[1], P[2]], u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = u[2] * v[0] - u[0] * v[2], gx = -(u[1] * v[2] - u[2] * v[1]) / n, gz = -(u[0] * v[1] - u[1] * v[0]) / n, k = hypot(gx, gz), Y = P.map(p => p[1]), lo = min(...Y), hi = max(...Y), p = this.solid(P.map(([x, , z]) => [x, z]), lo - t, hi, o); if (k < .002) return p;
+    const nx = -(gx * this.co + gz * this.si) / k, nz = -(-gx * this.si + gz * this.co) / k, q = P[Y.indexOf(lo)], [ax, az] = this.w(q[0], q[2]); p.slope = { y: this.y + lo, k, E: [[nx, nz, nx * ax + nz * az]] }; return p; }
   // steps from one point up to another: b draws them, the feet get a slope
   stairs(b, x0, z0, x1, z1, w, y0, y1, { low = .3, rise = .17, cut = .012 } = {}) {
     const l = hypot(x1 - x0, z1 - z0), n = max(1, round((y1 - y0) / rise)), h = (y1 - y0) / n, t = l / n, a = atan2(x1 - x0, z1 - z0);

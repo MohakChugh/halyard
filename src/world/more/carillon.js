@@ -10,7 +10,12 @@ import drowned from './carillon_drowned.js';
 import keel from './carillon_keel.js';
 import orchard from './carillon_orchard.js';
 import kettle from './carillon_kettle.js';
-const SITES = [grumble, sky, drowned, keel, orchard, kettle];
+import abbey from './carillon_abbey.js';
+import aunts from './carillon_aunts.js';
+import organ from './carillon_organ.js';
+import grotto from './carillon_grotto.js';
+import carousel from './carillon_carousel.js';
+const SITES = [grumble, sky, drowned, keel, orchard, kettle, abbey, aunts, organ, grotto, carousel];
 export default { boards,
   // one after the other while the land is made: solids and what may not grow or stand there; lamps and people; what is drawn
   build(c) { const { C } = c, R0 = C.R, r0 = c.R; C.R = c.R = rng(52977); c.cr = { walls: readWalls(C), sites: SITES.map(f => f()), more: [] }; for (const s of c.cr.sites) s.build(c); C.R = R0; c.R = r0; },

@@ -17,7 +17,8 @@ export const LAYOUT = {
   hanlu: { cap: 1.05, wood: [.064, .046, .027, .35], air: [84, 78, 1, 128], farm: [360, .5, .3, .62], aer: [.62, 1.1], steep: .15, top: 140, crops: [[.050, .112, .020, 4], [.150, .148, .034, 4], [.040, .084, .020, 1], [.060, .122, .024, 4], [.070, .100, .030, 0], [.056, .092, .026, 1], [.105, .074, .045, 2], [.054, .116, .022, 4]] },
   carillon: { cap: 1.9, wood: [.070, .055, .028, .75], air: [80, 74, .55, 128], farm: [560, 1, .75, .74], aer: [.40, 1.3], steep: .13, top: 210, crops: [[.052, .092, .020, 0], [.104, .116, .044, 0], [.225, .170, .082, 3], [.068, .048, .033, 2], [.044, .092, .018, 5], [.080, .100, .031, 0], [.215, .165, .070, 5], [.064, .092, .028, 0]] },
   valdorne: { cap: 1.7, wood: [.058, .042, .027, .55], air: [88, 62, .45, 128], farm: [600, 1.1, .35, .92], aer: [.34, 1.4], steep: .10, top: 700, crops: [[.054, .104, .021, 0], [.096, .140, .038, 0], [.032, .070, .017, 1], [.232, .180, .085, 3], [.250, .195, .076, 5], [.082, .058, .038, 2], [.066, .110, .027, 0], [.076, .106, .033, 0]] },
-  ravipura: { cap: 2.1, wood: [.080, .062, .036, .12], air: [80, 82, .12, 128], farm: [520, .8, .4, .55], aer: [.60, .8], steep: .09, top: 200, crops: [[.340, .275, .032, 5], [.062, .110, .023, 5], [.250, .178, .092, 2], [.142, .122, .044, 1], [.195, .122, .064, 2], [.290, .218, .118, 3], [.078, .116, .029, 5], [.232, .164, .083, 2]] },
+  // wild: what people visit there (more/ravipura_land.js): the well, the dunes, the lake, the sundials, the fair, the banyan, the quarry, the potters' village
+  ravipura: { cap: 2.1, wood: [.080, .062, .036, .12], air: [80, 82, .12, 128], farm: [520, .8, .4, .55], wild: [[-1010, -5090, 190], [-3650, -8330, 480], [5680, 1440, 440], [4850, -4450, 200], [-70, 2900, 210], [-2850, -1700, 150, 34, .8], [2486, -2420, 210], [-4950, -600, 170]], aer: [.60, .8], steep: .09, top: 200, crops: [[.340, .275, .032, 5], [.062, .110, .023, 5], [.250, .178, .092, 2], [.142, .122, .044, 1], [.195, .122, .064, 2], [.290, .218, .118, 3], [.078, .116, .029, 5], [.232, .164, .083, 2]] },
 };
 
 // ---- numbers by chance, and a smooth hill and dale made of them (height, and its two slopes)
@@ -62,14 +63,17 @@ export function plot(px, pz, F) {
   P.mx = px + co * (L / 2 - u) - si * (W / 2 - v); P.mz = pz + si * (L / 2 - u) + co * (W / 2 - v); P.h = ih(s + up * 17 + 21, t + up * 5 + 21) < F[2] ? up ? W - v : v : 99; P.up = up ? 1 : -1; return P;
 }
 // where the ground is farmed: level, open, dry and not too high. Written into the fourth number of every point of the mask (trees, bare rock, open sky, farmed)
+// wild, if there is one: circles [x, z, r, r2, share] that nobody farms; within r2 of the middle the ground is what lies under trees, as much as share says
 export function farm(land, D, photo) {
   const { M } = land, n = 4, m = NM / n, w = SPAN / m, A = new Uint8Array(m * m);
   for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const x = land.x0 + (i + .5) * w, z = land.z0 + (j + .5) * w; let tr = 0, rk = 0;
     for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) { const k = ((j * n + b) * NM + i * n + a) * 4; tr += M[k]; rk += M[k + 1]; }
     const y = land.at(x, z), sl = Math.max(Math.hypot(land.at(x + 40, z) - land.at(x - 40, z), land.at(x, z + 40) - land.at(x, z - 40)) / 80, Math.abs(land.at(x + 60, z + 60) - y) / 90, Math.abs(land.at(x - 60, z - 60) - y) / 90), wl = land.level(x, z);
+    if (D.wild?.some(c => (x - c[0]) ** 2 + (z - c[1]) ** 2 < c[2] * c[2])) continue;
     if (sl > D.steep || tr > .30 * 255 * 16 || rk > .35 * 255 * 16 || y < Math.max(wl + 1.1, -4) || y > D.top) continue; // some fields in Ravipura lie lower than the sea, behind dikes
     const q = plot(x, z, D.farm), o = (j * m + i) * 4, r = photo[o], g = photo[o + 1], vivid = (Math.max(g - r, (Math.min(r, g) - photo[o + 2]) * .5) / (g + 9) - .06) * 5; // whole regions are farmed or left alone, and rather farmed where the photograph is green or yellow
     A[j * m + i] = q.r < D.farm[3] + (wave(q.rx, q.rz, 1900) - .5) * .6 + clamp(vivid, 0, 1) * .8 ? 1 : 0; }
+  for (const [x, z, , r, k] of D.wild || []) if (r) { const c = SPAN / NM, a = (x - land.x0) / c, b = (z - land.z0) / c, q = r / c; for (let j = Math.floor(b - q); j <= b + q; j++) for (let i = Math.floor(a - q); i <= a + q; i++) { const d = Math.sqrt((i + .5 - a) ** 2 + (j + .5 - b) ** 2) / q, o = (j * NM + i) * 4; if (d < 1) M[o] = Math.max(M[o], 255 * k * Math.min(1, (1 - d) * 3)); } }
   const near = (i, j) => { let c = 0; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) c += A[clamp(j + b, 0, m - 1) * m + clamp(i + a, 0, m - 1)]; return c; }; // no parcel lies all alone
   land.F = new Uint8Array(m * m); land.Fn = m;
   for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const on = A[j * m + i] && near(i, j) > 12 ? 255 : 0; if (on) for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) land.F[clamp(j + b, 0, m - 1) * m + clamp(i + a, 0, m - 1)] = 1; for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) M[((j * n + b) * NM + i * n + a) * 4 + 3] = on; }
