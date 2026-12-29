@@ -2,7 +2,7 @@
 // Around holds the model of the whole world (tools/build-world.mjs), 48 x 32 km and round: it is read once and stays. Horizon draws the part of it that lies round the land that is open now.
 import * as THREE from 'three';
 import { U } from '../render/glsl.js';
-import { WAVE } from '../render/waves.js';
+import { WAVE, FARSEA } from '../render/waves.js';
 import { surface } from '../render/mats.js';
 import { mat, blit, rt } from '../render/pass.js';
 import { asset, assetImage, clamp, lerp, smooth } from '../core/util.js';
@@ -104,7 +104,7 @@ float wsh(vec3 P,vec2 m){ vec2 s=textureLod(tWS,m,0.0).rg; float w=9.0+s.g*.012;
 vec3 air(vec3 P,vec3 c,float d){ vec3 D=(P-uCam)/d; vec2 a=(uSq.xy-uCam.xz)/D.xz,b=(uSq.zw-uCam.xz)/D.xz; float e=clamp(min(max(a.x,b.x),max(a.y,b.y)),0.0,d),h0=max(mix(uCam.y,P.y,e/d),0.0)*uAir.y,h1=max(P.y,0.0)*uAir.y,n=abs(h1-h0)>.001?(exp(-h0)-exp(-h1))/(h1-h0):exp(-h0);
  float T=exp(-(d-e)*(uAir.x*uHaze+uRain*.0006)*(n+uAir.z)); return mix(skyGas(normalize(vec3(D.x,max(D.y,.03)+.02,D.z))),c,T); }
 `;
-const FS = AIR + WAVE + /* glsl */`in vec3 vP; uniform vec3 uTown;
+const FS = AIR + WAVE + FARSEA + /* glsl */`in vec3 vP; uniform vec3 uTown;
 float ih(ivec2 p){ uint h=uint(p.x)*374761393u+uint(p.y)*668265263u; h=(h^(h>>13u))*1274126177u; h^=h>>16u; return float(h)/4294967296.0; }
 vec3 vng(vec2 p){ vec2 i=floor(p),f=p-i,u=f*f*(3.0-2.0*f),du=6.0*f*(1.0-f); ivec2 q=ivec2(i); float a=ih(q),b=ih(q+ivec2(1,0)),c=ih(q+ivec2(0,1)),d=ih(q+ivec2(1,1)),x=mix(a,b,u.x),y=mix(c,d,u.x); return vec3(mix(x,y,u.y),mix(b-a,d-c,u.y)*du.x,(y-x)*du.y); }
 void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; vec2 m=(vP.xz+uWO.xy)/uWO.zw; vec4 a=texture(tWA,m); vec3 al=texture(tWC,m).rgb,mk=texture(tWM,m).rgb; float sh=wsh(vP,m)*cloudShade(vP),wet=1.0-smoothstep(.08,.20,a.w);
@@ -119,8 +119,8 @@ void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; vec2 m=(vP.xz+uWO.xy)/uWO.
   float nl=max(dot(n,uSun),0.0),green=smoothstep(-.02,.10,(al.g-al.r)/(luma(al)+.004)); vec3 L=uSunCol*sh*gapAt(vP),dm=mix(al,vec3(luma(al)),.62*uNight);
   c=(L*(nl*.97+.16*(1.0-k)*(1.0-rock)*green*max(0.0,.35-.65*dot(n,uSun)))*dm+(irr(n)*a.z+uLA*(uSunCol*max(uSun.y,0.0)*sh*.34+uNight*.01)*(1.0+.25*n.y)*.7)*al+uNight*vec3(.058,.082,.138)*(.3+.7*a.z)*dm)/PI;
   float nv=max(dot(n,V),.05); c+=mix(vec3(luma(irr(n))),irr(n),.5)*(.012+.05*pow(1.0-nv,5.0))*a.z; c+=uTown*mk.b*(al*.8+.02); }
- if(wet>0.0){ vec3 n=vec3(0,1,0); float nv=max(V.y,.02),fr=.02+.72*pow(1.0-nv,5.0); vec3 R=reflect(-V,n); R.y=R.y*.9+.07; vec3 H=normalize(uSun+V),b=al/PI*(irr(n)+uSunCol*sh*max(uSun.y,0.0)); b=b*(1.0-fr)+envSample(normalize(R),.1)*fr+uSunCol*sh*min(D_GGX(max(H.y,0.0),.035)*.25/max(nv,.10),60.0)*.05;
-  if(d<1750.0){ Sea w=sea(vP.xz,d,uSea.x*2.0,uSea.y); vec3 M,Q; float F,sa; face(w,V,M,Q,F,sa); vec3 z=al/PI*(irr(n)+uSunCol*sh*max(uSun.y,0.0))*(1.0-F)+envSample(Q,pow(w.v+.0004,.25))*F+glint(w,V)*sh; b=mix(z,b,smoothstep(1500.0,1750.0,d)); } c=mix(c,b,wet); }
+ if(wet>0.0){ vec3 z=al/PI*(irr(vec3(0,1,0))+uSunCol*sh*max(uSun.y,0.0)),b=vec3(0); if(d>1400.0) b=farSea(vP,V,uSea.x*3.0,uSea.y,z,sh); // the same as in the lands: beyond 1850 m the waves melt together
+  if(d<1850.0){ Sea w=sea(vP.xz,d,uSea.x*3.0,uSea.y); vec3 M,Q; float F,sa; face(w,V,M,Q,F,sa); b=mix(z*(1.0-F)+envSample(Q,pow(w.v+.0004,.25))*F+glint(w,V)*sh,b,smoothstep(1400.0,1850.0,d)); } c=mix(c,b,wet); }
  emit(vec4(air(vP,c,d),0.0),N,.9,vec2(0),0.0); }`;
 
 // ---- the houses: a box for each, or one for a few, and a point of light for each lamp. The numbers in them: build-world.mjs

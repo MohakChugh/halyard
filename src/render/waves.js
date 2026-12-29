@@ -22,6 +22,14 @@ vec3 glint(Sea w,vec3 V){ vec3 H=normalize(uSun+V); vec2 q=-H.xz/max(H.y,.08)-w.
 float glow(Sea w,vec3 V){ return sat(w.h*2.5/(uSea.x+.05))*pow(sat(-dot(V.xz,uSun.xz)/(length(uSun.xz)*length(V.xz)+1e-3)),3.0)*sat(1.0-uSun.y*1.3)*2.5; }
 float foam(Sea w,float a,float d){ float f=smoothstep(1.0-a,1.35-a,w.lace); return mix(f,sat(a)*sat(a)*.8,smoothstep(40.0,160.0,d))*step(.01,a); }
 `;
+// the same water so far off that its waves melt together: how they lean on the whole, how rough they make it, and where the wind presses on it. body: what shines up from below, already lit. Needs uSea, uDisc and tNoise
+export const FARSEA = /* glsl */`
+vec3 farSea(vec3 P,vec3 V,float big,float rip,vec3 body,float sh){ vec2 p=P.xz; float l=max(length(V.xz),1e-4),gu=smoothstep(.36,.66,texture(tNoise,p/590.0+uTime*.0019).g*.6+texture(tNoise,p/143.0-uTime*.0045).r*.4); vec2 h=V.xz/l; rip*=(.55+1.05*gu)*(1.0+.7*uRain);
+ float v=.0257*big*big+.026*rip*rip+.0003,sa=sqrt(v*.5); vec2 e=(texture(tNoise,mat2(.7648,-.6442,.6442,.7648)*p/vec2(37,83)+vec2(uTime*.04,0)).rg-.5)*(big*.5+rip*.1),j=vec2(ign(gl_FragCoord.xy+17.0),ign(gl_FragCoord.yx*1.3+3.0))*2.0-1.0,n=h*v*.5/sqrt(V.y*V.y+.32*v)-e+(h*j.x+vec2(-h.y,h.x)*j.y)*sa; float k=dot(n,V.xz)+V.y-.03; if(k<0.0) n-=h*k/l;
+ vec3 N=normalize(vec3(n.x,1,n.y)),R=reflect(-V,N),H=normalize(uSun+V); R.y=abs(R.y)+.003; R=normalize(R); float F=.02+.98*pow(1.0-clamp(dot(N,V),.02,1.0),5.0*exp(-2.69*sa))/(1.0+22.7*pow(sa,1.5)),y=H.y*H.y; vec2 q=-H.xz/max(H.y,.08)-e;
+ vec3 rf=fogOn(P.y,R.y,mix(envSample(R,pow(v+.0004,.25)),skyGas(R),smoothstep(.10,.30,R.y)*.5))*(1.0+uNight);
+ return body*(1.0-F)+rf*F+uSunCol*uDisc*sh*min(exp(-dot(q,q)/v)/(PI*v*4.0*max(y*y,.001)*sqrt(V.y*V.y+.08*v)),260.0)*(.02+.98*pow(1.0-max(dot(V,H),0.0),5.0)); }
+`;
 const TILE = `uniform vec4 uW[N]; uniform sampler2D tLace; uniform float uL; out vec4 o; void main(){ vec2 p=vUv,g=vec2(0),D=vec2(0); float h=0.0,c=0.0;
 #ifdef FULL
  for(int i=0;i<N;i++){ vec4 w=uW[i]; D+=w.xy*inversesqrt(dot(w.xy,w.xy))*w.z*sin(dot(w.xy,p)*6.283185+w.w); } p+=D/uL; // water goes round in circles under a wave: that makes crests narrow and troughs wide
