@@ -85,7 +85,7 @@ const look = async L => {
     if (m.when === 'fast' || m.when === 'leap') {
       const [x, y, z, r] = m.at, q = {}, near = folk.filter(([a, b]) => Math.hypot(a - x, b - z) < r).length; let road = 0;
       for (const l of G.here.ways?.list ?? []) if (l.kind === 'road') for (let s = 0; s < l.len; s += 20) { G.here.ways.pos(l, s, 0, q); if (Math.hypot(q.x - x, q.y - y, q.z - z) < r) road += 20; }
-      o.fast++; if (near || road < (m.when === 'fast' ? 600 : 100)) o.folk.push(`${m.id} (${near} people, ${road} m of road)`);
+      o.fast++; if (near || (m.from ? C.water(m.from[0], m.from[1]) > -90 : road < (m.when === 'fast' ? 600 : 100))) o.folk.push(`${m.id} (${near} people, ${road} m of road)`);
     }
     // within the map, and with something to stand on inside its circle, not deep in a hill
     if (m.at) {
