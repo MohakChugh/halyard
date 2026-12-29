@@ -34,6 +34,7 @@ const lay = async (u, body, type) => { await S.c.put(u, new Response(body, { hea
 // It is told { add: [name, address, fingerprint, bytes], now: somebody waits for it, so it goes first, next: it comes right after those, again: it was here once and is gone }, { lanes: how many at a time },
 // { stop: 1 } for all nobody waits for. It says { at: [[name, bytes so far]...] }, { name, data } if somebody waits, then { name, ok: it is on the shelf, bad: why it did not come, said: by the server }
 // (somebody who waits is told after three tries, the others wait for the line), { lost: the line is gone, or back } and { full: there is no more room }, and to that it wants an answer: { room: has something been cleared away? }
+// What the game has worked out itself it packs small before it puts it away, { wrap: [address, blob] }, answered by { laid: address, k: bytes }, and unpacks again, { open: address }, answered by { opened: address, data: or null }
 function carrier(tell) {
   const nap = ms => new Promise(r => setTimeout(r, ms)), list = [], busy = new Set(), done = new Set();
   let shelf = null, lanes = 6, full = false, lost = false, told = 0, room = null, freed = null;
@@ -84,7 +85,11 @@ function carrier(tell) {
       busy.add(f); bring(f).finally(() => { busy.delete(f); next(); });
     }
   };
+  const flow = (b, How) => new Response(new Blob([b]).stream().pipeThrough(new How('deflate'))).arrayBuffer(), rack = async () => shelf ??= await caches.open('halyard');
+  const wrap = async ([url, b]) => { try { const d = await flow(b, CompressionStream); await (await rack()).put(url, new Response(d)); tell({ laid: url, k: d.byteLength }); } catch { /* worked out again next time */ } };
+  const unwrap = async url => { let data = null; try { data = await flow(await (await (await rack()).match(url)).blob(), DecompressionStream); } catch { /* as good as gone */ } tell({ opened: url, data }, data ? [data] : []); };
   return m => {
+    if (m.wrap) return wrap(m.wrap); if (m.open) return unwrap(m.open);
     if (m.lanes) lanes = m.lanes;
     if ('room' in m) { full = !m.room; freed?.(); room = freed = null; }
     if (m.stop) {
@@ -103,13 +108,13 @@ function carrier(tell) {
 }
 
 // ---- the other end of it. jobs: what is on its way. z: its size, k: how much of it is here, home: becomes true once it is on the shelf, false if it never will be, data: its contents, for whoever waits
-const jobs = new Map(), was = new Set(), late = n => new Error(`${n.split('/').pop()} did not arrive. Check the connection and reload.`);
+const jobs = new Map(), waits = new Map(), was = new Set(), late = n => new Error(`${n.split('/').pop()} did not arrive. Check the connection and reload.`);
 let post = null, wide = 6;
 // how it is going, for whoever shows it. lost: no line. full: no room. left: files still to come. part: bytes that are here of files that are not complete yet
 export const haul = { lost: false, full: '', get left() { return jobs.size; }, get part() { let n = 0; for (const j of jobs.values()) n += Math.min(j.k, j.z); return n; } };
 const order = (n, j) => ({ add: [n, full(n), LIST[n][0], j.z], now: !!j.data, next: !!j.next, again: was.has(n) });
 // no worker, or one that finds no storage: the same on this page
-const alone = () => { post = carrier(heard); post({ lanes: wide }); for (const [n, j] of jobs) post(order(n, j)); };
+const alone = () => { post = carrier(heard); post({ lanes: wide }); for (const [n, j] of jobs) post(order(n, j)); for (const open of waits.keys()) post({ open }); };
 const tell = m => {
   if (!post) try {
     const text = `const on=globalThis.caches&&crypto.subtle?(${carrier})((m,l)=>postMessage(m,l??[])):null;if(!on)postMessage({no:1});onmessage=e=>on?.(e.data)`;
@@ -119,6 +124,8 @@ const tell = m => {
   post(m);
 };
 function heard(m) {
+  if (m.laid) { S.has.add(m.laid); return learnt('made', { ...learnt('made'), [m.laid]: m.k }); }
+  if (m.opened) { waits.get(m.opened)?.(m.data); return waits.delete(m.opened); }
   if (m.at) for (const [n, k] of m.at) { const j = jobs.get(n); if (j) { j.k = k; j.tick?.(k); } }
   if ('lost' in m) haul.lost = m.lost;
   if (m.full) shed().then(n => { if (!n) haul.full = m.full; post({ room: n }); }); // what an older version left goes first
@@ -169,9 +176,35 @@ export async function asset(name) {
   const el = inside(name); if (el) return b64(el.textContent.trim());
   const n = 'assets/' + name, p = soon.get(n) ?? get(n); soon.delete(n); return p;
 }
-export async function assetImage(name, flip, size) {
-  const how = { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: flip ? 'flipY' : 'from-image' };
-  return createImageBitmap(new Blob([await asset(name)]), { ...how, ...(size && { resizeWidth: size[0], resizeHeight: size[1], resizeQuality: 'high' }) });
+const look = (flip, size) => ({ premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: flip ? 'flipY' : 'from-image', ...size && { resizeWidth: size[0], resizeHeight: size[1], resizeQuality: 'high' } });
+export async function assetImage(name, flip, size) { return createImageBitmap(new Blob([await asset(name)]), look(flip, size)); }
+// Safari unpacks pictures on the page's own thread and then needs long to hand them to the graphics chip. There workers turn them into plain numbers, which it takes at once.
+// Sent into a worker as text like the carrier. Told { i, b: the file, how }, it says { i, data, width, height }, or only i if it cannot. Numbers that have been used come back to be thrown away here, where that holds up nobody
+function unroll(tell) {
+  let c = null;
+  return async ({ i, b, how }) => {
+    if (b) try {
+      const m = await createImageBitmap(b, how), { width, height } = m;
+      if (c?.canvas.width !== width || c.canvas.height !== height) { c = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true }); c.globalCompositeOperation = 'copy'; }
+      c.drawImage(m, 0, 0); m.close(); const { data } = c.getImageData(0, 0, width, height); tell({ i, data, width, height }, [data.buffer]);
+    } catch { tell({ i }); }
+  };
+}
+export const APPLE = /^Apple/.test(globalThis.navigator?.vendor);
+const crew = { l: [], on: new Map(), n: 0, rest: 0 };
+// a picture without holes for the graphics chip: the bitmap, or in Safari { data, width, height }. Either has to be close()d. One with holes needs assetImage(): a canvas forgets the colour of what cannot be seen
+export async function assetPixels(name, flip, size) {
+  const b = new Blob([await asset(name)]), how = look(flip, size); if (!APPLE || solo()) return createImageBitmap(b, how); // (a worker of a page opened from the disk may not read a Blob in Safari)
+  try {
+    if (!crew.l.length) crew.l = Array.from({ length: Math.min(4, Math.max(2, (navigator.hardwareConcurrency || 4) - 1)) }, () => {
+      const w = new Worker(URL.createObjectURL(new Blob([`const on=(${unroll})((m,l)=>postMessage(m,l??[]));onmessage=e=>on(e.data)`], { type: 'text/javascript' })));
+      w.onmessage = e => { const { i } = e.data; crew.on.get(i)?.(e.data); crew.on.delete(i); }; w.onerror = e => { e.preventDefault(); for (const [i, f] of crew.on) f({ i }); crew.on.clear(); }; return w;
+    });
+    const i = crew.n++, w = crew.l[i % crew.l.length], m = await new Promise(r => { crew.on.set(i, r); w.postMessage({ i, b, how }); });
+    clearTimeout(crew.rest); crew.rest = setTimeout(() => { if (!crew.on.size) for (const w of crew.l.splice(0)) w.terminate(); }, 8000); // until the next city
+    if (m.data) return { ...m, close: () => w.postMessage({}, [m.data.buffer]) };
+  } catch { /* no such workers here */ }
+  return createImageBitmap(b, how);
 }
 // a box of arrays: [length of the note][the note: what is where, and meta][the arrays], as tools/pack.mjs writes it
 const TA = { Float32Array, Int8Array, Uint8Array, Int16Array, Uint16Array, Uint32Array };
@@ -182,17 +215,23 @@ const unpack = buf => {
   return out;
 };
 const packed = ({ meta, ...l }) => {
-  const arrays = {}; let o = 0; for (const k in l) { arrays[k] = { t: l[k].constructor.name, o, n: l[k].length }; o += l[k].byteLength + 3 & ~3; }
-  const t = new TextEncoder().encode(JSON.stringify({ ...meta, arrays })), n = t.length + 3 & ~3, b = new Uint8Array(4 + n + o).fill(32, 4, 4 + n);
-  new DataView(b.buffer).setUint32(0, n, true); b.set(t, 4); for (const k in l) b.set(new Uint8Array(l[k].buffer, l[k].byteOffset, l[k].byteLength), 4 + n + arrays[k].o);
-  return b;
+  const arrays = {}, parts = []; let o = 0; for (const k in l) { const b = l[k].byteLength, gap = -b & 3; arrays[k] = { t: l[k].constructor.name, o, n: l[k].length }; parts.push(l[k], new Uint8Array(gap)); o += b + gap; }
+  const t = new TextEncoder().encode(JSON.stringify({ ...meta, arrays })), n = t.length + 3 & ~3, h = new Uint8Array(4 + n).fill(32); new DataView(h.buffer).setUint32(0, n, true); h.set(t, 4); return new Blob([h, ...parts]);
 };
 export async function assetPack(name) { return unpack(await inflate(await asset(name))); }
-// What takes long to work out and comes out the same every time: worked out once by this version of the game, then read. make gives { meta: numbers and words, and any arrays with numbers }
-export async function made(key, make) {
-  await shelf; const u = S && full('made/' + key) + '?v=' + CODE, b = u && await take(u); if (b) return unpack(b);
-  const o = await make(); if (u) lay(u, packed(o), 'application/octet-stream').catch(() => { }); return o;
+// what takes long to work out, as this device kept it, or null. The key says what it depends on, the release is added here
+const spot = key => full('made/' + key) + '?v=' + CODE;
+export async function had(key) {
+  await shelf; const u = spot(key); if (!S?.has.has(u)) return null;
+  const d = await Promise.race([new Promise(r => { waits.set(u, r); tell({ open: u }); }), new Promise(r => setTimeout(r, 6000))]); // nobody waits for ever for what can be worked out
+  try { if (d) return unpack(d); } catch { /* broken */ } S.has.delete(u); return null;
 }
+// puts it away for the next time: { meta, name: typed array, ... }
+export const keep = (key, o) => { if (S) tell({ wrap: [spot(key), packed(o)] }); };
+// how many bytes that takes
+export const extra = () => Object.values(learnt('made') ?? {}).reduce((a, b) => a + b, 0);
+// both in one: read, or worked out now and kept
+export async function made(key, make) { let o = await had(key); if (!o) keep(key, o = await make()); return o; }
 // Small things this version of the game has found out about this device: read with one argument (null if there is nothing yet), noted with two
 export const learnt = (key, v) => {
   let all = null; if (LIST) try { all = JSON.parse(localStorage.getItem('halyard.device')); } catch { /* found out anew every time */ }
@@ -209,10 +248,11 @@ export async function clip(name, tick) {
 // ---- all of it
 export const clips = () => Object.keys(LIST ?? {}).filter(n => n.startsWith('clips/'));
 // Every file this device can ever need, the clips aside. small: the smaller of the two sizes most pictures come in (materials() in world/textures.js), lean: a phone or tablet.
-// First the pictures to choose by, then what all cities share, last what belongs to one of them or to a hero. Grass and bark are needed in both sizes (Land.ground)
+// First the pictures to choose by, then what all cities share, last what belongs to one of them or to a hero. Some are needed in both sizes: the ground of the four lands takes those small on a computer as well (Land.ground)
+export const both = k => /^(grass|bark|dirt|gravel)$/.test(k);
 export const everything = (small, lean) => {
   const rank = n => /\/(pick|map)_/.test(n) ? 0 : /\/(land|h)_/.test(n) ? 2 : 1, two = n => LIST[n.replace(/\.webp$/, '2.webp')] && n.endsWith('.webp');
-  return Object.keys(LIST ?? {}).filter(n => n.startsWith('assets/') && !(lean ? /land_\w+_c\.webp/ : /land_\w+_cs\.webp/).test(n) && (small ? !n.endsWith('2.webp') : !two(n) || /\/(grass|bark)_/.test(n)))
+  return Object.keys(LIST ?? {}).filter(n => n.startsWith('assets/') && !(lean ? /land_\w+_c\.webp/ : /land_\w+_cs\.webp/).test(n) && (small ? !n.endsWith('2.webp') : !two(n) || both(n.slice(7).split('_')[0])))
     .sort((a, b) => rank(a) - rank(b));
 };
 // takes away what this version has no use for, and says how much that was. page: its page is on the shelf as well. The page of an older version would not start without its files
@@ -232,7 +272,7 @@ export async function settle(all) {
       }
     }
   } catch { /* no connection: what is here stays as it is */ }
-  return S.has.has(here) && S.has.has(code) ? weigh(Object.keys(LIST)) - weigh(missing(Object.keys(LIST))) : 0;
+  return S.has.has(here) && S.has.has(code) ? weigh(Object.keys(LIST)) - weigh(missing(Object.keys(LIST))) + extra() : 0;
 }
 // gives all the room back. What is in use now stays in memory
-export async function clear() { await shelf; if (!S) return; post?.({ stop: 1, room: 1 }); haul.full = ''; for (const u of [...S.has]) { S.has.delete(u); await S.c.delete(u); } }
+export async function clear() { await shelf; if (!S) return; post?.({ stop: 1, room: 1 }); haul.full = ''; for (let l; (l = [...S.has]).length;) { S.has.clear(); await Promise.all(l.map(u => S.c.delete(u).catch(() => { }))); } /* again if something has just come in */ learnt('made', {}); }
