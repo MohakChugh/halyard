@@ -58,6 +58,7 @@ export function lands(G) {
       if (!!DEF.LAND === land) return;
       const set = d => { d.LAND = land && 1; }; set(DEF); both = true;
       for (const m of this.stay) { set(m.defines); m.needsUpdate = true; }
+      const s = new Scene(), o = new Mesh(); s.children = this.stay.map(m => new Mesh(o.geometry, m)); P.r.compile(s, P.camera); /* all at once and now: the browser does it on the side while the land is being built */
     },
     settle() { for (const m of old) m.dispose(); old = []; },
     // somebody comes near a place of the other kind for the first time, or looks at it in the menu: its shaders are compiled one by one while the game goes on, so that already the first way over is a short one
