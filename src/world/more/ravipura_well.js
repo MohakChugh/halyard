@@ -1,6 +1,6 @@
 // The Upside-Down Palace: a square pit with stairs on three sides. On the fourth hangs a palace, head down, and only the water at the bottom puts it right. Everything is measured from the pavement around it
-import { M, TAU, SAND, PALE, LIME, GOLD, TEAL, ROSE, INK, WOOD, stone, paint, brass, glow, onion, spike, arch, block, turn, ball, skin, script, known, raise } from './ravipura_kit.js'; import { SITE } from './ravipura_land.js'; import { tree } from '../prefabs.js'; import { rng } from '../../core/util.js';
-const A = 30, N = 7, DH = 2.7, DW = 2.6, RUN = 3.6, TOP = 1.4, OUT = 1.15, PAIR = RUN * 2 + TOP, BACK = -34.4, half = j => A - DW * j, { max, min, sin, cos, abs, PI } = Math;
+import { M, TAU, SAND, PALE, LIME, GOLD, TEAL, ROSE, INK, WOOD, stone, paint, brass, glow, onion, spike, arch, block, turn, ball, skin, script, known, raise } from './ravipura_kit.js'; import { SITE } from './ravipura_land.js'; import { tree } from '../prefabs.js'; import { rng } from '../../core/util.js'; import { sin, cos } from '../../core/exact.js';
+const A = 30, N = 7, DH = 2.7, DW = 2.6, RUN = 3.6, TOP = 1.4, OUT = 1.15, PAIR = RUN * 2 + TOP, BACK = -34.4, half = j => A - DW * j, { max, min, abs, PI } = Math;
 // where the pairs of stairs stand: [side 0 south 1 west 2 east, step they climb to, x, z, turn]
 const PAIRS = (() => { const l = []; for (let j = 1; j <= N; j++) for (let s = 0; s < 3; s++) { const h = half(j - 1), a = s ? BACK + 2 : -h + 1.5, b = h - 1.5, n = Math.floor((b - a + .8) / (PAIR + .8)), g = (b - a) / n; for (let i = 0; i < n; i++) { const c = a + (i + .5) * g; l.push(s === 0 ? [s, j, c, h, PI] : s === 1 ? [s, j, -h, c, PI / 2] : [s, j, h, c, -PI / 2]); } } return l; })();
 // stone that gets darker and greener towards the water. y: how deep
