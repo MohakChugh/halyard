@@ -21,6 +21,7 @@ const S = {
   splash: [2, 1.6, () => { const l = lp(), b = bp(); return (t, sr) => { const n = n1(); return l(n, 900 * Math.exp(-t * 2) + 180, sr) * env(t, .01, .24) * 3 + b(n, 2600, .8, sr) * env(t, .06, .42) * .8; }; }, .8],
   tick: [1, .07, () => (t => Math.sin(TAU * 1900 * t) * Math.exp(-t * 95) * .7 + Math.sin(TAU * 3100 * t) * Math.exp(-t * 140) * .3), .22],
   ok: [1, .5, () => (t => (Math.sin(TAU * 587.3 * t) + Math.sin(TAU * 1174.6 * t) * .4) * Math.exp(-t * 11) * .5 + (t > .07 ? (Math.sin(TAU * 880 * t) + Math.sin(TAU * 1760 * t) * .3) * Math.exp(-(t - .07) * 9) * .5 : 0)), .28],
+  /* somebody calls: a soft trill, twice */ ring: [1, .95, () => (t => [0, .4].reduce((s, a) => { const u = t - a, k = .5 + .5 * Math.sin(TAU * 11 * u); return u < 0 || u > .34 ? s : s + bell(u, .34) * (k * Math.sin(TAU * 740 * u) + (1 - k) * Math.sin(TAU * 932 * u) + .22 * Math.sin(TAU * 1480 * u)) * .5; }, 0)), .3],
   back: [1, .3, () => (t => Math.sin(TAU * (520 - 380 * t) * t) * Math.exp(-t * 16) * .6), .26],
   token: [1, 1.5, () => (t => [1318.5, 1975.5, 2637, 3951].reduce((s, f, i) => s + (t > i * .055 ? Math.sin(TAU * f * t) * Math.exp(-(t - i * .055) * (4.2 + i)) * (.34 - i * .05) : 0), 0)), .30],
   gate: [1, .8, () => (t => [880, 1318.5, 1760].reduce((s, f, i) => s + (t > i * .04 ? Math.sin(TAU * f * t + Math.sin(TAU * f * 2 * t) * .6 * Math.exp(-t * 12)) * Math.exp(-(t - i * .04) * 7) * .34 : 0), 0)), .34],
