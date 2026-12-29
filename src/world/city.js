@@ -1,11 +1,11 @@
 // Turns the city plan into buildings: lots, massing, facades, roofscape, collision prisms and prop placements.
-import { rng, clamp, lerp, smooth, hash2, lin, packRGB } from '../core/util.js'; import * as G from './poly.js'; import { CityMesh, offset } from './mesh.js'; import { district, terrain, PARK, SLANT, SQUARE, shoreW, shoreE, shore2, onLand } from './plan.js';
+import { rng, clamp, lerp, smooth, hash2, lin, packRGB, tidy } from '../core/util.js'; import * as G from './poly.js'; import { CityMesh, offset } from './mesh.js'; import { district, terrain, PARK, SLANT, SQUARE, shoreW, shoreE, shore2, onLand } from './plan.js';
 import { sin, cos, atan2, hypot, exp, pow } from '../core/exact.js';
 export const L = { brickRed: 0, brickMix: 1, brickPale: 2, ashlar: 3, concrete: 4, boardform: 5, stucco: 6, stoneRough: 7, asphalt: 8, asphaltFine: 9, gravel: 10, bitumen: 11, grass: 12, dirt: 13, planks: 14, bark: 15, rock: 16, rust: 17, paintedMetal: 18, corrugated: 19, granite: 20, brickOrange: 21 };
 export const TILE = [2.1, 2.2, 2.0, 3.4, 3.2, 3.6, 3.0, 2.6, 4, 4, 3, 5, 3, 3, 2.2, 1.6, 6, 3, 2.4, 2.6, 2.8, 2.1]; // metres covered by one texture repeat
 // surface kinds understood by the facade shader
 export const K = { wall: 0, shop: 1, lobby: 2, home: 3, blank: 4, trim: 5, roof: 6, metal: 7, glow: 8, plain: 9, glassTop: 10, deck: 11 };
-export const hex = h => packRGB(lin(h)); const NB = 32; // floats per record
+const HEX = new Map(); export const hex = h => { let v = HEX.get(h); if (v === undefined) HEX.set(h, v = packRGB(lin(h))); return v; }; const NB = 32; // floats per record
 export const FR = { dark: '#17191c', bronze: '#33291f', steel: '#7d8489', white: '#d8d5cb', green: '#24352d', black: '#0d0e10', cream: '#c8bfa9' };
 // recipe -> numbers. st: 0 punched masonry, 1 piers + recessed strips, 2 curtain wall, 3 ribbon windows, 4 cast-iron loft, 5 arched
 export const recipe = (o) => ({ bay: 2.6, fh: 3.2, st: 0, lay: 0, tint: '#ffffff', trim: '#cfc6b4', trimLay: L.ashlar, ww: .46, wh: .56, sill: .24, rec: .2, glass: '#8fa3a8', refl: .10, lit: .42, room: 0, px: 1, py: 2, fr: FR.white, fw: .06, pier: 0, strip: 0, span: '#8a8378', spanLay: L.ashlar, gh: 4.4, gk: K.home, awn: '#28443a', dirt: .5, colVar: 0, band: 0, ...o });
@@ -26,7 +26,7 @@ export class City {
   cornice(poly, y, s, r, kind = 0, on) { const c = this.mesh.at(...G.centroid(poly)); const P = kind === 0 ? [[0, -1.15], [.10, -1.15], [.12, -.72], [.34, -.62], [.42, -.3], [.62, -.22], [.66, .05], [0, .12]] : kind === 1 ? [[0, -.28], [.16, -.24], [.18, 0], [0, .04]] : kind === 2 ? [[0, -.55], [.22, -.5], [.26, -.12], [.34, -.08], [.34, .1], [0, .14]] : [[0, -.5], [.05, -.5], [.05, 0], [0, 0]]; this.mesh.sweep(c, poly, P.map(([o, h]) => [o * s, y + h * s]), K.trim, 0, 0, 0, r, on); }
   hField(x, z) { // target skyline height
     const g = (cx, cz, sx, sz) => exp(-(((x - cx) / sx) ** 2 + ((z - cz) / sz) ** 2)); return 16 + 150 * g(-60, 170, 420, 460) + 70 * g(330, -60, 260, 300) + 150 * g(60, 2170, 300, 330) + 165 * g(-790, 240, 170, 330) + 40 * g(700, 200, 260, 700) + 26 * g(180, -900, 200, 800) + 22 * g(-470, -900, 120, 800) + 70 * g(1545, 1450, 110, 420) + 20 * g(-100, 1250, 500, 350); }
-  build() { const P = this.plan, R = this.R; this.landmarks(); for (const [i, bl] of P.blocks.entries()) { bl.id = i; if (!bl.done) this.block(bl); } for (const c of CRANES) this.crane(...c); return this; }
+  build() { const P = this.plan, R = this.R; this.landmarks(); for (const [i, bl] of P.blocks.entries()) { bl.id = i; if (!bl.done) this.block(bl); if (i % 120 === 119) tidy(); } for (const c of CRANES) this.crane(...c); return this; }
   // stands in the building below it; y is the foot of a 72 m mast
   crane(x, y, z, yaw) { this.prop('crane', x, y, z, yaw, { v: .5 }); this.prism(G.rrect(x, z, 2, 2), y, y + 74, { b: -2 }); }
   block(bl) { const R = this.R, [cx, cz] = bl.c, D = bl.D = district(cx, cz), sw = bl.sw = bl.tag === 'tannery' || bl.tag === 'exchange' ? 3.6 : 4.6; const site = G.inset(bl.poly, sw); bl.site = site; if (!site || G.area(site) < 150) { bl.kind = 'plaza'; return; }
