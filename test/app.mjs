@@ -79,7 +79,7 @@ const parts = {
     net.up = true; await until(`/ of \\d+ MB/.test(document.querySelector('#stock .mb').textContent)`, 20000); ok(true, 'it goes on by itself when the line is back'); await nap(1500); const had = new Set(files()); await p.reload(); await until('G?.ui?.stock?.up', 20000); await nap(300); const again = twice(files()).filter(n => had.has(n));
     ok(again.length < 14, `loaded again in the middle it goes on where it was: ${had.size} files had been asked for, ${again.length} of them are asked for once more`);
     await until(`document.querySelector('#stock [data-a=now]')`); await shot('ready'); ok(/HANLU|Hanlu/.test(await G(`document.querySelector('#stock .say').textContent`)), `the chosen city is ready first: ${(await says()).split(' | ')[3]}`);
-    await G(`void (window.GP.buttons[0]={pressed:true,value:1})`); await nap(120); await G(`void (window.GP.buttons[0]={pressed:false,value:0})`); net.rate = .7; await title('"Play now" with the gamepad'); const left = (await short()).length; ok(left > 0, `the game is there while ${left} files are still to come`);
+    await G(`void (window.GP.buttons[0]={pressed:true,value:1})`); await nap(120); await G(`void (window.GP.buttons[0]={pressed:false,value:0})`); net.rate = .3; await title('"Play now" with the gamepad'); const left = (await short()).length; ok(left > 0, `the game is there while ${left} files are still to come`);
     await p.keyboard.press('Enter'); await until(`G.mode==='play' && !G.busy`); net.rate = 0; await whole(); ok(!(await short()).length, 'they arrive behind the game'); ok(await G('G.set.stock===undefined'), 'and the next time nobody is asked anything'); await c.close();
   },
   async slow() {
