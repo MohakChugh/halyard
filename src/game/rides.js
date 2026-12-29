@@ -117,15 +117,18 @@ export class Rides {
   }
   // the same for the open country: a car at the edge of the nearest road there. With a run-up it stands that many metres before the place, and looks at it. Less than 0: on the other side of it
   verge(x, z, run = 0, far = 2600) {
-    const { G } = this, R = G.here.ways, { l: L, w: W, h: H } = SPEC.sedan, q = {}; let b = null, bd = far;
+    const { G } = this, R = G.here.ways, { l: L, w: W } = SPEC.sedan, q = {}; let b = null, bd = far;
     for (const l of R?.list ?? []) if (l.kind === 'road') for (let s = 40; s < l.len - 40; s += 20) { R.pos(l, s, 0, q); const d = hypot(q.x - x, q.z - z); if (d < bd) { bd = d; b = [l, s]; } }
     if (b) for (const dir of run < 0 ? [-1, 1] : [1, -1]) for (let k = 0; k < 9; k++) {
       const [l] = b, s = b[1] - dir * (abs(run) + k * 12); if (s < 30 || s > l.len - 30) continue;
       const { x: X, y, z: Z, yaw, pitch, over } = R.pose(l, s, 1.4, (l.h - W - .15) * dir, dir, {}); if (over === 2 || !this.room(X, Z, sin(yaw), cos(yaw), L, W, y + .2)) continue;
-      return { type: 'sedan', x: X, y: y + .02, z: Z, yaw, pitch, home: { x: X, y: y + .02, z: Z, yaw, pitch }, L, W, H, stand: 1, tint: G.traffic.tint('sedan', this.R), ext: 1, out: 1, v: 0, brake: 0, turn: null, nxt: null };
+      return this.parked(X, y, Z, yaw, pitch);
     }
     return null;
   }
+  // and one that waits on open ground, looking that way
+  field(x, z, yaw) { const { col } = this.G, n = sin(yaw), c = cos(yaw), a = SPEC.sedan.l * .7, h = d => col.floor(x + n * d, z + c * d, col.base(x, z) + 3, this.o).y, f = h(a), b = h(-a); return this.parked(x, (f + b) / 2, z, yaw, -atan2(f - b, a * 2)); }
+  parked(x, y, z, yaw, pitch) { const { l: L, w: W, h: H } = SPEC.sedan, home = { x, y: y + .02, z, yaw, pitch }; return { type: 'sedan', ...home, home, L, W, H, stand: 1, tint: this.G.traffic.tint('sedan', this.R), ext: 1, out: 1, v: 0, brake: 0, turn: null, nxt: null }; }
   // it is there from now on, until somebody drives off with it. The oldest one goes when there are too many
   add(c) { this.extra.push(c); if (this.extra.length > 6) this.extra.shift().stand = 0; return this.of(c); }
   // nothing stands there yet: no other car, no pillar, no other bus

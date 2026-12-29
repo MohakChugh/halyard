@@ -146,8 +146,9 @@ export class BigMap {
     const { G, box, sel: s } = this, { mode } = G.input, T = mode === 'touch', key = this.aim && { key: ['Enter', 'F'], pad: ['A', 'X'] }[mode];
     const open = !!s && (T || this.aim || this.held), l = open ? this.acts(s) : [];
     box.classList.toggle('at', !!s && !T); box.classList.toggle('open', open); if (!s || T) box.style.transform = '';
-    let h = here.city, t = T ? 'Drag to move, two fingers to zoom. Tap anything to see what it is.' : 'Pick anything to see what it is.', no = '';
-    if (!s && this.ui.wm.far) { h = 'The world'; t = `Five cities on one map. ${T ? 'Tap' : 'Pick'} one to go there.`; }
+    // Explore says what there is, and never how it is done
+    const { roam } = G; let h = here.city, t = roam ? '' : T ? 'Drag to move, two fingers to zoom. Tap anything to see what it is.' : 'Pick anything to see what it is.', no = '';
+    if (!s && this.ui.wm.far) { h = 'The world'; t = `Five cities on one map.${roam ? '' : ` ${T ? 'Tap' : 'Pick'} one to go there.`}`; }
     if (s?.all) {
       const n = {}; for (const p of s.all) n[p.kind] = (n[p.kind] ?? 0) + 1;
       h = `${s.all.length} to drive`; t = Object.keys(n).map(k => some(n[k], k)).join(', '); no = 'Click to look closer.';
@@ -155,7 +156,7 @@ export class BigMap {
       h = s.name || 'Marker'; t = s.sub || ''; no = s.fast ? 'Click to travel here.' : s.ride || s.jump ? 'Click to go there or to mark it.' : 'Click to set your marker here.';
       if (s.icon === 'way') { no = 'Click to remove it.'; if (!s.on) t = ''; }
     }
-    put(this.h, h); put(this.what, t); put(this.no, this.said > 0 ? 'Finish or leave the job first' : s && !open ? no : ''); this.no.classList.toggle('hot', this.said > 0);
+    put(this.h, h); put(this.what, t); put(this.no, this.said > 0 ? 'Finish or leave the job first' : s && !open && !roam ? no : ''); this.no.classList.toggle('hot', this.said > 0);
     this.b.forEach((b, i) => { b.hidden = !l[i]; if (!l[i]) return; put(b.lastChild, l[i][0]); b.firstChild.hidden = !key; if (key) put(b.firstChild, key[i]); });
     this.way();
   }
