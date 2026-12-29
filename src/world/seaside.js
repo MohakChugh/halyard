@@ -1,0 +1,53 @@
+// The islands of isles.js for the eye and for the feet: their ground as triangles, a picture of the shallows round them for the water, and a collision world that knows their hills.
+import * as THREE from 'three';
+import { GB, GK } from './ground.js';
+import { Collider } from './collide.js';
+import { ISLES, SEA, WATERS, isleAt } from './isles.js';
+import { clamp, smooth } from '../core/util.js';
+const { min, max, abs, ceil } = Math, val = value => ({ value });
+
+// every island is a mesh of its own, so that those behind the camera cost nothing. Returns their geometries: the lawn grows out of them
+export function isleGround(P, ground) {
+  const geos = [];
+  for (const I of ISLES) {
+    const g = new GB(), { H, W, nx, nz, c } = I, id = new Int32Array(nx * nz).fill(-1);
+    const V = k => { if (id[k] >= 0) return id[k]; const i = k % nx, j = (k - i) / nx, a = i > 0 ? k - 1 : k, b = i < nx - 1 ? k + 1 : k, p = j > 0 ? k - nx : k, q = j < nz - 1 ? k + nx : k, dx = (H[b] - H[a]) / 2, dz = (H[q] - H[p]) / 2, l = Math.sqrt(dx * dx + c * c + dz * dz);
+      return id[k] = g.v(I.x0 + i * c, H[k], I.z0 + j * c, -dx / l, c / l, -dz / l, W[k * 2], W[k * 2 + 1], I.rock, W[k * 2] > .3 ? 1 : 0, GK.isle, I.way); };
+    for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const k = j * nx + i; if (max(H[k], H[k + 1], H[k + nx], H[k + nx + 1]) > SEA - .9) g.quad(V(k), V(k + nx), V(k + nx + 1), V(k + 1)); }
+    const geo = g.geo(); geo.computeBoundingSphere(); geos.push(geo);
+    for (const [s, m] of [[P.scene, ground.mat.main], [P.env, ground.mat.env], [P.shadow, ground.mat.shadow]]) { const o = new THREE.Mesh(geo, m); o.renderOrder = 5; s.add(o); }
+  }
+  return geos;
+}
+
+// how shallow the water is all over the square: 0 where it is 8 metres deep or more, 255 where there is none
+export function shoals(ground, N = 2048) {
+  const d = new Uint8Array(N * N), s = WATERS.w / N;
+  for (const I of ISLES) for (let j = ceil((I.z0 - WATERS.z0) / s); j < (I.z1 - WATERS.z0) / s - 1; j++) for (let i = ceil((I.x0 - WATERS.x0) / s); i < (I.x1 - WATERS.x0) / s - 1; i++) { const x = WATERS.x0 + (i + .5) * s, z = WATERS.z0 + (j + .5) * s; if (x < I.x1 && z < I.z1) d[j * N + i] = clamp(1 - (SEA - I.at(x, z)) / 8, 0, 1) * 255; }
+  const t = new THREE.DataTexture(d, N, N, THREE.RedFormat, THREE.UnsignedByteType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; ground.sea.tShoal.value = t; ground.sea.uShoal.value.set(WATERS.x0, WATERS.z0, WATERS.w);
+}
+
+export class SeaCollider extends Collider {
+  constructor(prisms, blocks) { super(prisms, blocks, WATERS.x0, WATERS.z0, WATERS.w, WATERS.w); this.s = { x: 0, z: 0 }; }
+  base(x, z) { const b = super.base(x, z), I = isleAt(x, z); return I ? max(b, I.at(x, z)) : b; }
+  water(x, z) { const I = isleAt(x, z); return I && I.at(x, z) > SEA ? -99 : super.water(x, z); }
+  // one can wade: only what reaches the chest is too deep
+  deep(p, feet) { const w = super.deep(p, feet); return w !== null && isleAt(p.x, p.z) && feet > w - 1.05 ? null : w; }
+  // is somebody on the open ground of an island? then its slope is in s
+  isle(p, feet, up) { const I = isleAt(p.x, p.z); if (!I) return null; const y = I.at(p.x, p.z, this.s); return y > feet + up ? null : y > -2.6 ? y : null; }
+  // where a ray meets the ground: the hills of the islands it passes over, then the flat rest
+  under(ox, oy, oz, dx, dy, dz, most, open, out) {
+    let hit = most, on = null;
+    for (const I of ISLES) { let a = 0, b = hit; const cut = (o, d, lo, hi) => { if (abs(d) < 1e-9) { if (o < lo || o > hi) b = -1; return; } const u = (lo - o) / d, v = (hi - o) / d; a = max(a, min(u, v)); b = min(b, max(u, v)); };
+      cut(ox, dx, I.x0, I.x1 - .01); if (a >= b) continue; cut(oz, dz, I.z0, I.z1 - .01); if (a >= b) continue; I.H; cut(oy, dy, -9, I.top + .1); if (a >= b) continue;
+      const gap = t => oy + dy * t - max(I.at(clamp(ox + dx * t, I.x0, I.x1 - .01), clamp(oz + dz * t, I.z0, I.z1 - .01)), -2.6), k = 1 / max(.3, 1.4 * Math.sqrt(dx * dx + dz * dz) - dy); let t = a, y = gap(t); if (y < 0) continue; /* it starts below the ground */
+      while (t < b) { const n = min(b, t + clamp(y * k, .4, 40)), q = gap(n); if (q < 0) { let l = t, r = n; for (let i = 0; i < 10; i++) { const m = (l + r) / 2; gap(m) < 0 ? r = m : l = m; } if (l < hit) { hit = l; on = I; } break; } if (n === b) break; t = n; y = q; } }
+    if (on) { const s = this.s; on.at(clamp(ox + dx * hit, on.x0, on.x1 - .01), clamp(oz + dz * hit, on.z0, on.z1 - .01), s); const l = 1 / Math.sqrt(s.x * s.x + 1 + s.z * s.z); out.t = hit; out.p = -1; out.nx = -s.x * l; out.ny = l; out.nz = -s.z * l; return out; }
+    if (!open || dy >= 0) return null; const k = min(most, -oy / dy); return isleAt(ox + dx * k, oz + dz * k) ? null : super.under(ox, oy, oz, dx, dy, dz, most, open, out); }
+  // a body in the air glances off a hillside instead of flying into it
+  meet(S) { const p = S.p, v = S.v, y = this.isle(p, S.feet, 1e9); if (y === null) return; const d = y - S.feet; if (d <= 0) return; const s = this.s, n = 1 / Math.sqrt(s.x * s.x + 1 + s.z * s.z), nx = -s.x * n, nz = -s.z * n, u = min(d * n, 3), k = v.x * nx + v.y * n + v.z * nz;
+    p.x += nx * u; p.y += n * u; p.z += nz * u; if (d > 3) p.y = y + S.p.y - S.feet; if (k < 0) { v.x -= nx * k; v.y -= n * k; v.z -= nz * k; } }
+  // on foot: the steeper the slower, and what is too steep to stand on slides away under the feet
+  grip(S, dt) { if (S.groundP !== -1) return; const p = S.p, v = S.v; if (this.isle(p, S.feet, .6) === null) return; const s = this.s, m = Math.sqrt(s.x * s.x + s.z * s.z); if (m < .5) return; const ux = s.x / m, uz = s.z / m, up = v.x * ux + v.z * uz, top = m > 1.45 ? -(m - 1.45) * 14 : 15 * (1 - smooth(.5, 1.45, m)); if (up > top) { const k = min(up - top, m > 1.45 && up <= 0 ? 24 * dt : 1e9); v.x -= ux * k; v.z -= uz * k; } }
+}
+
