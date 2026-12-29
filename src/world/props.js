@@ -95,7 +95,11 @@ RIGCODE#endif
 vec2 cell(float v,vec2 g,vec2 q){ float n=floor(v*g.x*g.y); return (vec2(mod(n,g.x),g.y-1.0-floor(n/g.x))+clamp(q,.004,.996))/g; }
 void main(){ GRID(vP.xz) bool gone=vF<.99&&ign(gl_FragCoord.xy+7.0)>vF;
 #ifdef MAINPASS
- { vec3 a=uHero-uCam,q=vP-uCam,n=normalize(vN); float e=dot(a,a),k=dot(q,a)/e,r=clamp(.13*sqrt(e),.5,1.4); gone=gone||k>0.0&&k<.9&&!(n.y>.8&&q.y-a.y*k<-.2&&abs(dot(a,n))<.45*length(a))&&ign(gl_FragCoord.xy+3.0)>smoothstep(r,r+.2,length(q-a*k)); } // posts and branches between the camera and the hero turn see-through; a floor one looks along, below that line, hides nobody
+ { vec3 a=uHero-uCam,q=vP-uCam,n=normalize(vN); float e=dot(a,a),k=dot(q,a)/e,r=clamp(.13*sqrt(e),.5,1.4);
+ gone=gone||k>0.0&&k<.9&&!(n.y>.8&&(q.y-a.y*k<-.2&&abs(dot(a,n))<.45*length(a)||int(vK.w*255.0+.5)==2))&&ign(gl_FragCoord.xy+3.0)>smoothstep(r,
+r+.2,length(q-a*k)); } // posts and branches between the camera and the hero turn see-through;
+ a floor one looks along, below that line, hides nobody, and whoever dives into a pond is under water
+
 #endif
  int m=int(vK.w*255.0+.5); vec3 N=normalize(vN),V=cameraPosition-vP; float dist=length(V); V/=dist; vec3 tint=unpackRGB(vI.x); if(m!=6&&!gl_FrontFacing) N=-N;
  Surf s=surf(vP,N,V); s.alb=vC.rgb*vC.rgb*mix(vec3(1),tint,m==12?0.0:vK.y); s.rough=vC.w; s.metal=vK.x; float v=vI.y,lit=uLit; vec4 nz=texture(tNoise,vL.xz*.31+vL.y*vec2(.23,.41)+v*7.0),nf=texture(tNoise,vL.xy*1.7+vL.z*.9); float clear=0.0,lens=0.0;
