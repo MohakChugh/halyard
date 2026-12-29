@@ -21,9 +21,13 @@ export function add(n, range, fn, o = {}) {
   D[n + 'Far'] = o.far; l.push([n + 'Far', range]);
 }
 
-// ---- what things are made of. The pen for a stuff: its scanned surface where there is one (b.scan), its plain colour until then
-const MADE = { lacquer: [.36], gild: [.3, .7], plank: [.82, 0, M.wood], timber: [.8], bark: [.95, 0, M.bark], bamboo: [.6], mat: [.92], cloth: [.95], rope: [.95], stone: [.88, 0, M.stone, 0, .6], blocks: [.88, 0, M.stone], moss: [.9, 0, M.stone, 0, .6], rock: [.9, 0, M.rock], glaze: [.28], mosaic: [.24], plaster: [.9], iron: [.5, .5, M.metal], rust: [.85, .2, M.metal], tin: [.5, .5, M.metal], brass: [.3, .85], paint: [.5], earth: [1], bone: [.3], dark: [.95] };
-export const pen = (b, k, c = 0xffffff, o) => { const [r, m = 0, kind = 0, t = 0, e = 0] = MADE[k]; return b.s(c, o?.rough ?? r, m, kind, o?.tint ?? t, e); };
+// ---- what things are made of. The pen for a stuff: its photographed surface (surfaces.js) and how that is worn, or a plain colour with roughness, metal and kind
+const MADE = {
+  lacquer: ['planks', { rough: .34, wear: .3, size: 1.6 }], plank: ['planks', { wear: .7 }], timber: ['planks', { wear: .45 }], bark: ['bark', {}], paint: ['planks', { rough: .5, wear: .35, size: .8 }], stone: ['stucco', { wear: .7, moss: .15 }], blocks: ['stoneRough', { wear: .7, moss: .2 }],
+  moss: ['stoneRough', { wear: .8, moss: 1 }], rock: ['rock', { own: true, moss: .55 }], plaster: ['stucco', { wear: .6 }], iron: ['paintedMetal', { metal: .6, rough: .5, wear: .3 }], rust: ['rust', {}], earth: ['dirt', { wear: 0 }], bamboo: ['planks', { rough: .5, wear: .15, size: 2.2 }],
+  gild: [.3, .7], mat: [.92], cloth: [.95], rope: [.95], glaze: [.28], mosaic: [.24], tin: [.5, .5, M.metal], brass: [.3, .85], bone: [.3], dark: [.95],
+};
+export const pen = (b, k, c = 0xffffff, o = {}) => { const [r, m = 0, kind = 0] = MADE[k]; return typeof r === 'string' ? b.scan(r, min(c, 0xfffffe) /* pure white would mean: as in the picture */, { ...m, inst: o.tint, ...o }) : b.s(c, o.rough ?? r, m, kind, o.tint ?? 0, 0); };
 export const glow = (b, c = 0xffc070, e = 1) => b.s(c, .5, 0, M.lamp, 0, e);
 
 // ---- shapes the prefab builder has no word for
