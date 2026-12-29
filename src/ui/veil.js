@@ -76,15 +76,15 @@ export class Veil {
   async tunnel(_, s, { rail, from }) {
     const turn = this.turn, [low, high, tint, tone, lamp] = BORE[from] ?? BORE.meridian, pics = await Promise.all([low, high, rail ? 'gravel' : 'asphaltFine'].map(n => assetImage(n + '_c.webp').catch(() => null))); if (this.turn !== turn || !this.on) return;
     const small = this.small, w = rail ? 4.9 : 5.2, h = w - .7, U = small ? 32 : 60, Z = small ? 14 : 24, GAP = 12, N = 8, vm = max(innerWidth, innerHeight) / 100, m = 8 * vm, eye = rail ? [1.6, 2.7] : [h * .5, 2.1];
-    const at = t => [cos(t) * w, 3.4 + sin(t) * 3.1], L = at(.585), pts = [[-w, 0], [-w, 3.4], ...[1, 2, 3, 4, 5, 6].map(i => at(PI - PI * i / 7)), [w, 3.4], [w, 0]], strips = pts.slice(1).map((b, i) => [pts[i], b]);
+    const V = 13, bow = i => PI - PI * i / V, at = t => [cos(t) * w, 3.4 + sin(t) * 3.1], L = at(.585), pts = [[-w, 0], ...Array.from({ length: V + 1 }, (_, i) => at(bow(i))), [w, 0]], strips = pts.slice(1).map((b, i) => [pts[i], b]);
     // how much light the lamps leave at a place that looks towards nx, ny
     const lit = (x, y, z, nx, ny) => { let e = .035; for (const q of [-1, 1]) for (let i = -2; i < 3; i++) { const a = q * L[0] * .95 - x, b = L[1] - .15 - y, c = (i + .5) * GAP - z, r = a * a + b * b + c * c + .3, k = (a * nx + b * ny) / hypot(a, b, c); if (k > 0) e += k / r; } return e; };
-    const tube = el('div', 'tube'), lay = (c, [x0, y0], [x1, y1]) => { const l = hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / l, uy = (y1 - y0) / l; Object.assign(c.style, { width: l * m + 'px', height: N * GAP * m + 'px', transform: `matrix3d(${ux},${-uy},0,0,0,0,-1,0,${uy},${ux},0,0,${(x0 - eye[0]) * m},${(eye[1] - y0) * m},${72 * vm + GAP * m},1)` }); tube.append(c); };
-    // one strip from a to b: draw(g) paints one stretch between two lamps, in metres; then the light goes over it
-    const strip = (a, b, draw) => {
+    const tube = el('div', 'tube'), lay = (c, [x0, y0], [x1, y1]) => { const l = hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / l, uy = (y1 - y0) / l; Object.assign(c.style, { width: l * m + 1.5 + 'px' /* over the edge of the next one */, height: N * GAP * m + 'px', transform: `matrix3d(${ux},${-uy},0,0,0,0,-1,0,${uy},${ux},0,0,${(x0 - eye[0]) * m},${(eye[1] - y0) * m},${72 * vm + GAP * m},1)` }); tube.append(c); };
+    // one strip from a to b: draw(g) paints one stretch between two lamps, in metres; then the light goes over it. n: which one of the vault it is, as light runs round that without corners
+    const strip = (a, b, draw, n) => {
       const l = hypot(b[0] - a[0], b[1] - a[1]), W = max(8, round(l * U)), H = GAP * Z, one = el('canvas'), g = one.getContext('2d'), nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, side = (0 - (a[0] + b[0]) / 2) * nx + (3 - (a[1] + b[1]) / 2) * ny > 0 ? 1 : -1; one.width = W; one.height = H;
       g.save(); g.scale(U, Z); draw(g, l); g.restore();
-      const t = el('canvas'), q = t.getContext('2d'), A = max(2, round(l * 4)), B = 36, im = q.createImageData(A, B); t.width = A; t.height = B; for (let j = 0; j < B; j++) for (let i = 0; i < A; i++) { const k = (i + .5) / A, e = lit(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, (j + .5) / B * GAP, nx * side, ny * side), o = (j * A + i) * 4; for (let c = 0; c < 3; c++) im.data[o + c] = 255 * (1 - Math.exp(-e * lamp[c] * 7.5)); im.data[o + 3] = 255; } q.putImageData(im, 0, 0);
+      const t = el('canvas'), q = t.getContext('2d'), A = max(2, round(l * 4)), B = 36, im = q.createImageData(A, B); t.width = A; t.height = B; for (let j = 0; j < B; j++) for (let i = 0; i < A; i++) { const k = (i + .5) / A, t = n && bow(n - 1 + k), c = n && hypot(cos(t) / w, sin(t) / 3.1), e = lit(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, (j + .5) / B * GAP, n ? -cos(t) / w / c : nx * side, n ? -sin(t) / 3.1 / c : ny * side), o = (j * A + i) * 4; for (let c = 0; c < 3; c++) im.data[o + c] = 255 * (1 - Math.exp(-e * lamp[c] * 7.5)); im.data[o + 3] = 255; } q.putImageData(im, 0, 0);
       g.globalCompositeOperation = 'multiply'; g.drawImage(t, 0, 0, W, H); g.globalCompositeOperation = 'source-over';
       const c = el('canvas'), f = c.getContext('2d'); c.width = W; c.height = H * N; for (let i = 0; i < N; i++) f.drawImage(one, 0, i * H); lay(c, a, b); return [f, H];
     };
@@ -95,7 +95,7 @@ export class Veil {
         fill(g, wall ? pics[0] : pics[1], l, wall ? tint : tone, 2.4, wall ? 0 : run); if (!wall) run += l; for (const z of [0, 4, 8]) dark(g, .5, 0, z, l, .09);
         // water has run down here and there; at its foot a wall is dirty; the cables lie in a tray at three metres
         for (let k = 0; k < 5; k++) { const z = R() * GAP; dark(g, .10 + .16 * R(), 0, z, l, .10 + .35 * R()); } if (wall) { const y = v => up ? v : l - v; for (let k = 0; k < 7; k++) dark(g, .09, min(y(0), y(.16 * k)), 0, .16 * k, GAP); dark(g, .82, min(y(3.02), y(3.16)), 0, .14, GAP); dark(g, .35, min(y(2.8), y(3.02)), 0, .22, GAP); }
-      });
+      }, wall ? 0 : i);
     });
     const [f, H] = strip([-w, 0], [w, 0], (g, l) => {
       fill(g, pics[2], l, rail ? [150, 140, 128] : [120, 120, 122], 2.6); for (const x of [0, l - .7]) { g.fillStyle = '#8f8b84'; g.fillRect(x, 0, .7, GAP); for (let z = 0; z < GAP; z++) dark(g, .55, x, z, .7, .05); dark(g, .7, x ? x - .05 : .66, 0, .09, GAP); }

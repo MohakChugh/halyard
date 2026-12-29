@@ -33,7 +33,7 @@ export class Border {
     // a road or a railway that leads into the next land: no haze, no cloud, one is over before the tunnel gets dark
     const calm = !G.hop && !G.over && !G.talk, roof = !v && S.on?.k === 'train', g = calm && (!v || v.kind === 'car' || v.tr) ? this.tube(roof ? S.on : o, hx, hz, dt) : null, deep = g ? -this.left : 0;
     if (g && !here.open && deep > 100 && !v?.tr && !roof) { this.turn(); G.ui.toast(here.why, 'Turning back'); }
-    if (g && here.open && deep > (kind === 'foot' ? 30 : 60)) return this.go({ to: g.to, x: g.at[0], z: g.at[1], far: g.far, g, roof: roof ? S.on.t.cars.indexOf(S.on) : -1 }, 'tube', sp);
+    if (g && here.open && deep > (roof ? 2 /* there is little room for a head up there */ : kind === 'foot' ? 30 : 60)) return this.go({ to: g.to, x: g.at[0], z: g.at[1], far: g.far, g, roof: roof ? S.on.t.cars.indexOf(S.on) : -1 }, 'tube', sp);
     const free = here.open && calm && !g && !v?.tr && !roof && v?.kind !== 'cabin', far = max(1500, sp * 16);
     const near = free && d < far, reach = clamp(sp * 7, 240, 1100), goal = free ? .999 * smooth(reach, 0, max(0, d)) : 0;
     if (near && (this.t -= dt) <= 0) { this.t = .5; this.next = this.to(o.x + hx * max(0, d), o.z + hz * max(0, d), hx, hz, kind); }
@@ -166,7 +166,7 @@ export class Border {
     G.place([o.x, o.y, o.z], o.yaw); const t = R?.kind === 'train' && rails.trains.filter(t => t.l === g.l).sort((a, b) => abs(a.s - g.s) - abs(b.s - g.s))[0];
     if (t) {
       t.dir = g.d; if (t.loop) t.off = abs(t.off) * g.d; t.s = clamp(g.s - g.d * (D + t.H), t.lo, t.hi); t.v = min(sp, t.vmax); t.wait = 0; t.last = null; rails.pull(t);
-      if (R.roof >= 0) { const c = t.cars[min(R.roof, t.cars.length - 1)], a = { yaw: c.yaw + (c.turn < 0 ? PI : 0) }; S.reset(c.x, c.y + c.shape[0][4] + .02, c.z); S.set('ground'); go(a, t.v); }
+      if (R.roof >= 0) { const c = t.cars[min(R.roof, t.cars.length - 1)]; t.s += g.d * ((g.x - c.x) * g.tx + (g.z - c.z) * g.tz - 8); rails.pull(t); const a = { yaw: c.yaw + (c.turn < 0 ? PI : 0) }; S.reset(c.x, c.y + c.shape[0][4] + .02, c.z); S.set('ground'); go(a, t.v); }
       else { const h = wheel.head(t); S.reset(h.x, h.y + 1, h.z); wheel.enter(['train', h]); wheel.v.f = t.v; wheel.v.far = true; }
     } else if (R?.kind === 'car') {
       const it = wheel.park({ type: R.type, x: o.x, y: o.y + .02, z: o.z, yaw: o.yaw, tint: R.tint }); S.reset(o.x, o.y, o.z); wheel.enter(['car', it]); const v = wheel.v, s = min(sp, 34); v.vx = sin(o.yaw) * s; v.vz = cos(o.yaw) * s; v.f = s; go(o, s);

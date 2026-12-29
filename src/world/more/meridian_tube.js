@@ -7,7 +7,7 @@ import { TUBE } from '../atlas.js';
 import { GK } from '../ground.js';
 import * as G from '../poly.js';
 import { lining, WALL, SPRING, RISE } from '../tunnel.js';
-import { bow, even, stone, wedge, pierced, row, weep } from '../lands/mouthshapes.js';
+import { bow, even, stone, wedge, mortar, pierced, row, weep } from '../lands/mouthshapes.js';
 import { signs } from '../lands/mouths.js';
 import { shore3 } from '../plan.js';
 import { slab, post, beam, turn, tube, ball, ladder, cloth, TAU } from './craft.js';
@@ -18,7 +18,7 @@ import * as pen from './pens.js';
 import { sin, cos } from '../../core/exact.js';
 const { min, max, abs, round, sqrt, PI } = Math, SIDES = [-1, 1];
 const H = TUBE.h, W = H + WALL, A = W - .12, DEEP = TUBE.deep; // half the road, the wall of the tunnel, the edge of the arch, how far in the tunnel goes
-const OUT = 9.2, TOP = 8.2, SHORE = -24.3, BAY = 13, Z0 = -18, NB = 10, END = -DEEP - 10.6; // half the mole, the height of its walk, where the sea begins, how long a bay is, where the first one starts, how many there are, where the round head begins
+const OUT = 9.2, TOP = 8.2, SHORE = -24.3, BAY = 13, Z0 = -18, NB = 10, END = -DEEP - 10.6, WALK = 8.1; // half the mole, the height of its walk, where the sea begins, how long a bay is, where the first one starts, how many there are, where the round head begins, half of what is paved up there
 const Z = .5, PAVE = .16, FLAT = [-4.8, -6.4], HEAD = -13.2, BACK = -15.4, MID = 4.16; // the front of the gate; the stairs beside it: their landing half way, where they arrive, the wall behind them, how high the landing is
 const AIR = -DEEP - 6; // the middle of the tower
 
@@ -60,13 +60,12 @@ function mole(b, f, i0, i1) {
       if (i === 2 || i === 7) { pen.rust(b, 0xb9a79c); ladder(b, [e * 10.36, -5, zc], [e * 9.98, .95, zc], .5, [0, 0, 1]); }
     }
   }
-  // the walk on top: pale slabs, a darker band along both edges
-  const top = i0 ? za : Z - .9; pen.dressed(b, 0xb5ab9a, { size: 1.7 }); for (let z = top; z > z1 + .1;) { const q = max(z1, z - BAY); floor(b, -7.4, 7.4, TOP, z, q); z = q; }
-  pen.dressed(b, 0x7f7a70, { size: 1.7 }); for (const e of SIDES) floor(b, e * 7.4, e * 9, TOP, top, z1);
+  // the walk on top is paved (tubeWay()), with a band of pale stones along both edges
+  for (const e of SIDES) { pen.dressed(b, 0xa89e8d, { moss: 0 }); floor(b, e * WALK, e * 9, TOP, i0 ? za : Z - .9, z1); }
   if (!last) return;
   // the round head
   const N = 12, P = (r, i) => { const a = PI * i / N; return [cos(a) * r, z1 - sin(a) * r * .9]; };
-  for (let i = 0; i < N; i++) { for (const [y0, x0, y1, x1, t, moss] of PROFILE) { skin(b, t, moss); const p = P(x0, i), q = P(x0, i + 1), u = P(x1, i), v = P(x1, i + 1); b.quad([p[0], y0, p[1]], [q[0], y0, q[1]], [v[0], y1, v[1]], [u[0], y1, u[1]]); } pen.dressed(b, 0xb5ab9a, { size: 1.7 }); const p = P(8.95, i), q = P(8.95, i + 1); b.tri([0, TOP, z1], [p[0], TOP, p[1]], [q[0], TOP, q[1]], [0, 1, 0]); }
+  for (let i = 0; i < N; i++) { for (const [y0, x0, y1, x1, t, moss] of PROFILE) { skin(b, t, moss); const p = P(x0, i), q = P(x0, i + 1), u = P(x1, i), v = P(x1, i + 1); b.quad([p[0], y0, p[1]], [q[0], y0, q[1]], [v[0], y1, v[1]], [u[0], y1, u[1]]); } pen.dressed(b, 0xa89e8d, { moss: 0 }); const [p, q, u, v] = [P(8.95, i), P(8.95, i + 1), P(WALK, i), P(WALK, i + 1)]; b.quad([u[0], TOP, u[1]], [p[0], TOP, p[1]], [q[0], TOP, q[1]], [v[0], TOP, v[1]], undefined, [0, 1, 0]); }
 }
 // a railing: posts, a broad rail one can lean on, thin ones below. p: [x, height, z] of its foot
 function railing(b, p, step = 2.17) {
@@ -81,7 +80,7 @@ const CURVE = Array.from({ length: 13 }, (_, i) => { const a = PI * i / 12; retu
 // ---- the gate: an arch in three rings, over it the sun in bronze and stone, the name, a crown in steps with an armillary sphere, and a tower on either side with a slot of light in it
 function portal(b, f) {
   lime(b); pierced(b, A, .3, 6.95, -.3, 11.3, Z); b.quad([6.95, TOP, -.7], [-6.95, TOP, -.7], [-6.95, 11.3, -.7], [6.95, 11.3, -.7]);
-  black(b); { const T = even(A, 15); for (let i = 0; i < 15; i++) wedge(b, A, T[i], T[i + 1], 0, .36, -.3, Z + .06, .02); } bronze(b); { const T = even(A, 12); for (let i = 0; i < 12; i++) wedge(b, A, T[i], T[i + 1], .36, .5, Z - .1, Z + .2, .025); }
+  black(b); { const T = even(A, 15); for (let i = 0; i < 15; i++) wedge(b, A, T[i], T[i + 1], 0, .36, -.3, Z + .06, .02); } mortar(b, A, -.29, Z + .03); bronze(b); { const T = even(A, 12); for (let i = 0; i < 12; i++) wedge(b, A, T[i], T[i + 1], .36, .5, Z - .1, Z + .2, .025); }
   { const T = even(A, 21); for (let i = 0; i < 21; i++) { const k = i === 10; cut(b, [0xdacfba, 0xd2c6b0, 0xe0d6c2][i % 3], { seed: i }); wedge(b, A, T[i], T[i + 1], .5, k ? 1.7 : 1.4, Z - .1, Z + (k ? .56 : .36), .035); } }
   for (const e of SIDES) { black(b); at(b, e, A, A + 1.5, -.3, .9, -.3, Z + .46, .03, 'bk'); at(b, e, A, A + .36, .9, SPRING, -.3, Z + .06, .02, 'btk'); bronze(b); at(b, e, A + .36, A + .5, .9, SPRING, Z - .1, Z + .2, .025, 'btk'); for (let i = 0; i < 4; i++) { cut(b, [0xd2c6b0, 0xdacfba][i & 1], { seed: i + 30 }); at(b, e, A + .5, A + 1.4, .9 + i * .625, .9 + (i + 1) * .625, Z - .1, Z + .36, .035, 'k'); } }
   b.at(0, 7.6, Z + .57); bronze(b, 0xc4a25a); star(b, .42); b.t = null;
@@ -106,7 +105,7 @@ function portal(b, f) {
     for (const [i, c] of [pen.TEAL, pen.CREAM, pen.TEAL].entries()) { pen.flying(b, c); cloth(b, [x + .05, 19.3 - i * .56, .13], [x + .05, 18.74 - i * .56, .13], [2.7, -.14, .3], 10, 2); }
   }
   // who may drive where: a green arrow for those who go in, a red cross for the other half of the road
-  for (const e of SIDES) { const x = e * H / 2, y = 5.42; pen.iron(b); slab(b, x - .38, y - .38, -.12, x + .38, y + .38, .1, .03); beam(b, [x, y + .36, 0], [x, 6.25, 0], .07, .07, .01); neon(b, e > 0 ? 0x58ff8c : 0xff4b36); b.at(x, y, .108, 0); if (e > 0) { b.quad([-.07, -.05, 0], [.07, -.05, 0], [.07, .27, 0], [-.07, .27, 0]); b.tri([0, -.28, 0], [.22, 0, 0], [-.22, 0, 0]); } else for (const k of SIDES) b.quad([-.27, k * -.27 - .06, 0], [-.21, k * -.27 - .06 * k - .03, 0], [.27, k * .27 + .06, 0], [.21, k * .27 + .06 * k + .03, 0]); b.t = null; }
+  for (const e of SIDES) { const x = e * H / 2, y = 5.42; pen.iron(b); slab(b, x - .38, y - .38, -.12, x + .38, y + .38, .1, .03); beam(b, [x, y + .36, 0], [x, 6.25, 0], .07, .07, .01); neon(b, e > 0 ? 0x14b848 : 0xd01c10); b.at(x, y, .108, 0); if (e > 0) { b.quad([-.07, -.05, 0], [.07, -.05, 0], [.07, .27, 0], [-.07, .27, 0]); b.tri([0, -.28, 0], [.22, 0, 0], [-.22, 0, 0]); } else for (const k of SIDES) b.quad([-.27, k * -.27 - .06, 0], [-.21, k * -.27 - .06 * k - .03, 0], [.27, k * .27 + .06, 0], [.21, k * .27 + .06 * k + .03, 0]); b.t = null; }
 }
 
 // ---- the stairs on both sides of it
@@ -115,7 +114,7 @@ function stairs(s) {
   const { b, f } = s, X = 10.99, w = 3.3;
   for (const e of SIDES) {
     const x = e * X, step = b => cut(b, 0xc9bfac, { wear: .9 }); step(b); s.stairs(b, x, 2, x, FLAT[0], w, PAVE, MID); step(b); s.stairs(b, x, FLAT[1], x, HEAD, w, MID, TOP); s.box(x, 0, (FLAT[0] + FLAT[1]) / 2, w, MID, 1.6); s.box(x, 0, (HEAD + BACK) / 2, w + .4, TOP, 2.2);
-    pen.dressed(b, 0xa89e8d); floor(b, e * 9.2, e * 12.66, MID, FLAT[0], FLAT[1]); floor(b, e * 8.9, e * 12.66, TOP, HEAD, BACK);
+    pen.dressed(b, 0xa89e8d, { moss: 0 }); floor(b, e * 9.2, e * 12.66, MID, FLAT[0], FLAT[1]); floor(b, e * 8.9, e * 12.66, TOP, HEAD, BACK);
     // the outer wall: both faces of it, a broad edge on top, a lamp at its foot
     for (const d of SIDES) { const k = e * d, L = RISE_AT.map(([z, y]) => [-z * k, y]), P = [[-BACK * k, -.3], ...k > 0 ? [...L.reverse(), [-2.4, -.3]] : [[2.4, -.3], ...L]]; b.at(e * (d > 0 ? 13 : 12.66), 0, 0, k * PI / 2); lime(b); stone(b, P, -.17, 0, .02); b.t = null; }
     cut(b); for (let i = 0; i < 5; i++) { const [z0, y0] = RISE_AT[i], [z1, y1] = RISE_AT[i + 1]; if (i) beam(b, [e * 12.83, y0 + .05, z0 + .02], [e * 12.83, y1 + .05, z1 - .02], .5, .15, .025); s.solid([[e * 12.62, z0], [e * 13.02, z0], [e * 13.02, z1], [e * 12.62, z1]], -.3, min(y0, y1) + .1); }
@@ -227,12 +226,14 @@ function forecourt(s, R) {
 }
 const BOARD = [13.4, 20.4]; // where the board stands that says where the road goes, as in the other lands
 
-// the flat parts: the road, its tunnel, the pavement in front of the gate with a kerb round it
+// the flat parts: the road, its tunnel, the pavement in front of the gate with a kerb round it, the walk above
 export function tubeWay(g) {
   const { x, y, z } = TUBE, at = (s, o) => Object.assign(o, { x: x + s, y, z, nx: 0, nz: 1 }), X = 2538.5, L = x - X, v = (a, b, s) => g.v(a, y, z + b, 0, 1, 0, s, b, L, 2 * H, GK.lane, 0), o = v(X, -H, 0); lining(() => g, at, Array.from({ length: 18 }, (_, i) => DEEP * i / 17), H, { style: 4 });
   v(x, -H, L); v(x, H, L); v(X, H, 0); g.quad(o, o + 3, o + 2, o + 1);
   for (const e of SIDES) { const a = z + e * H, c = z + e * YARD, p = G.ccw([[X, a, 1], [x - Z, a, 1], [x - Z, z + e * 9.4, 1], [shore3(a) - .3, z + e * 9.4, 1], [shore3(c) - .3, c, 1], [X, c, 1]]);
     for (const q of [G.rect(X, min(a, z + e * 9.4), x - Z, max(a, z + e * 9.4)), G.ccw([[X, z + e * 9.4, 1], [shore3(a) - .3, z + e * 9.4, 1], [shore3(c) - .3, c, 1], [X, c, 1]])]) g.poly(q, PAVE, GK.paver, .5); for (let i = 0; i < p.length; i++) { const k = G.edge(p, i); g.side(k.a, k.b, 0, PAVE, k.nx, k.nz, GK.curb, k.l); } }
+  // the walk on top of the mole, and its round end
+  const end = x - END; g.poly(G.rect(x - Z + .9, z - WALK, end, z + WALK), TOP, GK.paver, .5); g.poly(G.ccw(Array.from({ length: 13 }, (_, i) => [end + sin(PI * i / 12) * WALK * .9, z + cos(PI * i / 12) * WALK, 1])), TOP, GK.paver, .5);
 }
 // the name over the gate and the picture on the board
 export function tubeSigns(P, name) { const S = signs('meridian', [TUBE], name), [x, z] = BOARD; S.plaque(0, TUBE, 10.41, Z + .21, 5.1); S.board(0, { x: TUBE.x - z, y: PAVE, z: TUBE.z + x, tx: TUBE.tx, tz: TUBE.tz }); S.done(P); }

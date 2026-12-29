@@ -6,8 +6,9 @@ const { max, min, abs, round, sqrt, PI } = Math, SIDES = [-1, 1];
 export const gate = (land, h, far = '') => `gate_${land}_${round(h * 10)}${far}`;
 
 // ---- the pieces
-// a place on the edge of the arch: t from 0 (right) over the crown to PI (left), d metres outside it; a: half its width
-export const bow = (a, t, d = 0) => { const c = cos(t), s = sin(t), m = d / hypot(c / a, s / RISE); return [c * (a + m / a), SPRING + s * (RISE + m / RISE)]; };
+// a place on the edge of the arch: t from 0 (right) over the crown to PI (left), d metres outside it; a: half its width. It is a hand's breadth narrower than the tunnel, so that nothing of the lining looks out below the stones
+const UP = RISE - .1;
+export const bow = (a, t, d = 0) => { const c = cos(t), s = sin(t), m = d / hypot(c / a, s / UP); return [c * (a + m / a), SPRING + s * (UP + m / UP)]; };
 // n + 1 values of t that divide the arch into equal lengths
 export function even(a, n) {
   const N = 240, L = [0]; let p = bow(a, 0, .4); for (let i = 1; i <= N; i++) { const q = bow(a, PI * i / N, .4); L.push(L[i - 1] + hypot(q[0] - p[0], q[1] - p[1])); p = q; }
@@ -23,6 +24,11 @@ export function stone(b, P, z0, z1, c = .025, open = []) {
 }
 // one stone of the arch, from t0 to t1, d0 to d1 metres outside its edge
 export const wedge = (b, a, t0, t1, d0, d1, z0, z1, c) => { const m = (t0 + t1) / 2, g = .0012; t0 += g; t1 -= g; stone(b, [bow(a, t0, d0), bow(a, t0, d1), bow(a, m, d1), bow(a, t1, d1), bow(a, t1, d0), bow(a, m, d0)], z0, z1, c); };
+// mortar, set back a little: what one sees from below in the joints between the stones of the arch
+export function mortar(b, a, z0, z1) {
+  b.scan('concrete', 0x5f5b54, { wear: .8 });
+  for (let i = 0; i < 24; i++) { const p = bow(a, PI * i / 24, .03), q = bow(a, PI * (i + 1) / 24, .03), l = hypot(q[0] - p[0], q[1] - p[1]); b.quad([...p, z0], [...p, z1], [...q, z1], [...q, z0], undefined, [(p[1] - q[1]) / l, (q[0] - p[0]) / l, 0]); }
+}
 // a wall with the arch cut out of it: from x0 to x1 at both sides, y0 to y1, d metres of room round the opening
 export function pierced(b, a, d, X, y0, y1, z, n = 18) {
   const T = Array.from({ length: n + 1 }, (_, i) => bow(a, PI * i / n, d)); for (let i = 0; i < n; i++) { const p = T[i], q = T[i + 1]; b.quad([q[0], q[1], z], [p[0], p[1], z], [p[0], y1, z], [q[0], y1, z], undefined, [0, 0, 1]); }
@@ -54,6 +60,7 @@ function masonry(b, h, far, P) {
   // the arch, stone by stone; the one in its crown is larger. Below it the jambs, every other stone longer
   const n = h > 3 ? 21 : 15, T = even(a, n), mid = n >> 1;
   for (let i = 0; i < n; i++) { const key = i === mid, d = key ? P.deep + .42 : P.long(i, R); P.ring(b, i, R()); wedge(b, a, T[i], T[i + 1], 0, d, -.25, Z + (key ? .30 : P.proud), P.cut); if (P.inner) P.inner(b, a, T[i], T[i + 1], i, n); }
+  mortar(b, a, -.24, Z + P.proud - .03);
   for (const s of SIDES) { const m = 7, y = SPRING / m; for (let i = 0; i < m; i++) { P.ring(b, i + 40, R()); const d = i ? P.long(i, R) : P.deep + .22; stone(b, [[s * a, i * y], [s * (a + d), i * y], [s * (a + d), (i + 1) * y], [s * a, (i + 1) * y]], -.25, Z + (i ? P.proud : .24), P.cut); } P.ring(b, 60, .5); stone(b, [[s * a, -1.6], [s * (a + P.deep + .22), -1.6], [s * (a + P.deep + .22), 0], [s * a, 0]], -.25, Z + .24, .02); }
   sill(b, h, 0xa8a69f);
   // piers that carry the cornice, on a plinth
