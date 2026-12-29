@@ -137,9 +137,9 @@ void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; vec2 m=(vP.xz+uWO.xy)/uWO.
  if(g>0.0){ vec3 R=reflect(-V,vN); float F=mix(.05,.30,vI.y)+.6*pow(1.0-max(dot(vN,V),0.0),5.0); vec3 H=normalize(uSun+V); c+=(envSample(vec3(R.x,abs(R.y),R.z),.12)*open+uSunCol*sh*min(D_GGX(max(dot(vN,H),0.0),.09),30.0)*.10)*F*g; // glass
   if(uLit>.02){ vec2 w=vU/vec2(3.3,3.4),f=fwidth(w); c+=mix(vec3(1.0,.62,.31),vec3(.95,.92,.86),step(.72,hash12(floor(w*.25)+vI.z*17.0)))*(glitter(w,f,vI.z)*uLit*uPow*(.30+.95*uNight)*(.35+.65*g)); } }
  emit(vec4(air(vP,c,d),0.0),vN,.8,vec2(0),0.0); }`;
-// a lamp is a small round glow that is laid over the picture: always some pixels wide, so it never flickers, and the weaker the further away it is
+// a lamp is a small round glow that is laid over the picture: always some pixels wide, so it never flickers, and the weaker the further away it is. Seen from low down, over the sea, they all lie on one line and houses stand before most of them: that takes light away, too
 const LVS = HOUSE + /* glsl */`in vec2 aG; out vec2 vU; out vec3 vP; flat out vec3 vC; uniform float uGlow;
-vec3 place(){ vec3 f=foot(),D=f-uCam; float d=length(D),b=iB.x/32.0,red=step(tint(iB.w).g,.1),s=uPx*d*(1.5+.8*b); D/=d; vec3 r=normalize(vec3(-D.z,0,D.x)),u=cross(r,D); vU=aG; vC=tint(iB.w)*b*uGlow*pow(9000.0/max(d,2500.0),1.15)*mix(1.0,1.6*smoothstep(-.2,.5,sin(uTime*3.6+f.x)),red); vP=f; if(d>${REACH}.0||uGlow<=0.0) s=0.0; return f+(r*aG.x+u*aG.y)*s-D*30.0; }`;
+vec3 place(){ vec3 f=foot(),D=f-uCam; float d=length(D),b=iB.x/32.0,red=step(tint(iB.w).g,.1),s=uPx*d*(1.5+.8*b); D/=d; vec3 r=normalize(vec3(-D.z,0,D.x)),u=cross(r,D); vU=aG; vC=tint(iB.w)*b*uGlow*pow(9000.0/max(d,2500.0),1.15)*mix(.06,1.0,smoothstep(.0015,.03,-D.y))*mix(1.0,1.6*smoothstep(-.2,.5,sin(uTime*3.6+f.x)),red); vP=f; if(d>${REACH}.0||uGlow<=0.0) s=0.0; return f+(r*aG.x+u*aG.y)*s-D*30.0; }`;
 const LFS = AIR + /* glsl */`in vec2 vU; in vec3 vP; flat in vec3 vC; void main(){ float r=dot(vU,vU); if(r>1.0) discard; vec3 c=vC*(exp(-r*4.5)-.011); float d=distance(vP,uCam); c=max(air(vP,c,d)-air(vP,vec3(0),d),vec3(0)); oCol=vec4(c,0); oNor=vec4(0); oVel=vec4(0); }`;
 
 export class Horizon {
