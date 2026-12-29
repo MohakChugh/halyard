@@ -17,6 +17,7 @@ export class Input {
     if (this.touch) { const [a, b, c, d] = this.touch.read(n); if (a || b) { mx = a; my = b; } lx += c * s.sens; ly += d * s.sens * (s.invert ? -1 : 1); }
     if (this.held0) { this.was = n; this.held0 = false; } this.now = n; this.mx = mx; this.my = my; this.lx = lx; this.ly = ly; return this; }
   held(a) { return !!this.now[a]; } pressed(a) { return !!this.now[a] && !this.was[a]; } released(a) { return !this.now[a] && !!this.was[a]; }
+  eat(a) { this.was[a] = true; } // this press has been used
   rumble(strong, weak, ms) { if (this.mode === 'touch') { if (this.set.rumble) navigator.vibrate?.(ms * .22 * Math.max(strong, weak) + 4); return; } if (this.mode === 'pad' && this.set.rumble) this.pad?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: clamp(strong), weakMagnitude: clamp(weak) }).catch?.(() => { }); }
-  label(a) { return LABEL[this.mode][a]; }
+  label(a) { return this.mode === 'touch' && this.names?.[a] || LABEL[this.mode][a]; } // names: what this hero's buttons are called
 }

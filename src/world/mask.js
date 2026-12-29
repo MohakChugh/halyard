@@ -3,10 +3,11 @@
 import { clamp } from '../core/util.js'; import { B } from '../hero/rig.js';
 const sub = (a, b) => a.map((v, i) => v - b[i]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], nrm = a => { const l = Math.hypot(...a); return l < 1e-7 ? [0, 1, 0] : a.map(v => v / l); }, pw = (v, e) => Math.sign(v) * Math.abs(v) ** e, TAU = Math.PI * 2;
 // shell levels, crown to collar: height, half width, front, back
-const SHELL = [[.128, 0, -.075, -.075], [.125, .032, -.040, -.112], [.114, .059, -.008, -.146], [.092, .079, .013, -.171], [.064, .0905, .026, -.187], [.034, .0955, .032, -.193], [.012, .0960, .029, -.194], [-.020, .0945, .022, -.190], [-.050, .0905, .018, -.181], [-.080, .0830, .012, -.166], [-.105, .0735, .002, -.149], [-.125, .0645, -.014, -.135], [-.139, .057, -.028, -.126], [-.148, .046, -.036, -.116]];
+export const SHELL = [[.128, 0, -.075, -.075], [.125, .032, -.040, -.112], [.114, .059, -.008, -.146], [.092, .079, .013, -.171], [.064, .0905, .026, -.187], [.034, .0955, .032, -.193], [.012, .0960, .029, -.194], [-.020, .0945, .022, -.190], [-.050, .0905, .018, -.181], [-.080, .0830, .012, -.166], [-.105, .0735, .002, -.149], [-.125, .0645, -.014, -.135], [-.139, .057, -.028, -.126], [-.148, .046, -.036, -.116]];
 export const EXT = .12;
-export function helmet(P0, U0) {
-  let n = 0, top = -9; const e = [0, 0, 0]; for (let i = 0; i < P0.length / 3; i++) if (!U0[i * 2] && !U0[i * 2 + 1]) { n++; for (let k = 0; k < 3; k++) e[k] += P0[i * 3 + k]; } else if (U0[i * 2 + 1] > 34952) top = Math.max(top, P0[i * 3 + 1]); e[0] = 0; e[1] /= n; e[2] /= n; const S = clamp((top - e[1]) / .109, .92, 1.03);
+// the point between the eyes, and how large this head is
+export function eyes(P0, A0) { let n = 0, top = -9; const e = [0, 0, 0]; for (let i = 0; i < P0.length / 3; i++) if (A0[i * 4 + 1] === 9) { n++; for (let k = 0; k < 3; k++) e[k] += P0[i * 3 + k]; } else if (A0[i * 4 + 1] === 1) top = Math.max(top, P0[i * 3 + 1]); e[0] = 0; e[1] /= n; e[2] /= n; return { e, S: clamp((top - e[1]) / .109, .92, 1.03) }; }
+export function helmet(P0, A0) { const { e, S } = eyes(P0, A0);
   const P = [], N = [], U = [], J = [], W = [], I = [];
   // a sheet of points [row][column]; `out` says which way is outside at a point
   const sheet = (part, q, wrap, out, ext) => { const base = P.length / 3, m = q.length, w = q[0].length; for (let j = 0; j < m; j++) for (let i = 0; i < w; i++) { const p = q[j][i], l = wrap ? (i - 1 + w - 1) % (w - 1) : Math.max(0, i - 1), r = wrap ? (i + 1) % (w - 1) : Math.min(w - 1, i + 1); let a = nrm(cross(sub(q[j][r], q[j][l]), sub(q[Math.min(m - 1, j + 1)][i], q[Math.max(0, j - 1)][i]))); if (dot(a, out(p, j)) < 0) a = a.map(v => -v);

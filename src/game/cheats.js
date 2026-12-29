@@ -1,6 +1,6 @@
 // Cheat codes. The word is the code: type it on the Cheats page or pick it from the list there. Switches last until the page is closed; what is unlocked stays in the save.
-import { SKILLS } from './save.js'; import { T } from './tuning.js';
-const gravity = T.gravity;
+import { ROLES } from './roles.js'; import { T } from './tuning.js';
+const gravity = T.gravity, skills = G => (G.save.role ?? ROLES.halyard).skills;
 export const CHEATS = [
   ['When you are stuck', [
     { code: 'NEXTSTEP', text: 'Skips this step of the job you are on.', run: G => G.quests.skip() || 'There is no job to skip right now' },
@@ -9,14 +9,14 @@ export const CHEATS = [
   ['Stronger', [
     { code: 'IRONCOAT', text: 'Nothing hurts you.' },
     { code: 'HEAVYHAND', text: 'One blow knocks anybody out.' },
-    { code: 'FULLSPOOL', text: 'Zips, snares and focus never run out.' }]],
-  ['Another city', [
+    { code: 'FULLSPOOL', text: 'Zips, gadgets and focus never run out, and no gauge ever does.' }]],
+  ['Other rules', [
     { code: 'FEATHER', text: 'You fall slower and jump higher.', set: on => { T.gravity = gravity * (on ? .5 : 1); } },
     { code: 'SLOWTIDE', text: 'Everything moves at half speed.', set: (on, G) => { G.scale = on ? .5 : 1; } }]],
   ['Stays in your save', [
-    { code: 'SKYLIGHT', text: 'Every mast is on: the whole map is clear and you can travel anywhere.', has: d => Object.keys(d.mast).length > 10, run: G => { for (const m of G.world.masts) G.save.d.mast[m.D] = 1; G.ui.map.veil(G.save.d.mast); return true; } },
-    { code: 'OLDHAND', text: 'Every skill is learned.', has: d => SKILLS.every(k => d.sk[k.id]), run: G => { for (const k of SKILLS) G.save.d.sk[k.id] = 1; G.save.apply(G.S, G.combat); return true; } },
-    { code: 'WARDROBE', text: 'Every suit is yours.', has: d => d.suits, run: G => { G.save.d.suits = 1; return true; } }]],
+    { code: 'SKYLIGHT', text: 'Every mast is on: the whole map is clear and you can travel anywhere.', has: (d, G) => G.world.masts.every(m => d.mast[m.D]), run: G => { for (const m of G.world.masts) G.save.d.mast[m.D] = 1; G.ui.map.veil(G.save.d.mast); return true; } },
+    { code: 'OLDHAND', text: 'Every skill is learned.', has: (d, G) => skills(G).every(k => d.sk[k.id]), run: G => { for (const k of skills(G)) G.save.d.sk[k.id] = 1; G.save.apply(G.S, G.combat); return true; } },
+    { code: 'WARDROBE', text: 'Every suit is yours.', has: (d, G) => d.suits || !G.save.role.suits, run: G => { G.save.d.suits = 1; return true; } }]],
 ];
 export const cheating = G => Object.values(G.cheat).some(Boolean), find = t => CHEATS.flatMap(g => g[1]).find(c => c.code === t.toUpperCase().replace(/[^A-Z]/g, ''));
 // next to whatever is marked: on the roof of a runaway, in the air over a gate, beside a person

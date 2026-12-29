@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "HALYARD - an original open-city line-swinging game that runs in the browser",
+  "description": "HALYARD - an original open-world game with five heroes and five cities that runs in the browser",
   "scripts": {
     "start": "node tools/serve.mjs --open",
     "dev": "node tools/serve.mjs --dev",

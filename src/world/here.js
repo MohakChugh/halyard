@@ -1,0 +1,14 @@
+// Which place is loaded, for everything that asks where it is. New Meridian answers from plan.js; a land puts its own answers in their place (lands/index.js).
+import { onLand, district, DNAMES, PARK, shoreW, shoreE } from './plan.js';
+const park = (x, z) => x > PARK.x0 && x < PARK.x1 && z > PARK.z0 && z < PARK.z1;
+export const here = {
+  id: 'meridian', city: 'New Meridian', names: DNAMES, start: [236.5, 74.7, 1788], yaw: Math.PI, test: [-160, .2, 500],
+  onLand, district, park, edge: [-2500, -3900, 3500, 3900], // as far as anything that drives, floats or flies may go
+  // the name shown for a place: what it is called, or null
+  place: (x, z) => park(x, z) ? 'park' : onLand(x, z, -60) ? district(x, z) : 'harbor',
+  // metres to the nearest shore for somebody on land, as far as anyone can hear it
+  coast: (x, z) => onLand(x, z, 0) ? Math.min(x - shoreW(z), Math.abs(shoreE(z) - x)) : -1,
+  // where the title screen lets the hero start: x, height, z, direction
+  title: [17.05, -40, 210, 400, 300], // its hour, and the middle, height and width of the wide view
+  spots: [[80, 60, 700, Math.PI], [230, 60, 1500, Math.PI], [-160, 70, 420, 0], [80, 80, 2050, Math.PI], [-400, 50, 900, Math.PI]],
+};
