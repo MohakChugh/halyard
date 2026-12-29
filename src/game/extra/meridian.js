@@ -4,12 +4,14 @@ const at = (...p) => on(...p).slice(0, 3), down = Array.from({ length: 73 }, (_,
 
 export const PLACES = [
   { id: 'sunday', n: 'Sunday Island', at: at('band'), r: 170, to: on('pier', 0, 0, 5, Math.PI), call: 'South of the point there is an island where it is always Sunday. I have checked on a Tuesday. The wheel turns, the snails race, and nobody has ever asked for a ticket.' },
+  { id: 'gullrock', n: 'Gull Rock Light', at: at('light', 6.6, 0, 6), r: 95, to: on('quay', -7, .02, -.6, -Math.PI / 2), call: 'Out west there is a rock with a light on it. The keeper runs a railway that only goes down, and orders the weather by telegraph. I would go when it is dark.' },
 ];
 
 export const SECRETS = [
   { id: 'lostprop', n: 'The lost property office', at: at('pier', -.9, -2.35, 95.2), r: 3.4, hint: 'Everything ever dropped off the pier has to be somewhere. Think lower.', call: 'Everything that was ever dropped off the pier on Sunday Island has to be somewhere. It is not far. Think lower.', say: 'Nineteen umbrellas, eleven left gloves and one set of teeth. Nobody has ever come back for the teeth.' },
   { id: 'axle', n: 'The still point', at: at('wheel', 1, 29.52, 3.4), r: 3, hint: 'Everything on the Slow Giant goes round. One place does not.', call: 'Everything on the big wheel goes round. One place does not. I would have breakfast there.', say: 'A table for one and a pot of tea, still warm. The whole island turns around this cup.' },
   { id: 'fleas', n: 'The smallest circus on earth', at: at('tent', 0, .03, 1.4), r: 2.6, hint: 'A tent for five hundred, and the artist fits on a match.', call: 'There is a big tent on Sunday Island with a very small star. Bring good eyes. Do not sneeze.', say: 'There. On the thread. That is Madame Petite, the strongest flea in the world. Clap with one finger.' },
+  { id: 'darkfoot', n: 'The dark side of the light', at: at('light', -7.4, 0, .4), r: 2.8, hint: 'It shows the whole sea the way home, and has never seen its own feet.', call: 'The light on Gull Rock shows the whole sea the way home. It has never once seen its own feet. Somebody else has.', say: 'A bench, a blanket and one candle. The brightest light for fifty miles, and this is where the keeper comes to read.' },
 ];
 
 export const DOINGS = [
@@ -19,4 +21,11 @@ export const DOINGS = [
   { id: 'pillow', k: 'spring', n: "The giant's pillow", at: at('pillow', 0, 1.05, 0), r: 5.4, up: 19, to: on('pillow', -8.6, 0, -6.6, .8), call: 'Somebody left a giant pillow on the south lawn of Sunday Island. Jump on it. Then jump higher. The giant has not complained.' },
   { id: 'striker', k: 'bell', n: 'The hammer and the bell', at: at('striker', .5, .14, 1.2), r: 2.4, ask: 'Swing the hammer', snd: { k: 'drum', f: 70, len: .6 }, to: on('striker', .4, 0, 3.2, Math.PI), call: 'On Sunday Island there is a hammer, and a bell a long way up. Nobody rings it the first time. Everybody rings it.' },
   { id: 'balloons', k: 'free', n: 'The balloon cart', at: at('balloons', 0, 0, 1.3), r: 2.6, what: 'balloon', many: 1, to: on('balloons', .4, 0, 2.4, Math.PI), call: 'The balloon seller on Sunday Island does not want money. You have to let it go, that is the price. See how far you can follow it.' },
+  // Gull Rock
+  { id: 'trolley', k: 'ride', n: 'The railway that goes down', at: at('rail', -15.4, 18, 3.2), r: 2.6, ask: 'Let go of the brake', path: 'trolley', pose: 'sit', far: 6, to: on('rail', -14.6, 18, 2.2, -.6), call: 'Gull Rock has a railway. It goes down. For up, they have a winch and a lot of patience. Hold on to your hat in the bend over the water.' },
+  { id: 'telegraph', k: 'own', n: 'Weather by telegraph', at: at('orders', 0, .02, 1.05), r: 2, ask: 'Order the weather', to: on('orders', .2, .02, 2.2, Math.PI), call: 'The keeper on Gull Rock has a brass dial, and on it are five kinds of weather. Turn the handle. Look up. I do not know how it works and I am not going to ask.' },
+  { id: 'foghorn', k: 'bell', n: 'The foghorn', at: at('horn', 0, 0, -2.7), r: 2.4, ask: 'Sound the horn', snd: { k: 'horn', f: 62, len: 4.5 }, to: on('horn', .3, 0, -4.4), call: 'On Gull Rock there is a horn that wakes fish. If you are ever in a bad mood, go out there and let it speak for you. The gulls will forgive you.' },
+  { id: 'spyglass', k: 'look', n: "The keeper's spyglass", at: at('light', 2.95, 26.2, 0), r: 1.7, to: [-40, 200, 360], from: on('light', 2.9, 26.2, .9, Math.PI / 2), names: [['The Meridian Spire', -40, 220, 360], ['Sunday Island', -1150, 12, 3560], ['Fort Contrary', 560, 12, 3440], ['The arch', -2392, 5, 1300], ['The trolley', -2367, 1, 1362]], call: 'From the gallery of the light on Gull Rock you can see the whole city at once. It looks as if somebody could pick it up and put it in a drawer.' },
+  { id: 'breath', k: 'spring', n: 'The rock that breathes', at: at('breath', 0, .24, 0), r: 1.35, up: 27, to: on('breath', -3.4, .05, -.6, 1.4), call: 'There is a hole in Gull Rock, and the sea breathes through it. Every few seconds. Stand on it. That is not advice, that is just what everybody does.' },
+  { id: 'plank', k: 'dive', n: 'The plank on Gull Rock', at: at('plank', 0, .17, 4.6), r: 1.8, pool: [-2520, -1.7, 1374, 5], to: on('plank', 0, .1, -2.6), call: 'Somebody nailed a plank to the western cliff of Gull Rock and wrote on a sign that the sea is down there. Usually. Nobody else jumps. You can.' },
 ];
