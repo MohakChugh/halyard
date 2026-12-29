@@ -2,11 +2,11 @@
 import * as THREE from 'three'; import { U, u } from './glsl.js'; import { mat, blit, rt, HF } from './pass.js'; import { rng } from '../core/util.js';
 const SIZE = [61, 7.3], COUNT = [36, 44], TAU = Math.PI * 2, C = .7986, S = .6018, PEAK = 17, LIFT = 12, SHIPS = 8, STEP = 1 / 60; // LIFT: the longest waves, the ones that move a boat
 u('tWv', null); u('tWk', null); u('uSea', new THREE.Vector3(.4, .9, 0)); /* how high the waves go from trough to crest in metres, how strong the ripples are, how much of it breaks */ u('uWk', new THREE.Vector4()); u('uDisc', 1); /* how clearly the sun's disc shows through the clouds */
-// gusts: patches of rough, dark water that wander over it, from fifty metres to two kilometres wide. In no two directions alike, so that from a mountain no pattern can be seen
+// gusts: patches of rough, dark water that wander over it, from fifty metres to two kilometres wide. In no two directions alike and bent a little, so that from a mountain no pattern can be seen
 const GUST = `
 #ifndef GUST
 #define GUST
-float gust(vec2 p){ return smoothstep(.35,.67,texture(tNoise,p/7100.0+uTime*.0002).g*.30+texture(tNoise,vec2(p.x+p.y*.4,p.y*3.0-p.x*.7)/2300.0+uTime*.0008).r*.35+texture(tNoise,p.yx/900.0-uTime*.0015).b*.20+texture(tNoise,mat2(.6,.8,-.8,.6)*p/211.0-uTime*.004).a*.15); }
+float gust(vec2 p){ p+=(textureLod(tNoise,p/5300.0,4.0).rb-.5)*700.0; return smoothstep(.35,.67,texture(tNoise,p/7100.0+uTime*.0002).g*.30+texture(tNoise,vec2(p.x+p.y*.4,p.y*3.0-p.x*.7)/2300.0+uTime*.0008).r*.35+texture(tNoise,p.yx/900.0-uTime*.0015).b*.20+texture(tNoise,mat2(.6,.8,-.8,.6)*p/211.0-uTime*.004).a*.15); }
 #endif
 `;
 export const WAVE = /* glsl */`
@@ -31,7 +31,7 @@ float foam(Sea w,float a,float d){ float f=smoothstep(1.0-a,1.35-a,w.lace); retu
 `;
 // the same water so far off that its waves melt together: how they lean on the whole, how rough they make it, and where the wind presses on it. body: what shines up from below, already lit. Needs uSea, uDisc and tNoise
 export const FARSEA = GUST + /* glsl */`
-vec3 farSea(vec3 P,vec3 V,float big,float rip,vec3 body,float sh){ vec2 p=P.xz; float l=max(length(V.xz),1e-4),D=distance(P,uCam),fp=D*.0012/sqrt(max(V.y,.01)),s1=smoothstep(22.0,8.0,fp),s2=smoothstep(60.0,22.0,fp),gu=mix(gust(p),.5,smoothstep(5000.0,14000.0,D)); vec2 h=V.xz/l; rip*=(.55+1.05*gu)*(1.0+.7*uRain); // fp: metres of water in a pixel
+vec3 farSea(vec3 P,vec3 V,float big,float rip,vec3 body,float sh){ vec2 p=P.xz; float l=max(length(V.xz),1e-4),D=distance(P,uCam),fp=D*.0012/sqrt(max(V.y,.01)),s1=smoothstep(22.0,8.0,fp)*smoothstep(4500.0,2000.0,D),s2=smoothstep(60.0,22.0,fp)*smoothstep(8000.0,3500.0,D),gu=mix(gust(p),.5,smoothstep(5000.0,14000.0,D)); vec2 h=V.xz/l; rip*=(.55+1.05*gu)*(1.0+.7*uRain); // fp: metres of water in a pixel
  float A=(big*.5+rip*.1)*.75,v=.0257*big*big+.026*rip*rip+.0003; v=max(v-.067*A*A*(s1*s1+s2*s2),v*.45); // what is seen as swell is no longer roughness
  vec2 e=((texture(tNoise,mat2(.7648,-.6442,.6442,.7648)*p/vec2(97,223)+vec2(uTime*.018,0)).rg-.517)*s1+(texture(tNoise,mat2(.9397,.3420,-.3420,.9397)*p/vec2(263,611)-vec2(uTime*.007,0)).ba-.515)*s2)*A;
  float sa=sqrt(v*.5); vec2 j=vec2(ign(gl_FragCoord.xy+17.0),ign(gl_FragCoord.yx*1.3+3.0))*2.0-1.0,n=h*v*.5/sqrt(V.y*V.y+.32*v)-e+(h*j.x+vec2(-h.y,h.x)*j.y)*sa; float k=dot(n,V.xz)+V.y-.03; if(k<0.0) n-=h*k/l;

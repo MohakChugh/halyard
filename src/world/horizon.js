@@ -127,14 +127,14 @@ float cub(vec2 p){ vec2 u=(p+uWO.xy)*uWH.z-.5,i=floor(u),f=u-i,g=f*f,h=g*f; ivec
  vec4 a=vec4(-.5*f.x+g.x-.5*h.x,1.0-2.5*g.x+1.5*h.x,.5*f.x+2.0*g.x-1.5*h.x,-.5*g.x+.5*h.x),b=vec4(-.5*f.y+g.y-.5*h.y,1.0-2.5*g.y+1.5*h.y,.5*f.y+2.0*g.y-1.5*h.y,-.5*g.y+.5*h.y);
  for(int y=0;y<4;y++) s+=b[y]*dot(a,vec4(wh(q+ivec2(-1,y-1)),wh(q+ivec2(0,y-1)),wh(q+ivec2(1,y-1)),wh(q+ivec2(2,y-1)))); return s; }
 `;
-// patches that slide into the next coarser ones, as in land.js. Next to the land they take over its height, and their first row of points lies under its ground or its water: no gap
+// patches that slide into the next coarser ones, as in land.js. Next to the land they take over its height, and their first row of points lies under its ground or its water: no gap. The land draws water that is far away on its bed (lands/earth.js), so there the row goes down to the bed
 const VS = PLACED + `#ifdef LAND\n${HGT}${WATER.split('\n').slice(1, 3).join('\n')}\n#endif\n` + /* glsl */`in vec2 aG; in vec4 aI; uniform vec4 uSq; uniform float uG; out vec3 vP;
 vec3 place(){ float lv=floor(aI.w),pt=step(.25,aI.w-lv),s=aI.z/uG,st=1.0+pt; vec2 g=aG; if(pt>.5) g-=mod(g,2.0);
  vec2 w=aI.xy+g*s; float r=uFar.x*exp2(lv),d=length(vec3(w.x-uCam.x,uFar.y,w.y-uCam.z)); g-=mod(g,2.0*st)*clamp((d-r*.8)/(r*.2),0.0,1.0); w=aI.xy+g*s;
  vec2 c=clamp(w,uSq.xy,uSq.zw); float o=length(w-c),y=cub(w);
 #ifdef LAND
  if(o<200.0){ y+=(max(land(c,d).x,lvl(c))-cub(c))*(1.0-smoothstep(0.0,200.0,o));
-  if(o<.5){ vec2 m=(uSq.xy+uSq.zw)*.5; w+=sign(m-w)*step(abs(abs(w-m)-${SIDE / 2}.0),vec2(.5))*24.0; float g=land(w,d).x,l=lvl(w); y=min(y,max(g,l))-(l>g?1.5:4.0); } }
+  if(o<.5){ vec2 m=(uSq.xy+uSq.zw)*.5; w+=sign(m-w)*step(abs(abs(w-m)-${SIDE / 2}.0),vec2(.5))*24.0; float g=land(w,d).x,l=d<1800.0?lvl(w):-1e3; y=min(y,max(g,l))-(l>g?1.5:4.0); } }
 #endif
  y+=LIFT*d; vP=vec3(w.x,y,w.y); return vP; }`;
 // light: shared by the ground and the houses
