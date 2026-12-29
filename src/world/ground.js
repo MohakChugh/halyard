@@ -1,5 +1,5 @@
 // Streets, sidewalks, parkland, shoreline and water.
-import * as THREE from 'three'; import { surface } from '../render/mats.js'; import { U } from '../render/glsl.js'; import { WAVE } from '../render/waves.js'; import { rng, clamp, lerp, smooth } from '../core/util.js'; import * as G from './poly.js'; import { offset } from './mesh.js'; import { PARK, LAKE, LAKE_Y, terrain, lakeD, shoreW, shoreE, shore2, shore3, EAST, ISLET, onLand } from './plan.js'; import { REFL } from './facade.js'; import { PAVING } from './lands/paving.js';
+import * as THREE from 'three'; import { surface } from '../render/mats.js'; import { U, HAZE } from '../render/glsl.js'; import { WAVE } from '../render/waves.js'; import { rng, clamp, lerp, smooth } from '../core/util.js'; import * as G from './poly.js'; import { offset } from './mesh.js'; import { PARK, LAKE, LAKE_Y, terrain, lakeD, shoreW, shoreE, shore2, shore3, EAST, ISLET, onLand } from './plan.js'; import { REFL } from './facade.js'; import { PAVING } from './lands/paving.js';
 import { sin, cos, hypot } from '../core/exact.js'; import { SCAN, OWN } from './surfaces.js';
 // the number of the layer in which a surface of New Meridian's own lies (textures.js)
 const own = k => (Object.keys(SCAN).length + Math.max(0, Object.keys(OWN.meridian).indexOf(k))).toFixed(1);
@@ -144,7 +144,7 @@ void main(){ vec3 N=normalize(vN),V=cameraPosition-vP; float dist=length(V); V/=
 #endif
 }`;
 const WVS = `in vec3 position; out vec3 vP; vec3 place(){ vP=position; return position; }`;
-const WFS = REFL + WAVE + /* glsl */`in vec3 vP; uniform float uLake; uniform sampler2D tShoal; uniform vec3 uShoal; // how shallow the sea is, in eighths of metres from 8 down to 0; where that picture begins and how far it reaches
+const WFS = REFL + WAVE + HAZE + /* glsl */`in vec3 vP; uniform float uLake; uniform sampler2D tShoal; uniform vec3 uShoal; // how shallow the sea is, in eighths of metres from 8 down to 0; where that picture begins and how far it reaches
 void main(){ vec3 V=cameraPosition-vP; float d=length(V); V/=d;
 #ifdef ENVPASS
  vec3 R0=reflect(-V,vec3(0,1,0)); emit(vec4(skyGas(normalize(vec3(R0.x,abs(R0.y)+.05,R0.z)))*.35+vec3(.004,.010,.011),0.0),vec3(0,1,0),.1,vec2(0),0.0);
@@ -153,8 +153,8 @@ void main(){ vec3 V=cameraPosition-vP; float d=length(V); V/=d;
  if(uLake>.5) rf=mix(rf,vec3(.105,.085,.030)*(up*1.2+uSunCol*.05)+uNight*vec3(.0009,.0012,.0016),smoothstep(.20,.09,R.y)); /* the lake is ringed by trees */ rf=mix(rf,h.rgb,h.a)*(1.0+uNight);
  vec3 deep=(uLake>.5?vec3(.030,.034,.014):vec3(.022,.045,.044)*(.5+texture(tNoise,vP.xz/2300.0).g))*(up*1.5+sun*.6)*(1.0+glow(w,V)); vec3 c=deep*(1.0-F)+rf*F+glint(w,V)*sh; c=mix(c,(up+sun)*.8,foam(w,w.foam,d));
  { float dp=uLake>.5?9.0:(1.0-textureLod(tShoal,(vP.xz-uShoal.xy)/uShoal.z,0.0).r)*8.0; if(dp<7.7){ /* by an island: the bed shines up through clear water, with the net of light the waves throw on it; white lines run up the beach one after the other */
-  vec2 bend=vP.xz-w.s*min(dp,3.0)*.8; float ca=texture(tNoise,bend*.11+uTime*.013).r*texture(tNoise,bend*.137-uTime*.011).g,nv=max(dot(N,V),.02); vec3 bed=vec3(.44,.40,.27)*(.75+.5*texture(tNoise,bend*.021).g)*(.55+1.7*smoothstep(.16,.42,ca)*exp(-dp*.35)*(1.0-smoothstep(60.0,240.0,d))+.45*smoothstep(60.0,240.0,d)),T=exp(-vec3(.62,.150,.135)*dp*(1.0+1.0/max(sqrt(1.0-(1.0-nv*nv)*.565),.3))); c+=(bed*(up*1.1+sun)-deep)*T*(1.0-F);
-  float z=dp/(uSea.x*2.2+.10),fr=fract(uTime/(3.4+5.0*uSea.x)+z*.62+texture(tNoise,vP.xz/140.0).r*2.0),am=((1.0-smoothstep(.25,1.5,z))*(.22+1.05*exp(-fr*3.2)*smoothstep(.0,.06,fr))+smoothstep(.35,.0,z)*.42)*min(1.0,uSea.x*4.0)*smoothstep(7.7,6.5,dp); c=mix(c,(up+sun)*.75,foam(w,am,d)); } } c+=nightLight(vP,vec3(0,1,0))*.015; emit(vec4(c,.3),N,.08,vec2(0),d<70.0+60.0*ign(gl_FragCoord.xy)?.3:0.0);
+  vec2 bend=vP.xz-w.s*min(dp,3.0)*.8; float ca=texture(tNoise,bend*.11+uTime*.013).r*texture(tNoise,bend*.137-uTime*.011).g,nv=max(dot(N,V),.02); vec3 bed=vec3(.44,.40,.27)*(.75+.5*texture(tNoise,bend*.021).g)*(.55+1.7*smoothstep(.16,.42,ca)*exp(-dp*.35)*(1.0-smoothstep(60.0,240.0,d))+.45*smoothstep(60.0,240.0,d)),T=exp(-vec3(.62,.150,.135)*dp*(1.0+1.0/max(sqrt(1.0-(1.0-nv*nv)*.565),.3)))*smoothstep(7.7,4.2,dp); c+=(bed*(up*1.1+sun)-deep)*T*(1.0-F);
+  float z=dp/(uSea.x*2.2+.10),fr=fract(uTime/(3.4+5.0*uSea.x)+z*.62+texture(tNoise,vP.xz/140.0).r*2.0),am=((1.0-smoothstep(.25,1.5,z))*(.22+1.05*exp(-fr*3.2)*smoothstep(.0,.06,fr))+smoothstep(.35,.0,z)*.42)*min(1.0,uSea.x*4.0)*smoothstep(7.7,6.5,dp); c=mix(c,(up+sun)*.75,foam(w,am,d)); } } c+=nightLight(vP,vec3(0,1,0))*.015; emit(vec4(air(vP,c,d),.3),N,.08,vec2(0),d<70.0+60.0*ign(gl_FragCoord.xy)?.3:0.0);
 #endif
 }`;
 // pave: lays more of it, with the same GB

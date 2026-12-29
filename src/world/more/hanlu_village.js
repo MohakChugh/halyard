@@ -19,7 +19,7 @@ export function villages(k, st, c, { low, roof, each, walls, kept }) {
     const doors = []; each(walls.home, w => { const [mx, mz] = w.at(w.L / 2); if (hypot(mx - v.x, mz - v.z) > 175 || w.D) return; const t = w.n > 1 ? w.bw * 1.5 : w.L / 2, [x, z] = w.at(t, .8); doors.push({ w, t, x, z, y: w.y0 }); });
     lanes(k, v, road, doors, { h, dry, roof, ways, low });
     for (const { w, t } of doors) yard(w, t, v);
-    if (road) street(v, road); if (v.sea) beach(v); else fields(v, road); heart(v, road);
+    k.fallow(v.x, v.z, v.sea ? 95 : 72); heart(v, road); if (road) street(v, road); if (v.sea) beach(v); else fields(v, road);
   }
   // round one house. w: its front wall, t: where along it the door is
   function yard(w, t, v) {
@@ -45,7 +45,7 @@ export function villages(k, st, c, { low, roof, each, walls, kept }) {
   }
   // the middle: a big tree in a ring of stone, the old players at their table, lamps
   function heart(v) {
-    for (let i = 0; i < 160; i++) { const a = R() * TAU, r = 6 + i * .22, x = v.x + cos(a) * r, z = v.z + sin(a) * r; if (!free(x, z, 3) || bent(x, z, 2) > .8) continue; const y = h(x, z); put('yRing', x, z, 0, 2.3, { in: .02 }); k.disc(x, z, 1.95, y - .5, y + .44, 12); k.tree(x, y + .3, z, 'umbrella', 1.25); k.bare(x, z, 5); for (let j = 0; j < 5; j++) if (R() < .6) { const e = j * 1.26 + R() * .5; who(x + sin(e) * 1.75, y, z + cos(e) * 1.75, e, R.pick(['sit', 'sitPhone', 'sitBack'])); } st.lamps.push([x + 1, y + 3.2, z + 1, .7, 14]);
+    for (let i = 0; i < 160; i++) { const a = R() * TAU, r = 6 + i * .22, x = v.x + cos(a) * r, z = v.z + sin(a) * r; if (!free(x, z, 3) || bent(x, z, 2) > .8) continue; const y = h(x, z); put('yRing', x, z, 0, 2.3, { in: .02 }); k.pave(x, z, 7.2); k.disc(x, z, 1.95, y - .5, y + .44, 12); k.tree(x, y + .3, z, 'umbrella', 1.25); k.bare(x, z, 5); for (let j = 0; j < 5; j++) if (R() < .6) { const e = j * 1.26 + R() * .5; who(x + sin(e) * 1.75, y, z + cos(e) * 1.75, e, R.pick(['sit', 'sitPhone', 'sitBack'])); } st.lamps.push([x + 1, y + 3.2, z + 1, .7, 14]);
       for (let j = 0, n = 0; j < 40 && n < 2; j++) { const e = R() * TAU, u = x + cos(e) * 4.4, w = z + sin(e) * 4.4; const turn = R() * TAU; if (set('gameTable', u, w, turn, 1.4)) { n++; for (let q = 0; q < 4; q++) if (R() < .75) { const f = turn + q * PI / 2; who(u + sin(f) * .98, h(u, w) + .02, w + cos(f) * .98, f + PI, 'sit'); } } } for (let j = 0, n = 0; j < 30 && n < 3; j++) { const e = R() * TAU, u = x + cos(e) * (5 + R() * 6), w = z + sin(e) * (5 + R() * 6); if (free(u, w, .5)) { put('duoLamp', u, w, e, .5); st.lamps.push([u, h(u, w) + 2.8, w, .5, 13]); n++; } } break; }
   }
   // where a fishing village meets the water: nets over rails, fish drying, boats that are being painted, crab pots
