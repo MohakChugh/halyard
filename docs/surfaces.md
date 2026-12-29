@@ -22,6 +22,7 @@ The tint: white shows the picture as it is. On stone, wood, plaster and painted 
 | `seed` | any number | another part of the picture |
 | `run` | `'up'`, `'level'` | which way boards run; left out: along the longer side |
 | `inst` | 0 to 1 | how much of the colour comes from the single thing |
+| `room` | 0 to 1 | how much of the sky's light does not get in here: 0 outside, 1 a cellar |
 
 No coordinates are needed: the builder lays the picture on `box`, `quad`, `tri`, `bar`, `cyl` and `lathe` so that courses stay level, a narrow piece shows a single board, and a pole has no seam. Shapes made with `b.v()` get it from the side they look at. The edges of boxes, bars and cylinders are round and catch the light; `b.bev(x0, y0, z0, x1, y1, z1, r)` is a box whose edges are really cut off, for what is looked at from very close by. In the rain everything gets wet by itself.
 
