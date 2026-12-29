@@ -7,7 +7,8 @@ import * as globe from './valdorne_globe.js';
 import * as summit from './valdorne_summit.js';
 import * as ice from './valdorne_ice.js';
 import * as falls from './valdorne_falls.js';
-const PLACES = [globe, summit, ice, falls];
+import * as balloons from './valdorne_balloons.js';
+const PLACES = [globe, summit, ice, falls, balloons];
 export default {
   build(c) {
     // own numbers: whatever the country draws from its random row stays as it was

@@ -49,25 +49,25 @@ export function lands(G) {
       for (const c of P.envCam.children) { c.far = 4000; c.updateProjectionMatrix(); }
       for (const k in rules) if (k !== 'gravity') T[k] = rules[k]; /* a cheat may have changed that one */
       for (const k in PREFABS) if (!shapes[k]) delete PREFABS[k]; Object.assign(PREFABS, shapes); /* a shape that a land has made up for itself knows that land */
-      home(); propGrid(); G.ui.map = null; G.input.onUnlock = null; P.r.renderLists.dispose(); P.cars.length = 0; P.hid = true;
-      const stay = this.stay = reach([G, ...first], P.r);
+      home(); propGrid(); G.ui.chart?.off.abort(); G.ui.map = G.ui.chart = G.ui.wm = null; G.input.onUnlock = null; P.r.renderLists.dispose(); P.cars.length = 0; P.hid = true;
+      const stay = reach([G, ...first], P.r); this.stay = [...stay].filter(o => o.isMaterial && o.defines);
       for (const o of live()) if (!stay.has(o) && !kept.has(o)) { if (!o.isMaterial) { o.dispose(); continue; } if (o.uniforms !== U) for (const k in o.uniforms) delete o.uniforms[k]; old.push(o); }
     },
     // the four lands are drawn by other shaders than New Meridian: what stays has to change over
     shade(land) {
       if (!!DEF.LAND === land) return;
       const set = d => { d.LAND = land && 1; }; set(DEF); both = true;
-      for (const m of this.stay) if (m.isMaterial && m.defines) { set(m.defines); m.needsUpdate = true; }
+      for (const m of this.stay) { set(m.defines); m.needsUpdate = true; }
     },
     settle() { for (const m of old) m.dispose(); old = []; },
-    // somebody comes near a place of the other kind for the first time: its shaders are compiled one by one while the game goes on, so that already the first way over is a short one
+    // somebody comes near a place of the other kind for the first time, or looks at it in the menu: its shaders are compiled one by one while the game goes on, so that already the first way over is a short one
     async ahead(land) {
       if (both || !!DEF.LAND === land) return; both = true;
       const o = new Mesh(), s = new Scene(), { programs } = P.r.info; s.add(o);
       for (const m of live()) {
         const d = m.defines, n = programs.length; if (!d || !('LAND' in d) || !!d.LAND === land) continue;
         o.material = new RawShaderMaterial({ glslVersion: m.glslVersion, vertexShader: m.vertexShader, fragmentShader: m.fragmentShader, defines: { ...d, LAND: land && 1 } });
-        P.r.compile(s, P.camera); o.material.dispose(); if (programs.length > n) await new Promise(r => setTimeout(r, 100));
+        P.r.compile(s, P.camera); o.material.dispose(); if (programs.length > n) await new Promise(r => setTimeout(r, G.mode === 'play' ? 100 : 20));
         if (!!DEF.LAND === land) return; /* they are there already */
       }
     },

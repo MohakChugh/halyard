@@ -4,9 +4,9 @@ const { hypot, min, max, exp, abs, round } = Math;
 // scales in pixels per metre: the largest one, the one from which on cars at the kerb are shown everywhere, and the one below which there is more than one land on the screen and no vehicles
 const NEAR = 3.2, CARS = 1.5;
 // one of each kind, in words
-const ONE = {
+export const ONE = {
   car: 'car', bus: 'bus', tuk: 'rickshaw', metro: 'metro', rail: 'train', boat: 'speedboat', sail: 'sailing boat', ship: 'ship',
-  longboat: 'longboat', matboat: 'covered boat', heli: 'helicopter', jet: 'jet', airliner: 'airliner', cabin: 'cable car' };
+  longboat: 'longboat', matboat: 'covered boat', dragonboat: 'dragon boat', heli: 'helicopter', jet: 'jet', airliner: 'airliner', cabin: 'cable car' };
 const some = (n, k) => `${n} ${n < 2 ? ONE[k] : k === 'bus' ? 'buses' : ONE[k] + 's'}`;
 // what else the legend explains, as far as it is on the map
 const ELSE = {
