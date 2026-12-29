@@ -254,8 +254,8 @@ const CITY = {
       call: 'The tug\'s the smallest ship on the river, and she drags all the big ones about by the nose. I like the tug.' },
     { id: 'c_heli', g: 'drive', n: 'A helicopter', ride: 'heli', air: 5,
       call: 'There\'s a helicopter behind the infirmary and another one out on the cliff. I\'ve counted the bolts. It\'s a lot of bolts.' },
-    { id: 'c_fast', g: 'drive', n: 'Fast, out on the moor', when: 'fast', of: 130, near: 'car', at: [-1100, 120, -4119, 1090], max: 99,
-      call: 'North Road\'s all empty, miles and miles of it. The coal man goes along it like a snail, and that\'s right, he\'s got coal. You\'re the only one who could do it properly fast.' },
+    { id: 'c_fast', g: 'drive', n: 'Fast, out on the moor', when: 'fast', of: 130, near: 'car', at: [2620, 85, -6299, 1090], max: 99,
+      call: 'The Moor Road\'s all empty up north, miles and miles of it. The coal man goes along it like a snail, and that\'s right, he\'s got coal. You\'re the only one who could do it properly fast.' },
     { id: 'c_leap', g: 'drive', n: 'All four wheels in the air', when: 'leap', of: .2, near: 'car', at: [1168, 62, -1555, 180], max: 99,
       call: 'There\'s a bump on Moor Road. The bread van creeps over it, so the bread doesn\'t notice. You\'re the only one whose car could fly over it and come down on its wheels.' },
 
@@ -285,7 +285,7 @@ const CITY = {
       call: 'Gannet Head\'s got a wood that\'s orange the whole year round. I brought my gran a leaf. She thinks it\'s a map, and I haven\'t said anything.' },
 
     { id: 'c_summit', g: 'wild', n: 'The top of the moor', at: [4061, 464, -5477, 50], to: [4079.46, 463.17, -5441.43, -2.9, .12],
-      call: 'Four hundred and sixty-four metres, that\'s the very top of the moor. Somebody left the kettle on up there. It\'s as big as our whole house, and I\'m not making it up.' },
+      call: 'Four hundred and sixty-four metres, that\'s the very top of the moor. Somebody\'s left the kettle on up there. No, really. Wait till you see which kettle.' },
     { id: 'c_moor', g: 'wild', n: 'Out on the moor', at: [900, 330, -3500, 260], to: [946, 313.94, -3684, 2.09, -.08],
       call: 'There\'s nobody out on the moor. Just heather and wind, and you can shout anything you like. I shouted "soup". It felt great.' },
     { id: 'c_fog', g: 'wild', n: 'Above the fog', when: 'fog', of: 60, to: [24, 68, -119, -2.45, -.04],
