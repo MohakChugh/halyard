@@ -2,7 +2,7 @@
 // An island is a closed line, its shore at rest, and a rule for the height of its ground. Both are laid down once on a small grid; between its points the ground is as flat as the triangles drawn there.
 import { sin, cos, hypot } from '../core/exact.js';
 import { clamp, lerp, smooth, hash2 } from '../core/util.js';
-const { floor, ceil, min, max, sqrt, PI } = Math, TAU = PI * 2;
+const { floor, ceil, min, max, sqrt, abs, PI } = Math, TAU = PI * 2;
 export const SEA = -1.7;
 // the whole square of sea that belongs to New Meridian: west, north, side
 export const WATERS = { x0: -6500, z0: -7000, w: 14000 };
@@ -10,6 +10,17 @@ export const WATERS = { x0: -6500, z0: -7000, w: 14000 };
 // soft noise from 0 to 1
 export const soft = (x, z) => { const i = floor(x), j = floor(z), f = x - i, g = z - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return lerp(lerp(hash2(i, j), hash2(i + 1, j), u), lerp(hash2(i, j + 1), hash2(i + 1, j + 1), u), v); };
 const rough = (x, z) => soft(x, z) * .55 + soft(x * 2.1 + 7, z * 2.1) * .3 + soft(x * 4.3, z * 4.3 + 5) * .15;
+// rock breaks into blocks, about one unit across: each lies higher or lower than its neighbours, 0 to 1, and its top leans somewhere
+const blocks = (x, z) => { const i = floor(x), j = floor(z); let m = 9, h = 0; for (let b = j - 1; b <= j + 1; b++) for (let a = i - 1; a <= i + 1; a++) { const u = x - a - .1 - hash2(a, b) * .8, v = z - b - .1 - hash2(a + 57, b) * .8, d = u * u + v * v; if (d < m) { m = d; h = hash2(a, b + 91) + (hash2(a + 13, b) - .5) * u * .9 + (hash2(a, b + 29) - .5) * v * .9; } } return clamp(h, 0, 1); };
+// a wall of rock does not climb evenly but in ledges h metres high; k: how strongly
+const ledge = (y, h, k) => { const q = y / h, i = floor(q); return lerp(y, (i + smooth(.42, .96, q - i)) * h, k); };
+// clefts: 1 at their bottom
+const cleft = (x, z) => { const v = abs(soft(x, z) * 2 - 1); return smooth(.34, .0, v); };
+// broken rock from the water up to the height top within w metres, d metres inside the shore
+const crags = (x, z, d, w, top) => {
+  if (d < 0) return SEA + d * .32 + (blocks(x * .2, z * .2) - .55) * 3 * smooth(-20, -1, d);
+  const e = d - (cleft(x * .042 + 3, z * .042) * w * .75 + blocks(x * .14 + 5, z * .14) * min(3.6, w * .34)) * smooth(0, 6, d), k = smooth(-w * .12, w, e), wild = smooth(1, .72, k), y = SEA - .4 + k * (top - SEA + .4) + (blocks(x * .13, z * .13) - .4) * 3.4 * wild * smooth(0, 5, d);
+  return ledge(y + soft(x * .04, z * .04) * 2.5, 2.3, .8 * wild) - soft(x * .04, z * .04) * 2.5 + (blocks(x * .36, z * .36) - .5) * 1.1 * wild; };
 // under water: a shelf where children can stand, then down. Rocks go down at once
 const shelf = d => SEA + d * .05 - 6 * smooth(-10, -66, d), steep = d => SEA + d * .32;
 // a beach w metres wide up to the height top; d: metres inside the shore, below 0 outside it
@@ -18,30 +29,35 @@ const beach = (d, top, w) => d < 0 ? shelf(d) : lerp(SEA + d * .1, top, smooth(w
 const hill = (x, z, a, b, r, h) => h * smooth(1, 0, hypot(x - a, z - b) / r);
 // how far a point is from a line of points
 const off = (p, x, z) => { let m = 1e9; for (let i = 1; i < p.length; i++) { const [ax, az] = p[i - 1], bx = p[i][0] - ax, bz = p[i][1] - az, t = clamp(((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz || 1), 0, 1); m = min(m, hypot(x - ax - bx * t, z - az - bz * t)); } return m; };
+// a line of points [x, z, height] somebody has levelled: w metres to either side, then m metres until the ground is as it was
+const level = (p, x, z, w, m, y) => { let e = 1e9, h = 0; for (let i = 1; i < p.length; i++) { const [ax, az, ay] = p[i - 1], bx = p[i][0] - ax, bz = p[i][1] - az, t = clamp(((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz || 1), 0, 1), d = hypot(x - ax - bx * t, z - az - bz * t); if (d < e) { e = d; h = lerp(ay, p[i][2], t); } } return e < w + m ? lerp(h, y, smooth(w, w + m, e)) : y; };
 const wavy = (r, ...w) => a => { let v = r; for (const [k, h, p] of w) v += h * sin(a * k + p); return v; };
 
 // id: also the name of the district. x, z: its middle, c: metres between two points of the grid, m: how far that goes on under water. r: the shore as a distance for every direction, or ring: points of it.
-// y(x, z, d): height. green(x, z, d, y): how much grows there, 1 a meadow, 0 sand, -1 bare rock. ways: [width, points…], what people have trodden. flat: [x, z, radius, height], where something stands. rock: 0 granite, 1 slate, 2 chalk, 3 brown. way: 0 stone dust, 1 paving, 2 sand
+// y(x, z, d): height. green(x, z, d, y): how much grows there, 1 a meadow, 0 sand, -1 bare rock. ways: [width, points…], what people have trodden. flat: [x, z, radius, height], where something stands. cuts: [width, how soft its edges are, [x, z, height]…], paths and tracks cut into a slope. rock: 0 granite, 1 slate, 2 chalk, 3 brown. way: 0 stone dust, 1 paving, 2 sand
 const LIST = [
   { id: 'sunday', n: 'Sunday Island', x: -1150, z: 3560, c: 3, m: 70, r: wavy(178, [2, 15, 1], [3, 8, .4], [5, 5, 2]), rock: 0, way: 0,
     y: (x, z, d) => beach(d, 1.7, 30) + smooth(20, 60, d) * (rough(x * .02, z * .02) - .4) * 1.3 + hill(x, z, 88, 62, 62, 8.6),
-    flat: [[0, 6, 27, 2], [-66, 34, 24, 2], [50, -30, 15, 2.1], [88, 62, 8.5, 10.6], [30, 94, 14, 2], [-20, -148, 9, 1.55]],
-    ways: [[7, [-20, -182], [-20, -150], [-17, -104], [-10, -58], [-2, -16]], [45, [0, 6], [.1, 6]], [6, [-20, 14], [-48, 20], [-66, 24]], [32, [-66, 30], [-65.9, 30]], [5, [16, -8], [36, -22]], [22, [50, -30], [50.1, -30]], [4, [20, 16], [48, 28], [70, 46], [82, 55]], [14, [88, 62], [88.1, 62]],
+    flat: [[0, 6, 27, 2], [-66, 34, 24, 2], [50, -30, 15, 2.1], [88, 62, 8.5, 10.6], [30, 94, 14, 2], [-20, -148, 9, 1.55], [-58, -36, 15, 2], [23, -34, 5, 2.05]],
+    ways: [[7, [-20, -182], [-20, -150], [-17, -104], [-10, -58], [-2, -16]], [45, [0, 6], [.1, 6]], [6, [-20, 14], [-48, 20], [-66, 24]], [32, [-66, 30], [-65.9, 30]], [5, [16, -8], [36, -22]], [22, [50, -30], [50.1, -30]], [4, [-18, -6], [-46, -28]], [7, [-47, -30], [-46, -29]], [6, [24, -28], [24, -20]], [4, [20, 16], [48, 28], [70, 46], [82, 55]], [14, [88, 62], [88.1, 62]],
       [4, [6, 26], [18, 64], [24, 82]], [4, [60, -30], [104, -18], [136, -4]], [4, [24, 96], [0, 120], [-22, 138]], [3.5, [-88, 28], [-112, 0], [-96, -44], [-60, -72], [-18, -86]], [3, [82, 55], [104, 40], [112, 12], [104, -18]]] },
-  { id: 'contrary', n: 'Fort Contrary', x: 560, z: 3440, c: 3.5, m: 24, r: wavy(100, [3, 5, 1], [4, 4, 2], [7, 3, .5]), rock: 0, way: 1,
-    y: (x, z, d) => { const r = hypot(x, z); return d < 0 ? steep(d) : lerp(SEA + .2 + rough(x * .11, z * .11) * 3.4 * smooth(0, 8, d), 2, smooth(24, 34, d) * smooth(84, 74, r) || (r < 74 ? 1 : 0)); },
-    green: (x, z, d) => { const r = hypot(x, z); return r < 44 ? 1 : lerp(-1, .7, smooth(80, 72, r)); }, ways: [[5, [0, -100], [0, -60]], [5, [0, -60], [0, 46]], [4, [-46, 0], [46, 0]]] },
-  { id: 'gullrock', n: 'Gull Rock', x: -2450, z: 1350, c: 3, m: 24, r: wavy(66, [2, 12, .6], [3, 6, 2], [6, 4, 1], [9, 2, 0]), rock: 3, way: 1,
-    y: (x, z, d) => { const n = rough(x * .06 + 3, z * .06), r = hypot(x - 6, z + 4); return d < 0 ? steep(d) : lerp(SEA + smooth(0, 34, d) * 11 + (n - .5) * 7 * smooth(0, 14, d) + rough(x * .2, z * .2) * 1.6, 10, smooth(25, 15, r)); },
-    green: (x, z, d, y) => lerp(-1, 1, smooth(5, 8, y) * smooth(.42, .56, soft(x * .07, z * .07) + .12)), ways: [[2.6, [38, 40], [34, 24], [22, 14], [10, 4]]] },
+  { id: 'contrary', n: 'Fort Contrary', x: 560, z: 3440, c: 2, m: 24, r: wavy(103, [3, 6, 1], [4, 4, 2], [7, 4, .5], [11, 2, 0]), rock: 0, way: 1,
+    y: (x, z, d) => { const r = hypot(x, z); return r < 73 ? 2 : d > 26 ? lerp(2, crags(x, z, d, 16, 3.4), smooth(74, 80, r)) : lerp(2, crags(x, z, d, 16, 3.6 + soft(x * .05, z * .05 + 4) * 4), smooth(74, 81, r)); },
+    green: (x, z, d, y) => { const r = hypot(x, z); return r < 46 ? 1 : lerp(-1, 1, smooth(.44, .6, soft(x * .06, z * .06)) * smooth(1, 2.4, y)); }, flat: [[0, -92, 9, 1.2]], ways: [[5, [0, -106], [0, -60]], [6, [0, -60], [0, 50]], [4, [-50, 0], [50, 0]]] },
+  { id: 'gullrock', n: 'Gull Rock', x: -2450, z: 1350, c: 1.5, m: 24, r: wavy(76, [2, 13, .6], [3, 7, 2], [6, 5, 1], [9, 3, 0], [14, 1.6, 2]), rock: 3, way: 1,
+    y: (x, z, d) => { const w = smooth(48, -22, x + z * .25); return crags(x, z, d, lerp(30, 9, w), lerp(6.5, 17.5, w) + (soft(x * .035 + 2, z * .035) - .5) * 9 + smooth(.62, .8, soft(x * .09, z * .09 + 3)) * 1.4); },
+    green: (x, z, d, y) => lerp(-1, 1, smooth(4.5, 7.5, y) * smooth(.40, .55, soft(x * .06, z * .06) + .1)), flat: [[-20, -8, 10.5, 18], [22, 10, 12, 9.2], [82, 14, 6.5, .2], [102, 14, 8, -6], [-42, 26, 5, 19.4], [-19, 24, 4.2, 19.1], [4, 54, 3, 9.4], [-28, -52, 4, 21.6], [-70, 25, 5, -8]],
+    cuts: [[3.4, 5, [76, 14, .2], [64, 16, 2.4], [52, 15, 5], [42, 13, 7.3], [33, 11, 9.2]], [2.8, 4, [13, 12, 9.2], [5, 7, 11.6], [-2, 0, 14.6], [-9, -5, 17.6], [-12, -7, 18]], [2.4, 4, [-24, 2, 18], [-26, 12, 18.4], [-21, 21, 19.1]], [2.4, 4, [-22, 26, 19.1], [-32, 28, 19.3], [-38, 27, 19.4]],
+      [2.2, 4, [-16, 28, 19], [-10, 36, 17], [-4, 44, 13.2], [1, 50, 10], [4, 53, 9.4]], [2.2, 4, [-22, -18, 18], [-27, -30, 19.6], [-28, -44, 21.2], [-28, -50, 21.6]], [3, 4, [-14, 7, 17.5], [-6, 9, 16.9], [4, 17, 15.1], [11, 22, 13.3], [20, 27, 11], [31, 33, 9.1], [41, 41, 7.2]]],
+    ways: [[2.8, [80, 14], [64, 16], [52, 15], [42, 13], [31, 11]], [2.4, [14, 12], [5, 7], [-2, 0], [-9, -5], [-13, -7]], [2, [-23, 0], [-26, 12], [-21, 21], [-22, 26], [-32, 28], [-40, 27]], [1.8, [-17, 27], [-10, 36], [-4, 44], [3, 53]], [1.8, [-21, -17], [-27, -30], [-28, -50]], [13, [22, 10], [22.1, 10]], [15, [-20, -8], [-20.1, -8]]] },
 ];
 
 class Isle {
   constructor(o) { Object.assign(this, o); const { c, m } = o, p = this.ring = o.ring ?? Array.from({ length: 80 }, (_, i) => { const a = i / 80 * TAU, r = o.r(a); return [cos(a) * r, sin(a) * r]; }), X = p.map(q => q[0]), Z = p.map(q => q[1]);
     this.x0 = o.x + min(...X) - m; this.z0 = o.z + min(...Z) - m; this.nx = ceil((max(...X) - min(...X) + m * 2) / c) + 1; this.nz = ceil((max(...Z) - min(...Z) + m * 2) / c) + 1; this.x1 = this.x0 + (this.nx - 1) * c; this.z1 = this.z0 + (this.nz - 1) * c; }
   // the grid is made when somebody asks for the first time
-  get H() { if (this.H_) return this.H_; const { nx, nz, c, ways = [], flat = [] } = this, H = this.H_ = new Float32Array(nx * nz), W = this.W_ = new Float32Array(nx * nz * 2); let top = -9;
-    for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k++) { const x = this.x0 + i * c - this.x, z = this.z0 + j * c - this.z, d = this.shore(x, z); let y = max(-9, this.y(x, z, d)); for (const [a, b, r, h] of flat) y = lerp(h, y, smooth(r, r + 9, hypot(x - a, z - b))); H[k] = y; top = max(top, y); let t = 0; for (const [b, ...p] of ways) t = max(t, smooth(b / 2 + 1, b / 2 - 1, off(p, x, z))); W[k * 2] = this.green ? this.green(x, z, d, y) : smooth(16, 26, d + (soft(x * .05, z * .05) - .5) * 14); W[k * 2 + 1] = t; }
+  get H() { if (this.H_) return this.H_; const { nx, nz, c, ways = [], flat = [], cuts = [] } = this, H = this.H_ = new Float32Array(nx * nz), W = this.W_ = new Float32Array(nx * nz * 2); let top = -9;
+    for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k++) { const x = this.x0 + i * c - this.x, z = this.z0 + j * c - this.z, d = this.shore(x, z); let y = max(-9, this.y(x, z, d)); for (const [w, m, ...p] of cuts) y = level(p, x, z, w / 2, m, y); for (const [a, b, r, h] of flat) y = lerp(h, y, smooth(r, r + 9, hypot(x - a, z - b))); H[k] = y; top = max(top, y); let t = 0; for (const [b, ...p] of ways) t = max(t, smooth(b / 2 + 1, b / 2 - 1, off(p, x, z))); W[k * 2] = this.green ? this.green(x, z, d, y) : smooth(16, 26, d + (soft(x * .05, z * .05) - .5) * 14); W[k * 2 + 1] = t; }
     this.top = top; return H; }
   // [how green, how trodden] for every point
   get W() { this.H; return this.W_; }

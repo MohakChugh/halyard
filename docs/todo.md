@@ -11,7 +11,7 @@ Worked through from top to bottom; each part is a branch and a pull request of i
 - [ ] A friend calls now and then: "Have you driven a train yet?" Show me, take me there, or not now. How often is a setting, also never
 - [ ] Every call and every notice goes away with an X (key X on a laptop, D-pad down on a gamepad) or a swipe; three in a row and the calls stop
 - [ ] Menu page with all milestones, "Show me" for each, and how far the other cities are
-- [ ] The map shows everything there is to drive: boats, buses, trains, cable cars, helicopters, planes. Pick one to mark it or to travel right next to it, in both modes
+- [x] The map shows everything there is to drive: boats, buses, trains, cable cars, helicopters, planes. Pick one to mark it or to travel right next to it, in both modes
 - [ ] Laptop, gamepad, phone; tests for all of it
 - [x] Pull request #6 (merged): tapping the map works again on phones; a car that touches a wall slides along it
 

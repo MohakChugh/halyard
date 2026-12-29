@@ -1,8 +1,10 @@
 // More to see and to do around Ravipura. Each place is described in one of the files beside this one.
-import { shape, SITE } from './ravipura_land.js'; import * as well from './ravipura_well.js';
-const PLACES = [well];
+import { shape, SITE } from './ravipura_land.js'; import * as well from './ravipura_well.js'; import * as sand from './ravipura_sand.js'; import * as mirror from './ravipura_mirror.js'; import * as fair from './ravipura_fair.js'; import * as banyan from './ravipura_banyan.js';
+const PLACES = [well, sand, mirror, fair, banyan];
 export default {
   build(c) { shape(c.land); c.plots.push([SITE.sand[0], SITE.sand[2], 312]); for (const p of PLACES) p.build(c); },
   street(st, c, ground) { for (const p of PLACES) p.street?.(st, c, ground); },
   dress(props, c) { for (const p of PLACES) p.dress?.(props, c); },
+  // what moves, what one can ride on, and what has a bell of its own: every place says its part
+  live(G) { const L = PLACES.map(p => p.live?.(G)).filter(Boolean); return { update(dt) { for (const l of L) l.update?.(dt); }, paths: Object.assign({}, ...L.map(l => l.paths)), run(id) { for (const l of L) { const r = l.run?.(id, G); if (r) return r; } }, on(id, n) { for (const l of L) l.on?.(id, n); } }; },
 };
