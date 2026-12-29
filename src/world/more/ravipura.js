@@ -1,7 +1,6 @@
 // More to see and to do around Ravipura. Each place is described in one of the files beside this one.
 import { shape, SITE } from './ravipura_land.js'; import * as well from './ravipura_well.js'; import * as sand from './ravipura_sand.js'; import * as mirror from './ravipura_mirror.js'; import * as fair from './ravipura_fair.js'; import * as banyan from './ravipura_banyan.js'; import * as hours from './ravipura_hours.js'; import { town } from './ravipura_town.js'; import { readWalls } from './carillon_town.js';
 import { U } from '../../render/glsl.js';
-import { U } from '../../render/glsl.js';
 const PLACES = [well, sand, mirror, fair, banyan, hours], { hypot } = Math;
 // rooms without a window: the lamp in there burns by day as well. [x, y, z, how far it reaches, its colour, from how near one can see it]
 const rooms = G => { const e = G.P.camera.position, k = 1 - .6 * U.uNight.value; for (const { lit } of PLACES) for (const [x, y, z, r, c, near] of lit ?? []) if (hypot(e.x - x, e.y - y, e.z - z) < near) G.fx?.light({ x, y, z }, [c[0] * k, c[1] * k, c[2] * k], r); };

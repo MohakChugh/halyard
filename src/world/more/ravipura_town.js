@@ -11,6 +11,7 @@ import './ravipura_wares.js';
 import './ravipura_lanes.js';
 import './ravipura_carts.js';
 import './ravipura_beasts.js';
+import './ravipura_farm.js';
 const { PI, min, max, abs, floor, fround } = Math, TAU = PI * 2, Y = .16, WHITE = 16777215, hex = h => packRGB(lin(h));
 // for each of the 32 names in SHOPS.ravipura (landstreet.js), in their order: what such a shop puts out, and which picture hangs over it
 const GOODS = ['rvChai', 'rvSweets', 'rvBrass', 'rvPots', 'rvLampShop', 'rvCloth', 'rvCycles', 'rvPots', 'rvBooks', 'rvTailor', 'rvSpice', 'rvUmb', 'rvShoes', 'rvSolar', 'rvFruit', 'rvBrass',
@@ -104,12 +105,33 @@ function steps({ put, solid, who, lamp, free, low, R, st, c, land, ground }) {
 }
 
 // ---- out in the plains: every mud house has a yard. Left of the door what one works with, right of it where one sits, in front the animals and the cart
-function yards({ put, solid, who, at, R, st, C, c, land, ways, plan }) {
-  const near = [], yard = (x, z, a, hw, y0, k) => { // the middle of the front wall, where it looks, half as wide as the house is, its floor
-    const spot = (u, v, r) => { const [e, f] = at(x, z, a, u, v), h = land.h(e, f), [p, q] = at(x, z, a, u + r, v), [g, i] = at(x, z, a, u, v + r); if (abs(h - y0) > 1.3 || abs(land.h(p, q) - h) > r * .16 || abs(land.h(g, i) - h) > r * .16 || land.water(e, f) > -90 || ways.at(e, f, 1e9, r + 1.2) || plan.onLand(e, f)) return null; for (const [X, Z, r1] of c.close(e, f)) if (hypot(X - e, Z - f) < r1 * .8 + r && hypot(X - x, Z - z) > r1 + 1) return null; for (const o of near) if (hypot(o[0] - e, o[1] - f) < o[2] + r) return null; near.push([e, f, r]); return [e, h - .02, f]; };
-    near.length = 0; const s = R() < .5 ? 1 : -1; let q = R(); { const g = q < .3 ? 'rvChulha' : q < .52 ? 'rvJars' : q < .64 ? 'rvSpin' : q < .8 ? 'rvPots' : ''; if (g) { const p = spot(-s * (hw * .62), g === 'rvChulha' ? 1.6 : .75, 1); if (p) { put(g, ...p, a); if (g === 'rvChulha' && R() < k) who(...(([e, f]) => [e, land.h(e, f), f])(at(p[0], p[2], a, -.1, 1.0)), a + PI, 'look'); } } }
-    q = R(); { const g = q < .5 ? 'rvCot' : q < .62 ? 'rvSeat' : ''; if (g) { const p = spot(s * hw * .6, g === 'rvSeat' ? 2.2 : 1.1, 1.1), w = a + R.range(-.15, .15); if (p) { put(g, ...p, w); if (R() < .45 * k) who(...(([e, f]) => [e, p[1] + (g === 'rvSeat' ? .14 : .05), f])(at(p[0], p[2], w, R.range(-.3, .3), .08)), w, R.pick(['sit', 'sitBack'])); } } }
-    q = R(); { const g = q < .16 ? 'rvOxCart' : q < .30 ? 'rvCow' : q < .42 ? 'rvCowLie' : q < .54 ? 'rvGoat' : q < .74 ? 'rvHen' : q < .8 ? 'rvPump' : ''; if (g) { const p = spot(R.range(-hw, hw), R.range(5, 8), g === 'rvOxCart' ? 2.4 : 1.2); if (p) { put(g, ...p, R() * TAU); if (g === 'rvGoat' && R() < .6) { const o = spot(R.range(-hw, hw), R.range(4, 8), .8); if (o) put('rvGoat2', ...o, R() * TAU); } if (g === 'rvPump' && R() < k) who(p[0] + .1, p[1] + .02, p[2] + 1.0, PI, 'look'); } } } };
-  for (const [t, hw] of [['homeMud', 4.5], ['homeMud2', 4]]) { const l = st.lists.get(t) ?? []; for (let i = 0; i < l.length; i += 9) { const [x, z] = at(l[i], l[i + 2], l[i + 3], 0, 3.75); yard(x, z, l[i + 3], hw, l[i + 1] - .12, .5); } }
+function yards({ put, solid, who, lamp, at, R, st, C, c, land, ways, plan }) {
+  const near = [], flat = (e, f, r) => abs(land.h(e + r, f) - land.h(e - r, f)) < r * .3 && abs(land.h(e, f + r) - land.h(e, f - r)) < r * .3;
+  // a yard: the middle of the front wall (x, z), where it looks (a), half as wide as the house is (hw), the floor (y0), how many people are about (k)
+  const yard = (x, z, a, hw, y0, k, mud) => {
+    near.length = 0; const seat = (o, w, u, v, y) => { const [e, f] = at(o[0], o[2], w, u, v); who(e, o[1] + y, f, w, R.pick(['sit', 'sitBack'])); };
+    // a free and level place u to the right and v in front of the wall, or null
+    const spot = (u, v, r) => { const [e, f] = at(x, z, a, u, v), h = land.h(e, f); if (abs(h - y0) > 1.3 || !flat(e, f, r) || land.water(e, f) > -90 || ways.at(e, f, 1e9, r + 1.2) || plan.onLand(e, f)) return null; for (const [X, Z, r1] of c.close(e, f)) if (hypot(X - e, Z - f) < r1 * .8 + r && hypot(X - x, Z - z) > r1 + 1) return null; for (const o of near) if (hypot(o[0] - e, o[1] - f) < o[2] + r) return null; near.push([e, f, r]); return [e, h - .02, f]; };
+    const some = (t, u, v, r, yaw, o) => { const p = spot(u, v, r); if (p) put(t, ...p, yaw, o); return p; };
+    const s = R() < .5 ? 1 : -1; let q = R();
+    { const [e, f] = at(x, z, a, 0, 4.6); if (!plan.onLand(e, f)) c.plots.push([e, f, 6.4]); } // nothing grows where people live
+    if (mud) { const [e, f] = at(x, z, a, 0, -.05), y = mud, w = hw / 4.5; if (R() < .68) put('rvMural' + R.int(0, 2), e, y, f, a, { sx: w, sy: 1, sz: 1 }); if (R() < .4) put('rvToran', ...(([g, h]) => [g, y - .16, h])(at(x, z, a, 0, .03)), a, { sx: .86, sy: 1, sz: 1 }); }
+    const porch = mud && R() < .5 ? spot(s * hw * .6, 1.3, .9) : null; if (porch) { const [e, f] = at(x, z, a, s * hw * .6, -.04); put('rvPorch', e, porch[1], f, a); near.pop(); }
+    // where they cook, or fetch water, or spin
+    { const g = q < .3 ? 'rvChulha' : q < .52 ? 'rvJars' : q < .64 ? 'rvSpin' : q < .8 ? 'rvPots' : ''; if (g) { const p = some(g, -s * hw * .62, g === 'rvChulha' ? 1.6 : .75, 1, a); if (p && g === 'rvChulha' && R() < k) { const [e, f] = at(p[0], p[2], a, -.1, 1.0); who(e, land.h(e, f), f, a + PI, 'look'); } } }
+    // where they rest
+    q = R(); { const g = q < (porch ? .75 : .5) ? 'rvCot' : q < (porch ? 0 : .62) ? 'rvSeat' : ''; if (g) { const w = a + R.range(-.12, .12), p = some(g, s * hw * .6, g === 'rvSeat' ? 2.2 : 1.1, 1.1, w); if (p && R() < .5 * k) seat(p, w, R.range(-.3, .3), .08, g === 'rvSeat' ? .14 : .05); } }
+    // the animals and what they eat
+    q = R(); { const g = q < .16 ? 'rvOxCart' : q < .30 ? 'rvCow' : q < .42 ? 'rvCowLie' : q < .54 ? 'rvGoat' : q < .74 ? 'rvHen' : q < .8 ? 'rvPump' : ''; if (g) { const p = some(g, R.range(-hw, hw), R.range(5, 8), g === 'rvOxCart' ? 2.4 : 1.2, R() * TAU); if (p) { if (g === 'rvGoat' && R() < .6) some('rvGoat2', R.range(-hw, hw), R.range(4, 8), .8, R() * TAU); if (g === 'rvPump' && R() < k) who(p[0] + .1, p[1] + .02, p[2] + 1.0, PI, 'look'); } } if (q > .16 && q < .5 && R() < .6 || R() < .1) { const p = some('rvTrough', -s * (hw * .5 + R() * 2), R.range(3.6, 5.4), 1.2, a + PI / 2 * R.int(0, 1)); if (p) solid(p[0], p[2], .34, .95, .52, a, p[1]); } }
+    if (R() < .34) { const p = some('rvHay', -s * (hw + 2.4), R.range(-3, 1), 1.7, R() * TAU, { s: R.range(.85, 1.15) }); if (p) solid(p[0], p[2], 1.0, 1.0, 1.9, a, p[1]); }
+    if (R() < .26) some('rvPatch', s * (hw + 2.6), R.range(-1, 3), 1.9, a + PI / 2);
+    // sticks round the yard, with a gap to walk through
+    if (R() < .22) { const W = hw + 1.6 + R(), rail = (u, v, t) => { const [e, f] = at(x, z, a, u, v); if (near.some(o => hypot(o[0] - e, o[1] - f) < o[2] + .9) || !flat(e, f, 1.5) || ways.at(e, f, 1e9, 1.5) || land.water(e, f) > -90 || plan.onLand(e, f)) return; put('rvWattle', e, land.h(e, f) - .04, f, a + t); return 1; };
+      for (const m of [-1, 1]) { let n = 0; for (let v = 1.5; v < 9; v += 3) n += rail(m * W, v, PI / 2) ?? 0; if (n === 3) { const [e, f] = at(x, z, a, m * W, 4.5); solid(e, f, 4.5, .07, 1.0, a, land.h(e, f)); } } for (let u = -W + 1.5; u < W - .5; u += 3) if (abs(u - s * 1.5) > 1.6) rail(u, 9.1, 0); }
+    if (R() < .36) { const p = some('rvYardLamp', s * (1.4 + R() * .5), R.range(2.6, 3.4), .3, 0); if (p) { lamp(p[0] + .34, p[1] + 2.45, p[2] + .31, .6, 13); } }
+    if (R() < .42) { const p = spot(-s * (hw + R.range(1.5, 4)), -R.range(5, 10), 2); if (p) st.trees.push([p[0], p[1], p[2], R.pick(['umbrella', 'oak', 'oak']), R.range(.5, .8)]); }
+    if (mud && R() < .13) some('rvScare', R.range(-12, 12), R.range(12, 18), .8, R() * TAU);
+  };
+  for (const [t, hw] of [['homeMud', 4.5], ['homeMud2', 4]]) { const l = st.lists.get(t) ?? []; for (let i = 0; i < l.length; i += 9) { const [x, z] = at(l[i], l[i + 2], l[i + 3], 0, 3.75); yard(x, z, l[i + 3], hw, l[i + 1] - .12, .6, l[i + 1]); } }
   for (const b of C.b) { if (b.D !== 'wild' || b.h > 16 || b.p.length !== 4) continue; for (let i = 0; i < 4; i++) { const e = G.edge(b.p, i); if (e.f === 1 && e.l > 5) { const x = e.a[0] + e.tx * e.l / 2, z = e.a[1] + e.tz * e.l / 2; yard(x, z, atan2(e.nx, e.nz), e.l / 2, land.h(x + e.nx * 2, z + e.nz * 2), 1); break; } } }
 }
