@@ -181,7 +181,7 @@ void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; if(d<3000.0){ bool gone=fa
   ro=mix(ro,.07+.10*sw.z,film*(1.0-wr)); sp=mix(sp,.055,film); Ns=normalize(mix(Ns,N,film*.92)); al*=1.0-.25*film; }
  wet=sat(max(wet,damp*.9)); al*=mix(1.0,.52,wet*(1.0-damp)); ro=min(ro,mix(ro,
 .36,wet*.8)); al=min(al,vec3(.86));
- if(up<0.0&&d>1500.0){ float k=smoothstep(1500.0,1750.0,d),sh=farShadow(vec3(vP.x,wl,vP.z)); vec3 n=vec3(0,1,0); float nv=max(V.y,.02),fr=.02+.72*pow(1.0-nv,5.0); vec3 R=reflect(-V,n); float wd=gust(vP.xz); R.y=R.y*.9+mix(.03,.15,wd); fr*=mix(1.12,.80,wd); vec3 c=mix(al*exp(-uEat*(-up)*2.6),uBack,1.0-exp(-uEat*(-up)*2.6)); vec3 H=normalize(uSun+V);
+ if(up<0.0&&d>1500.0){ float k=smoothstep(1500.0,1750.0,d),sh=farShadow(vec3(vP.x,wl,vP.z)); vec3 n=vec3(0,1,0); float nv=max(V.y,.02),fr=.02+.72*pow(1.0-nv,5.0); vec3 R=reflect(-V,n); float wd=mix(gust(vP.xz),.5,smoothstep(5000.0,14000.0,d)); R.y=R.y*.9+mix(.03,.15,wd); fr*=mix(1.12,.80,wd); vec3 c=mix(al*exp(-uEat*(-up)*2.6),uBack,1.0-exp(-uEat*(-up)*2.6)); vec3 H=normalize(uSun+V);
   c=tone(c,sh)*(1.0-fr)+envSample(normalize(R),.1)*fr+uSunCol*sh*min(D_GGX(max(H.y,0.0),.035)*.25/max(nv,.10),60.0)*.05; Surf s=surf(vP,n,V); if(k>=1.0){ emit(vec4(c,.3),n,.2,vec2(0),0.0); return; } }
  Surf s=surf(vP,Ns,V); s.alb=al; s.rough=clamp(ro,.12,1.0); s.ao=mix(1.0,sat(q.w*1.5+.1),.55*(1.0-.8*sd))*(1.0-.62*can); s.spec=mix(sp,.04,wet); s.trans=.16*turf*green+.30*f*smoothstep(uTree*.6,uTree,d);
  if(sn>.4&&d<60.0){ float w=exp2(ceil(log2(max(fp*1.4,.006)))); ivec2 c=ivec2(floor(p/w)); float a=ih(c),b=ih(c+71); // crystals that lie at the right angle flash in the sun

@@ -192,8 +192,8 @@ void main(){ vec3 V=uCam-vP,dx=dFdx(vP),dy=dFdy(vP); float d=length(V); V/=d; ve
     float k=smoothstep(uTree*.55,uTree*.95,d)*smoothstep(T-.10,T+.10,mix(e.z*1.75,.5,smoothstep(2.0,7.0,fp))+.02)*z; al*=mix(vec3(1.0+.35*mk.r*(1.0-mk.r)*z),g/uMean[10]*(1.0-.25*mk.r*(1.0-mk.r)),k);
     Ns=normalize(mix(Ns,normalize(N+vec3(e.x,0,-e.y)*1.25),k)); f=max(f*(1.0-z),k); } }
   float w=.75*uWet*uWet*(1.0-sn); al*=mix(1.0,.52,w); ro=mix(ro,.36,w*.8); ro=mix(ro,.62,sn);
-  c=lit(vP,Ns,V,min(al,vec3(.86)),sh,a.z,ro,mix(sp,.04,w),.16*max(0.0,1.0-rock-f)*green*(1.0-sn)+.30*f*smoothstep(uTree*.6,uTree,d)); c.rgb+=uTown*mk.b*(al*.8+.02); }
- if(wet>0.0){ vec3 n=vec3(0,1,0),R=reflect(-V,n),H=normalize(uSun+V),e=al/PI*(irr(n)+uSunCol*sh*max(uSun.y,0.0)); float wd=gust(p),nv=max(V.y,.02),fr=(.02+.72*pow(1.0-nv,5.0))*mix(1.12,.80,wd); R.y=R.y*.9+mix(.03,.15,wd);
+  c=lit(vP,Ns,V,min(al,vec3(.86)),sh,a.z,ro,mix(sp,.04,w),.16*max(0.0,1.0-rock-f)*green*(1.0-sn)+.30*f*smoothstep(uTree*.6,uTree,d)); c.rgb+=uTown*mk.b*(al*1.6+.02); }
+ if(wet>0.0){ vec3 n=vec3(0,1,0),R=reflect(-V,n),H=normalize(uSun+V),e=al/PI*(irr(n)+uSunCol*sh*max(uSun.y,0.0)); float wd=mix(gust(p),.5,smoothstep(5000.0,14000.0,d)),nv=max(V.y,.02),fr=(.02+.72*pow(1.0-nv,5.0))*mix(1.12,.80,wd); R.y=R.y*.9+mix(.03,.15,wd);
   vec3 b=e*(1.0-fr)+envSample(normalize(R),.1)*fr+uSunCol*sh*min(D_GGX(max(H.y,0.0),.035)*.25/max(nv,.10),60.0)*.05;
   if(d<1750.0){ Sea w=sea(p,d,uSea.x*2.0,uSea.y); vec3 M,Q; float F,sa; face(w,V,M,Q,F,sa); b=mix(e*(1.0-F)+envSample(Q,pow(w.v+.0004,.25))*F+glint(w,V)*sh,b,smoothstep(1500.0,1750.0,d)); }
   c=mix(c,vec4(b,.3),wet); }
@@ -209,20 +209,22 @@ const BVS = HOUSE + /* glsl */`in vec3 aP,aN; out vec3 vP; flat out vec3 vN,vC; 
 vec3 place(){ vec3 f=foot(); float d=distance(f,uCam),px=d*uPx,win=mod(iB.z,256.0),a=floor(iB.z/256.0)*${(Math.PI / 256).toFixed(8)},c=cos(a),s=sin(a);
  vec3 z=vec3(max(iA.w*.25,px),iB.y*.0625,max(iB.x*.25,px)),p=aP*z; vN=vec3(aN.x*c-aN.z*s,aN.y,aN.x*s+aN.z*c); vP=f+vec3(p.x*c-p.z*s,p.y,p.x*s+p.z*c);
  vC=tint(iB.w); vI=vec4(mod(win,128.0)/127.0,step(127.5,win),fract(dot(iA.xy,vec2(.137,.071))),f.y); vU=vec2(abs(aN.x)>.5?p.z:p.x,p.y); return vP; }`;
-const BFS = LIT + /* glsl */`in vec3 vP; flat in vec3 vN,vC; flat in vec4 vI; in vec2 vU;
+const BFS = LIT + /* glsl */`uniform vec3 uTown; in vec3 vP; flat in vec3 vN,vC; flat in vec4 vI; in vec2 vU;
 void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; vec2 m=(vP.xz+uWO.xy)/uWO.zw; float up=max(vP.y-max(vI.w,0.0),0.0),top=step(.5,vN.y),open=mix(.42,1.0,smoothstep(0.0,34.0,up)),g=(1.0-top)*vI.x;
- float sh=wsh(vP,m)*cloudShade(vP)*mix(open,1.0,top); vec3 al=mix(vC*(1.0-vI.x*.8)+vec3(.035,.04,.045)*vI.x*.8,mix(textureLod(tWC,m,1.0).rgb,vC,.25)*(.8+.5*vI.z),top),c=lit(vP,vN,V,al,sh,open,.8,.03,0.0).rgb;
+ float sh=wsh(vP,m)*cloudShade(vP)*mix(open,1.0,top); vec3 al=mix(vC*(1.0-vI.x*.8)+vec3(.035,.04,.045)*vI.x*.8,mix(textureLod(tWC,m,1.0).rgb,vC,.25)*(.8+.5*vI.z),top),c=lit(vP,vN,V,al,sh,open,.8,.03,0.0).rgb+uTown*textureLod(tWM,m,0.0).b*al*(1.0-top)*1.3*exp(-up*.07); // the last: light from the street
  if(g>0.0){ vec3 R=reflect(-V,vN),H=normalize(uSun+V); float F=mix(.05,.30,vI.y)+.6*pow(1.0-max(dot(vN,V),0.0),5.0);
   c+=(envSample(vec3(R.x,abs(R.y),R.z),.12)*open+uSunCol*sh*min(D_GGX(max(dot(vN,H),0.0),.09),30.0)*.10)*F*g; // glass
-  if(uLit>.02){ vec2 w=vU/vec2(3.3,3.4),f=fwidth(w); c+=mix(vec3(1.0,.62,.31),vec3(.95,.92,.86),step(.72,hash12(floor(w*.25)+vI.z*17.0)))*(glitter(w,f,vI.z)*uLit*uPow*(.30+.95*uNight)*(.35+.65*g)); } }
+  if(uLit>.02){ vec2 w=vU/vec2(3.3,3.4),f=fwidth(w); c+=mix(vec3(1.0,.62,.31),vec3(.95,.92,.86),step(.72,hash12(floor(w*.25)+vI.z*17.0)))*(glitter(w,f,vI.z)*uLit*uPow*(.12+.30*uNight)*(.35+.65*g)); } }
  emit(vec4(air(vP,c,d),0.0),vN,.8,vec2(0),0.0); }`;
-// a lamp is a small round glow that is laid over the picture: always some pixels wide, so it never flickers, and the weaker the further away it is. The lower one stands, the more of them hide between houses and trees.
-// A lamp with a height is the glow in the air over a whole town
-const LVS = HOUSE + /* glsl */`in vec2 aG; out vec2 vU; out vec3 vP; flat out vec3 vC; uniform float uGlow;
-vec3 place(){ vec3 f=foot(),D=f-uCam,c=tint(iB.w); float d=length(D),b=iB.x/128.0,red=step(c.g,.1),q=fract(dot(iA.xy,vec2(.137,.071))),see=max(red,smoothstep(q-.12,q+.12,(uCam.y-f.y)/d*6.5+.10));
- bool air=iB.y>0.0; vec2 s=air?vec2(iB.z,iB.y*.0625):vec2(uPx*d*(1.35+.55*b)); if(d>${REACH}.0||uGlow<=0.0||see<=0.0&&!air) s=vec2(0);
+// a lamp is a small round glow that is laid over the picture, always some pixels wide, so it never flickers. From far away a pixel covers many of them, most of them behind houses and trees: only as many
+// are drawn as there is room for, each for itself, or a city in the distance would be one blazing stripe. What the others give lies on the ground (uTown). A lamp with a height is the glow in the air over a whole town
+const LVS = HOUSE + /* glsl */`in vec2 aG; out vec2 vU; out vec3 vP; flat out vec3 vC; uniform vec2 uGlow; uniform vec4 uSq; uniform sampler2D tWM;
+vec3 place(){ vec3 f=foot(),D=f-uCam,c=tint(iB.w); float d=length(D),px=uPx*d,q=hash12(iA.xy),e=hash12(iA.yx+7.0),b=iB.x/128.0*(.30+2.4*e*e*e*e),red=step(c.g,.1); bool air=iB.y>0.0;
+ float room=(max(-D.y/d,0.0)+.012)/(px*px*(textureLod(tWM,iA.xy/uWO.zw,1.0).b+.04)),see=max(max(red,float(air)),smoothstep(q*.75,q*1.1+.002,uGlow.y*room));
+ vec2 own=step(uSq.xy,f.xz)*step(f.xz,uSq.zw); if(own.x*own.y>.5) see*=air?smoothstep(4000.0,9000.0,d):smoothstep(1500.0,3000.0,d)*(1.0-red); // the open city has lamps of its own, but not for that far
+ vec2 s=air?vec2(iB.z,iB.y*.0625):vec2(px*(1.2+.35*min(b,1.5))); if(d>${REACH}.0||uGlow.x<=0.0||see<=0.0) s=vec2(0);
  D/=d; vec3 r=normalize(vec3(-D.z,0,D.x)),u=cross(r,D); vU=aG; vP=f;
- vC=c*b*uGlow*(air?.05*(.4+.6*uHaze):see*pow(9000.0/max(d,2500.0),1.15)*mix(1.0,1.6*smoothstep(-.2,.5,sin(uTime*3.6+f.x)),red));
+ vC=c*uGlow.x*see*(air?iB.x/128.0*.05*(.4+.6*uHaze):b*.8*pow(9000.0/max(d,2500.0),.8)*mix(1.0,1.6*smoothstep(-.2,.5,sin(uTime*3.6+f.x)),red));
  return f+r*aG.x*s.x+u*aG.y*s.y-D*(air?3000.0:30.0); }`;
 const LFS = HAZE + /* glsl */`in vec2 vU; in vec3 vP; flat in vec3 vC; void main(){ float r=dot(vU,vU),d=distance(vP,uCam); if(r>1.0) discard;
  oCol=vec4(vC*(exp(-r*4.5)-.011)*airy((vP-uCam)/d,vP,d).w,0); oNor=vec4(0); oVel=vec4(0); }`;
@@ -234,7 +236,7 @@ export class Horizon {
     this.meshes = []; this.haze = HAZY[id]; this.sq = new THREE.Vector4(x0, z0, x0 + SIDE, z0 + SIDE);
     // New Meridian has no measured country of its own, only the pictures of it
     const own = land ? land.un : { uAir: val(new THREE.Vector4(84, 78, .8, 128)), uTree: val(1), uMean: val(meanOf(P.r, 14)), uWd: val([0, 1, 2].map(() => new THREE.Vector3(.05, .06, .03))) };
-    const un = this.un = { ...own, ...A.un, uAer: P.mVol.uniforms.uAer, uWO: val(new THREE.Vector4(ox, oz, W, H)), uFar: val(new THREE.Vector2(lean ? 300 : 520, 1)), uG: val(G), uTown: val(new THREE.Vector3()), uPx: val(.002), uGlow: val(0) };
+    const un = this.un = { ...own, ...A.un, uAer: P.mVol.uniforms.uAer, uWO: val(new THREE.Vector4(ox, oz, W, H)), uFar: val(new THREE.Vector2(lean ? 300 : 520, 1)), uG: val(G), uTown: val(new THREE.Vector3()), uPx: val(.002), uGlow: val(new THREE.Vector2(0, lean ? 200 : 60)) };
     // ground: a grid of G x G for every patch
     const g = new THREE.InstancedBufferGeometry(), v = new Float32Array((G + 1) ** 2 * 2), ix = []; this.g = g;
     for (let j = 0, k = 0; j <= G; j++) for (let i = 0; i <= G; i++) { v[k++] = i; v[k++] = j; }
@@ -242,12 +244,11 @@ export class Horizon {
     this.a = new THREE.InstancedBufferAttribute(new Float32Array(480 * 4), 4); this.a.setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('aG', new THREE.BufferAttribute(v, 2)); g.setAttribute('aI', this.a); g.setIndex(ix); g.instanceCount = 0;
     this.add(g, surface({ vs: VS, fs: FS, uniforms: un, defines: land ? {} : { DRY: 1 }, polygonOffset: land ? 0 : -4 }).main, 8.5);
-    // cities: all but the one that is open, the furthest houses first
+    // cities, the furthest houses first; of the one that is open only the lamps
     const cube = this.cube(), quad = new THREE.BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2), bm = surface({ vs: BVS, fs: BFS, uniforms: un }).main, lm = surface({ vs: LVS, fs: LFS, uniforms: un }).main;
     Object.assign(lm, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor });
     this.towns = []; const mx = at[0] + SIDE / 2, mz = at[1] + SIDE / 2;
     IDS.forEach((k, n) => {
-      if (k === id) return;
       const B = A.boxes[n], far = i => wrap(B[i * 8] - mx, W) ** 2 + wrap(B[i * 8 + 1] - mz, H) ** 2;
       const list = Array.from({ length: B.length / 8 }, (_, i) => [far(i), i]).filter(([d]) => d < (REACH + SIDE * .7) ** 2).sort((a, b) => b[0] - a[0]);
       const make = (tall, set, m, ord) => {
@@ -256,7 +257,7 @@ export class Horizon {
         const buf = new THREE.InstancedInterleavedBuffer(o, 8), g = new THREE.InstancedBufferGeometry(); set(g); g.instanceCount = l.length;
         g.setAttribute('iA', new THREE.InterleavedBufferAttribute(buf, 4, 0)); g.setAttribute('iB', new THREE.InterleavedBufferAttribute(buf, 4, 4)); return this.add(g, m, ord);
       };
-      const box = make(true, g => { g.setAttribute('aP', cube.p); g.setAttribute('aN', cube.n); g.setIndex(cube.i); }, bm, 8.6);
+      const box = k !== id && make(true, g => { g.setAttribute('aP', cube.p); g.setAttribute('aN', cube.n); g.setIndex(cube.i); }, bm, 8.6);
       const lamp = make(false, g => { g.setAttribute('aG', quad); g.setIndex([0, 1, 2, 0, 2, 3]); }, lm, 8.8);
       // the middle of what is drawn, and how far it reaches from there
       const cx = PLACE[k].at[0] + SIDE / 2, cz = PLACE[k].at[1] + SIDE / 2; let r = 0; for (const [, i] of list) r = Math.max(r, Math.hypot(wrap(B[i * 8] - cx, W), wrap(B[i * 8 + 1] - cz, H)));
@@ -282,11 +283,11 @@ export class Horizon {
     this.alt = un.uFar.value.y = clamp(p.y - Math.max(this.height(p.x, p.z), -5), 1, 4000);
     for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (i || j) this.node(LV - 1, i, j);
     g.instanceCount = this.n; this.meshes[0].visible = this.n > 0; this.a.clearUpdateRanges(); this.a.addUpdateRange(0, this.n * 4); this.a.needsUpdate = true;
-    un.uPx.value = 2 * Math.tan(c.fov * Math.PI / 360) / Math.min(U.uRes.value.y, 1000); un.uTown.value.set(1, .56, .25).multiplyScalar(.5 * n * w); un.uGlow.value = 1.3 * smooth(.15, .7, n) * (.2 + .8 * w);
+    un.uPx.value = 2 * Math.tan(c.fov * Math.PI / 360) / Math.min(U.uRes.value.y, 1000); un.uTown.value.set(1, .56, .25).multiplyScalar(.5 * n * w); un.uGlow.value.x = smooth(.15, .7, n) * (.2 + .8 * w);
     for (const t of this.towns) {
       const x = p.x + wrap(t.x - p.x, W), z = p.z + wrap(t.z - p.z, H); let on = Math.hypot(x - p.x, z - p.z) < REACH + t.r;
       for (const q of f.planes) if (q.normal.x * x + q.normal.y * 100 + q.normal.z * z + q.constant < -t.r) on = false;
-      if (t.box) t.box.visible = on; if (t.lamp) t.lamp.visible = on && un.uGlow.value > 0;
+      if (t.box) t.box.visible = on; if (t.lamp) t.lamp.visible = on && un.uGlow.value.x > 0;
     }
   }
   // chooses the patches for this frame: small ones near the edge, larger ones further off, none out of sight
