@@ -30,6 +30,14 @@ Every hero can go to every city. A story plays at home: six missions each, and i
 
 Around each of the four newer cities lie 14 by 14 kilometres of open land with mountains, woods, fields, rivers, coast, roads and railways, shaped after measured ground. Everywhere there are people and traffic, sun, rain and fog, a full day and night, street crimes that come and go, races with medals, masts that clear the map, 40 things to find, and photo mode.
 
+## Explore
+
+There are two ways to play, side by side on the first page: the story, and **Explore**. In Explore nobody waits for you. No missions, no crimes, no races, no level to reach, nobody who hits you, and no words on the screen that tell you which button to press. Any hero, any city, all skills and suits from the start, and all the time in the world.
+
+- **What there is.** The Explore page of the menu lists everything a city and a hero have to offer, 43 to 50 things each and more to come: every kind of vehicle, the famous places, a sunrise, the city above the fog, what this hero can do, and some secrets that are only hinted at. Whatever you have done is ticked off. *Take me there* sets you down right beside it, *Show me the way* puts a marker on it.
+- **A voice.** Now and then somebody from the city calls: have you seen this, shall I show you? Every card goes away by itself, or at once: X on the keyboard, down on the D-pad, a tap on its cross or a swipe on a phone. Put three calls away in a row and the calls stop. The settings bring them back, or make them come more often.
+- **Back and forth.** *Mode* in the settings changes from one to the other at any time, also in the middle of the street. The story goes on where it was left, and what you have discovered stays ticked off.
+
 ## Things to drive
 
 Walk up and press F: cars, taxis, vans, trucks and buses, the auto-rickshaws of Ravipura, metros and mountain trains, speedboats, ferries, tugs and sailing boats, helicopters, jets, an airliner. The cable car takes you along. Trains can be ridden or driven. Press F again to get out, also in the air.
@@ -71,6 +79,7 @@ The same buttons for everybody; what they do depends on who you are. The Control
 | Scan the area | H | R3 | At the top right |
 | Map, photo mode, pause | Tab or M, P, Esc | View, L3, Menu | The small map, at the top right |
 | Hints, full screen | T, Z | D-pad right | The question mark, the four corners |
+| Explore: answer a card, put it away | 1, 2, X | D-pad left, right, down | Tap it, swipe it |
 
 | | Isobar | Curfew | Orrery | Noontide |
 |---|---|---|---|---|

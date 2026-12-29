@@ -15,6 +15,7 @@ u('uGrid', [0, 1, 2].map(() => new THREE.Vector3())); // and the places it is fe
 u('uGap', [0, 1, 2].map(() => new THREE.Vector4())); u('uGapK', 0); u('uBow', 0); u('uCov', new THREE.Vector4(1, .6, .45, 1)); u('uWind', new THREE.Vector2(3, 7)); u('uShade', 0); u('uClA', new THREE.Vector3()); u('uClB', new THREE.Vector3()); u('uSunHi', new THREE.Vector3()); /* clouds: how many, how far the wind has blown them (km), how dark their shade is, how far from here the two maps of them were taken, the sun up where the ice clouds are */ // holes in a closed sky: a point on the shaft of sun each lets through and its radius; how many times brighter it is in there; a rainbow
 u('tLS', null); u('tGC', null); u('tGN', null); u('uLd', new THREE.Vector4(-7000, -7000, 14000, 1536)); u('uCty', new THREE.Vector4(15000, 19500, 14000, 20)); u('uLA', new THREE.Vector3(.1, .1, .09)); // the country: how high its own shadows reach, how far they come from, height of the ground, share of open sky; its square; where it dissolves, where haze ends, height of the camera; its mean colour
 
+u('uSand', new THREE.Vector4()); u('uPool', new THREE.Vector4()); u('uPoolC', new THREE.Vector4()); // the country again: middle and width of a sea of dunes; of a pool whose water looks different, and its colour; 0 wide: none
 u('uNite', new THREE.Vector3(1, 0, 0)); // the night map: the share of its height that is the world, the row where the strip under it begins, how wide the picture of moving lights in there is
 u('uBeam', new THREE.Vector4(0, 0, 1, 0)); // moving lights: corner of the square they are drawn in, its width, whether there are any
 u('uLampN', 0); u('uLampP', Array.from({ length: 8 }, () => new THREE.Vector4())); u('uLampC', Array.from({ length: 8 }, () => new THREE.Vector3())); // lanterns, fires and magic close by: place and 1/reach² (negative: a floodlight), colour
@@ -25,7 +26,7 @@ precision highp float; precision highp int; precision highp sampler2D; precision
 #define sat(x) clamp(x,0.0,1.0)
 uniform float uTime,uHour,uFrame,uStill,uNight,uEcl,uLit,uPow,uWet,uRain,uHaze,uGIH,uDt,uExposure,uCloudMix,uLawn; uniform vec3 uCam,uSun,uSunCol,uFog,uHero,uNite; uniform vec4 uBeam; uniform mat4 uVP,uPrevVP,uInvVP,uRep,uView,uProj; uniform vec4 uJit,uRes,uWorld; uniform vec2 uMip,uWind; uniform vec4 uCov; uniform vec3 uClA,uClB,uSunHi; uniform float uShade; uniform int uLampN; uniform vec4 uLampP[8]; uniform vec3 uLampC[8];
 #ifdef LAND
-uniform sampler2D tLS; uniform vec4 uLd,uCty; uniform vec3 uLA;
+uniform sampler2D tLS; uniform vec4 uLd,uCty,uSand,uPool,uPoolC; uniform vec3 uLA;
 vec2 ldM(vec2 p){ return 1.0-abs(mod((p-uLd.xy)/uLd.z,2.0)-1.0); } // past its edge the country goes on as in a mirror
 float gnd(vec2 p){ return textureLod(tLS,ldM(p),0.0).b; }
 #endif
@@ -127,8 +128,8 @@ vec3 lampCol(float c){ return c<.5?mix(vec3(1.62,.86,.28),vec3(1.20,.97,.66),c*2
 vec2 envBRDF(float r,float nv){ vec4 c0=vec4(-1,-.0275,-.572,.022),c1=vec4(1,.0425,1.04,-.04); vec4 q=r*c0+c1; float a=min(q.x*q.x,exp2(-9.28*nv))*q.x+q.y; return vec2(-1.04,1.04)*a+q.zw; }
 float D_GGX(float nh,float a){ float a2=a*a,d=nh*nh*(a2-1.0)+1.0; return a2/(PI*d*d); }
 float V_Smith(float nv,float nl,float a){ float k=a*.5; return .25/((nv*(1.0-k)+k)*(nl*(1.0-k)+k)); }
-struct Surf{ vec3 P,N,V,alb,emi; float rough,metal,ao,spec,sun,trans,sh,mono; }; // mono: share of colour lost by moonlight
-Surf surf(vec3 P,vec3 N,vec3 V){ Surf s; s.P=P; s.N=N; s.V=V; s.alb=vec3(.5); s.emi=vec3(0); s.rough=.7; s.metal=0.0; s.ao=1.0; s.spec=.04; s.sun=1.0; s.trans=0.0; s.sh=-1.0; s.mono=.62; return s; }
+struct Surf{ vec3 P,N,V,alb,emi; float rough,metal,ao,spec,sun,trans,sh,mono,room; }; // mono: share of colour lost by moonlight; room: share of the sky's light that does not get in here (lamps and sun still do)
+Surf surf(vec3 P,vec3 N,vec3 V){ Surf s; s.P=P; s.N=N; s.V=V; s.alb=vec3(.5); s.emi=vec3(0); s.rough=.7; s.metal=0.0; s.ao=1.0; s.spec=.04; s.sun=1.0; s.trans=0.0; s.sh=-1.0; s.mono=.62; s.room=0.0; return s; }
 // the street lamps close by, each one a light of its own: a cone on the ground, a bow on the wall, a streak on wet asphalt. For every 8 m square the strip under the night map holds the four that count there (lamps.js): where, how high, and a number: 16 for a mast that shines downwards only, its colour, half its strength. far: 0 where the map has to do
 #ifndef ENVPASS
 // (four calls and no loop: a loop with ways out of it made the whole shader half as slow again on Apple's chips)
@@ -155,8 +156,8 @@ vec4 shade(Surf s,vec3 gN){ float nv=max(dot(s.N,s.V),.02); vec3 F0=mix(vec3(s.s
 #ifndef ENVPASS
   sl=street(s,nv,F0,a,sq,near);
 #endif
-  vec3 ng=nightLight(s.P,gN,near); if(s.mono<.5){ ng=mix(ng,vec3(luma(ng)),.55); sl=mix(sl,vec3(luma(sl)),.55); } /* the eye takes the lamplight off a face */ vec3 amb=irr(s.N)*vis+bo*(1.0+.25*s.N.y)*(1.0-.3*vis)+ng+sl; /* the lamps cast no shadows: what the corners take off the rest of the light they take off theirs, too */ amb+=lamps(s,nv,F0,a,ls); dir+=(ls+sq)*ss; vec3 aD=(amb*dif+uNight*vec3(.058,.082,.138)/(1.0+9.0*luma(ng+sl))*(.3+.7*vis)*dm)/PI*s.ao; /* moonlight, which nobody notices beside a lamp */
-  vec3 R=reflect(-s.V,s.N); R=normalize(mix(R,s.N,a)); vec2 ab=envBRDF(s.rough,nv); float so=sat(pow(nv+s.ao,exp2(-16.0*s.rough-1.0))-1.0+s.ao); vec3 sp=envSample(R,s.rough)*(F0*ab.x+ab.y)*so*mix(1.0,sat(vis*1.6+.12),s.rough);
+  vec3 ng=nightLight(s.P,gN,near); if(s.mono<.5){ ng=mix(ng,vec3(luma(ng)),.55); sl=mix(sl,vec3(luma(sl)),.55); } /* the eye takes the lamplight off a face */ vec3 amb=(irr(s.N)*vis+bo*(1.0+.25*s.N.y)*(1.0-.3*vis))*(1.0-s.room)+ng+sl; /* the lamps cast no shadows: what the corners take off the rest of the light they take off theirs, too */ amb+=lamps(s,nv,F0,a,ls); dir+=(ls+sq)*ss; vec3 aD=(amb*dif+uNight*(1.0-s.room)*vec3(.058,.082,.138)/(1.0+9.0*luma(ng+sl))*(.3+.7*vis)*dm)/PI*s.ao; /* moonlight, which nobody notices beside a lamp */
+  vec3 R=reflect(-s.V,s.N); R=normalize(mix(R,s.N,a)); vec2 ab=envBRDF(s.rough,nv); float so=sat(pow(nv+s.ao,exp2(-16.0*s.rough-1.0))-1.0+s.ao); vec3 sp=envSample(R,s.rough)*(F0*ab.x+ab.y)*so*mix(1.0,sat(vis*1.6+.12),s.rough)*(1.0-s.room);
   sp=mix(sp,vec3(luma(sp)),.45*s.rough)*ss; vec3 am=aD+sp; vec3 c=dir+am+s.emi; return vec4(c,luma(am)/max(luma(c),1e-5)); }
 vec3 bump(vec3 P,vec3 N,float h){ vec3 a=dFdx(P),b=dFdy(P),r1=cross(b,N),r2=cross(N,a); float det=dot(a,r1); vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2); return normalize(abs(det)*N-g); }
 // people carry their own film light after dark: warm fill, cool edge from the sky; the street lamps take over near the ground
