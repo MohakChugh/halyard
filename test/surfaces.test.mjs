@@ -38,7 +38,7 @@ test('every surface fits every shape', () => {
       for (const [k, a] of Object.entries(d)) assert.ok(a.every(Number.isFinite), `${name}: ${k}`);
       assert.ok(Math.max(...d.I) < n);
       assert.equal(d.E.length, n * 4);
-      for (let i = 0; i < n; i++) assert.equal(d.K[i * 4 + 3] & 63, q.at, name);
+      for (let i = 0; i < n; i++) { assert.equal(d.K[i * 4 + 3] & 63, q.at, name); assert.equal(d.K[i * 4 + 2] >> 6, 0, name + ' stands outside'); }
       if (!q.joints) continue;
       // a lath shows one board and no gap
       const s = new PB(), across = q.lie > 2 ? 1 : 0;
@@ -65,4 +65,15 @@ test('a box with cut edges is closed and looks outwards', () => {
   }
   assert.ok(v < 6 && v > 6 - 24 * .05 * .05, 'volume ' + v);
   assert.equal(I.length / 3, 44);
+});
+
+test('a pen keeps its flags, its share of colour and its room apart', () => {
+  const b = new PB();
+  for (const name of ['planks', 'stucco', 'paintedMetal']) for (const room of [0, .34, .7, 1]) for (const inst of [0, .5, 1]) {
+    b.scan(name, 0xffffff, { wear: 1, moss: 1, room, inst });
+    assert.equal(b.k[2] >> 6, Math.round(room * 3), name);
+    assert.equal(b.k[2] & 63, 63, name);
+    assert.equal(b.k[1] & 63, Math.round(inst * 63), name);
+    assert.equal(b.k[1] >> 7, surfaceOf(name).lie === 2 ? 1 : 0, name);
+  }
 });

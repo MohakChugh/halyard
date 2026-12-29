@@ -77,19 +77,20 @@ export function surfaceOf(name) {
 
 // In the shader of props.js. A pen of this kind has the layer in the last byte of vK: 64 + layer where the builder knew how the picture lies (aU: pictures along and up),
 // 128 + layer where it is laid on here, from the side a face looks at most (aU: pictures per metre, a shift). vC: the tint, and how rough it is on average (0: as in the picture).
-// vK.x: metal in 6 bits, 64: flakes, 128: the tint is the colour. vK.y: share of the single thing's colour. vK.z: wear and moss in 3 bits each, 64: paint (see above), 128: boards run up the picture.
+// vK.x: metal in 6 bits, 64: flakes, 128: the tint is the colour. vK.y: share of the single thing's colour in 6 bits, 64: paint (see above), 128: boards run up the picture.
+// vK.z: wear and moss in 3 bits each, and in the two above them how much it stands inside a room, which props.js reads.
 // vE: where on its face a place lies, -1 to 1 along both sides, and half the length of each in metres.
 // The slates have one odd row, the ridge of the roof they were photographed on: it is left out
 export const SCANF = /* glsl */`uniform sampler2DArray tCol,tNor; in vec4 vE;
 float chroma(vec3 c){ float a=max(max(c.r,c.g),c.b); return (a-min(min(c.r,c.g),c.b))/max(a,1e-4); }
 void scan(int m,vec3 tint,vec4 nz,vec4 nf,inout vec3 N,inout Surf s){
- int at=m&63,kx=int(vK.x*255.0+.5),kz=int(vK.z*255.0+.5); float l=float(at),wear=float(kz&7)/7.0,moss=float((kz>>3)&7)/7.0;
+ int at=m&63,kx=int(vK.x*255.0+.5),ky=int(vK.y*255.0+.5),kz=int(vK.z*255.0+.5); float l=float(at),wear=float(kz&7)/7.0,moss=float((kz>>3)&7)/7.0;
  vec3 px=dFdx(vP),py=dFdy(vP),lx=dFdx(vL),ly=dFdy(vL); vec2 uv=vU,dx=dFdx(vU),dy=dFdy(vU),ex=dFdx(vE.xy),ey=dFdy(vE.xy);
  if(m>127){ vec3 g=abs(cross(lx,ly)),q=vL*vU.x+vU.y; lx*=vU.x; ly*=vU.x;
   g*=1.0+.35*(vec3(ign(gl_FragCoord.xy),ign(gl_FragCoord.yx+3.0),ign(gl_FragCoord.xy+9.0))-.5);
   if(g.y>g.x&&g.y>g.z){ uv=q.xz; dx=lx.xz; dy=ly.xz; } else if(g.x>g.z){ uv=q.zy; dx=lx.zy; dy=ly.zy; } else { uv=q.xy; dx=lx.xy; dy=ly.xy; } }
 #ifndef DYN
- uv[kz>>7]+=fract(vI.y*7.31); /* no two things of a kind show the same place */
+ uv[ky>>7]+=fract(vI.y*7.31); /* no two things of a kind show the same place */
 #endif
  if(at==${SCAN.slate.at}) uv.y=.0015+fract(uv.y*1.0728)*.9321;
  vec2 gx=dx*uMip.y,gy=dy*uMip.y; vec3 c=textureGrad(tCol,vec3(uv,l),gx,gy).rgb,n=textureGrad(tNor,vec3(uv,l),gx,gy).rgb;
@@ -98,8 +99,8 @@ void scan(int m,vec3 tint,vec4 nz,vec4 nf,inout vec3 N,inout Surf s){
  vec3 a=cross(py,N),b=cross(N,px); vec2 e=(1.0-abs(vE.xy))*vE.zw,fp=sqrt(ex*ex+ey*ey)*vE.zw,r0=min(vec2(.014),vE.zw*.6),r1=max(r0,fp*1.3),k=clamp(1.0-e/r1,0.0,1.0)*r0/r1; k*=k*sign(vE.xy);
  vec3 ax=a*ex.x+b*ey.x,ay=a*ex.y+b*ey.y; ax*=inversesqrt(max(dot(ax,ax),1e-20)); ay*=inversesqrt(max(dot(ay,ay),1e-20));
  vec3 N1=normalize(N+ax*k.x+ay*k.y),t0=a*dx.x+b*dy.x,b0=a*dx.y+b*dy.y; float q=inversesqrt(max(max(dot(t0,t0),dot(b0,b0)),1e-14)); vec2 t=(n.xy-nm.xy)*2.0; N=normalize(N1+(t0*t.x+b0*t.y)*q);
- vec4 ma=texture(tNoise,(vL.xz+vL.y*vec2(.37,.61))*.043+vI.y*3.7); float g=luma(c)/luma(mean),wall=1.0-abs(N1.y); vec3 pen=vC.rgb*vC.rgb*mix(vec3(1),tint,vK.y),al=c*pen;
- if((kz&64)>0){ /* paint: it lies on what is grey; a stain lets it through, pale ground and brick do not. How much has come off depends on the wear, and differs from place to place */
+ vec4 ma=texture(tNoise,(vL.xz+vL.y*vec2(.37,.61))*.043+vI.y*3.7); float g=luma(c)/luma(mean),wall=1.0-abs(N1.y); vec3 pen=vC.rgb*vC.rgb*mix(vec3(1),tint,float(ky&63)/63.0),al=c*pen;
+ if((ky&64)>0){ /* paint: it lies on what is grey; a stain lets it through, pale ground and brick do not. How much has come off depends on the wear, and differs from place to place */
   float lo=min(c.r,min(c.g,c.b)),gm=luma(mean),ch=chroma(c),bare=smoothstep(.10,.22,ch); if(kx>127) al=mix(c-lo+pen*lo/gm,c,max(smoothstep(.70,.95,g)*bare,smoothstep(.45,.70,ch)));
   al=mix(al,kx>127?pen*1.05:pen*gm*1.05,(kx&64)>0?bare*smoothstep(-.05,.05,nz.b*.65+ma.g*.35-.27-.42*wear):0.0); }
  else if(kx>127){ vec3 r=c/mean; al=mix(pen*mix(r,vec3(g),.6),c,smoothstep(.45,.65,chroma(r))); }
