@@ -28,7 +28,7 @@ const reach = (roots, r) => {
 const clone = v => Array.isArray(v) ? v.map(clone) : v?.clone?.() ?? v, back = (v, w) => Array.isArray(w) ? (w.forEach((x, i) => { v[i] = back(v[i], x); }), v) : w?.isTexture || !w?.copy ? w : v.copy(w);
 // called once, when everything that stays is there and nothing of a land is
 export function lands(G) {
-  const { P } = G, five = [P.scene, P.shadow, P.env, P.fx, P.over], first = live(), keys = new Set([...Object.keys(G), 'tune', 'pulse', 'cross']), rules = { ...T };
+  const { P } = G, five = [P.scene, P.shadow, P.env, P.fx, P.over], first = live(), keys = new Set([...Object.keys(G), 'tune', 'pulse', 'cross', 'ahead', 'crossed', 'clips', 'crowd']), rules = { ...T };
   const own = ['land', 'lamps', 'night', 'onShadowPass', 'eye', 'near', 'far'].map(k => [k, P[k]]), nums = ['uWorld', 'uLd', 'uCty', 'uLA', 'uSea', 'tLS', 'uGap', 'uGapK', 'uBow', 'uGrid', 'uPow', 'uLawn', 'uLampN'].map(k => [k, clone(U[k].value)]); /* what lands write into the numbers all shaders share. The rest is the sky's and the camera's */
   let old = [];
   for (const s of five) for (const o of s.children) o.userData.stay = true;
