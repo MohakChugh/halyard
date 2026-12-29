@@ -4,6 +4,7 @@
 // to    [x, y, z, yaw] where somebody is set down who wants to be taken there. A fifth number, if there is one, is how far up the view looks (cam.pitch)
 // near  a kind of vehicle (or a list) that it needs, for entries without a spot of their own. Whoever wants to be taken there is set down beside one,
 //       and if there is an `at`, beside the one nearest to it. As soon as somebody sits in it, the marker shows the way to the `at`
+// run   for a car with an `at`: it waits at the edge of the country road, that many metres before the place, and looks at it (240 if nothing is given; less than 0: on the other side)
 // hide  a riddle; the name stays secret until the place is found. say: what the voice says at the moment it is found
 // How it counts, one of:
 // ride  a kind of vehicle or a list of kinds (names as in rides.js). for: metres driven in it, or air: seconds with it off the ground, in one go

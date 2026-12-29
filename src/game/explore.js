@@ -99,7 +99,7 @@ export class Explore {
     if (m.when === 'find') { const q = least(W.tokens.map(([x, y, z], i) => ({ x, y, z, i })).filter(o => !d.tok[o.i])); return q && { p: { x: q.x, y: q.y, z: q.z }, r: 0, tok: q.i }; }
     if (m.when !== 'cross' || !here.edge) return null; /* the nearest side of this land */ const [a, b, c, e] = here.edge, l = [[p.x - a, a, p.z], [c - p.x, c, p.z], [p.z - b, p.x, b], [e - p.z, p.x, e]].reduce((q, r) => r[0] < q[0] ? r : q); return { p: { x: l[1], y: max(p.y, 40), z: l[2] }, r: 0, out: true }; }
   // the car for an empty road waits at its edge, a run-up before the place. It is the same one until somebody has driven off with it
-  start(m) { const { rides: R } = this.G; if (m.near !== 'car') return null; if (R.extra.includes(this.cars[m.id])) return R.of(this.cars[m.id]); const c = this.cars[m.id] = R.verge(m.at[0], m.at[2], 240); return c && R.add(c); }
+  start(m) { const { rides: R } = this.G; if (m.near !== 'car') return null; if (R.extra.includes(this.cars[m.id])) return R.of(this.cars[m.id]); const c = this.cars[m.id] = R.verge(m.at[0], m.at[2], m.run ?? 240); return c && R.add(c); }
   // where the marker of a goal is: on the vehicle, and once somebody sits in it at the place it is needed for
   spot(a) { return a.on && a.then ? a.then : a.ride ?? a.p; }
   // the marker: where it is comes from the vehicle as long as that moves. A hidden place is only marked roughly
