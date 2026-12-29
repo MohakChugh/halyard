@@ -15,7 +15,10 @@ export const dark = (b, c = 0x66574a, o) => put(b, 'oldoak', c, { wear: .6 }, o)
 export const paint = (b, c, o) => put(b, 'planks', c, { wear: .8, rough: .55 }, o);
 export const tar = (b, c = 0x3a322c, o) => put(b, 'tarred', c, { wear: .6 }, o);
 export const ashlar = (b, c = 0xc2bbab, o) => put(b, 'ashlar', c, { wear: .7, moss: .25 }, o);
-export const rubble = (b, c = 0xaba595, o) => put(b, 'drystone', c, { wear: .5, moss: .3 }, o); // a wall of field stones
+// the colour of such stones is in the picture: a tint only warms, cools or darkens it a little
+const tone = (c, k = .5) => { const m = max(c >> 16, c >> 8 & 255, c & 255), g = 255 * (1 - k + k * m / 255) / m; return [16, 8, 0].reduce((s, i) => s | min(255, round((c >> i & 255) * g)) << i, 0); };
+export const rubble = (b, c = 0xaba595, o) => put(b, 'drystone', tone(c, .3), { own: false, wear: .5, moss: .3 }, o); // a wall of field stones
+export const hewn = (b, c = 0xc9c4b8, o) => put(b, 'stoneRough', c, { own: false, wear: .7, moss: .3, size: .8 }, o); // old walls of squared stones in courses, .34 m each
 export const cob = (b, c = 0xa49e90, o) => put(b, 'rock', c, { own: true, wear: .4, moss: .3 }, o); // one stone by itself
 export const flags = (b, c = 0xffffff, o) => put(b, 'flagstone', c, { wear: .5 }, o);
 export const green = (b, c = 0xffffff, o) => put(b, 'verdigris', c, { wear: .4 }, o);
@@ -141,7 +144,7 @@ export const cottage = (b, q, { w = 6.4, d = 4.8, h = 2.5, rise = 2.3, door = [0
 export const barrel = (b, x, y, z, h, r, n = 14) => { oak(b, 0x8d7455); b.lathe([[r * .8, y], [r * .92, y + h * .18], [r, y + h * .5], [r * .92, y + h * .82], [r * .8, y + h]], n, x, z); b.cyl([x, y + h - .05, z], [x, y + h - .04, z], r * .78, r * .78, n, 2); rust(b, 0x5a4a40); for (const t of [.06, .24, .76, .94]) { const k = r * (.8 + .2 * sin(PI * t)) + .012; b.cyl([x, y + h * t - .025, z], [x, y + h * t + .025, z], k, k, n, 0); } };
 
 // ---- where a place stands and what is solid there. Local +z is its front; a: which way that looks (0 = south)
-export const frame = (x, y, z, a = 0) => { const c = cos(a), s = sin(a), at = (u, w) => [x + u * c + w * s, z - u * s + w * c]; return { x, y, z, a, at, p: (u, v, w) => { const [i, k] = at(u, w); return [i, y + v, k]; }, box: (u0, w0, u1, w1) => [at(u0, w0), at(u0, w1), at(u1, w1), at(u1, w0)], yaw: r => a + r }; };
+export const frame = (x, y, z, a = 0) => { const c = cos(a), s = sin(a), at = (u, w) => [x + u * c + w * s, z - u * s + w * c]; return { x, y, z, a, at, p: (u, v, w) => { const [i, k] = at(u, w); return [i, y + v, k]; }, box: (u0, w0, u1, w1) => { const p = min(u0, u1), q = max(u0, u1), r = min(w0, w1), t = max(w0, w1); return [at(p, r), at(q, r), at(q, t), at(p, t)]; }, yaw: r => a + r }; };
 // one piece of a wall round (u, w): between two angles, from r0 to r1 (angles as in round3)
 export const arc = (F, r0, r1, a0, a1, u = 0, w = 0) => [[r0, a0], [r1, a0], [r1, a1], [r0, a1]].map(([r, a]) => F.at(u + cos(a) * r, w + sin(a) * r));
 export const disc = (F, r, n = 16, u = 0, w = 0) => Array.from({ length: n }, (_, i) => F.at(u + cos(i / n * T) * r, w + sin(i / n * T) * r));
