@@ -66,8 +66,9 @@ uniform sampler2D tClouds2;
 #endif
 vec2 skyUV(vec3 d){ float el=asin(clamp(d.y,-1.0,1.0)); return vec2(atan(d.z,d.x)/(2.0*PI)+.5, .5+.5*sign(el)*sqrt(abs(el)/(PI*.5))); }
 vec3 skyGas(vec3 d){ return textureLod(tSky,skyUV(d),0.0).rgb; }
-// the deck hangs 2 km up: a map of it taken from a little further on is looked up under another angle
-vec2 clUV(vec3 d,vec3 o){ float y=2.0-uCam.y*.001,b=6360.0*max(d.y,0.0),c=12720.0*y+y*y; vec3 q=normalize(d*(c/(b+sqrt(b*b+c)))+o); return q.xz/(1.0+max(q.y,0.0))*.5+.5; }
+// the deck hangs 2 km up: a map of it taken from a little further on is looked up under another angle.
+// It is never taken from higher than 1.4 km (sky.js): on a peak above that one sees the sky as it is from there, not the deck from its other side
+vec2 clUV(vec3 d,vec3 o){ float y=2.0-min(uCam.y*.001,1.4),b=6360.0*max(d.y,0.0),c=12720.0*y+y*y; vec3 q=normalize(d*(c/(b+sqrt(b*b+c)))+o); return q.xz/(1.0+max(q.y,0.0))*.5+.5; }
 vec4 cloudAt(vec3 d){ vec4 a=textureLod(tClouds,clUV(d,uClA),0.0);
 #ifdef CLOUDMIX
  a=mix(a,textureLod(tClouds2,clUV(d,uClB),0.0),uCloudMix);
