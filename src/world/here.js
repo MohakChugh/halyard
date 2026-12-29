@@ -1,11 +1,11 @@
 // Which place is loaded, for everything that asks where it is. New Meridian answers from plan.js; a land puts its own answers in their place (lands/index.js).
-import { onLand, district, DNAMES, PARK, shoreW, shoreE, shore3 } from './plan.js';
+import { onLand, district, DNAMES, PARK, shoreW, shoreE, shore3 } from './plan.js'; import { EDGE } from './atlas.js';
 import { isleAt, onIsle, ISLES, SEA } from './isles.js';
 const near = (x, z) => { const i = isleAt(x, z); return i && i.at(x, z) > SEA - 3 ? i : null; }, NAMES = { ...DNAMES, sea: 'The Open Sea' }; for (const i of ISLES) NAMES[i.id] = i.n;
 const park = (x, z) => x > PARK.x0 && x < PARK.x1 && z > PARK.z0 && z < PARK.z1;
 export const here = {
   id: 'meridian', city: 'New Meridian', names: NAMES, start: [236.5, 74.7, 1788], yaw: Math.PI, test: [-160, .2, 500],
-  onLand: (x, z, m = 0) => onLand(x, z, m) || !!onIsle(x, z, m), district: (x, z) => onIsle(x, z)?.id ?? district(x, z), park, edge: [-6250, -6750, 7250, 6750], // as far as anything that drives, floats or flies may go
+  onLand: (x, z, m = 0) => onLand(x, z, m) || !!onIsle(x, z, m), district: (x, z) => onIsle(x, z)?.id ?? district(x, z), park, edge: EDGE.meridian, // as far as anything that drives, floats or flies gets: there the way into the next land begins (game/border.js)
   // the name shown for a place: what it is called, or null
   place: (x, z) => park(x, z) ? 'park' : near(x, z)?.id ?? (onLand(x, z, -60) ? district(x, z) : x > -2000 && x < 1500 && Math.abs(z) < 3300 ? 'harbor' : 'sea'),
   // metres to the nearest shore for somebody on land, as far as anyone can hear it
@@ -14,3 +14,5 @@ export const here = {
   title: [17.05, -40, 210, 400, 300], // its hour, and the middle, height and width of the wide view
   spots: [[80, 60, 700, Math.PI], [230, 60, 1500, Math.PI], [-160, 70, 420, 0], [80, 80, 2050, Math.PI], [-400, 50, 900, Math.PI]],
 };
+// back to New Meridian's answers, before another place is loaded
+const HOME = { ...here }; export const home = () => { for (const k in here) delete here[k]; Object.assign(here, HOME); };

@@ -1,5 +1,5 @@
 // A building site: one place with its own middle and direction, where what is drawn and what is solid are made together, in metres from that middle.
-// What is seen from afar goes into b, what only shows close by into f: that mesh is taken away when nobody is near. The Stage looks after both, and after the people who have something to do there.
+// What is seen from afar goes into b, what only shows close by into f, and into g the few faces that are enough from more than mid metres away (b is taken away there, if g has anything). The Stage looks after all three, and after the people who have something to do there.
 import { PB } from '../prefabs.js';
 import * as G from '../poly.js';
 import { rng, lerp, angDiff } from '../../core/util.js';
@@ -8,10 +8,10 @@ import { slab, beam } from './craft.js';
 const { max, min, round, abs, PI } = Math;
 
 export class Site {
-  // c: what the hooks of more/index.js get; id: seed of its own random row; y: the ground; near: how far f is seen, far: how far b
-  constructor(c, id, x, y, z, yaw = 0, { near = 170, far = 5000 } = {}) {
+  // c: what the hooks of more/index.js get; id: seed of its own random row; y: the ground; near: how far f is seen, far: how far the rest
+  constructor(c, id, x, y, z, yaw = 0, { near = 170, mid = 460, far = 5000 } = {}) {
     let seed = 7; for (const k of id) seed = seed * 31 + k.charCodeAt(0) | 0;
-    Object.assign(this, { c, id, x, y, z, yaw, near, far, co: cos(yaw), si: sin(yaw), R: rng(seed), b: new PB(), f: new PB(), folk: [], lamps: [], soft: [] }); (c.city.plots ??= []).push(this);
+    Object.assign(this, { c, id, x, y, z, yaw, near, mid, far, co: cos(yaw), si: sin(yaw), R: rng(seed), b: new PB(), f: new PB(), g: new PB(), folk: [], lamps: [], soft: [] }); (c.city.plots ??= []).push(this);
   }
   // a point of the site in the world
   w(x, z) { return [this.x + x * this.co + z * this.si, this.z - x * this.si + z * this.co]; }
@@ -39,6 +39,8 @@ export class Site {
   plant(x, z, kind, s = 1, y = 0) { const [X, Y, Z] = this.spot(x, y, z); (this.c.plants ??= []).push([X, Y, Z, kind, s]); }
   // somebody who is always there. clip: see crowd.js; look: { type, top, bot, sc } where it matters
   person(x, y, z, yaw, clip = 'idle', look) { const [X, Y, Z, A] = this.spot(x, y, z, yaw); this.folk.push({ x: X, y: Y, z: Z, yaw: A, clip, look, a: null, shy: 0, busy: 0 }); }
+  // somebody who walks up and down a line of points, or round and round (loop). Points: [x, z], on the ground
+  stroll(p, { loop = false, v = 1.25, look, clip = 'stroll' } = {}) { const q = p.map(([x, z]) => this.w(x, z)); this.folk.push({ x: q[0][0], y: 0, z: q[0][1], yaw: 0, clip, look, a: null, shy: 0, busy: 0, way: q, loop, v, i: 0, dir: 1 }); }
   // a railing along points [x, y, z]: posts, a hand rail, thinner ones below; it holds people back but not a hero who wants to jump
   rail(b, p, { h = 1.05, step = 2, post: pw = .09, pen, thin, lines = [.36, .7], solid = true } = {}) {
     for (let i = 0; i < p.length - 1; i++) { const a = p[i], c = p[i + 1], l = hypot(c[0] - a[0], c[2] - a[2]), n = max(1, round(l / step)), at = (t, y) => [lerp(a[0], c[0], t), lerp(a[1], c[1], t) + y, lerp(a[2], c[2], t)], ry = atan2(c[0] - a[0], c[2] - a[2]);
@@ -49,8 +51,8 @@ export class Site {
   rails(a, c, h) { const [ax, ay, az] = this.spot(...a), [bx, , bz] = this.spot(...c); (this.c.city.fences ??= []).push([(ax + bx) / 2, (az + bz) / 2, hypot(bx - ax, bz - az) / 2, .06, h, atan2(-(bz - az), bx - ax), 'rail', ay]); }
   // ---- when the props exist
   draw(props) {
-    const { b, f, x, y, z, yaw } = this, k = props.P.lod; this.near *= k;
-    if (b.n) this.B = props.fixed(b, x, y, z, 0, 0, 0, { yaw, far: this.far }); if (f.n) this.F = props.fixed(f, x, y, z, 0, 0, 0, { yaw, far: this.near }); this.b = this.f = null;
+    const { b, f, g, x, y, z, yaw } = this, k = props.P.lod, fix = (q, near, far) => props.fixed(q, x, y, z, 0, 0, 0, near, far, yaw); this.near *= k; this.mid = g.n ? this.mid * k : this.far;
+    if (b.n) this.B = fix(b, 0, this.mid); if (f.n) this.F = fix(f, 0, this.near); if (g.n) this.G = fix(g, this.mid, this.far); this.b = this.f = this.g = null;
   }
 }
 
@@ -60,22 +62,25 @@ export const toProps = (props, city) => { for (const s of city.plots ?? []) s.dr
 
 // Everything that is awake at the sites while somebody is near: fine meshes, machines, people
 export class Stage {
-  constructor(G) { this.G = G; this.sites = G.city.plots ?? []; this.folk = this.sites.flatMap(s => s.folk); this.max = G.touch ? 8 : 18; this.here = this.i = this.t = this.beat = 0; this.moving = []; this.R = rng(77); }
+  constructor(G) { this.G = G; this.sites = G.city.plots ?? []; this.o = {}; this.folk = this.sites.flatMap(s => s.folk); this.max = G.touch ? 8 : 18; this.here = this.i = this.t = this.beat = 0; this.moving = []; this.R = rng(77); }
   // fn(dt, t, d) runs while the camera is within r of the site; dyn: the streams of props it fills
   at(site, r, fn, ...dyn) { this.moving.push({ site, r, fn, dyn, on: false }); }
   update(dt) {
     const { G } = this, c = G.P.camera.position; this.t += dt;
-    if (this.beat-- <= 0) { this.beat = 6; for (const s of this.sites) { const d = hypot(s.x - c.x, s.y - c.y, s.z - c.z); if (s.F) s.F.visible = s.F.twin.visible = d < s.near; if (s.B) { s.B.visible = d < s.far; s.B.twin.visible = d < 700; } } }
+    if (this.beat-- <= 0) { this.beat = 6; for (const s of this.sites) { const d = hypot(s.x - c.x, s.y - c.y, s.z - c.z); if (s.F) s.F.visible = s.F.twin.visible = d < s.near; if (s.B) { s.B.visible = d < s.mid; s.B.twin.visible = d < min(s.mid, 700); } if (s.G) { s.G.visible = d > s.mid * .85 && d < s.far; s.G.twin.visible = false; } } }
     for (const m of this.moving) { const d = hypot(m.site.x - c.x, m.site.y - c.y, m.site.z - c.z); if (d < m.r) { m.fn(dt, this.t, d); m.on = true; } else if (!m.on) continue; else m.on = false; for (const p of m.dyn) p.flush(); }
     this.people(dt, G.S.p);
   }
+  // one more step on somebody's way; whoever stands in it is walked round by waiting
+  walk(q, a, dt) { const n = q.way.length, [x, z] = q.way[q.i], dx = x - q.x, dz = z - q.z, d = hypot(dx, dz); if (d < .4) { if (q.loop) q.i = (q.i + 1) % n; else { if (!q.way[q.i + q.dir]) q.dir = -q.dir; q.i += q.dir; } return; }
+    const p = this.G.S.p, ox = p.x - q.x, oz = p.z - q.z; if (hypot(ox, oz) < 1.3 && ox * dx + oz * dz > 0) return; q.yaw = atan2(dx, dz); q.x += dx / d * q.v * dt; q.z += dz / d * q.v * dt; q.y = a.y = this.G.col.floor(q.x, q.z, (q.y || 40) + 1.2, this.o).y; }
   // a few looks at the list every frame: who is near appears, who is far goes. Now and then somebody waves at the hero
   people(dt, p) {
     const L = this.folk, C = this.G.crowd, n = L.length; for (let k = min(4, n); k--;) { const q = L[this.i = (this.i + 1) % n], d = hypot(q.x - p.x, q.z - p.z) + abs(q.y - p.y) * .5;
       if (!q.a && d < 130 && this.here < this.max) { q.a = C.habit(C.add({ r: .4, sc: .95 + this.R() * .1, ...q.look, x: q.x, y: q.y, z: q.z, yaw: q.yaw })); C.play(q.a, q.clip, .01, .85 + this.R() * .25); q.a.t = this.R() * 5; q.shy = 4 + this.R() * 20; this.here++; }
       else if (q.a && d > 165) { C.remove(q.a); q.a = null; this.here--; } }
-    for (const q of L) { const a = q.a; if (!a) continue; const dx = p.x - a.x, dz = p.z - a.z, d = hypot(dx, dz); q.shy -= dt; if (q.clip.startsWith('sit')) continue;
-      if (q.busy > 0) { q.busy -= dt; a.yaw += angDiff(a.yaw, atan2(dx, dz)) * min(1, dt * 5); if (q.busy <= 0) C.play(a, q.clip, .35); } else { a.yaw += angDiff(a.yaw, q.yaw) * min(1, dt * 3); if (d < 7 && q.shy < 0 && abs(p.y - a.y) < 4) { q.shy = 30 + this.R() * 30; q.busy = 2.6; C.play(a, 'wave', .25); } }
-      const e = d < .7 && abs(p.y - .9 - a.y) < 1.5 ? (.7 - d) / (d || 1) * min(1, dt * 14) : 0; a.x += -dx * e + (q.x - a.x) * min(1, dt * 2) * (e ? 0 : 1); a.z += -dz * e + (q.z - a.z) * min(1, dt * 2) * (e ? 0 : 1); }
+    for (const q of L) { const a = q.a; if (!a) continue; if (q.way && q.busy <= 0) this.walk(q, a, dt); const dx = p.x - a.x, dz = p.z - a.z, d = hypot(dx, dz); q.shy -= dt; if (q.clip.startsWith('sit')) continue;
+      if (q.busy > 0) { q.busy -= dt; a.yaw += angDiff(a.yaw, atan2(dx, dz)) * min(1, dt * 5); if (q.busy <= 0) C.play(a, q.clip, .35); } else { a.yaw += angDiff(a.yaw, q.yaw) * min(1, dt * 3); if (q.way && d < 1.6) continue; if (d < 7 && q.shy < 0 && abs(p.y - a.y) < 4) { q.shy = 30 + this.R() * 30; q.busy = 2.6; C.play(a, 'wave', .25); } }
+      const e = d < .7 && abs(p.y - .9 - a.y) < 1.5 ? (.7 - d) / (d || 1) * min(1, dt * 14) : 0; a.x += -dx * e + (q.x - a.x) * min(1, dt * 2) * (e ? 0 : 1); a.z += -dz * e + (q.z - a.z) * min(1, dt * 2) * (e ? 0 : 1); if (q.way) { a.x = q.x; a.z = q.z; } }
   }
 }
