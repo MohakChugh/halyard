@@ -21,11 +21,13 @@ const off = (p, x, z) => { let m = 1e9; for (let i = 1; i < p.length; i++) { con
 const wavy = (r, ...w) => a => { let v = r; for (const [k, h, p] of w) v += h * sin(a * k + p); return v; };
 
 // id: also the name of the district. x, z: its middle, c: metres between two points of the grid, m: how far that goes on under water. r: the shore as a distance for every direction, or ring: points of it.
-// y(x, z, d): height. green(x, z, d, y): how much grows there, 1 a meadow, 0 sand, -1 bare rock. ways: [width, points…], what people have trodden. rock: 0 granite, 1 slate, 2 chalk, 3 brown. way: 0 stone dust, 1 paving, 2 sand
+// y(x, z, d): height. green(x, z, d, y): how much grows there, 1 a meadow, 0 sand, -1 bare rock. ways: [width, points…], what people have trodden. flat: [x, z, radius, height], where something stands. rock: 0 granite, 1 slate, 2 chalk, 3 brown. way: 0 stone dust, 1 paving, 2 sand
 const LIST = [
-  { id: 'sunday', n: 'Sunday Island', x: -1150, z: 3560, c: 4, m: 70, r: wavy(178, [2, 15, 1], [3, 8, .4], [5, 5, 2]), rock: 0, way: 0,
-    y: (x, z, d) => beach(d, 1.6, 30) + smooth(20, 60, d) * (soft(x * .02, z * .02) - .4) * 1.1 + hill(x, z, 88, 62, 62, 8.5),
-    ways: [[8, [-20, -190], [-20, -150], [-16, -100], [-10, -58], [0, -20], [0, 40]], [6, [0, -20], [48, -34], [92, -20], [112, 22], [92, 62]], [6, [0, 40], [-44, 58], [-92, 40], [-104, -8], [-70, -52], [-10, -58]], [5, [0, 40], [8, 92], [-22, 128]]] },
+  { id: 'sunday', n: 'Sunday Island', x: -1150, z: 3560, c: 3, m: 70, r: wavy(178, [2, 15, 1], [3, 8, .4], [5, 5, 2]), rock: 0, way: 0,
+    y: (x, z, d) => beach(d, 1.7, 30) + smooth(20, 60, d) * (rough(x * .02, z * .02) - .4) * 1.3 + hill(x, z, 88, 62, 62, 8.6),
+    flat: [[0, 6, 27, 2], [-66, 34, 24, 2], [50, -30, 15, 2.1], [88, 62, 8.5, 10.6], [30, 94, 14, 2], [-20, -148, 9, 1.55]],
+    ways: [[7, [-20, -182], [-20, -150], [-17, -104], [-10, -58], [-2, -16]], [45, [0, 6], [.1, 6]], [6, [-20, 14], [-48, 20], [-66, 24]], [32, [-66, 30], [-65.9, 30]], [5, [16, -8], [36, -22]], [22, [50, -30], [50.1, -30]], [4, [20, 16], [48, 28], [70, 46], [82, 55]], [14, [88, 62], [88.1, 62]],
+      [4, [6, 26], [18, 64], [24, 82]], [4, [60, -30], [104, -18], [136, -4]], [4, [24, 96], [0, 120], [-22, 138]], [3.5, [-88, 28], [-112, 0], [-96, -44], [-60, -72], [-18, -86]], [3, [82, 55], [104, 40], [112, 12], [104, -18]]] },
   { id: 'contrary', n: 'Fort Contrary', x: 560, z: 3440, c: 3.5, m: 24, r: wavy(100, [3, 5, 1], [4, 4, 2], [7, 3, .5]), rock: 0, way: 1,
     y: (x, z, d) => { const r = hypot(x, z); return d < 0 ? steep(d) : lerp(SEA + .2 + rough(x * .11, z * .11) * 3.4 * smooth(0, 8, d), 2, smooth(24, 34, d) * smooth(84, 74, r) || (r < 74 ? 1 : 0)); },
     green: (x, z, d) => { const r = hypot(x, z); return r < 44 ? 1 : lerp(-1, .7, smooth(80, 72, r)); }, ways: [[5, [0, -100], [0, -60]], [5, [0, -60], [0, 46]], [4, [-46, 0], [46, 0]]] },
@@ -38,8 +40,8 @@ class Isle {
   constructor(o) { Object.assign(this, o); const { c, m } = o, p = this.ring = o.ring ?? Array.from({ length: 80 }, (_, i) => { const a = i / 80 * TAU, r = o.r(a); return [cos(a) * r, sin(a) * r]; }), X = p.map(q => q[0]), Z = p.map(q => q[1]);
     this.x0 = o.x + min(...X) - m; this.z0 = o.z + min(...Z) - m; this.nx = ceil((max(...X) - min(...X) + m * 2) / c) + 1; this.nz = ceil((max(...Z) - min(...Z) + m * 2) / c) + 1; this.x1 = this.x0 + (this.nx - 1) * c; this.z1 = this.z0 + (this.nz - 1) * c; }
   // the grid is made when somebody asks for the first time
-  get H() { if (this.H_) return this.H_; const { nx, nz, c, ways = [] } = this, H = this.H_ = new Float32Array(nx * nz), W = this.W_ = new Float32Array(nx * nz * 2); let top = -9;
-    for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k++) { const x = this.x0 + i * c - this.x, z = this.z0 + j * c - this.z, d = this.shore(x, z), y = max(-9, this.y(x, z, d)); H[k] = y; top = max(top, y); let t = 0; for (const [b, ...p] of ways) t = max(t, smooth(b / 2 + 1, b / 2 - 1, off(p, x, z))); W[k * 2] = this.green ? this.green(x, z, d, y) : smooth(16, 26, d + (soft(x * .05, z * .05) - .5) * 14); W[k * 2 + 1] = t; }
+  get H() { if (this.H_) return this.H_; const { nx, nz, c, ways = [], flat = [] } = this, H = this.H_ = new Float32Array(nx * nz), W = this.W_ = new Float32Array(nx * nz * 2); let top = -9;
+    for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k++) { const x = this.x0 + i * c - this.x, z = this.z0 + j * c - this.z, d = this.shore(x, z); let y = max(-9, this.y(x, z, d)); for (const [a, b, r, h] of flat) y = lerp(h, y, smooth(r, r + 9, hypot(x - a, z - b))); H[k] = y; top = max(top, y); let t = 0; for (const [b, ...p] of ways) t = max(t, smooth(b / 2 + 1, b / 2 - 1, off(p, x, z))); W[k * 2] = this.green ? this.green(x, z, d, y) : smooth(16, 26, d + (soft(x * .05, z * .05) - .5) * 14); W[k * 2 + 1] = t; }
     this.top = top; return H; }
   // [how green, how trodden] for every point
   get W() { this.H; return this.W_; }
