@@ -6,7 +6,8 @@ import { hash2, clamp } from '../../core/util.js'; import { SPAN, NM, NW } from 
 // 9 open ground from the air where it is green, 10 woods from the air, 11 soil, 12 pebbles, 13 open ground where it is dry
 const ROW = (floor, rock, steep, dry, id) => ['grass', floor, 'straw', 'sand', 'scree', rock, steep, 'snow', 'bark', 'down', 'crowns_' + id, 'dirt', 'gravel', dry];
 export const GROUND = { hanlu: ROW('mould', 'crack', 'fell', 'fell', 'hanlu'), carillon: ROW('moss', 'crack', 'fell', 'fell', 'carillon'), valdorne: ROW('needles', 'cliff', 'crag', 'fell', 'valdorne'),
-  ravipura: ROW('litter', 'crack', 'slabs', 'stony', 'ravipura') };
+  ravipura: ROW('litter', 'crack', 'slabs', 'stony', 'ravipura'),
+  meridian: [, , , , , 'cliff', 'crag', , , 'down', 'crowns_hanlu', , , 'fell'] }; // only what the hills on the horizon need (horizon.js)
 
 // how it is laid out. air: metres in the picture of open ground, of steep ground, how much of a slope is overgrown, metres in the picture of the woods
 // aer: how thick the haze is on a clear day (a city: 1), how blue the distance
@@ -93,6 +94,8 @@ void hexRock(inout G g,float w,int l,vec3 p,vec3 a,vec3 b,vec3 t,float s){ if(w<
 
 // a parcel and what grows on it: rows, swaths, the wheels of whoever works there, a margin of grass, the track round the region. fp: metres of ground in a pixel, fv: the same across the rows
 // how thickly trees stand where the photograph shows a share q of them: thick() in flora.js
+/* wind lies in patches on far water: there it mirrors a higher and darker piece of the sky */
+float gust(vec2 p){ return smoothstep(.30,.70,texture(tNoise,p/7100.0).g*.5+texture(tNoise,vec2(p.x+p.y*.4,p.y*3.0-p.x*.7)/2300.0).r*.3+texture(tNoise,p.yx/900.0).b*.2); }
 float thick(vec2 p,float q){ return smoothstep(.82-q,1.18-q,smoothstep(.24,.76,vng((p+vec2(-310,170))/37.0).x*.7+vng((p+vec2(90,-60))/15.0).x*.3)); }
 void crop(inout vec3 al,inout vec3 n,inout float ro,inout float sp,Plot f,float w,float fp,float fv,float d,vec4 nt,vec4 ns,float lum,vec3 nr){ vec4 c=uCrop[int(f.id*7.999)]; float k=c.a,v=f.u.y,by=fract(f.id*97.31); vec2 b=vec2(-f.a.y,f.a.x); vec3 soil=uMean[11]*(.85+.3*by);
  vec4 K=k<.5?vec4(0,0,4.6,.13):k<1.5?vec4(.76,.75,0,0):k<2.5?vec4(.62,.42,5.2,.07):k<3.5?vec4(.24,.30,6.4,.14):k<4.5?vec4(.32,.55,0,0):vec4(.17,.16,0,0); // width and strength of the rows, of the swaths
@@ -169,7 +172,7 @@ void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; if(d<3000.0){ bool gone=fa
   al=mix(al,mix(vec3(.035,.030,.012),vec3(.11,.085,.05),smoothstep(.4,.7,texture(tNoise,p/.37).b)),wr*.92); n+=vec3(.8,0,.8)*wr*(texture(tNoise,p/.5).rgb-.5); ro=mix(ro,.55,wr);
   ro=mix(ro,.07+.10*sw.z,film*(1.0-wr)); sp=mix(sp,.055,film); Ns=normalize(mix(Ns,N,film*.92)); al*=1.0-.25*film; }
  wet=sat(wet); al*=mix(1.0,.52,wet); ro=min(ro,mix(ro,.36,wet*.8)); al=min(al,vec3(.86));
- if(up<0.0&&d>1500.0){ float k=smoothstep(1500.0,1750.0,d),sh=farShadow(vec3(vP.x,wl,vP.z)); vec3 n=vec3(0,1,0); float nv=max(V.y,.02),fr=.02+.72*pow(1.0-nv,5.0); vec3 R=reflect(-V,n); R.y=R.y*.9+.07; vec3 c=mix(al*exp(-uEat*(-up)*2.6),uBack,1.0-exp(-uEat*(-up)*2.6)); vec3 H=normalize(uSun+V);
+ if(up<0.0&&d>1500.0){ float k=smoothstep(1500.0,1750.0,d),sh=farShadow(vec3(vP.x,wl,vP.z)); vec3 n=vec3(0,1,0); float nv=max(V.y,.02),fr=.02+.72*pow(1.0-nv,5.0); vec3 R=reflect(-V,n); float wd=gust(vP.xz); R.y=R.y*.9+mix(.03,.15,wd); fr*=mix(1.12,.80,wd); vec3 c=mix(al*exp(-uEat*(-up)*2.6),uBack,1.0-exp(-uEat*(-up)*2.6)); vec3 H=normalize(uSun+V);
   c=tone(c,sh)*(1.0-fr)+envSample(normalize(R),.1)*fr+uSunCol*sh*min(D_GGX(max(H.y,0.0),.035)*.25/max(nv,.10),60.0)*.05; Surf s=surf(vP,n,V); if(k>=1.0){ emit(vec4(c,.3),n,.2,vec2(0),0.0); return; } }
  Surf s=surf(vP,Ns,V); s.alb=al; s.rough=clamp(ro,.12,1.0); s.ao=mix(1.0,sat(q.w*1.5+.1),.55); s.spec=mix(sp,.04,wet); s.trans=.16*turf*green+.30*f*smoothstep(uTree*.6,uTree,d); emit(shade(s,N),Ns,s.rough,vec2(0),0.0);
 #endif
