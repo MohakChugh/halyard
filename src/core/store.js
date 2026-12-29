@@ -13,10 +13,20 @@ export const weigh = l => l.reduce((s, n) => s + size(n), 0);
 // a slow line, or one that is paid by the megabyte
 export const thin = () => { const n = globalThis.navigator?.connection; return !!n && (n.saveData || /[23]g/.test(n.effectiveType)); };
 
-// ---- the shelf: what the browser keeps for us. S stays null in a browser without storage, or one that will not give any to a private window
-let S = null;
-const open = async () => { const c = await caches.open('halyard'); S = { c, has: new Set((await c.keys()).map(q => q.url)) }; };
+// ---- the shelf: what the browser keeps for us. S stays null in a browser without storage, or one that will not give any to a private window. S.has: the addresses of all that is on it
+// To ask the browser for those takes a phone seconds, so they are noted down for the next visit. S.sure: they have been counted. Until then there may be more here than the note says, or less
+let S = null, tally = null, pen = 0;
+const urls = async c => (await c.keys()).map(q => q.url);
+const open = async () => {
+  const c = await caches.open('halyard'), l = learnt('shelf'), there = l?.length && await c.match(full(l[0])); // a browser that clears up takes everything
+  S = there ? { c, has: new Set([...l.map(full), ...Object.keys(learnt('made') ?? {})]), sure: false } : { c, has: new Set(await urls(c)), sure: true };
+};
 const shelf = LIST && globalThis.caches ? open().catch(() => { }) : Promise.resolve();
+const note = () => { pen ||= setTimeout(() => { pen = 0; learnt('shelf', ['./', ...Object.keys(LIST)].filter(n => S.has.has(full(n)))); }, 700); };
+const count = async () => {
+  if (S.sure) return; const said = [...S.has];
+  await (tally ??= urls(S.c).then(l => { const is = new Set(l); for (const u of said) if (!is.has(u)) S.has.delete(u); for (const u of l) S.has.add(u); }, () => { }).then(() => { S.sure = true; note(); }));
+};
 export const kept = async n => { await shelf; return !!S?.has.has(full(n)); };
 // Good once the first file has arrived: is there a shelf at all, and what of these is not on it yet
 export const shelved = () => !!S, missing = l => S ? l.filter(n => !S.has.has(full(n))) : l;
@@ -24,11 +34,11 @@ export const shelved = () => !!S, missing = l => S ? l.filter(n => !S.has.has(fu
 export const older = () => !!S?.has.has(full('./')) && !S.has.has(full('game.js'));
 // null as well when the browser has thrown it away in the meantime
 const take = async u => {
-  if (!S?.has.has(u)) return null;
-  try { const r = await S.c.match(u); if (r) return await r.arrayBuffer(); } catch { /* as good as gone */ }
-  S.has.delete(u); return null;
+  if (!S || S.sure && !S.has.has(u)) return null;
+  try { const r = await S.c.match(u); if (r) { const d = await r.arrayBuffer(); S.has.add(u); return d; } } catch { /* as good as gone */ }
+  if (S.has.delete(u)) note(); return null;
 };
-const lay = async (u, body, type) => { await S.c.put(u, new Response(body, { headers: { 'content-type': type } })); S.has.add(u); };
+const lay = async (u, body, type) => { await S.c.put(u, new Response(body, { headers: { 'content-type': type } })); S.has.add(u); note(); };
 
 // ---- the carrier: fetches files, checks that each is what the list means, and puts it on the shelf. It is sent into a worker as text, so it may use nothing from around it.
 // It is told { add: [name, address, fingerprint, bytes], now: somebody waits for it, so it goes first, next: it comes right after those, again: it was here once and is gone }, { lanes: how many at a time },
@@ -132,7 +142,7 @@ function heard(m) {
   const j = jobs.get(m.name); if (!j) return;
   if (m.data) { j.k = j.z; j.tick?.(j.z); j.given = true; return j.give(m.data); }
   if (m.bad && !m.said && j.data && !j.given && j.calm?.()) { j.k = 0; return post(order(m.name, j)); }
-  jobs.delete(m.name); if (m.ok) { S.has.add(full(m.name)); was.add(m.name); } j.end(m.ok);
+  jobs.delete(m.name); if (m.ok) { S.has.add(full(m.name)); was.add(m.name); note(); } j.end(m.ok);
   if (j.data && !j.given) m.bad ? j.fail(late(m.name)) : get(m.name, j).then(j.give, j.fail); // it was here before anybody waited, or could not be kept
 }
 // one file from the network. how, if somebody waits for it: { calm: asked when the line is gone, do they know and go on waiting?; tick: told how many bytes are here }
@@ -145,7 +155,10 @@ const ask = (n, how, next) => {
   return j;
 };
 // Fetches whatever of these is not here yet, to keep it. True once all of it is. next: before everything else that nobody waits for, because somebody may want it soon
-export const bring = async (l, next) => { await shelf; return !!S && !(await Promise.all(missing([...new Set(l)].filter(n => LIST[n])).map(n => ask(n, null, next).home))).includes(false); };
+export const bring = async (l, next) => {
+  await shelf; if (!S) return false; l = [...new Set(l)].filter(n => LIST[n]); if (missing(l).length) await count();
+  return !(await Promise.all(missing(l).map(n => ask(n, null, next).home))).includes(false);
+};
 export const lanes = n => { wide = n; post?.({ lanes: n }); };
 // somebody asks for it although there was no room before
 export const again = () => { haul.full = ''; post?.({ room: 1 }); };
@@ -222,7 +235,7 @@ export async function assetPack(name) { return unpack(await inflate(await asset(
 // what takes long to work out, as this device kept it, or null. The key says what it depends on, the release is added here
 const spot = key => full('made/' + key) + '?v=' + CODE;
 export async function had(key) {
-  await shelf; const u = spot(key); if (!S?.has.has(u)) return null;
+  await shelf; const u = spot(key); if (!S || S.sure && !S.has.has(u)) return null;
   const d = await Promise.race([new Promise(r => { waits.set(u, r); tell({ open: u }); }), new Promise(r => setTimeout(r, 6000))]); // nobody waits for ever for what can be worked out
   try { if (d) return unpack(d); } catch { /* broken */ } S.has.delete(u); return null;
 }
@@ -257,13 +270,13 @@ export const everything = (small, lean) => {
 };
 // takes away what this version has no use for, and says how much that was. page: its page is on the shelf as well. The page of an older version would not start without its files
 const shed = async page => {
-  const good = new Set([...Object.keys(LIST), ...page ? ['./'] : []].map(full)), old = [...S.has].filter(u => !good.has(u) && !(u.includes('/made/') && u.endsWith('?v=' + CODE)));
+  await count(); const good = new Set([...Object.keys(LIST), ...page ? ['./'] : []].map(full)), old = [...S.has].filter(u => !good.has(u) && !(u.includes('/made/') && u.endsWith('?v=' + CODE)));
   for (const u of old) { S.has.delete(u); await S.c.delete(u).catch(() => { }); } return old.length;
 };
 // Once the title is up, and again when everything has arrived (all): puts the code and, last of all, the page itself next to the files, and from then on the game starts without a connection (sw.js hands them out).
 // An older version that is still here stays the one that starts like that until the new one is complete. Only then does what it left behind go. Gives how many bytes are kept here, 0 if it cannot start from them
 export async function settle(all) {
-  await shelf; if (!S) return 0; const here = full('./'), code = full('game.js');
+  await shelf; if (!S) return 0; await count(); const here = full('./'), code = full('game.js');
   try {
     if (await bring(['game.js', 'licenses.txt', ...used]) && (all || !S.has.has(here))) {
       const r = await fetch(here, { cache: 'no-cache' }), t = await r.text();
@@ -275,4 +288,8 @@ export async function settle(all) {
   return S.has.has(here) && S.has.has(code) ? weigh(Object.keys(LIST)) - weigh(missing(Object.keys(LIST))) + extra() : 0;
 }
 // gives all the room back. What is in use now stays in memory
-export async function clear() { await shelf; if (!S) return; post?.({ stop: 1, room: 1 }); haul.full = ''; for (let l; (l = [...S.has]).length;) { S.has.clear(); await Promise.all(l.map(u => S.c.delete(u).catch(() => { }))); } /* again if something has just come in */ learnt('made', {}); }
+export async function clear() {
+  await shelf; if (!S) return; await count(); post?.({ stop: 1, room: 1 }); haul.full = '';
+  for (let l; (l = [...S.has]).length;) { S.has.clear(); await Promise.all(l.map(u => S.c.delete(u).catch(() => { }))); } // again if something has just come in
+  learnt('made', {}); note();
+}
