@@ -134,6 +134,14 @@ export function boards(b, w, z0, z1, y, dice, c = 0x9a7a52, wide = .15, thick = 
   for (let i = 0; i < n; i++) { const z = z0 + s * (i + .5), h = y - dice() * .008, e = (dice() - .5) * .05, t = (dice() - .5) * .012, x0 = -w / 2 + e, x1 = w / 2 + e, g = s / 2 - .004; pen(b, 'plank', blend(c, dice() < .5 ? 0x6a5a48 : 0xb8a078, dice() * .4)); b.quad([x0, h, z + g + t], [x1, h, z + g - t], [x1, h, z - g - t], [x0, h, z - g + t], [0, 0, g * 2, w], [0, 1, 0]); b.quad([x0, h - thick, z + g + t], [x1, h - thick, z + g - t], [x1, h, z + g - t], [x0, h, z + g + t]); b.quad([x1, h - thick, z + g], [x1, h - thick, z - g], [x1, h, z - g], [x1, h, z + g]); b.quad([x0, h - thick, z - g], [x0, h - thick, z + g], [x0, h, z + g], [x0, h, z - g]); }
   return b;
 }
+// a gangway from a to c: two beams, level treads between them, posts and a rope at both sides (rail 1) or at one (-1 left, 2 right)
+export function gangway(b, a, c, w = 1.6, { rail = 1, dice = rng(9), wood = 0x9a7a52, beam = 0x6a4a32, post = 1.6 } = {}) {
+  const l = hypot(c[0] - a[0], c[2] - a[2]), ux = (c[0] - a[0]) / l, uz = (c[2] - a[2]) / l, sx = uz * w / 2, sz = -ux * w / 2, n = max(2, round(l / .26)), yaw = atan2(ux, uz);
+  pen(b, 'timber', beam); for (const s of [.86, -.86]) b.bar([a[0] + sx * s, a[1] - .15, a[2] + sz * s], [c[0] + sx * s, c[1] - .15, c[2] + sz * s], .1, .2);
+  for (let i = 0; i < n; i++) { const t = (i + .5) / n; pen(b, 'plank', blend(wood, dice() < .5 ? 0x6a5a48 : 0xb8a078, dice() * .4)); b.at(lerp(a[0], c[0], t), lerp(a[1], c[1], t) - .03, lerp(a[2], c[2], t), yaw + (dice() - .5) * .03); b.box(-w / 2 + dice() * .03, -.02, -.12, w / 2 - dice() * .03, .025, .12, ''); b.at(); }
+  const m = max(1, round(l / post)); for (const s of rail === 1 ? [1, -1] : rail ? [rail > 1 ? 1 : -1] : []) { const P = Array.from({ length: m + 1 }, (_, i) => mix3(a, c, i / m)).map(p => [p[0] + sx * s * .96, p[1], p[2] + sz * s * .96]); pen(b, 'timber', beam); for (const p of P) { b.bar([p[0], p[1] - .3, p[2]], [p[0], p[1] + 1.0, p[2]], .085, .085); } pen(b, 'rope', 0xb09a68); for (let i = 0; i < m; i++) for (const h of [.92, .5]) { const p = P[i], q = P[i + 1], g = mix3(p, q, .5); tube(b, curve([[p[0], p[1] + h, p[2]], [g[0], g[1] + h - .07, g[2]], [q[0], q[1] + h, q[2]]], 2), .018, 5); } }
+  return b;
+}
 // a paper lantern: r wide, k: how tall for its width
 export function lantern(b, x, y, z, r, col = 0xd8321f, k = 1.1, n = 10, emi = .8) {
   const H = r * k;
@@ -176,6 +184,13 @@ export class Kit {
   shrub(x, y, z, k = 'bush', s = .8) { this.shrubs.push([x, y, z, k, s]); }
   // no wild plants here
   bare(x, z, r) { this.c.plots.push([x, z, r]); }
+  // the lone houses that the country had put within r of (x, z) are not built
+  clear(x, z, r) {
+    const { c, C } = this, gone = [];
+    for (const [n, l] of c.lists) { if (!/^home/.test(n)) continue; let m = 0; for (let i = 0; i < l.length; i += 9) { if (hypot(l[i] - x, l[i + 2] - z) < r) { gone.push([l[i], l[i + 1], l[i + 2]]); continue; } if (m !== i) for (let q = 0; q < 9; q++) l[m + q] = l[i + q]; m += 9; } l.length = m; }
+    if (gone.length) for (let i = C.prisms.length - 1; i >= 0; i--) { const p = C.prisms[i], q = p.poly ?? p.p; if (!q || p.roof === undefined) continue; const u = q.reduce((s, v) => s + v[0], 0) / q.length, v = q.reduce((s, v) => s + v[1], 0) / q.length; if (gone.some(g => hypot(g[0] - u, g[2] - v) < .3 && abs(p.y0 + 2.8 - g[1]) < .3)) C.prisms.splice(i, 1); }
+    return gone.length;
+  }
   // a single large thing, seen from any distance. (x, y, z) is its origin, r: a ball round (x, y + 30, z) that holds all of it; less: [[from how far on, a simpler fn], ...]; yaw: turned that way
   shape(fn, x, y, z, r, less, yaw = 0) { this.shapes.push([fn, x, y, z, r, less, yaw]); }
   // ---- solid things. None of them counts as a roof to fight on

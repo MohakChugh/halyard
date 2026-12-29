@@ -131,7 +131,7 @@ export class BigMap {
   // one kind, or all, off or on again
   flip(k) {
     const { G } = this, off = { ...G.rides.off }, l = k === 'all' ? this.kinds : [k], dark = l.every(k => off[k]); for (const k of l) if (dark) delete off[k]; else off[k] = 1;
-    G.save.set.hide = off; G.save.opt(); G.audio.play(dark ? 'ok' : 'back', { ui: 1 }); this.sel = null; this.held = false; this.cell = null;
+    G.save.set.hide = off; G.save.opt(); G.audio.play(dark ? 'ok' : 'back', { ui: 1 }); if (!this.aim) this.sel = null; /* the middle keeps hold of what it points at */ this.held = false; this.cell = null;
     // keys and gamepad stay in it, the mouse needs no focus
     G.world.build(); this.legend(); this.card(); if (this.page.classList.contains('leg')) this.leg.querySelector(`[data-kind=${k}]`).focus({ preventScroll: true });
   }

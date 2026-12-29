@@ -25,9 +25,9 @@ export const OWN = {
   meridian: {
     oldplanks: Q('planks', T(1.25, 2, 1, 0, [.0205, .1626, .3135, .4561, .5967, .7397, .8779, 1.0205])),
     seasand: Q('gravel', T(2), SOFT),
-    cliff: Q('rock', T(5, 1), { file: 'seacliff' }),
+    crack: Q('rock', T(4.6, 1)),
     shipsteel: Q('paintedMetal', T(3.2, 1, 1), FLAKES),
-    canvas: Q('stucco', T(1.2, 2, 1), { ...PAINT, ...SOFT }),
+    verdigris: Q('paintedMetal', T(2, 1, 0, .1)),
     whitetile: Q('facadeTile', T(.9, 1, 1), PAINT),
   },
   hanlu: {
@@ -36,7 +36,7 @@ export const OWN = {
     bamboo: Q('planks', T(3.2, 2, 1, 0, [.0605, .0811, .1021, .1216, .1426, .1655, .187, .2095, .23, .249]), { pole: 1 }),
     crackle: Q('facadeTile', T(.8, 0, 1), PAINT),
     mossStone: Q('stoneRough', T(2, 1, 1)),
-    mat: Q('planks', T(1.2, 1, 1)),
+    mat: Q('planks', T(1.2, 1, 1), SOFT),
   },
   carillon: {
     drystone: Q('stoneRough', T(1.8, 1, 1)),

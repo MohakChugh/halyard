@@ -5,9 +5,11 @@ import { market, bank, kiteHill, MARKET, BARGE, quay } from './hanlu_harbour.js'
 import { oldButton } from './hanlu_sea.js';
 import { moonGate, cloudleaf } from './hanlu_hills.js';
 import { rope } from './hanlu_moon.js';
+import { lake } from './hanlu_lake.js';
+import { springs } from './hanlu_springs.js';
 import { Alive } from './hanlu_live.js';
 export default {
-  build(c) { const k = c.more = new Kit(c); k.own(() => { dragon(k); market(k); bank(k); kiteHill(k); oldButton(k); moonGate(k); cloudleaf(k); rope(k); }); },
+  build(c) { const k = c.more = new Kit(c); k.own(() => { dragon(k); market(k); bank(k); kiteHill(k); oldButton(k); moonGate(k); cloudleaf(k); rope(k); lake(k); springs(k); }); },
   street(st, c) {
     const k = c.more; for (let x = -540; x < -292; x += 9) k.sweep(st, x, quay(x) + 3, 7, /^(rail|bench|pit)$/);
     k.sweep(st, MARKET[0], quay(MARKET[0]) - 2, 7); k.sweep(st, BARGE[0], BARGE[1], 40); k.street(st);

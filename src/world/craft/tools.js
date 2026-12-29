@@ -8,7 +8,7 @@ export const T2 = PI * 2, V = { sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] -
   nrm: a => { const l = hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, mix: (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], len: a => hypot(a[0], a[1], a[2]) };
 const { sub, add, cross, nrm, mix, dot, len } = V;
 // surfaces of craft/shade.js: true glass, ship's side, laid deck, cloth, rope, rubber, a lit window, metal skin, upholstery, lining of a cabin, ribbed steel, pictures and letters, bare metal, things in a lit cabin, lamps at the ends of a train, painted scales
-export const K = { pane: 40, hull: 41, deck: 42, cloth: 43, rope: 44, rubber: 45, port: 46, skin: 47, seat: 48, lining: 49, rib: 50, decal: 51, chrome: 52, room: 53, beam: 54, scale: 55 };
+export const K = { pane: 40, hull: 56, deck: 57, cloth: 58, rope: 59, rubber: 45, port: 46, skin: 47, seat: 48, lining: 49, rib: 50, decal: 51, chrome: 52, room: 53, beam: 54, scale: 55 };
 // a smooth line through points: seg pieces between two of them
 export const curve = (p, seg = 6, closed = false) => { const n = p.length, o = [], g = i => closed ? p[(i + n) % n] : p[max(0, min(n - 1, i))];
   for (let i = 0; i < (closed ? n : n - 1); i++) for (let j = 0; j < seg; j++) { const t = j / seg, a = g(i - 1), b = g(i), c = g(i + 1), d = g(i + 2);
