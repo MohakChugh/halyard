@@ -15,13 +15,14 @@ const BOARD = 'M7 .8h10A6.2 6.2 0 0 1 23.2 7v10a6.2 6.2 0 0 1-6.2 6.2H7A6.2 6.2 
   ship: ['M2.6 13.6h18.8L18.2 19H5.8ZM5.8 9.6h12.4v2.9H5.8ZM8 6.4h6.4v2.2H8ZM15.6 4.2h2.2v4.4h-2.2Z', 'water'],
   longboat: ['M2.6 12.4c3.6 2.2 15.2 2.2 18.8 0-.8 3.6-2.8 5.6-5 5.6H7.6c-2.2 0-4.2-2-5-5.6ZM15.2 4.2l1.5.6-3.6 7.4h-1.7Z', 'water'],
   matboat: ['M2.6 13.6c3.8 1.6 15 1.6 18.8 0-.8 3.2-2.6 4.8-4.8 4.8H7.4c-2.2 0-4-1.6-4.8-4.8ZM7 12.4c.2-6.4 9.8-6.4 10 0-2.6.5-7.4.5-10 0Z', 'water'],
+  dragonboat: ['M3 11.2c.9 2 2.3 2.7 4.4 2.7h8.2c2 0 2.9-1 2.9-2.9V8.4l-1.8.9-.8-1.6 3.1-2.6h1.6v6.3c0 4-2.2 6.4-5.7 6.4H8.3C5 17.8 3.2 15.4 3 11.2ZM6.6 10.6a1.3 1.3 0 1 0 2.6 0 1.3 1.3 0 0 0-2.6 0ZM10 10.6a1.3 1.3 0 1 0 2.6 0 1.3 1.3 0 0 0-2.6 0ZM13.4 10.6a1.3 1.3 0 1 0 2.6 0 1.3 1.3 0 0 0-2.6 0Z', 'water'],
   heli: ['M3.8 4.8h14.4v1.5H3.8ZM10.2 6.3h1.6v1.9h-1.6ZM4.6 13.6c0-3.4 2.4-5.2 5.8-5.2h2.4l3 2.6h3.6V8.8h1.8v4.4h-5.6L13.4 17H8c-2.2 0-3.4-1.4-3.4-3.4ZM6.3 12.6c.2-1.7 1.4-2.6 3.3-2.6v2.6ZM6 18.4h9v1.4H6Z', 'air'],
   jet: ['M12 2.8 13.6 9l6.8 6.4v2.4l-6.6-1.6-.4 2.4 1.8 1.6v1.2H8.8v-1.2l1.8-1.6-.4-2.4-6.6 1.6v-2.4L10.4 9Z', 'air'],
   airliner: ['M12 2.6c1.1 0 1.6 1.2 1.6 2.8v3.8l7.2 4.4v2.2l-7.2-2.2v3.8l2 1.6v1.6L12 19.6l-3.6 1V19l2-1.6v-3.8l-7.2 2.2v-2.2l7.2-4.4V5.4c0-1.6.5-2.8 1.6-2.8Z', 'air'],
   cabin: ['M2.6 5.9 21.4 3.4V5L2.6 7.5ZM11.2 6.6h1.6v2.8h-1.6ZM5.2 9.4h13.6v9.4H5.2ZM6.9 11.1h4.3v3.6H6.9ZM12.8 11.1h4.3v3.6h-4.3Z', 'air'] };
 for (const k in SIGN) ICON[k] = [BOARD + SIGN[k][0], SIGN[k][1]];
 // of several kinds in one place the first of these gives the sign
-const RARE = ['airliner', 'jet', 'heli', 'cabin', 'rail', 'metro', 'ship', 'boat', 'sail', 'matboat', 'longboat', 'bus', 'tuk', 'car'];
+export const RARE = ['airliner', 'jet', 'heli', 'cabin', 'rail', 'metro', 'ship', 'boat', 'sail', 'dragonboat', 'matboat', 'longboat', 'bus', 'tuk', 'car'];
 const P2 = {}; const path = k => P2[k] ??= new Path2D(ICON[k][0]);
 export const svg = (k, c) => `<svg viewBox="0 0 24 24" fill-rule="evenodd" fill="${c || COL[ICON[k][1]]}"><path d="${ICON[k][0]}"/></svg>`;
 export const icon = (g, k, x, y, s, a = 1, c) => { g.save(); g.globalAlpha = a; g.translate(x - s / 2, y - s / 2); g.scale(s / 24, s / 24); g.lineWidth = 4.5; g.strokeStyle = COL.ink; g.lineJoin = 'round'; g.stroke(path(k)); g.fillStyle = c || COL[ICON[k][1]]; g.fill(path(k), 'evenodd'); g.restore(); };

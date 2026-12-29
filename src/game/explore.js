@@ -1,7 +1,7 @@
 // Explore: no missions, only the world, its milestones, and a voice that asks now and then whether you have seen this yet.
 // What there is, and when it counts, is written in milestones.js. Here it is watched (during a story too, without a word), ticked off, offered, and pointed out on the map.
 import { here } from '../world/here.js'; import { VOICE } from './tales.js'; import { milesOf } from './milestones.js';
-const { hypot, abs, min, max, round, atan2, PI } = Math, AFLOAT = ['boat', 'sail', 'longboat', 'matboat'], ROAD = ['car', 'bus', 'tuk'], LOOK = .2 /* seconds between two looks */, far = (a, b) => hypot(a.x - b.x, a.z - b.z);
+const { hypot, abs, min, max, round, atan2, PI } = Math, AFLOAT = ['boat', 'sail', 'longboat', 'matboat', 'dragonboat'], ROAD = ['car', 'bus', 'tuk'], LOOK = .2 /* seconds between two looks */, far = (a, b) => hypot(a.x - b.x, a.z - b.z);
 const fresh = () => ({ t: 0, it: null, kind: '', way: 0, off: 0, air: 0, top: 0, n0: 0, swing: 0, row: 0, pit: 1e9, low0: null, wallT: 0, sun: 0, dawn: 0, tod: 0, had: null, steps: [], ...calm() });
 // what is over in a moment: kept until the next look
 const calm = () => ({ leap: 0, fast: 0, speed: 0, fall: 0, drop: 0, swung: 0, rowed: 0, horn: 0, launch: 0, ledge: 0, burst: 0, threw: 0, map: 0, cross: 0 });
