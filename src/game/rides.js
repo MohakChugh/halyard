@@ -115,12 +115,12 @@ export class Rides {
     }
     return b && { type, ...b, y: .012, home: b, L, W, H: h, stand: 1, tint: T.tint(type, this.R), ext: 1, out: 1, v: 0, brake: 0, turn: null, nxt: null };
   }
-  // the same for the open country: a car at the edge of the nearest road there. With a run-up it stands that many metres before the place, and looks at it
+  // the same for the open country: a car at the edge of the nearest road there. With a run-up it stands that many metres before the place, and looks at it. Less than 0: on the other side of it
   verge(x, z, run = 0, far = 2600) {
     const { G } = this, R = G.here.ways, { l: L, w: W, h: H } = SPEC.sedan, q = {}; let b = null, bd = far;
     for (const l of R?.list ?? []) if (l.kind === 'road') for (let s = 40; s < l.len - 40; s += 20) { R.pos(l, s, 0, q); const d = hypot(q.x - x, q.z - z); if (d < bd) { bd = d; b = [l, s]; } }
-    if (b) for (const dir of [1, -1]) for (let k = 0; k < 9; k++) {
-      const [l] = b, s = b[1] - dir * (run + k * 12); if (s < 30 || s > l.len - 30) continue;
+    if (b) for (const dir of run < 0 ? [-1, 1] : [1, -1]) for (let k = 0; k < 9; k++) {
+      const [l] = b, s = b[1] - dir * (abs(run) + k * 12); if (s < 30 || s > l.len - 30) continue;
       const { x: X, y, z: Z, yaw, pitch, over } = R.pose(l, s, 1.4, (l.h - W - .15) * dir, dir, {}); if (over === 2 || !this.room(X, Z, sin(yaw), cos(yaw), L, W, y + .2)) continue;
       return { type: 'sedan', x: X, y: y + .02, z: Z, yaw, pitch, home: { x: X, y: y + .02, z: Z, yaw, pitch }, L, W, H, stand: 1, tint: G.traffic.tint('sedan', this.R), ext: 1, out: 1, v: 0, brake: 0, turn: null, nxt: null };
     }
