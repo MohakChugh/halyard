@@ -67,7 +67,11 @@ void main(){ vec3 N=normalize(vN),V=cameraPosition-vP; float dist=length(V); V/=
   worn(rq,old,mac,s);
 #endif
   if(k>=1){ float a=vS.y+w*.5,al=vS.x; float park=2.4; float lanes=k==1?max(2.0,floor((w-2.0*park)/3.25+.3)):k==3?4.0:max(1.0,floor((w-2.0*park)/3.4)); float lw=(w-2.0*park)/lanes; float x=(a-park)/lw; float inl=step(0.0,x)*step(x,lanes); float ln=fract(x); 
-   float tr=exp(-pow((abs(ln-.5)-.24)/.10,2.0))*inl; s.alb*=1.0+.08*tr; s.rough*=1.0-.13*tr; s.alb*=1.0-.26*exp(-pow((ln-.5)/.14,2.0))*inl*smoothstep(.3,.7,mid.b+.1); float paint=0.0; vec3 pcol=vec3(.62,.62,.58); float fromEnd=min(vS.x,L-vS.x); 
+   float tr=exp(-pow((abs(ln-.5)-.24)/.10,2.0))*inl;
+#ifdef LAND
+   tr*=1.7*texture(tNoise,vec2(al*.011+sd*.37,a*.043)).g; /* now more, now less, not one band from end to end */
+#endif
+   s.alb*=1.0+.08*tr; s.rough*=1.0-.13*tr; s.alb*=1.0-.26*exp(-pow((ln-.5)/.14,2.0))*inl*smoothstep(.3,.7,mid.b+.1); float paint=0.0; vec3 pcol=vec3(.62,.62,.58); float fromEnd=min(vS.x,L-vS.x); 
    float el=1e3; if(sd>1.5&&sd<3.5) el=vS.x; if(sd>.5&&(sd<1.5||sd>2.5)) el=min(el,L-vS.x); float mid2=step(7.5,el);
    if(L>14.0){ float li=floor(x+.5),d=(x-li)*lw,wa=max(fwidth(a),.004); if(li>.5&&li<lanes-.5){ s.alb*=1.0-.5*line(d-.13,.012,wa); /* the seam between two strips of asphalt */ if(k==3&&abs(li-lanes*.5)<.1){ paint=line(abs(d)-.15,.06,wa)*mid2; pcol=vec3(.60,.38,.035); } else paint=line(d,.065,wa)*step(fract(al/9.0),.34)*mid2; } { /* ticks between the parked cars */ float q=min(a,w-a),tk=line((fract(al/6.4)-.5)*6.4,.05,max(fwidth(al),.004))*step(q,park)*step(park-.55,q)*mid2; if(k!=1) paint=max(paint,tk*.85); } if(k==1) paint=max(paint,(bar(a-park,-.06,.06)+bar(w-park-a,-.06,.06))*mid2); if(k==1&&mod(sd,1.0)>.25){ float q=bar(a,park+.15,park+lw-.15)*mid2; s.alb=mix(s.alb,s.alb*vec3(2.5,.62,.45)+vec3(.05,0.0,0.0),q*.75*smoothstep(.20,.5,fin.r+mid.g*.5)); } else if(k==1&&mod(sd,1.0)>.12){ float q=bar(a,w-park-lw*.62,w-park-.12)*mid2; s.alb=mix(s.alb,s.alb*vec3(.55,1.9,1.05)+vec3(0.0,.03,.012),q*.7*smoothstep(.20,.5,fin.r+mid.g*.5)); }
     if(el<900.0){ float cw=bar(el,1.0,4.1); float br=mod(a-.3,1.2); paint=max(paint,cw*bar(br,.0+.02,.60)*step(.5,a)*step(a,w-.5)); paint=max(paint,bar(el,5.3,5.85)*step(park*.0+.4,a)*step(a,k==3?w*.5:w-.4)); } }
