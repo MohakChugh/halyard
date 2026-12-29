@@ -3,7 +3,9 @@
 // Losing restarts the current stage from the spot where it began.
 import { Vector3 as V } from 'three'; import { JOBS } from './jobs.js'; import { TALES, VOICE, WORLD } from './tales.js'; import { HEROES } from '../hero/heroes.js'; import { rng } from '../core/util.js'; import { here } from '../world/here.js'; import { B } from '../hero/rig.js'; import { U } from '../render/glsl.js';
 export class Quests {
-  constructor(G) { this.G = G; this.cur = null; this.route = null; this.lines = []; this.R = rng(Date.now() & 65535); const who = G.who; /* a story is told where its hero is at home */ this.jobs = who in TALES ? (HEROES[who].home === here.id ? TALES[who] : []) : here.land ? [] : JOBS; this.byId = Object.fromEntries(this.jobs.map(j => [j.id, j])); this.land = WORLD[here.id]?.(G); /* what a story leaves behind in its city */ }
+  constructor(G) { this.G = G; this.cur = null; this.route = null; this.lines = []; this.R = rng(Date.now() & 65535); const who = G.who; /* a story is told where its hero is at home */ this.all = who in TALES ? (HEROES[who].home === here.id ? TALES[who] : []) : here.land ? [] : JOBS; this.byId = Object.fromEntries(this.all.map(j => [j.id, j])); this.land = WORLD[here.id]?.(G); /* what a story leaves behind in its city */ }
+  // in Explore nobody has any work
+  get jobs() { return this.G.roam ? [] : this.all; }
   open(j) { const d = this.G.save.d.done; return !j.after || j.after.every(k => d[k]); }
   list() { const d = this.G.save.d.done; return this.jobs.map(j => ({ id: j.id, name: j.name, text: j.text, story: !!j.story, done: !!d[j.id], open: this.open(j), lock: 'Finish ' + (j.after || []).filter(k => !d[k]).map(k => this.byId[k].name).join(' and ') + ' first' })); }
   // jobs whose giver is waiting somewhere in the city

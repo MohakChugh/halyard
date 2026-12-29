@@ -2,7 +2,7 @@
 
 Plain data in `src/game/extra/<city>.js`; `src/game/doings.js` does the rest: the button, the camera, the sound, the tick, the map, the best score, leaving at any time. Everything is off while a story mission or a race runs. Lengths are metres, `y` is the ground under the feet, `yaw` 0 looks along +z.
 
-Every entry: `id` (up to 18 letters, digits, `_`; never change it later), `k` the kind, `n` its name, `at: [x, y, z]` where one stands to do it, `r` how close that has to be (2.6), `ask` the words on the button (each kind has its own), `to: [x, y, z, yaw]` where Explore mode puts somebody down (without it: `at`), `call` what the voice says about it.
+Every entry: `id` (up to 18 letters, digits, `_`; never change it later), `k` the kind, `n` its name, `at: [x, y, z]` where one stands to do it, `r` how close that has to be (2.6), `ask` the words on the button (each kind has its own), `to: [x, y, z, yaw]` where Explore mode puts somebody down (without it: `at`; for a telescope the field is called `from`), `call` what the voice says about it.
 
 ```js
 export const DOINGS = [
@@ -21,7 +21,7 @@ export const DOINGS = [
   { id: 'chimney', k: 'lift', n: 'Warm chimney', at: [60, 30, 8], r: 10, h: 90, up: 9 },
   // lets something go: lantern kite dove balloon boat petal. many: how many at once
   { id: 'wish', k: 'free', n: 'Wish lanterns', at: [3, 1, 9], what: 'lantern', many: 6 },
-  // a telescope. to is what it points at here (who arrives stands at `at`); names light up when the view rests on them
+  // a telescope. to is what it points at here; names light up when the view rests on them
   { id: 'glass', k: 'look', n: 'Old telescope', at: [0, 60, 0], to: [400, 90, 300], names: [['Cloud Needle', 400, 90, 300], ['The ferry', 150, 2, 260]] },
   // a seat: at is the ground below it, high its height (.45), yaw where one looks. Time passes quickly
   { id: 'bench', k: 'sit', n: 'Bench at the pier', at: [7, 1, 7], yaw: 1.6 },
