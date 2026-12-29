@@ -3,7 +3,7 @@
 // g     group: see GROUPS. n: its name on the page. call: what the voice of the city says about it (who: somebody else says it)
 // to    [x, y, z, yaw] where somebody is set down who wants to be taken there. A fifth number, if there is one, is how far up the view looks (cam.pitch)
 // near  a kind of vehicle (or a list) that it needs, for entries without a spot of their own. Whoever wants to be taken there is set down beside one,
-//       and if there is an `at`, best beside the one that is nearest to that
+//       and if there is an `at`, beside the one nearest to it. As soon as somebody sits in it, the marker shows the way to the `at`
 // hide  a riddle; the name stays secret until the place is found. say: what the voice says at the moment it is found
 // How it counts, one of:
 // ride  a kind of vehicle or a list of kinds (names as in rides.js). for: metres driven in it, or air: seconds with it off the ground, in one go
@@ -89,7 +89,7 @@ const CITY = {
 
     { id: 'm_spire', g: 'see', n: 'Meridian Spire', at: [-40, 60, 360, 270], to: [-240, 80.6, 420, 1.86, .6],
       call: 'Everybody in this city looks up at the Spire once a day. Mostly to see what the weather is doing.' },
-    { id: 'm_top', g: 'see', n: 'The very top of the Spire', at: [-42, 396, 362, 26], to: [-42, 397.4, 362, 3.14, -.2],
+    { id: 'm_top', g: 'see', n: 'The very top of the Spire', at: [-42, 396, 362, 26], to: [-44.47, 386.4, 359.51, 3.14, -.2],
       call: 'Three hundred and ninety-seven metres, and the last of them is no wider than your two feet. The lamp up there has never had a visitor, because nobody but you could get that far.' },
     { id: 'm_square', g: 'see', n: 'Lumen Square', at: [-160, 4, 681, 75], to: [-160, .16, 625, 0, .22],
       call: 'All those screens shout at each other day and night. The thin one in the middle shouts the loudest, so that is where everybody meets.' },
@@ -114,7 +114,7 @@ const CITY = {
     { id: 'm_east', g: 'see', n: 'The far bank', at: [2000, 10, 0, 520], to: [1503, 0, -80, -1.15, .02],
       call: 'Over on the east bank they say that they have the better view. They are right. They can see us.' },
 
-    { id: 'm_dawn', g: 'wild', n: 'First light', when: 'dawn', at: [-42, 340, 362, 90], to: [-42, 397.4, 362, .87, -.08],
+    { id: 'm_dawn', g: 'wild', n: 'First light', when: 'dawn', at: [-42, 340, 362, 90], to: [-33.65, 365.4, 353.63, .87, -.08],
       call: 'The sun reaches the top of the Spire four minutes before it reaches the street. Nobody else can get up there, so those four minutes are all yours.' },
     { id: 'm_night', g: 'wild', n: 'The city at night', when: 'night', at: [1052, 84, 1480, 60], to: [1049, 80, 1466, -2.18, -.06],
       call: 'I hung lamps in this city for eleven years, and I have never seen them all at once. You could, after dark, from the top of Kestrel Bridge. Nobody else gets up there.' },
@@ -122,7 +122,7 @@ const CITY = {
       call: 'The gulls fly so low over the river that they can see their own feet. There is only one person in this city who could join them.' },
     { id: 'm_under', g: 'wild', n: 'Under Kestrel Bridge', at: [1003, 1, 1480, 30], to: [999, 0, 1479, 1.57, .12],
       call: 'Have you ever seen Kestrel Bridge from underneath? That is where she keeps her echo.' },
-    { id: 'm_drop', g: 'wild', n: 'From the roofs to the street', when: 'drop', of: 200, to: [-42, 397.4, 362, 0, -.3],
+    { id: 'm_drop', g: 'wild', n: 'From the roofs to the street', when: 'drop', of: 200, to: [-36.53, 386.4, 360.48, 0, -.3],
       call: 'The lift takes fifty-one seconds from the top of this city to the bottom, and everybody takes the lift. Everybody except you.' },
     { id: 'm_rain', g: 'wild', n: 'A wet street', when: 'rain',
       call: 'When it rains here, every street turns into a mirror and the city is twice as big. Half of it is upside down.' },
@@ -203,7 +203,7 @@ const CITY = {
       call: 'Far behind the jungle there is a mountain, nine hundred and fifty metres high. It has no name, because nobody else could ever get to the top. You can. And then you may choose one.' },
     { id: 'h_jungle', g: 'wild', n: 'The jungle', at: [1500, 120, -1150, 330], to: [1592, 130.73, -1188, -.69, -.02],
       call: 'Behind the last street the jungle begins, and it is never quite quiet. Something in there laughs at my jokes.' },
-    { id: 'h_dawn', g: 'wild', n: 'Sunrise on Lantern Peak', when: 'dawn', at: [2140, 623, -1560, 80], to: [2140, 627.24, -1560, .87, -.06],
+    { id: 'h_dawn', g: 'wild', n: 'Sunrise on Lantern Peak', when: 'dawn', at: [2140, 623, -1560, 80], to: [2145.01, 621.9, -1556.02, .9, -.06],
       call: 'Every morning the sun climbs over the hills, and nobody sells tickets for it. The best seat is on Lantern Peak.' },
     { id: 'h_night', g: 'wild', n: 'Lantern Rows after dark', when: 'night', at: [-1140, 6, 380, 170], to: [-1200, .16, 483.9, 2.62, .02],
       call: 'After dark, Lantern Rows switches on every sign it has. You could read a newspaper on the pavement at midnight. Half the street does.' },
@@ -269,7 +269,7 @@ const CITY = {
       call: 'St Orrin\'s is where they fix people. They fixed my arm there and gave me a biscuit. It was a very good biscuit. The arm\'s good, too.' },
     { id: 'c_mills', g: 'see', n: 'The mills', at: [-1217, 15, 775, 170], to: [-1201, .16, 917, -3.03, .14],
       call: 'The mills go on for ever, brick after brick after brick. I counted them once. I got to nine hundred, and then somebody said hello.' },
-    { id: 'c_canal', g: 'see', n: 'The canal', at: [-820, 4, 200, 400], to: [-1090, 0, 216.2, 1.52, -.08],
+    { id: 'c_canal', g: 'see', n: 'The canal', at: [-820, 4, 200, 400], to: [-1090, 0, 218.4, 1.52, -.08],
       call: 'If you stand on a humpback bridge when a boat goes under, you\'re the troll. That\'s not a story, that\'s the rule.' },
     { id: 'c_crag', g: 'see', n: 'The Lantern Crag', at: [560, 40, 1990, 90], to: [564.7, 33.74, 1954.3, -.13, .53],
       call: 'The keeper out on the crag has got one lamp, one cat and four hundred books. You\'re allowed to look at the lamp.' },
@@ -370,7 +370,7 @@ const CITY = {
       call: 'Flussdorf means "village on the river". The river has moved since then. The sign is still the old one, because there is no form for rivers.' },
 
     { id: 'v_summit', g: 'wild', n: 'The highest peak', at: [-3005, 2125, -7618, 60], to: [-3005, 2125.09, -7618, 3.4, -.16],
-      call: 'Two thousand one hundred and twenty-five metres. There is a book up there for everybody who reaches the top. It is empty, because nobody else can get that far. You could be page one.' },
+      call: 'Two thousand one hundred and twenty-five metres. Everybody else needs a mountain guide and two days for that. You are the only one who just arrives. There is a hut up there with a guest book. Please write legibly.' },
     { id: 'v_snow', g: 'wild', n: 'Snow', at: [1600, 1290, -4540, 200], to: [1560.6, 1273.34, -4529.6, -1.2, -.1],
       call: 'Down here it is spring, and up there it is winter all year round. It is the only place where I have ever been late: I made a snowman.' },
     { id: 'v_meadow', g: 'wild', n: 'A meadow high up', at: [-1090, 540, -6700, 200], to: [-1088.7, 541.76, -6700, .94, -.12],
