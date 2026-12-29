@@ -20,7 +20,7 @@ vec3 relief(vec3 N,vec2 uv,vec3 n){ vec3 a=dFdx(vP),b=dFdy(vP),p=cross(b,N),q=cr
 #else
 #define vG_w 1.0
 #endif
-void main(){ if(uFade>.01&&ign(gl_FragCoord.xy)<uFade) discard; int k=gl_FrontFacing?vK:vB;
+void main(){ bool gone=uFade>.01&&ign(gl_FragCoord.xy)<uFade; int k=gl_FrontFacing?vK:vB;
 #ifdef CLOTH
  if(vH.x>0.0){ float e=vH.z-vH.y; if(e<vH.x&&e>vH.x*.18) k=vT&63; if(vT>63){ vec2 g=vR.xy*11.0,h=hash22(floor(g)); if(h.x>.45&&length(fract(g)-.2-.6*h)<.03+.045*h.y*h.y) k=vT&63; } }
 #endif
@@ -29,7 +29,7 @@ void main(){ if(uFade>.01&&ign(gl_FragCoord.xy)<uFade) discard; int k=gl_FrontFa
  gather=vG.w>0.0?pleat(vG.xy,vG.zw):0.0; if(!gl_FrontFacing) gather=-gather;
 #endif
  vec3 V=normalize(cameraPosition-vP),N=normalize(gl_FrontFacing?vN:-vN),G=N; vec3 alb=A.rgb; float ro=A.a,ao=vO.x*(gather==0.0?1.0:mix(.45,1.0,smoothstep(-.9,.5,gather/max(vG_w,1e-4)))),ed=vO.y,h=gather*.9,fw=length(fwidth(vR));
- if(k<=2){ vec4 t=texture(tC,vU); if(k==1&&t.a<.2+.5*ign(gl_FragCoord.xy+vec2(3,11))) discard; alb*=t.rgb; }
+ if(k<=2){ vec4 t=texture(tC,vU); gone=gone||k==1&&t.a<.2+.5*ign(gl_FragCoord.xy+vec2(3,11)); alb*=t.rgb; } if(gone) discard;
  vec3 w=pow(abs(normalize(vRn)),vec3(4.0)); w/=w.x+w.y+w.z; vec3 n1=tri(vR*2.7,w),n2=tri(vR*9.0,w); int wv=int(M.y+.5); vec2 q=w.x>.5?vR.zy:w.y>.5?vR.xz:vR.xy;
  if(k>=3&&k<=6||k==14||k>15){ vec3 f=texture(tF,vU).rgb; N=relief(N,vU,vec3((f.xy*2.0-1.0)*vec2(1,-1)*1.15,max(.25,f.z*0.0+sqrt(max(0.0,1.0-dot(f.xy*2.0-1.0,f.xy*2.0-1.0)))))); ao*=mix(1.0,f.z,.8); G=N; }
  if(wv==1||wv==2){ float s=wv==1?900.0:430.0; vec2 e=abs(fract(q*s+vec2(.5*mod(floor(q.y*s),2.0),0.0))-.5); float fa=1.0-smoothstep(.25,.8,fw*s); h+=(e.x+e.y)*(wv==1?.00015:.0005)*fa; alb*=1.0+(e.x+e.y-.5)*(wv==1?.45:.7)*fa; if(wv==2) alb*=.82+.36*n2.g; float c=smoothstep(.18,.82,n1.r*.8+n1.b*.2); h+=.0065*c*uFold; ao*=mix(1.0,.80+.25*c,uFold); alb*=.92+.16*n2.r; }
