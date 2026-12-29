@@ -6,24 +6,26 @@ import { ISLES, SEA, WATERS, isleAt } from './isles.js';
 import { clamp, smooth } from '../core/util.js';
 const { min, max, abs, ceil } = Math, val = value => ({ value });
 
-// every island is a mesh of its own, so that those behind the camera cost nothing. Returns their geometries: the lawn grows out of them
+// every island is a mesh of its own, so that those behind the camera cost nothing, and there is a second one with a sixteenth of the triangles for when it is far away. Returns the geometries of the fine ones: the lawn grows out of them. ground.nets: what isleLook() switches
 export function isleGround(P, ground) {
-  const geos = [];
+  const geos = []; ground.nets = [];
   for (const I of ISLES) {
     const g = new GB(), { H, W, nx, nz, c } = I, id = new Int32Array(nx * nz).fill(-1);
     const V = k => { if (id[k] >= 0) return id[k]; const i = k % nx, j = (k - i) / nx, a = i > 0 ? k - 1 : k, b = i < nx - 1 ? k + 1 : k, p = j > 0 ? k - nx : k, q = j < nz - 1 ? k + nx : k, dx = (H[b] - H[a]) / 2, dz = (H[q] - H[p]) / 2, l = Math.sqrt(dx * dx + c * c + dz * dz);
       return id[k] = g.v(I.x0 + i * c, H[k], I.z0 + j * c, -dx / l, c / l, -dz / l, W[k * 2], W[k * 2 + 1], I.rock, W[k * 2] > .3 ? 1 : 0, GK.isle, I.way); };
-    for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const k = j * nx + i; if (max(H[k], H[k + 1], H[k + nx], H[k + nx + 1]) > SEA - .9) g.quad(V(k), V(k + nx), V(k + nx + 1), V(k + 1)); }
-    const geo = g.geo(); geo.computeBoundingSphere(); geos.push(geo);
-    for (const [s, m] of [[P.scene, ground.mat.main], [P.env, ground.mat.env], [P.shadow, ground.mat.shadow]]) { const o = new THREE.Mesh(geo, m); o.renderOrder = 5; s.add(o); }
+    const net = n => { for (let j = 0; j < nz - 1; j += n) for (let i = 0; i < nx - 1; i += n) { const e = min(i + n, nx - 1), f = min(j + n, nz - 1), k = [j * nx + i, f * nx + i, f * nx + e, j * nx + e]; if (max(...k.map(q => H[q])) > SEA - .9) g.quad(...k.map(V)); } };
+    net(1); const fine = g.i.length; net(4); const all = g.i, geo = (g.i = all.slice(0, fine), g.geo()), far = new THREE.BufferGeometry(); for (const k in geo.attributes) far.setAttribute(k, geo.attributes[k]); far.setIndex(all.slice(fine)); geo.computeBoundingSphere(); far.boundingSphere = geo.boundingSphere; geos.push(geo);
+    const mesh = (s, m, q) => { const o = new THREE.Mesh(q, m); o.renderOrder = 5; s.add(o); return o; }, { main, env, shadow } = ground.mat; mesh(P.env, env, far); ground.nets.push({ I, r: geo.boundingSphere.radius, near: [mesh(P.scene, main, geo), mesh(P.shadow, shadow, geo)], far: [mesh(P.scene, main, far), mesh(P.shadow, shadow, far)] });
   }
   return geos;
 }
+// which of the two meshes of every island is shown
+export function isleLook(ground, cam, lod = 1) { for (const { I, r, near, far } of ground.nets) { const n = Math.hypot(cam.x - I.x, cam.y, cam.z - I.z) - r < 380 * lod; for (const o of near) o.visible = n; for (const o of far) o.visible = !n; } }
 
-// how shallow the water is all over the square: 0 where it is 8 metres deep or more, 255 where there is none
+// how shallow the water is all over the square: 0 where it is 8 metres deep or more, 255 where there is none; it fades out at the rim of an island's rectangle, which nobody shall see from above
 export function shoals(ground, N = 2048) {
   const d = new Uint8Array(N * N), s = WATERS.w / N;
-  for (const I of ISLES) for (let j = ceil((I.z0 - WATERS.z0) / s); j < (I.z1 - WATERS.z0) / s - 1; j++) for (let i = ceil((I.x0 - WATERS.x0) / s); i < (I.x1 - WATERS.x0) / s - 1; i++) { const x = WATERS.x0 + (i + .5) * s, z = WATERS.z0 + (j + .5) * s; if (x < I.x1 && z < I.z1) d[j * N + i] = clamp(1 - (SEA - I.at(x, z)) / 8, 0, 1) * 255; }
+  for (const I of ISLES) for (let j = ceil((I.z0 - WATERS.z0) / s); j < (I.z1 - WATERS.z0) / s - 1; j++) for (let i = ceil((I.x0 - WATERS.x0) / s); i < (I.x1 - WATERS.x0) / s - 1; i++) { const x = WATERS.x0 + (i + .5) * s, z = WATERS.z0 + (j + .5) * s; if (x < I.x1 && z < I.z1) d[j * N + i] = clamp(1 - (SEA - I.at(x, z)) / 8, 0, 1) * 255 * smooth(4, 26, min(x - I.x0, I.x1 - x, z - I.z0, I.z1 - z)); }
   const t = new THREE.DataTexture(d, N, N, THREE.RedFormat, THREE.UnsignedByteType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; ground.sea.tShoal.value = t; ground.sea.uShoal.value.set(WATERS.x0, WATERS.z0, WATERS.w);
 }
 

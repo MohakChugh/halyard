@@ -1,7 +1,7 @@
 // Explore: no missions, only the world, its milestones, and a voice that asks now and then whether you have seen this yet.
 // What there is, and when it counts, is written in milestones.js. Here it is watched (during a story too, without a word), ticked off, offered, and pointed out on the map.
 import { here } from '../world/here.js'; import { VOICE } from './tales.js'; import { milesOf } from './milestones.js';
-const { hypot, abs, min, max, round, atan2, PI } = Math, AFLOAT = ['boat', 'sail', 'longboat', 'matboat'], ROAD = ['car', 'bus', 'tuk'], LOOK = .2 /* seconds between two looks */, far = (a, b) => hypot(a.x - b.x, a.z - b.z);
+const { hypot, abs, min, max, round, atan2, PI } = Math, AFLOAT = ['boat', 'sail', 'longboat', 'matboat', 'dragonboat'], ROAD = ['car', 'bus', 'tuk'], LOOK = .2 /* seconds between two looks */, far = (a, b) => hypot(a.x - b.x, a.z - b.z);
 const fresh = () => ({ t: 0, it: null, kind: '', way: 0, off: 0, air: 0, top: 0, n0: 0, swing: 0, row: 0, pit: 1e9, low0: null, wallT: 0, sun: 0, dawn: 0, tod: 0, had: null, steps: [], ...calm() });
 // what is over in a moment: kept until the next look
 const calm = () => ({ leap: 0, fast: 0, speed: 0, fall: 0, drop: 0, swung: 0, rowed: 0, horn: 0, launch: 0, ledge: 0, burst: 0, threw: 0, map: 0, cross: 0 });
@@ -99,7 +99,7 @@ export class Explore {
     if (m.when === 'find') { const q = least(W.tokens.map(([x, y, z], i) => ({ x, y, z, i })).filter(o => !d.tok[o.i])); return q && { p: { x: q.x, y: q.y, z: q.z }, r: 0, tok: q.i }; }
     if (m.when !== 'cross' || !here.edge) return null; /* the nearest side of this land */ const [a, b, c, e] = here.edge, l = [[p.x - a, a, p.z], [c - p.x, c, p.z], [p.z - b, p.x, b], [e - p.z, p.x, e]].reduce((q, r) => r[0] < q[0] ? r : q); return { p: { x: l[1], y: max(p.y, 40), z: l[2] }, r: 0, out: true }; }
   // the car for an empty road waits at its edge, a run-up before the place. It is the same one until somebody has driven off with it
-  start(m) { const { rides: R } = this.G; if (m.near !== 'car') return null; if (R.extra.includes(this.cars[m.id])) return R.of(this.cars[m.id]); const c = this.cars[m.id] = R.verge(m.at[0], m.at[2], 240); return c && R.add(c); }
+  start(m) { const { rides: R } = this.G; if (m.near !== 'car') return null; if (R.extra.includes(this.cars[m.id])) return R.of(this.cars[m.id]); const c = this.cars[m.id] = m.from ? R.field(...m.from) : R.verge(m.at[0], m.at[2], m.run ?? 240); return c && R.add(c); }
   // where the marker of a goal is: on the vehicle, and once somebody sits in it at the place it is needed for
   spot(a) { return a.on && a.then ? a.then : a.ride ?? a.p; }
   // the marker: where it is comes from the vehicle as long as that moves. A hidden place is only marked roughly
@@ -124,9 +124,11 @@ export class Explore {
   go() {
     const { G, aim: a } = this; if (!a) return; this.on({ type: 'map' }); if (a.ride) return G.rides.go(a.ride); const to = a.D ? [...G.world.masts.find(o => o.D === a.D).at] : a.to ?? this.stand(a.view ?? [, a.p.x, a.p.y, a.p.z, 0, 0]); if (!to) return;
     G.warp(to.slice(0, 3), () => { this.weather(a.m); if (to[4] !== undefined) G.cam.pitch = to[4]; }, to[3]); }
-  // a dry spot from which a place can be seen, for those that do not say where to stand. Null if there is none
+  // a dry spot in a place or from which it can be seen, for those that do not say where to stand. Null if there is none
   stand([, x, y, z, a, b]) {
-    const { col } = this.G, o = {}; for (const r of b ? [a + (b - a) * .35, a + (b - a) * .15, a + (b - a) * .7] : [0, 4, 9, 16]) for (let i = 0; i < 24; i++) {
+    const { col } = this.G, o = {}; /* first on its own level: many hidden places are under a roof or high up, and whoever wants to go back wants to stand in them, not below */ if (!b) for (const r of [0, 1.5, 3, 5]) for (let i = 0; i < 12; i++) {
+      const w = i * PI / 6, X = x + Math.sin(w) * r, Z = z + Math.cos(w) * r, f = col.floor(X, Z, y + 1.4, o).y; if (abs(f - y) < 1.8 && col.water(X, Z) <= f && col.clear(X, f, Z, .5) && abs(col.floor(X + .5, Z, f + 1, o).y - f) < .5) return [X, f + .02, Z, r ? atan2(x - X, z - Z) : undefined]; }
+    for (const r of b ? [a + (b - a) * .35, a + (b - a) * .15, a + (b - a) * .7] : [0, 4, 9, 16]) for (let i = 0; i < 24; i++) {
       const w = i * PI / 12, X = x + Math.sin(w) * r, Z = z + Math.cos(w) * r, f = col.floor(X, Z, r ? max(col.floor(X, Z, 3).y, 0) + 3 : y + 3, o).y; if (col.water(X, Z) > f || !col.clear(X, f, Z, .6) || abs(col.floor(X + .6, Z, f + 1, o).y - f) > .5) continue;
       const dx = x - X, dy = y - f - 1.6, dz = z - Z, l = hypot(dx, dy, dz) || 1, h = b && col.ray(X, f + 1.6, Z, dx / l, dy / l, dz / l, l, o); if (h && h.t < l * .8) continue; return [X, f + .02, Z, r ? atan2(dx, dz) : undefined, r ? min(.5, atan2(dy, hypot(dx, dz)) * .5) : undefined]; }
     return null; }

@@ -5,7 +5,7 @@ import { surface } from './mats.js';
 import { U } from './glsl.js';
 const { sin, cos, min, max, abs, hypot, PI } = Math, TAU = PI * 2, X1 = [1, 0, 0];
 // materials; and TAIL as a joint: it hangs behind the rest and swings the wider the longer it is
-const STICK = 0, CLOTH = 1, PAPER = 2, FEATHER = 3, RUBBER = 4, FLAME = 5, PETAL = 6, STRAW = 7, FOLDED = 8, DOWN = 9, METAL = 10, WATER = 11, TAIL = 9;
+const STICK = 0, CLOTH = 1, PAPER = 2, FEATHER = 3, RUBBER = 4, FLAME = 5, PETAL = 6, STRAW = 7, FOLDED = 8, DOWN = 9, METAL = 10, WATER = 11, HAIR = 12, TAIL = 9;
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -29,7 +29,7 @@ class Shape {
       const u = a / nu, v = b / nv, at = (du, dv) => f(lim(u + du), lim(v + dv)), along = nrm(sub(at(0, e), at(0, -e)));
       let n = cross(sub(at(e, 0), at(-e, 0)), sub(at(0, e), at(0, -e)));
       if (len(n) < 1e-11) { // a pole: a look a little beside it
-        const w = v < .5 ? .03 : -.03, q = nu > 2 ? .25 : 0; n = cross(sub(at(e + q, w), at(-e + q, w)), sub(at(0, w + e), at(0, w - e))); if (len(n) < 1e-11) n = [0, 1, 0];
+        const w = v < .5 ? .03 : -.03; n = cross(sub(at(e, w), at(-e, w)), sub(at(0, w + e), at(0, w - e))); if (len(n) < 1e-11) n = [0, 1, 0];
       }
       n = nrm(n); this.P.push(...f(u, v)); this.N.push(...n.map(x => x * 127), 0); this.T.push(...along.map(x => x * 127), 0);
       this.C.push(...this.c); this.M.push(this.m, loose(u, v) * 255, this.j, this.h); this.U.push(...uv(u, v)); this.n++;
@@ -57,7 +57,8 @@ class Shape {
   // one feather from root towards dir, bent down by droop at its tip. up: which way its upper side looks. foot: how much of its narrow root is hidden (0 to 1)
   quill(root, dir, L, w, up, droop, nv, foot = 0) {
     const d = nrm(dir), s = nrm(cross(d, up)), n = cross(s, d);
-    return this.skin((u, v) => { const x = u * 2 - 1; return add(add(add(root, d, L * v), s, x * w / 2), n, -droop * L * v * v - x * x * w * .10); }, 2, nv, (u, v) => [u * 2 - 1, foot + (1 - foot) * v]);
+    const at = (u, v) => { const x = u * 2 - 1; return add(add(add(root, d, L * v), s, x * w / 2), n, -droop * L * v * v - x * x * w * .10); };
+    return this.skin(at, 2, nv, (u, v) => [u * 2 - 1, foot + (1 - foot) * v]);
   }
   // a box between two corners
   box(x0, y0, z0, x1, y1, z1) {
@@ -93,30 +94,38 @@ const SHAPE = {
       const f = (u, v) => { const p = mix(mix(low ? O : A, low ? C : O, v), B, u); p[2] -= (low ? .13 * sin(PI / 2 * v) : .075 * sin(PI * v)) * sin(PI * u) ** .8; return p; };
       b.of(CLOTH, 0xffffff, 1).skin(s > 0 ? f : (u, v) => f(1 - u, v), 12 * k, 14 * k, (u, v) => [edge(f(s > 0 ? u : 1 - u, v)), 0], (u, v) => low * v * sin(PI * u) ** .7);
     }
-    b.of(STICK, 0xb98a4c).tube(t => add(mix(A, C, t), [0, 0, 1], -.006 + .012 * sin(PI * t)), .0058, 6, 6).tube(t => { const x = (t * 2 - 1) * .71; return [x, .20, -.17 * (x / .70) ** 2 - .008]; }, .0052, 10, 6);
+    b.of(STICK, 0xb98a4c).tube(t => add(mix(A, C, t), [0, 0, 1], -.006 + .012 * sin(PI * t)), .0058, 6, 6);
+    b.tube(t => { const x = (t * 2 - 1) * .71; return [x, .20, -.17 * (x / .70) ** 2 - .008]; }, .0052, 10, 6);
     if (k > .5) { const T = [0, .12, .52]; b.of(STICK, 0xe8e2d4); for (const y of [.46, -.36]) b.tube(t => mix([0, y, .004], T, t), .0013, 2, 4); }
-    const ribbon = (at, d, L, w, own) => b.of(CLOTH, own ? 0xffffff : 0xf4e9d2, own, TAIL, w * 400).skin((u, v) => add(add(at, d, L * v), X1, (u - .5) * w * (1 - .35 * v)), 2, L * 15 * k, (u, v) => [u * 2 - 1, L * v], () => 1);
+    const ribbon = (at, d, L, w, own) => b.of(CLOTH, own ? 0xffffff : 0xf4e9d2, own, TAIL, w * 400)
+      .skin((u, v) => add(add(at, d, L * v), X1, (u - .5) * w * (1 - .35 * v)), 2, L * 15 * k, (u, v) => [u * 2 - 1, L * v], () => 1);
     ribbon(C, nrm([0, -.96, -.24]), 3.4, .085, 1); ribbon(add(C, [.012, .02, .01]), nrm([.07, -.98, -.14]), 2.3, .060, 0);
     for (const s of [-1, 1]) ribbon(tip(s), nrm([.14 * s, -.90, -.40]), 1.15, .045, s > 0 ? 1 : 0);
   },
   // body, head, a fan of twelve tail feathers, and on each side an arm with nine feathers and a hand with ten, both under rows of smaller ones
   dove(b) {
     const k = b.fine, near = k > .5, at = [0, .08, .18, .28, .42, .56, .72, .88, 1], along = l => curve(at.map((a, i) => [a, l[i]]));
-    const z = along([.174, .160, .135, .108, .070, .020, -.045, -.105, -.148]), y = along([.053, .057, .060, .050, .026, .009, .011, .022, .028]), r = along([.003, .0195, .0255, .0225, .041, .053, .045, .025, .008]);
+    const z = along([.174, .160, .135, .108, .070, .020, -.045, -.105, -.148]), y = along([.053, .057, .060, .050, .026, .009, .011, .022, .028]);
+    const r = along([.003, .0195, .0255, .0225, .041, .053, .045, .025, .008]);
     b.of(DOWN, 0xf6f4ef).skin((u, v) => { const a = u * TAU, q = max(1e-4, r(v)); return [cos(a) * q, y(v) + sin(a) * q * .94, z(v)]; }, 14 * k, 18 * k);
     b.of(STICK, 0x9a6f66).tube(t => [0, .054 - .007 * t * t, .168 + .026 * t], t => .0058 * (1 - t) + .0006, 3, 6);
     if (near) for (const s of [-1, 1]) b.of(RUBBER, 0x140c08).turn(v => .0052 * sin(PI * v) + 1e-5, v => .064 + .0052 * -cos(PI * v), 7, 5, { x: .0205 * s, z: .1455 });
     for (let i = 0, n = near ? 12 : 5; i < n; i++) {
-      const a = (i / (n - 1) - .5) * 1.15; b.of(FEATHER, 0xf8f6f1).quill([sin(a) * .010, .029 + .002 * cos(a * 2), -.128], [sin(a), -.03, -cos(a)], .135 - .012 * abs(a), near ? .032 : .06, [0, 1, 0], .05, 4 * k);
+      const a = (i / (n - 1) - .5) * 1.15, root = [sin(a) * .010, .029 + .002 * cos(a * 2), -.128];
+      b.of(FEATHER, 0xf8f6f1).quill(root, [sin(a), -.03, -cos(a)], .135 - .012 * abs(a), near ? .032 : .06, [0, 1, 0], .05, 4 * k);
     }
     for (const s of [1, -1]) {
       const arm = s > 0 ? 1 : 3, hand = arm + 1, up = [0, s, 0], N = near ? 9 : 2, H = near ? 10 : 3;
       // the bones under a smooth skin: thick in front and thin behind
       const over = (x0, x1, z0, d) => (u, v) => {
-        const w = v * 2 - 1, t = s > 0 ? u : 1 - u, m = abs(w), th = .0080 * (1 - .5 * t) * sin(PI * min(1, .12 + m * .88)) ** .8 * (m > .98 ? 0 : 1); return [s * (x0 + (x1 - x0) * t), .035 + (w < 0 ? -th : th), z0(t) - d(t) * (1 - m)];
+        const w = v * 2 - 1, t = s > 0 ? u : 1 - u, m = abs(w), th = .0080 * (1 - .5 * t) * sin(PI * min(1, .12 + m * .88)) ** .8 * (m > .98 ? 0 : 1);
+        return [s * (x0 + (x1 - x0) * t), .035 + (w < 0 ? -th : th), z0(t) - d(t) * (1 - m)];
       };
       b.of(DOWN, 0xfbf9f5, 0, arm).skin(over(.020, .158, t => .052 + .040 * t, t => .050 - .012 * t), 6 * k, 10 * k);
-      for (let i = 0; i < N; i++) { const t = (i + .5) / N; b.of(FEATHER, 0xf8f6f1, 0, arm).quill([s * (.028 + .125 * t), .0345 + .0012 * (i & 1), .030 + .030 * t], [s * .12 * t, -.02, -1], .118 + .010 * t, near ? .035 : .075, up, .10, 4 * k); }
+      for (let i = 0; i < N; i++) {
+        const t = (i + .5) / N, root = [s * (.028 + .125 * t), .0345 + .0012 * (i & 1), .030 + .030 * t];
+        b.of(FEATHER, 0xf8f6f1, 0, arm).quill(root, [s * .12 * t, -.02, -1], .118 + .010 * t, near ? .035 : .075, up, .10, 4 * k);
+      }
       b.of(DOWN, 0xfbf9f5, 0, hand).skin(over(.152, .222, t => .092 - .022 * t, t => .046 - .034 * t), 4 * k, 10 * k);
       for (let i = 0; i < H; i++) {
         const t = (i + .5) / H, a = .20 + 1.12 * t, w = (near ? .031 : .055) * (1 - .28 * t), L = .122 + .046 * sin(PI * min(1, t * .8 + .12));
@@ -124,7 +133,8 @@ const SHAPE = {
       }
       // the smaller feathers over their roots, above and below
       if (near) for (const h of [1, -1]) for (const row of [0, 1]) for (let i = 0; i < 13; i++) {
-        const t = (i + (row ? .5 : 0)) / 13, out = t > .60, q = out ? (t - .60) / .40 : t / .60, a = out ? .16 + 1.0 * q : .10 * q, x = out ? .156 + .058 * q : .026 + .128 * q, z0 = out ? .070 + .006 * q : .034 + .034 * q;
+        const t = (i + (row ? .5 : 0)) / 13, out = t > .60, q = out ? (t - .60) / .40 : t / .60, a = out ? .16 + 1.0 * q : .10 * q;
+        const x = out ? .156 + .058 * q : .026 + .128 * q, z0 = out ? .070 + .006 * q : .034 + .034 * q;
         b.of(FEATHER, 0xfcfaf6, 0, out ? hand : arm).quill([s * x, .035 + h * (.0052 - .0016 * row), z0 + .006 - .016 * row], [s * sin(a), -.05 * h, -cos(a)], row ? .064 : .040, .026, up, 0, 2, .30);
       }
     }
@@ -159,8 +169,17 @@ const SHAPE = {
   jet(b) { b.of(WATER, 0xffffff, 0, 11).skin((u, v) => [cos(u * TAU) * .2, v, sin(u * TAU) * .2], 12 * b.fine, 20 * b.fine); },
   // two wheels on a rope, and a bar to hold on to under it
   trolley(b) {
-    const G = 0x9aa0a6; for (const z of [-.062, .062]) b.of(METAL, 0xc4c8cc).skin((u, v) => { const a = u * TAU, r = .034 - .008 * sin(PI * v); return [(v - .5) * .020, .030 + sin(a) * r, z + cos(a) * r]; }, 16, 4).of(METAL, 0x5a5f64).tube(t => [(t - .5) * .064, .030, z], .007, 1, 8);
-    for (const s of [-1, 1]) b.of(METAL, G).box(s * .018 - .003, -.050, -.088, s * .018 + .003, .062, .088).box(s * .018 - .003, -.085, -.020, s * .018 + .003, -.050, .020);
+    const G = 0xc9ced2, RED = 0xc8402c; for (const z of [-.062, .062]) {
+      b.of(METAL, 0xc4c8cc).skin((u, v) => { const a = u * TAU, r = .034 - .008 * sin(PI * v); return [(v - .5) * .020, .030 + sin(a) * r, z + cos(a) * r]; }, 16, 4);
+      b.of(METAL, 0x5a5f64).tube(t => [(t - .5) * .064, .030, z], .007, 1, 8);
+    }
+    // two cheeks with round corners that get narrower towards the bar, held together by bolts
+    const rim = (a, k = (abs(cos(a)) ** 4 + abs(sin(a)) ** 4) ** -.25, q = sin(a) * k) => [.004 + q * (q > 0 ? .058 : .092), cos(a) * k * .088 * (q < 0 ? 1 - .62 * q * q : 1)];
+    for (const s of [-1, 1]) {
+      const out = s * .0205, inn = s * .0155, face = (x, w) => b.skin((u, v) => { const [y, z] = rim(w * u * TAU); return [x, .004 + (y - .004) * v, z * v]; }, 32, 1);
+      b.of(METAL, RED); face(out, s); face(inn, -s); b.skin((u, v) => { const [y, z] = rim(-s * u * TAU); return [inn + (out - inn) * v, y, z]; }, 32, 1); b.of(METAL, 0x8d9297);
+      for (const [y, z, r] of [[.030, -.062, .011], [.030, .062, .011], [-.036, 0, .0075], [-.070, 0, .0095]]) b.tube(t => [out + s * .005 * (1 - (1 - t) ** 3), y, z], t => t > .99 ? 0 : r, 4, 6);
+    }
     b.of(METAL, G).tube(t => [(t - .5) * .070, -.070, 0], .006, 1, 8).tube(t => [0, -.070 - .062 * t, 0], .008, 1, 8).tube(t => [(t - .5) * .66, -.140, 0], .0125, 2, 10);
     for (const s of [-1, 1]) b.of(RUBBER, 0x1b1c1f).tube(t => [s * (.085 + .215 * t), -.140, 0], t => .0175 + .0014 * sin(t * 60) + (t > .97 ? .005 : 0), 24, 10);
   },
@@ -182,9 +201,14 @@ const SHAPE = {
       b.of(STRAW, 0xffffff, 1).tube(t => add(add(o, d, (t - .5) * L * 1.6), [0, 1, 0], .025 * sin(PI * t)), .0024, 3, 3, (u, v) => [u + i, v]);
     }
   },
+  // a seed on its parachute of hairs
+  seed(b) {
+    b.of(STRAW, 0xc9a070).tube(t => [0, -.030 + .009 * t, 0], t => .0011 * sin(PI * min(1, .15 + t)) + .0002, 2, 4).tube(t => [0, -.021 + .021 * t, 0], .0003, 1, 3);
+    b.of(HAIR, 0xffffff); for (const h of [.42, .62]) b.skin((u, v) => { const a = u * TAU, r = .0175 * v; return [cos(a) * r, r * h * (1 - .35 * v), sin(a) * r]; }, 14, 2, (u, v) => [u + h, v]);
+  },
   straw(b) { b.of(STRAW, 0xffffff, 1).tube(t => [.006 * sin(PI * t), .010 * sin(PI * t * 1.3), (t - .5) * .23], .0022, 4, 4, (u, v) => [u, v]); }
 };
-const SMALL = /petal|leaf|straw|tuft/;
+const SMALL = /petal|leaf|straw|tuft|seed/;
 
 const VS = /* glsl */`
 in vec3 position; in vec4 aN,aT,aC,aM; in vec2 aU;
@@ -213,8 +237,14 @@ void wing(inout vec3 p,inout vec3 n,int j,float beat,float open){
  p-=q; p.x*=1.0-.45*shut; float g=(f*.35+.22*shut)*s; yaw(p,g); yaw(n,g); roll(p,a*s); roll(n,a*s); p+=q; p.y+=.014*shut;
 }
 // water in the air: w: how far round and how high, ph: from 0 (it begins) to 1 (it has fallen back)
-vec3 crown(vec2 w,float ph,float sd){ float a=w.x*6.2832,v=w.y,g=sqrt(ph),f=.5+.5*sin(a*9.0+sd*2.0+sin(a*4.0+sd)*1.6); f*=f*f; float y=5.0*ph*(1.0-ph)*(.74+.26*sin(a*2.0+sd*3.0))*v*(1.0+.65*f*v),r=mix(.22+.62*g,.30+1.05*g+.22*f*v,v); return vec3(cos(a)*r,y-.06,sin(a)*r); }
-vec3 column(vec2 w,float ph,float sd){ float a=w.x*6.2832,v=w.y,r=(.20-.11*v)*(1.0+.35*sin(v*11.0-ph*9.0+sd))*(1.0-.9*smoothstep(.93,1.0,v))*(1.0-.4*ph)+.30*exp(-v*14.0); return vec3(cos(a)*r+.07*v*sin(ph*5.0+sd*2.0),9.2*ph*(1.0-ph)*v-.05,sin(a)*r+.07*v*cos(ph*4.0+sd*3.0)); }
+vec3 crown(vec2 w,float ph,float sd){
+ float a=w.x*6.2832,v=w.y,g=sqrt(ph),f=.5+.5*sin(a*9.0+sd*2.0+sin(a*4.0+sd)*1.6); f*=f*f;
+ float y=5.0*ph*(1.0-ph)*(.74+.26*sin(a*2.0+sd*3.0))*v*(1.0+.65*f*v),r=mix(.22+.62*g,.30+1.05*g+.22*f*v,v); return vec3(cos(a)*r,y-.06,sin(a)*r);
+}
+vec3 column(vec2 w,float ph,float sd){
+ float a=w.x*6.2832,v=w.y,r=(.20-.11*v)*(1.0+.35*sin(v*11.0-ph*9.0+sd))*(1.0-.9*smoothstep(.93,1.0,v))*(1.0-.4*ph)+.30*exp(-v*14.0);
+ return vec3(cos(a)*r+.07*v*sin(ph*5.0+sd*2.0),9.2*ph*(1.0-ph)*v-.05,sin(a)*r+.07*v*cos(ph*4.0+sd*3.0));
+}
 vec3 thrown(int j,vec2 w,float ph,float sd){ return j==10?crown(w,ph,sd):column(w,ph,sd); }
 void form(inout vec3 p,inout vec3 n,float t,float beat){
  int m=int(aM.x+.5),j=int(aM.z+.5); float loose=aM.y/255.0,sd=iC.y*6.2832,open=iC.z;
@@ -253,7 +283,8 @@ void paper(inout Surf s,vec3 own,float sd,float glow,bool back){
  if(boat) E=min(1.7,.10+.0052*(.45+.55*abs(dot(normalize(d),vO)))/(dd+.0016)); else E=.10+.62*min(1.7,.105*(.12+max(0.0,dot(normalize(d),-vO)))/(dd+.022));
  float th=atan(vL.z,vL.x),r=length(vL.xz); vec2 w=boat?vL.zy+vL.x:vec2(th*.30,vL.y); vec4 a=texture(tNoise,w*1.7+sd),b=texture(tNoise,w*9.0-sd);
  if(boat){ thick=.45*line(vU.x-.0005,.0012)+.22*smoothstep(.006,.0,vL.y-.012); s.N=bump(vP,s.N,.0011*a.r+.0004*b.r); }
- else { float g=abs(fract(th*.63662+.5)-.5)*1.5708*r; thick=.55*smoothstep(.0065,.0050,g)+.16*line(vL.y-.30,.0014)+.16*line(vL.y-.61,.0014)+.35*smoothstep(.022,.016,vL.y)+.5*smoothstep(.05,.0,r)*step(.8,vL.y);
+ else { float g=abs(fract(th*.63662+.5)-.5)*1.5708*r; thick=.55*smoothstep(.0065,.0050,g)+.16*line(vL.y-.30,.0014)+.16*line(vL.y-.61,.0014);
+  thick+=.35*smoothstep(.022,.016,vL.y)+.5*smoothstep(.05,.0,r)*step(.8,vL.y);
   float c1=abs(texture(tNoise,w*2.3+sd*3.0).r-.5),c2=abs(texture(tNoise,w*6.1-sd).g-.5); s.N=bump(vP,s.N,.011*c1+.0045*c2+.0010*thick); thick+=.30*(c1+c2)*(1.0-thick); }
  float wick=.90+.07*sin(uTime*8.3+sd*41.0)*sin(uTime*5.1+sd*17.0)+.05*sin(uTime*23.0+sd*90.0),fib=.78+.30*a.g+.16*b.g;
  vec3 fire=vec3(1.0,.70,.30)*mix(vec3(1),own/max(max(own.r,own.g),own.b),.40); fire=pow(fire,vec3(1.0+.75*(1.0-min(1.0,E*1.3))+.7*thick));
@@ -265,6 +296,29 @@ void feather(inout Surf s,float sd){
  if(abs(x)>w-.45*smoothstep(.72,.80,gap)*smoothstep(.35,.8,y)) discard;
  float ba=.5+.5*sin((y*60.0-abs(x)*11.0)*3.14159); s.alb*=mix(1.0,.88+.18*ba,smoothstep(1.2,.3,fwidth(y)*60.0))*mix(1.0,.74,smoothstep(.45,1.0,abs(x)/max(w,.05))*.8);
  s.alb=mix(s.alb,vec3(.42,.34,.24),line(x,.06)*.45*(1.0-y)); s.trans=.30; s.rough=.58; s.ao=.80+.20*y; }
+// the small feathers of the body, in rows
+void down(inout Surf s,vec3 n0){
+ vec4 t=texture(tNoise,vL.zy*7.0+vL.x*5.0),u=texture(tNoise,vL.zx*vec2(21.0,33.0)); vec2 q=vec2(vL.x*2.0+vL.y,vL.z)/vec2(.020,.013); q.x+=.5*mod(floor(q.y),2.0);
+ float sc=smoothstep(.75,.35,length((fract(q)-vec2(.5,.0))*vec2(1.0,.8))),fine=smoothstep(.6,.15,fwidth(q.y)); s.N=bump(vP,s.N,(u.r*.0011+t.r*.0009)*fine);
+ s.alb*=.88+.09*t.r+.05*mix(.5,sc,fine); s.rough=.72; s.trans=.16; s.ao=mix(.72,1.0,smoothstep(-.9,.3,n0.y)); }
+// a flame: blue at the foot, brightest where one looks through most of it
+void burn(inout Surf s,float c,float glow){
+ float k=vU.y; vec3 e=mix(vec3(1.0,.34,.05),vec3(1.0,.80,.42),c*(1.0-.45*k)); e=mix(vec3(.06,.13,.45),e,smoothstep(.02,.22,k));
+ s.alb=vec3(0); s.spec=0.0; s.emi=e*mix(7.0,20.0,uLit)*(.35+.65*c)*max(glow,0.0)*smoothstep(1.02,.75,k); }
+// petals and leaves: veins, a paler foot, a brown spot here and there
+void petal(inout Surf s,float sd){
+ float x=vU.x,y=vU.y,v=line(x,.05)*.5+.30*smoothstep(.75,1.0,sin((y*9.0-abs(x)*2.6)*6.2832))*smoothstep(.12,.03,fwidth(y)); vec4 t=texture(tNoise,vec2(x*.4,y*.7)+sd*7.0);
+ s.alb*=mix(1.12,.62,smoothstep(.42,.0,y)*.7)*(.80+.38*t.r); s.alb=mix(s.alb,s.alb*vec3(.72,.60,.52),v*.6+.35*smoothstep(.62,.80,t.g)); s.trans=.75; s.rough=.55; s.spec=.04; }
+// thin water: it tears into holes and drops while it falls, foam makes it white
+void water(inout Surf s,float sd,float ph){
+ float v=vU.y,a,b,f; vec2 q=vec2(vU.x*(vC.a>.5?2.0:8.0),v*2.2); a=texture(tNoise,q*.31+sd-vec2(0,ph*.4)).r; b=texture(tNoise,q*1.3-sd).g; f=a*.6+b*.4;
+ float hole=smoothstep(-.07,.07,f-mix(.12,.78,ph*ph)-.16*v*ph),foam=sat(smoothstep(.42,.72,b)*.7+v*.35+ph*.3);
+ if(ign(gl_FragCoord.xy+fract(uTime*7.31)*61.0)>hole*mix(.42,.95,foam)*smoothstep(1.0,.86,ph)) discard;
+ s.N=bump(vP,s.N,.05*a+.012*b); s.alb=mix(vec3(.42,.55,.58),vec3(.90,.94,.95),foam); s.trans=.8; s.rough=.10; s.spec=.03; s.sh=sunShadow(vP+uSun*.8,uSun); }
+// hairs that spread from one point: as many as the eye can tell apart from here, every one at least a dot wide
+void hairs(inout Surf s){
+ float x=vU.x+.002*sin(vU.y*11.0+vU.x*70.0),f=fwidth(x),n=clamp(exp2(floor(log2(.28/max(f,1e-5)))),6.0,96.0),h=abs(fract(x*n+.5)-.5);
+ if(h>max(.55*f*n,.045)) discard; s.trans=.9; s.rough=.7; s.spec=.03; }
 void main(){
  int m=int(vK.x+.5); vec3 V=normalize(cameraPosition-vP),N=normalize(vN),n0=N; bool back=dot(N,V)<0.0; if(back) N=-N; vec3 own=unpackRGB(vK.y); float sd=vK.z,glow=vK.w,clear=0.0;
  Surf s=surf(vP,N,V); s.alb=vC.rgb*vC.rgb*mix(vec3(1),own,vC.a); s.rough=.62; s.spec=.035; s.mono=.45;
@@ -272,21 +326,19 @@ void main(){
  if(m==1) cloth(s,sd);
  else if(m==2||m==8) paper(s,own,sd,glow,back);
  else if(m==3) feather(s,sd);
- else if(m==9){ /* the small feathers of the body */ vec4 t=texture(tNoise,vL.zy*7.0+vL.x*5.0),u=texture(tNoise,vL.zx*vec2(21.0,33.0)); vec2 q=vec2(vL.x*2.0+vL.y,vL.z)/vec2(.020,.013); q.x+=.5*mod(floor(q.y),2.0); vec2 g=fract(q)-vec2(.5,.0);
-  float sc=smoothstep(.75,.35,length(g*vec2(1.0,.8))),fine=smoothstep(.6,.15,fwidth(q.y)); s.N=bump(vP,N,(u.r*.0011+t.r*.0009)*fine); s.alb*=.88+.09*t.r+.05*mix(.5,sc,fine); s.rough=.72; s.trans=.16; s.ao=mix(.72,1.0,smoothstep(-.9,.3,n0.y)); }
- else if(m==4){ /* rubber: deeper in colour where it is thick */ s.alb=pow(s.alb,vec3(1.0+.55*smoothstep(.10,.0,vL.y)+.28*smoothstep(.44,.462,vL.y)))*mix(.62,1.0,pow(max(dot(N,V),0.0),.6)); s.trans=.85*vC.a; s.rough=.20; clear=1.0; }
- else if(m==5){ float k=vU.y,c=pow(max(dot(N,V),0.0),1.2); vec3 e=mix(vec3(1.0,.34,.05),vec3(1.0,.80,.42),c*(1.0-.45*k)); e=mix(vec3(.06,.13,.45),e,smoothstep(.02,.22,k));
-  s.alb=vec3(0); s.spec=0.0; s.emi=e*mix(7.0,20.0,uLit)*(.35+.65*c)*max(glow,0.0)*smoothstep(1.02,.75,k); }
- else if(m==6){ /* petals and leaves: veins, a paler foot, a brown spot here and there */ float x=vU.x,y=vU.y,v=line(x,.05)*.5+.30*smoothstep(.75,1.0,sin((y*9.0-abs(x)*2.6)*6.2832))*smoothstep(.12,.03,fwidth(y)); vec4 t=texture(tNoise,vec2(x*.4,y*.7)+sd*7.0);
-  s.alb*=mix(1.12,.62,smoothstep(.42,.0,y)*.7)*(.80+.38*t.r); s.alb=mix(s.alb,s.alb*vec3(.72,.60,.52),v*.6+.35*smoothstep(.62,.80,t.g)); s.trans=.75; s.rough=.55; s.spec=.04; }
- else if(m==11){ /* thin water: it tears into holes and drops while it falls, foam makes it white */ float v=vU.y,ph=glow; vec2 q=vec2(vU.x*(vC.a>.5?2.0:8.0),v*2.2); float a=texture(tNoise,q*.31+sd-vec2(0,ph*.4)).r,b=texture(tNoise,q*1.3-sd).g,f=a*.6+b*.4;
-  float hole=smoothstep(-.07,.07,f-mix(.12,.78,ph*ph)-.16*v*ph),foam=sat(smoothstep(.42,.72,b)*.7+v*.35+ph*.3); if(ign(gl_FragCoord.xy+fract(uTime*7.31)*61.0)>hole*mix(.42,.95,foam)*smoothstep(1.0,.86,ph)) discard;
-  s.N=bump(vP,N,.05*a+.012*b); s.alb=mix(vec3(.42,.55,.58),vec3(.90,.94,.95),foam); s.trans=.8; s.rough=.10; s.spec=.03; s.sh=sunShadow(vP+uSun*.8,uSun); clear=1.0; }
+ else if(m==9) down(s,n0);
+ else if(m==4){ /* rubber: deeper in colour where it is thick */ s.alb=pow(s.alb,vec3(1.0+.55*smoothstep(.10,.0,vL.y)+.28*smoothstep(.44,.462,vL.y)));
+  s.alb*=mix(.62,1.0,pow(max(dot(N,V),0.0),.6)); s.trans=.85*vC.a; s.rough=.20; clear=1.0; }
+ else if(m==5) burn(s,pow(max(dot(N,V),0.0),1.2),glow);
+ else if(m==6) petal(s,sd);
+ else if(m==11){ water(s,sd,glow); clear=1.0; }
  else if(m==10){ vec4 t=texture(tNoise,vL.zy*9.0+vL.x*7.0); s.metal=1.0; s.alb*=.70+.35*t.r; s.rough=.26+.30*t.g; }
+ else if(m==12) hairs(s);
  else if(m==7){ s.alb*=(.62+.7*hash11(sd*77.0))*(.80+.4*texture(tNoise,vec2(vU.x*.3,vU.y*1.3+sd)).r)*(1.0-.45*line(vU.y-.38,.012)); s.rough=.42; s.spec=.05; s.trans=.25; }
  else s.alb*=.80+.35*texture(tNoise,vL.xy*4.0+vL.z*3.0).r;
  vec4 c=shade(s,n0);
- if(clear>0.0){ /* its shine: the sky and the sun on the smooth skin */ float F=.04+.96*pow(1.0-max(dot(N,V),0.0),5.0); vec3 H=normalize(uSun+V); c.rgb+=envSample(reflect(-V,N),.06)*F*1.1+uSunCol*max(s.sh,0.0)*D_GGX(max(dot(N,H),0.0),.02)*.015*max(dot(N,uSun),0.0); }
+ if(clear>0.0){ /* its shine: the sky and the sun on the smooth skin */ float F=.04+.96*pow(1.0-max(dot(N,V),0.0),5.0); vec3 H=normalize(uSun+V);
+  c.rgb+=envSample(reflect(-V,N),.06)*F*1.1+uSunCol*max(s.sh,0.0)*D_GGX(max(dot(N,H),0.0),.02)*.015*max(dot(N,uSun),0.0); }
  emit(c,N,s.rough,velOf(vA,vB),1.0); }`;
 
 // all of them together. Every frame: put() for each thing, then flush()
@@ -294,16 +346,20 @@ export class Airy {
   constructor(P, cap = 96) {
     this.P = P; this.far = P.lean ? 14 : 34; this.k = {}; const mt = surface({ vs: VS, fs: FS, side: THREE.DoubleSide, uniforms: { tNoise: U.tNoise } });
     for (const n in SHAPE) this.k[n] = (SMALL.test(n) ? [1] : [1, .36]).map(fine => {
-      const b = new Shape(fine), N = SMALL.test(n) ? 260 : cap; SHAPE[n](b); const g = b.geo(), B = new THREE.InstancedInterleavedBuffer(new Float32Array(N * 16), 16, 1); B.setUsage(THREE.DynamicDrawUsage);
+      const b = new Shape(fine), N = SMALL.test(n) ? 260 : cap; SHAPE[n](b);
+      const g = b.geo(), B = new THREE.InstancedInterleavedBuffer(new Float32Array(N * 16), 16, 1); B.setUsage(THREE.DynamicDrawUsage);
       ['iA', 'iQ', 'iP', 'iC'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(B, 4, i * 4)));
-      const o = [[P.scene, mt.main], [P.shadow, mt.shadow]].slice(0, /crown|jet/.test(n) ? 1 : 2).map(([s, m]) => { const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.visible = false; s.add(e); return e; });
+      const o = [[P.scene, mt.main], [P.shadow, mt.shadow]].slice(0, /crown|jet|seed/.test(n) ? 1 : 2).map(([s, m]) => {
+        const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.visible = false; s.add(e); return e;
+      });
       return { g, B, N, n: 0, o };
     });
   }
   // o: { x, y, z, px, py, pz: where it was a frame ago, q: its turn as four numbers, a: its own number from 0 to 1, tint }
   // s: size, open: unfolded or how wide the wings beat, glow: of a flame, or how far the wings went since the last frame
   put(k, o, s = 1, open = 1, glow = 1, beat = 0) {
-    const l = this.k[k], c = this.P.camera.position, L = l[l.length > 1 && hypot(o.x - c.x, o.y - c.y, o.z - c.z) > this.far ? 1 : 0]; if (L.n >= L.N) return; const a = L.B.array, i = L.n++ * 16, q = o.q;
+    const l = this.k[k], c = this.P.camera.position, L = l[l.length > 1 && hypot(o.x - c.x, o.y - c.y, o.z - c.z) > this.far ? 1 : 0]; if (L.n >= L.N) return;
+    const a = L.B.array, i = L.n++ * 16, q = o.q;
     a[i] = o.x; a[i + 1] = o.y; a[i + 2] = o.z; a[i + 3] = s; a[i + 4] = q[0]; a[i + 5] = q[1]; a[i + 6] = q[2]; a[i + 7] = q[3];
     a[i + 8] = o.px; a[i + 9] = o.py; a[i + 10] = o.pz; a[i + 11] = beat; a[i + 12] = o.tint; a[i + 13] = o.a; a[i + 14] = open; a[i + 15] = glow;
   }

@@ -5,7 +5,7 @@ import * as G from '../poly.js';
 import { rng, lerp, angDiff } from '../../core/util.js';
 import { sin, cos, hypot, atan2 } from '../../core/exact.js';
 import { slab, beam } from './craft.js';
-const { max, min, round, abs, PI } = Math;
+const { max, min, round, ceil, abs, PI } = Math;
 
 export class Site {
   // c: what the hooks of more/index.js get; id: seed of its own random row; y: the ground; near: how far f is seen, far: how far the rest
@@ -13,6 +13,8 @@ export class Site {
     let seed = 7; for (const k of id) seed = seed * 31 + k.charCodeAt(0) | 0;
     Object.assign(this, { c, id, x, y, z, yaw, near, mid, far, co: cos(yaw), si: sin(yaw), R: rng(seed), b: new PB(), f: new PB(), g: new PB(), folk: [], lamps: [], soft: [] }); (c.city.plots ??= []).push(this);
   }
+  // a row of random numbers of one's own
+  static row(seed) { return rng(seed); }
   // a point of the site in the world
   w(x, z) { return [this.x + x * this.co + z * this.si, this.z - x * this.si + z * this.co]; }
   // the same with height and direction, the way the tables of extra/ want it
@@ -23,6 +25,9 @@ export class Site {
   box(x, y, z, w, h, d, ry = 0) { return this.solid(G.rrect(x, z, w, d, -ry), y, y + h); }
   round(x, z, r, y0, y1, n = 12) { return this.solid(G.ngon(x, z, r, n, PI / n), y0, y1); }
   ramp(x0, z0, x1, z1, w, y0, y1, low = 1) { const l = hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / l, uz = (z1 - z0) / l, p = this.solid(G.rrect((x0 + x1) / 2, (z0 + z1) / 2, l, w, atan2(uz, ux)), min(y0, y1) - low, max(y0, y1)), [ax, az] = this.w(x0, z0), [bx, bz] = this.w(x1, z1), nx = (ax - bx) / l, nz = (az - bz) / l; p.slope = { y: this.y + y0, k: (y1 - y0) / l, E: [[nx, nz, nx * ax + nz * az]] }; return p; }
+  // a slab with a leaning top: P: its corners [x, y, z], all in one plane, t: how thick
+  plane(P, t = .3, o) { const [a, b, c] = [P[0], P[1], P[2]], u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = u[2] * v[0] - u[0] * v[2], gx = -(u[1] * v[2] - u[2] * v[1]) / n, gz = -(u[0] * v[1] - u[1] * v[0]) / n, k = hypot(gx, gz), Y = P.map(p => p[1]), lo = min(...Y), hi = max(...Y), p = this.solid(P.map(([x, , z]) => [x, z]), lo - t, hi, o); if (k < .002) return p;
+    const nx = -(gx * this.co + gz * this.si) / k, nz = -(-gx * this.si + gz * this.co) / k, q = P[Y.indexOf(lo)], [ax, az] = this.w(q[0], q[2]); p.slope = { y: this.y + lo, k, E: [[nx, nz, nx * ax + nz * az]] }; return p; }
   // steps from one point up to another: b draws them, the feet get a slope
   stairs(b, x0, z0, x1, z1, w, y0, y1, { low = .3, rise = .17, cut = .012 } = {}) {
     const l = hypot(x1 - x0, z1 - z0), n = max(1, round((y1 - y0) / rise)), h = (y1 - y0) / n, t = l / n, a = atan2(x1 - x0, z1 - z0);
@@ -39,8 +44,8 @@ export class Site {
   plant(x, z, kind, s = 1, y = 0) { const [X, Y, Z] = this.spot(x, y, z); (this.c.plants ??= []).push([X, Y, Z, kind, s]); }
   // somebody who is always there. clip: see crowd.js; look: { type, top, bot, sc } where it matters
   person(x, y, z, yaw, clip = 'idle', look) { const [X, Y, Z, A] = this.spot(x, y, z, yaw); this.folk.push({ x: X, y: Y, z: Z, yaw: A, clip, look, a: null, shy: 0, busy: 0 }); }
-  // somebody who walks up and down a line of points, or round and round (loop). Points: [x, z], on the ground
-  stroll(p, { loop = false, v = 1.25, look, clip = 'stroll' } = {}) { const q = p.map(([x, z]) => this.w(x, z)); this.folk.push({ x: q[0][0], y: 0, z: q[0][1], yaw: 0, clip, look, a: null, shy: 0, busy: 0, way: q, loop, v, i: 0, dir: 1 }); }
+  // somebody who walks up and down a line of points, or round and round (loop), or backwards (back). Points: [x, z], on the ground
+  stroll(p, { loop = false, v = 1.25, look, clip = 'stroll', back = false } = {}) { const q = p.map(([x, z]) => this.w(x, z)); this.folk.push({ x: q[0][0], y: 0, z: q[0][1], yaw: 0, clip, look, a: null, shy: 0, busy: 0, way: q, loop, v, i: 0, dir: 1, back }); }
   // a railing along points [x, y, z]: posts, a hand rail, thinner ones below; it holds people back but not a hero who wants to jump
   rail(b, p, { h = 1.05, step = 2, post: pw = .09, pen, thin, lines = [.36, .7], solid = true } = {}) {
     for (let i = 0; i < p.length - 1; i++) { const a = p[i], c = p[i + 1], l = hypot(c[0] - a[0], c[2] - a[2]), n = max(1, round(l / step)), at = (t, y) => [lerp(a[0], c[0], t), lerp(a[1], c[1], t) + y, lerp(a[2], c[2], t)], ry = atan2(c[0] - a[0], c[2] - a[2]);
@@ -48,7 +53,16 @@ export class Site {
       beam(b, at(0, h), at(1, h), pw * 1.35, pw * .6, .012); thin?.(b); for (const y of lines) beam(b, at(0, y), at(1, y), pw * .42, pw * .42, .005);
       if (solid) this.rails(at(0, 0), at(1, 0), h); }
   }
-  rails(a, c, h) { const [ax, ay, az] = this.spot(...a), [bx, , bz] = this.spot(...c); (this.c.city.fences ??= []).push([(ax + bx) / 2, (az + bz) / 2, hypot(bx - ax, bz - az) / 2, .06, h, atan2(-(bz - az), bx - ax), 'rail', ay]); }
+  // only the solid part: thin walls in pieces of at most 6 m that go up with a slope, because Solids finds a box by its middle
+  // and looks no farther than 8 m for it. The long side of a box points to (sin, cos) of its angle
+  rails(a, c, h) {
+    const A = this.spot(...a), B = this.spot(...c), n = max(1, ceil(hypot(B[0] - A[0], B[2] - A[2]) / 6), ceil(abs(B[1] - A[1]) * 2));
+    const at = i => [0, 1, 2].map(k => lerp(A[k], B[k], i / n)), out = this.c.city.fences ??= [];
+    for (let i = 0; i < n; i++) {
+      const p = at(i), q = at(i + 1), x = q[0] - p[0], z = q[2] - p[2];
+      out.push([p[0] + x / 2, p[2] + z / 2, hypot(x, z) / 2, .06, h + abs(q[1] - p[1]), atan2(x, z), 'rail', min(p[1], q[1])]);
+    }
+  }
   // ---- when the props exist
   draw(props) {
     const { b, f, g, x, y, z, yaw } = this, k = props.P.lod, fix = (q, near, far) => props.fixed(q, x, y, z, 0, 0, 0, { yaw, near, far }); this.near *= k; this.mid = g.n ? this.mid * k : this.far;
@@ -67,13 +81,13 @@ export class Stage {
   at(site, r, fn, ...dyn) { this.moving.push({ site, r, fn, dyn, on: false }); }
   update(dt) {
     const { G } = this, c = G.P.camera.position; this.t += dt;
-    if (this.beat-- <= 0) { this.beat = 6; for (const s of this.sites) { const d = hypot(s.x - c.x, s.y - c.y, s.z - c.z); if (s.F) s.F.visible = s.F.twin.visible = d < s.near; if (s.B) { s.B.visible = d < s.mid; s.B.twin.visible = d < min(s.mid, 700); } if (s.G) { s.G.visible = d > s.mid * .85 && d < s.far; s.G.twin.visible = false; } } }
+    if (this.beat-- <= 0) { this.beat = 6; for (const s of this.sites) { const d = hypot(s.x - c.x, s.y - c.y, s.z - c.z); if (s.F) { s.F.visible = s.F.twin.visible = d < s.near; if (s.F.pane) s.F.pane.visible = d < s.near; } if (s.B) { s.B.visible = d < s.mid; s.B.twin.visible = d < min(s.mid, 700); if (s.B.pane) s.B.pane.visible = d < min(s.mid, 260); } if (s.G) { s.G.visible = d > s.mid * .85 && d < s.far; s.G.twin.visible = false; } } }
     for (const m of this.moving) { const d = hypot(m.site.x - c.x, m.site.y - c.y, m.site.z - c.z); if (d < m.r) { m.fn(dt, this.t, d); m.on = true; } else if (!m.on) continue; else m.on = false; for (const p of m.dyn) p.flush(); }
     this.people(dt, G.S.p);
   }
   // one more step on somebody's way; whoever stands in it is walked round by waiting
   walk(q, a, dt) { const n = q.way.length, [x, z] = q.way[q.i], dx = x - q.x, dz = z - q.z, d = hypot(dx, dz); if (d < .4) { if (q.loop) q.i = (q.i + 1) % n; else { if (!q.way[q.i + q.dir]) q.dir = -q.dir; q.i += q.dir; } return; }
-    const p = this.G.S.p, ox = p.x - q.x, oz = p.z - q.z; if (hypot(ox, oz) < 1.3 && ox * dx + oz * dz > 0) return; q.yaw = atan2(dx, dz); q.x += dx / d * q.v * dt; q.z += dz / d * q.v * dt; q.y = a.y = this.G.col.floor(q.x, q.z, (q.y || 40) + 1.2, this.o).y; }
+    const p = this.G.S.p, ox = p.x - q.x, oz = p.z - q.z; if (hypot(ox, oz) < 1.3 && ox * dx + oz * dz > 0) return; q.yaw = atan2(dx, dz) + (q.back ? PI : 0); q.x += dx / d * q.v * dt; q.z += dz / d * q.v * dt; q.y = a.y = this.G.col.floor(q.x, q.z, (q.y || 40) + 1.2, this.o).y; }
   // a few looks at the list every frame: who is near appears, who is far goes. Now and then somebody waves at the hero
   people(dt, p) {
     const L = this.folk, C = this.G.crowd, n = L.length; for (let k = min(4, n); k--;) { const q = L[this.i = (this.i + 1) % n], d = hypot(q.x - p.x, q.z - p.z) + abs(q.y - p.y) * .5;

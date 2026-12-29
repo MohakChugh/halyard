@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 // Apple's chips run short loops slower than the same lines written out one after the other, so those of a fixed length are written out here, as long as nothing leaves them early.
 export function unroll(s) { const re = /for\s*\(\s*int (\w+)\s*=\s*(-?\d+)\s*;\s*\1\s*(<=?)\s*(\d+)\s*;\s*\1\+\+\s*\)\s*\{/g; let m, o = '', at = 0; while ((m = re.exec(s))) { let i = re.lastIndex, d = 1; while (d) { const c = s[i++]; d += c === '{' ? 1 : c === '}' ? -1 : 0; } const b = unroll(s.slice(re.lastIndex, i - 1)), n = +m[4] + (m[3] === '<' ? 0 : 1); o += s.slice(at, m.index); if (/#|\b(break|continue)\b/.test(b) || (n - m[2]) * b.length > 12000) o += m[0] + b + '}'; else { o += '{'; for (let k = +m[2]; k < n; k++) o += `{ const int ${m[1]}=${k}; ${b}}\n`; o += '}'; } at = re.lastIndex = i; } return o + s.slice(at); }
-export const DEF = {}; // switches set before the first shader is written. LAND: the city lies in measured country, fourteen kilometres across
+export const DEF = { LAND: false }; // switches set before the first shader is written, always in this order: three.js knows a compiled shader by them. LAND: the city lies in measured country, fourteen kilometres across
 export const U = {}; // every material references these same uniform objects, so one write updates all shaders
 export const u = (n, v) => (U[n] = { value: v });
 u('uTime', 0); u('uFrame', 0); u('uCam', new THREE.Vector3()); u('uVP', new THREE.Matrix4()); u('uPrevVP', new THREE.Matrix4()); u('uInvVP', new THREE.Matrix4()); u('uRep', new THREE.Matrix4()); /* this frame's clip space to last frame's */ u('uView', new THREE.Matrix4()); u('uProj', new THREE.Matrix4());
@@ -15,7 +15,8 @@ u('uGrid', [0, 1, 2].map(() => new THREE.Vector3())); // and the places it is fe
 u('uGap', [0, 1, 2].map(() => new THREE.Vector4())); u('uGapK', 0); u('uBow', 0); u('uCov', new THREE.Vector4(1, .6, .45, 1)); u('uWind', new THREE.Vector2(3, 7)); u('uShade', 0); u('uClA', new THREE.Vector3()); u('uClB', new THREE.Vector3()); u('uSunHi', new THREE.Vector3()); /* clouds: how many, how far the wind has blown them (km), how dark their shade is, how far from here the two maps of them were taken, the sun up where the ice clouds are */ // holes in a closed sky: a point on the shaft of sun each lets through and its radius; how many times brighter it is in there; a rainbow
 u('tLS', null); u('tGC', null); u('tGN', null); u('uLd', new THREE.Vector4(-7000, -7000, 14000, 1536)); u('uCty', new THREE.Vector4(15000, 19500, 14000, 20)); u('uLA', new THREE.Vector3(.1, .1, .09)); // the country: how high its own shadows reach, how far they come from, height of the ground, share of open sky; its square; where it dissolves, where haze ends, height of the camera; its mean colour
 
-u('uSand', new THREE.Vector4()); u('uPool', new THREE.Vector4()); u('uPoolC', new THREE.Vector4()); // the country again: middle and width of a sea of dunes; of a pool whose water looks different, and its colour; 0 wide: none
+u('uSq', new THREE.Vector4(-7000, -7000, 7000, 7000)); u('uHz', new THREE.Vector3(4e-5, .002, 1)); // the square of the place that is open; haze beyond it: see HAZE
+u('uSand', new THREE.Vector4()); u('uPool', new THREE.Vector4()); u('uPoolC', new THREE.Vector4()); u('uHush', new THREE.Vector4()); // the country again: middle and width of a sea of dunes; of a pool whose water looks different, and its colour; of one that lies as still as a mirror; 0 wide: none
 u('uNite', new THREE.Vector3(1, 0, 0)); // the night map: the share of its height that is the world, the row where the strip under it begins, how wide the picture of moving lights in there is
 u('uBeam', new THREE.Vector4(0, 0, 1, 0)); // moving lights: corner of the square they are drawn in, its width, whether there are any
 u('uLampN', 0); u('uLampP', Array.from({ length: 8 }, () => new THREE.Vector4())); u('uLampC', Array.from({ length: 8 }, () => new THREE.Vector3())); // lanterns, fires and magic close by: place and 1/reach² (negative: a floodlight), colour
@@ -24,9 +25,9 @@ export const HEAD = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler3D; precision highp sampler2DArray; precision highp samplerCube; precision highp usampler2D;
 #define PI 3.14159265359
 #define sat(x) clamp(x,0.0,1.0)
-uniform float uTime,uHour,uFrame,uStill,uNight,uEcl,uLit,uPow,uWet,uRain,uHaze,uGIH,uDt,uExposure,uCloudMix,uLawn; uniform vec3 uCam,uSun,uSunCol,uFog,uHero,uNite; uniform vec4 uBeam; uniform mat4 uVP,uPrevVP,uInvVP,uRep,uView,uProj; uniform vec4 uJit,uRes,uWorld; uniform vec2 uMip,uWind; uniform vec4 uCov; uniform vec3 uClA,uClB,uSunHi; uniform float uShade; uniform int uLampN; uniform vec4 uLampP[8]; uniform vec3 uLampC[8];
+uniform float uTime,uHour,uFrame,uStill,uNight,uEcl,uLit,uPow,uWet,uRain,uHaze,uGIH,uDt,uExposure,uCloudMix,uLawn; uniform vec3 uCam,uSun,uSunCol,uFog,uHero,uNite; uniform vec4 uBeam; uniform mat4 uVP,uPrevVP,uInvVP,uRep,uView,uProj; uniform vec4 uJit,uRes,uWorld; uniform vec2 uMip,uWind; uniform vec4 uCov,uSand; uniform vec3 uClA,uClB,uSunHi; uniform float uShade; uniform int uLampN; uniform vec4 uLampP[8]; uniform vec3 uLampC[8];
 #ifdef LAND
-uniform sampler2D tLS; uniform vec4 uLd,uCty,uSand,uPool,uPoolC; uniform vec3 uLA;
+uniform sampler2D tLS; uniform vec4 uLd,uCty,uPool,uPoolC,uHush; uniform vec3 uLA;
 vec2 ldM(vec2 p){ return 1.0-abs(mod((p-uLd.xy)/uLd.z,2.0)-1.0); } // past its edge the country goes on as in a mirror
 float gnd(vec2 p){ return textureLod(tLS,ldM(p),0.0).b; }
 #endif
@@ -66,8 +67,12 @@ uniform sampler2D tClouds2;
 #endif
 vec2 skyUV(vec3 d){ float el=asin(clamp(d.y,-1.0,1.0)); return vec2(atan(d.z,d.x)/(2.0*PI)+.5, .5+.5*sign(el)*sqrt(abs(el)/(PI*.5))); }
 vec3 skyGas(vec3 d){ return textureLod(tSky,skyUV(d),0.0).rgb; }
-// the deck hangs 2 km up: a map of it taken from a little further on is looked up under another angle
-vec2 clUV(vec3 d,vec3 o){ float y=2.0-uCam.y*.001,b=6360.0*max(d.y,0.0),c=12720.0*y+y*y; vec3 q=normalize(d*(c/(b+sqrt(b*b+c)))+o); return q.xz/(1.0+max(q.y,0.0))*.5+.5; }
+
+vec3 skyLow(vec3 d){ return skyGas(d.y<.015?normalize(vec3(d.x,.015,d.z)):d)*mix(vec3(1),vec3(.80,.90,1.02),sat(-d.y*11.0)); } /* below the horizon is haze: it hides where the world stops, and is a little darker and bluer the nearer it is */
+// the deck hangs 2 km up: a map of it taken from a little further on is looked up under another angle.
+// It is never taken from higher than 1.4 km (sky.js): on a peak above that one sees the sky as it is from there, not the deck from its other side
+
+vec2 clUV(vec3 d,vec3 o){ float y=2.0-min(uCam.y*.001,1.4),b=6360.0*max(d.y,0.0),c=12720.0*y+y*y; vec3 q=normalize(d*(c/(b+sqrt(b*b+c)))+o); return q.xz/(1.0+max(q.y,0.0))*.5+.5; }
 vec4 cloudAt(vec3 d){ vec4 a=textureLod(tClouds,clUV(d,uClA),0.0);
 #ifdef CLOUDMIX
  a=mix(a,textureLod(tClouds2,clUV(d,uClB),0.0),uCloudMix);
@@ -120,7 +125,7 @@ vec3 nightLight(vec3 P,vec3 N,float near){ if(uNight<.01) return vec3(0); GRID(P
 #ifdef LAND
  float h=max(0.0,P.y-gnd(P.xz)-5.0),in1=inWorld(worldUV(P.xz),.05); e*=in1; e+=vec3(.040,.036,.034)*(mix(.24,1.0,uPow)*(in1-1.0)*exp(-h*.024));
 #else
- float h=max(0.0,P.y-5.0);
+ float d=P.x>886.0&&P.x<1550.0?abs(P.z-1480.0)<14.0?26.0:abs(P.z+1560.0)<14.0?30.0:0.0:0.0,h=P.y<d-1.0?99.0:max(0.0,P.y-d-5.0); /* the decks of the two bridges have lamps of their own (street.js), whose light stays up there */
 #endif
  return (e*uPow*exp(-h*.16)+vec3(.040,.036,.034)*mix(.24,1.0,uPow)*exp(-h*.024))*(.65+.35*max(N.y,0.0)+.25*max(-N.y,0.0))*uNight; } vec3 nightLight(vec3 P,vec3 N){ return nightLight(P,N,0.0); }
 // lamplight from sodium (0) over warm white (.5) to daylight (1), equally bright
@@ -163,6 +168,29 @@ vec3 bump(vec3 P,vec3 N,float h){ vec3 a=dFdx(P),b=dFdy(P),r1=cross(b,N),r2=cros
 // people carry their own film light after dark: warm fill, cool edge from the sky; the street lamps take over near the ground
 vec3 filmLight(Surf s){ float e=1.0-max(dot(s.N,s.V),0.0); return uNight*s.ao*mix(.3,1.0,smoothstep(5.0,30.0,s.P.y))*(s.alb*vec3(.105,.088,.072)*(1.0-.45*e)+vec3(.022,.030,.044)*pow(e,2.5)*(.65+.35*s.N.y)); }
 `;
+// The haze pass (VOL in pipeline.js) sees to the first few kilometres of the way. Further on the same air is worked out here; and beyond the edge of this land there is a little more of it down in the valleys,
+// so that one ridge stands before the next. For everything drawn out there, and for the sea round New Meridian. uSq: the square of this land; uHz: extra haze per metre, how fast it thins out with height, share of the usual
+export const HAZE = /* glsl */`uniform vec4 uSq; uniform vec3 uHz;
+#ifdef LAND
+uniform vec2 uAer;
+#else
+#define uAer vec2(1)
+#endif
+float thin(float a,float b,float k){ a*=k; b*=k; return abs(b-a)>.001?(exp(-a)-exp(-b))/(b-a):exp(-a); } // of exp(-height*k) on a straight way from height a to height b
+// what is left of the light (w), and what the air adds to it. D: which way one looks, d: how far
+vec4 airy(vec3 D,vec3 P,float d){
+#ifdef LAND
+ float f=min(d,uCty.z),b=.000105*(uHaze+uAer.x-1.0)+uRain*.0005;
+#else
+ float f=min(d,5200.0),b=.000105*uHaze+uRain*.0005;
+#endif
+ vec2 s=(uSq.xy-uCam.xz)/D.xz,t=(uSq.zw-uCam.xz)/D.xz; float e=clamp(min(max(s.x,t.x),max(s.y,t.y)),0.0,d),l=d-e,y=max(P.y,0.0),h=max(uCam.y+D.y*f,0.0); l*=l/(l+2500.0);
+ float T=exp(-(d-f)*b*uHz.z*(thin(h,y,.0052)+.72*thin(h,y,.045))-l*uHz.x*(.4+.6*uHaze)*thin(max(uCam.y+D.y*e,0.0),y,uHz.y)),c=dot(D,uSun);
+ vec3 L=skyGas(normalize(vec3(D.x,max(D.y,.03)+.02,D.z)))*(1.0-T),k=1.0-exp(-vec3(.0000058,.0000135,.0000331)*uAer.y*(d-f)); T*=1.0-dot(k,vec3(.30,.59,.11));
+ return vec4(L+k*(uSunCol*.0507*(1.0+c*c)+irr(vec3(0,1,0))*.175),T); }
+vec3 air(vec3 P,vec3 c,float d){ vec4 a=airy((P-uCam)/d,P,d); return c*a.w+a.rgb; }
+`;
+
 export const SSR = /* glsl */`
 uniform sampler2D tPrevCol,tPrevDepth;
 // marches last frame's image; returns rgb + confidence. blur = width of the reflected cone, so rough surfaces read a softer copy the further away the thing is

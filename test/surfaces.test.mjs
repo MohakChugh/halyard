@@ -38,7 +38,7 @@ test('every surface fits every shape', () => {
       for (const [k, a] of Object.entries(d)) assert.ok(a.every(Number.isFinite), `${name}: ${k}`);
       assert.ok(Math.max(...d.I) < n);
       assert.equal(d.E.length, n * 4);
-      for (let i = 0; i < n; i++) assert.equal(d.K[i * 4 + 3] & 63, q.at, name);
+      for (let i = 0; i < n; i++) { assert.equal(d.K[i * 4 + 3] & 63, q.at, name); assert.equal(d.K[i * 4 + 2] >> 6, 0, name + ' stands outside'); }
       if (!q.joints) continue;
       // a lath shows one board and no gap
       const s = new PB(), across = q.lie > 2 ? 1 : 0;
@@ -65,4 +65,39 @@ test('a box with cut edges is closed and looks outwards', () => {
   }
   assert.ok(v < 6 && v > 6 - 24 * .05 * .05, 'volume ' + v);
   assert.equal(I.length / 3, 44);
+});
+
+test('a face for which no coordinates are given can be drawn with any pen', () => {
+  const face = u => [...new PB().s(0x808080).quad([0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], u, null, true).data().U];
+  assert.deepEqual(face(null), [0, 0, 1, 0, 1, 1, 0, 1]);
+  assert.deepEqual(face(undefined), face(null));
+});
+
+test('a pen keeps its flags, its share of colour and its room apart', () => {
+  const b = new PB();
+  for (const name of ['planks', 'stucco', 'paintedMetal']) for (const room of [0, .34, .7, 1]) for (const inst of [0, .5, 1]) {
+    b.scan(name, 0xffffff, { wear: 1, moss: 1, room, inst });
+    assert.equal(b.k[2] >> 6, Math.round(room * 3), name);
+    assert.equal(b.k[2] & 63, 63, name);
+    assert.equal(b.k[1] & 63, Math.round(inst * 31), name);
+    assert.equal(b.k[1] >> 7, surfaceOf(name).lie === 2 ? 1 : 0, name);
+  }
+  // sheet metal is told by flakes without paint, its slats by boards that run up
+  for (const [name, up] of [['sheet', 0], ['louvre', 128]]) {
+    b.scan(name, 0x808080);
+    assert.deepEqual([b.k[0] & 64, b.k[1] & 192, b.k[3] & 63], [64, up, SCAN.paintedMetal.at], name);
+  }
+});
+
+test('only a large face of something even is put together from several places, and a board gives the pen its colour back', () => {
+  const b = new PB(), wide = i => b.K[i * 4 + 1] & 32, box = s => { const i = b.n; b.box(0, 0, 0, s, s, s); return wide(i); };
+  b.scan('stucco', 0x886644, { inst: 1 });
+  assert.deepEqual([box(1), box(9), box(1)], [0, 32, 0]);
+  b.scan('brickRed', 0x886644);
+  assert.equal(box(9), 0);
+  b.scan('planks', 0x886644);
+  const c = [...b.c], i = b.n;
+  b.box(0, 0, 0, .1, .1, 3).bar([0, 0, 0], [0, 3, 0], .1).cyl([0, 0, 0], [0, 3, 0], .1);
+  assert.deepEqual(b.c, c);
+  assert.ok(new Set(b.C.filter((_, k) => k >= i * 4 && k % 4 === 0)).size > 2, 'boards of different age');
 });
