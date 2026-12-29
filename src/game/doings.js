@@ -8,7 +8,7 @@ import { H } from '../hero/sim.js';
 import { here } from '../world/here.js';
 import { EXTRA } from './extra/index.js';
 import { LET, release, scatter, flock, hands } from './letgo.js';
-const { sin, cos, asin, atan2, hypot, min, max, abs, sqrt, exp, round, floor, PI } = Math, TAU = PI * 2, FALL = 23;
+const { sin, cos, asin, atan2, hypot, min, max, abs, sign, sqrt, exp, round, floor, PI } = Math, TAU = PI * 2, FALL = 23;
 const UP = { x: 0, y: 1, z: 0 }, P0 = { x: 0, y: 0, z: 0 }, P1 = { x: 0, y: 0, z: 0 };
 const HAZE = [.80, .80, .78], LEAF = [0xb5561c, 0xc98a25, 0x6f7a24, 0x8c3a1a].map(h => packRGB(lin(h)));
 const far = d => d > 995 ? (d / 1000).toFixed(1) + ' km' : max(5, round(d / 5) * 5) + ' m';
@@ -61,13 +61,15 @@ const KIND = {
   slide: { ask: 'Slide down',
     start(D, o) {
       const c = D.take(o, { stand: 'idle', hang: 'ropeway' }[o.pose] ?? 'slide', { d: 5.4, h: 1.1, k: 2.6, p: -.2 }), hang = o.pose === 'hang'; if (hang) D.G.S.seat.grip = 1.3;
-      Object.assign(c, { way: o.way ??= new Way(o.line), s: 0, sp: 3, top: 0, q: {}, lean: 0, dust: 0, hang, hx: 0, hy: ROPE - BAR, hz: 0 });
+      Object.assign(c, { way: o.way ??= new Way(o.line), s: 0, sp: 3, top: 0, q: {}, lean: 0, bend: 0, dust: 0, hang, hx: 0, hy: ROPE - BAR, hz: 0 });
     },
     move(D, c, dt) {
       const { o, q, way, hang } = c, { G } = D, I = G.input, v = o.v ?? 10; way.at(c.s, q); if (hang) D.fists(c, dt);
       c.sp = damp(c.sp, v * (1 + .4 * clamp(I.my, -1, 1)) * lerp(.75, 1.25, smooth(0, .7, -q.dy)), 1.1, dt); c.top = max(c.top, c.sp); c.s += c.sp * dt; way.at(c.s, q);
       const yaw = atan2(q.dx, q.dz), nose = -asin(clamp(q.dy, -1, 1)), turn = dt > 0 ? angDiff(c.last ?? yaw, yaw) / dt : 0; c.last = yaw;
       c.lean = damp(c.lean, clamp(-turn * c.sp * .03, -.5, .5) + I.mx * .16, 6, dt); D.put(c, q.x, q.y + (hang ? ROPE - BAR - c.hy : 0), q.z, yaw, nose * (hang ? .25 : 1), c.lean, dt);
+      c.bend = damp(c.bend, turn, 5, dt); const w = smooth(.8, 2, abs(c.bend)), cam = G.S.cam; // round a tower there is only wall behind them: the camera swings out and looks in
+      cam.yaw = yaw + w * (sign(c.bend) * 1.15 + clamp(c.bend, -5, 5) / 6); cam.k = lerp(2.6, 6, w); cam.d = lerp(5.4, 6.4, w);
       c.vx = q.dx * c.sp; c.vy = q.dy * c.sp; c.vz = q.dz * c.sp; G.S.v.set(c.vx, c.vy, c.vz); if (hang) D.wheels(c, q, yaw, nose);
       if ((c.dust -= dt) < 0 && c.sp > 5) { c.dust = .06; G.fx.puff({ x: q.x, y: q.y + (hang ? ROPE : .08), z: q.z }, 1, .6, .14); }
       if (c.s >= way.L) { D.did(o); const k = round(c.top * 3.6); D.leave('run'); D.score(o, k, `${k} km/h`); }
@@ -145,14 +147,14 @@ const KIND = {
   own: { ask: 'Try it', may: D => !!D.G.more?.run,
     start(D, o) { const r = D.G.more.run(o.id, D.G); if (!r?.update) return D.did(o); D.owns(); D.mine = { o, r }; } }
 };
-const ROPE = 2.1, BAR = .14; // a rope is that high over the line of its slide, the bar hangs that far under it
+const ROPE = 2.1, BAR = .14, WET = 45; // a rope is that high over the line of its slide, the bar hangs that far under it. WET: seconds until somebody is dry again
 const FLOWN = ['sail', 'fly', 'coat', 'air'], GOAL = [.9, .7, .3], SPOT = [1.6, 1.5, 1.3], FOAM = [.80, .86, .88], CHAFF = [.52, .44, .30], GLINT = [1.6, 1.1, .5];
 // the three buttons under the right thumb while something is going on: [what it presses, its name]
 const NO = ['', ''], PAD = { dive: [['trick', 'Trick'], NO, NO], look: [['attack', 'Zoom'], NO, NO], sit: [NO, NO, NO], ride: [NO, ['jump', 'Leap'], NO] };
 
 export class Doings {
   constructor(G) {
-    this.G = G; this.list = []; this.secrets = []; this.cur = this.mine = null; this.t = this.k = this.flips = this.tr = this.damp = 0; this.q4 = new Quaternion(); this.e = new Euler(0, 0, 0, 'YXZ');
+    this.G = G; this.list = []; this.secrets = []; this.cur = this.mine = null; this.t = this.k = this.flips = this.tr = this.dries = 0; this.q4 = new Quaternion(); this.e = new Euler(0, 0, 0, 'YXZ');
     // what flies about: things let go, small bits, thrown water, what comes a moment later; and where the hands are
     this.loose = []; this.bits = []; this.wash = []; this.late = []; this.air = new Airy(G.P); this.most = G.P.lean ? 70 : 220;
     this.pl = new Vector3(); this.pr = new Vector3(); this.peg = { q: [0, 0, 0, 1], a: .5, tint: 0xffffff };
@@ -269,7 +271,7 @@ export class Doings {
         const a = R() * TAU, h = R(), w = R() * 1.3;
         G.fx.add(2, x + cos(a) * .12, y + h * s, z + sin(a) * .12, cos(a) * w, (3 + 5 * h) * s, sin(a) * w, .008 + R() ** 3 * .035, 1.1, FOAM, .8, { g: 13, dr: .3 });
       }
-      G.P.waves?.press(x, z, 0, 0, 1.1 * s, .22, 0, .8);
+      G.P.waves?.press(x, z, 0, 0, 1.4 * s, .22, 0, 1.2);
     }]);
   }
   // the thrown water of this frame, and what comes a moment after a splash
@@ -281,7 +283,7 @@ export class Doings {
   // the moment of landing in it: water, or hay that flies about
   soaked(o, p, n) {
     const { G } = this, R = G.R, at = { x: p.x, y: o.pool[1] + .1, z: p.z }; G.cam.shake(.3); G.input.rumble(.6, .4, 220);
-    if (!o.hay) { if (p.wet) return; G.audio.play('splash'); return this.plunge(at, n); } // whoever fell into it by themselves has made their splash already
+    if (!o.hay) { this.dries = WET; if (p.wet) return; G.audio.play('splash'); return this.plunge(at, n); } // whoever fell into it by themselves has made their splash already
     G.audio.play('whump'); G.fx.puff(at, 16, 2.2, .5, CHAFF, .20, 1.3, 1.4); for (let i = 0, m = G.P.lean ? 40 : 100; i < m; i++) {
       const a = R() * TAU, v = .5 + R() * 3.6, r = R() * .8; scatter(this, i % 5 < 2 ? 'tuft' : 'straw', at.x + cos(a) * r, at.y + .2, at.z + sin(a) * r, cos(a) * v, 1.5 + R() * 5.5, sin(a) * v, 12);
     }
@@ -296,11 +298,12 @@ export class Doings {
     if (!c.up2) { c.up2 = 1; if (!o.hay) this.plunge({ x: c.x, y: py + .1, z: c.z }, 7); G.audio.play('jump', { v: .6 }); }
     const k = min(1, (t - dive) / .85); S.seat.clip = k < .75 ? 'tuck' : 'land';
     this.put(c, lerp(c.fx, s[0], k), lerp(py - .4, s[1], k) + sin(PI * k) * 1.9, lerp(c.fz, s[2], k), atan2(s[0] - c.fx, s[2] - c.fz), min(1, k / .7) * TAU, 0, dt, 1);
-    if (k >= 1) { this.leave('step'); G.audio.play('land', { v: .4 }); if (!o.hay) this.damp = 6; }
+    if (k >= 1) { this.leave('step'); G.audio.play('land', { v: .4 }); if (!o.hay) this.dries = WET; }
   }
-  // water runs off whoever has been in it, less and less
+  // water runs off whoever has been in it, less and less for a few seconds; it takes the better part of a minute until they look dry again. Rain makes wet too
   drip(dt) {
-    const { G } = this, R = G.R, { p, v, feet } = G.S; this.damp -= dt; if (R() > dt * 11 * this.damp) return; const a = R() * TAU, h = R();
+    const { G } = this, R = G.R, { p, v, feet } = G.S, rain = G.wheel.on ? 0 : U.uRain.value; let t = max(0, this.dries - dt); if (rain > .3) t = max(t, min(WET - 6, t + dt * 9 * rain));
+    this.dries = t; G.view.m.un.uSoak.value = smooth(0, 30, t); if (R() > dt * 11 * (t - WET + 6)) return; const a = R() * TAU, h = R();
     G.fx.add(2, p.x + cos(a) * (.12 + .16 * h), feet + .2 + h * 1.25, p.z + sin(a) * (.12 + .16 * h), v.x * .7, -.4, v.z * .7, .005 + R() * .006, .5, FOAM, .75, { g: 12, dr: .2 });
   }
   // dry ground round a pool, on the side they came from first
@@ -313,7 +316,7 @@ export class Doings {
   }
   // somebody who jumped into a pool without asking: true, and no lecture about cold water
   wet() {
-    const S = this.G.S; if (this.cur) return true;
+    const S = this.G.S; this.dries = WET; if (this.cur) return true;
     for (const o of this.list) if (o.k === 'dive' && !o.hay && hypot(S.p.x - o.pool[0], S.p.z - o.pool[2]) < o.pool[3] + 1.5) return this.fell(o, -S.v.y); return false;
   }
   fell(o, v) {
@@ -366,7 +369,7 @@ export class Doings {
   glass(on) {
     let e = this.el ??= document.querySelector('#scope'); const tag = n => document.createElement(n);
     if (!e) { e = this.el = tag('div'); e.id = 'scope'; e.append(tag('b'), tag('span')); document.querySelector('#hud').prepend(e); }
-    e.classList.toggle('on', !!on); if (on) e.firstChild.textContent = e.lastChild.textContent = '';
+    e.classList.toggle('on', !!on); e.classList.remove('hit'); if (on) e.firstChild.textContent = e.lastChild.textContent = '';
   }
   name(c, dt) {
     const { o } = c, { G } = this, l = o.names ?? [], sx = sin(c.a) * cos(c.b), sy = sin(c.b), sz = cos(c.a) * cos(c.b); let on = null, m = cos(c.fov * .11 * PI / 180);
@@ -425,6 +428,6 @@ export class Doings {
       for (const s of this.secrets) if (!G.save.d.seen['s_' + s.id] && hypot(p.x - s.x, p.z - s.z) < (s.r ?? 5) && abs(S.feet - s.y) < max(3.5, s.r ?? 5)) { this.find(s); break; }
       for (const o of this.list) if (hypot(p.x - o.x, p.z - o.z) < 30 && abs(S.feet - o.y) < 14) this.know(o, 1);
     }
-    if (this.damp > 0) this.drip(dt); this.spray(dt); LET.update(this, dt);
+    this.drip(dt); this.spray(dt); LET.update(this, dt);
   }
 }
