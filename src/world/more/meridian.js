@@ -3,10 +3,11 @@ import { toStreet, toProps, Stage } from './site.js';
 import { fair, fairLive } from './meridian_fair.js';
 import { light } from './meridian_light.js';
 import { lightLive } from './meridian_light_live.js';
+import { fort } from './meridian_fort.js';
 import { Gulls } from './gulls.js';
 import { isleLook } from '../seaside.js';
 export default {
-  build(c) { fair(c); light(c); },
+  build(c) { fair(c); light(c); fort(c); },
   street(st, c) { toStreet(st, c.city); },
   dress(props, c) { toProps(props, c.city); },
   live(G) {
