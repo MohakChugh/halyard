@@ -116,7 +116,8 @@ const look = async L => {
     const clear = (X, Z) => { let ok = true; C.near(X, Z, .35, i => { if (C.Y[i * 3] < S.feet + 1.7 && (C.sl?.[i] ? C.top(i, X, Z) : C.Y[i * 3 + 2]) > S.feet + .5 && C.dist(i, X, Z) < .35) ok = false; }); return ok; };
     const room = eight((u, w) => clear(S.p.x + u * .7, S.p.z + w * .7));
     if (!clear(S.p.x, S.p.z) && (m.when !== 'done' || !room || d > .5)) no.push(`in a wall (${room} of 8 ways out, pushed ${d.toFixed(1)} m)`);
-    const w = m.to && m.when !== 'done' && C.ray(x, y + 1.5, z, Math.sin(a), 0, Math.cos(a), 3, {}); if (w && w.p >= 0) no.push(`a wall ${w.t.toFixed(1)} m in front`);
+    // a sight needs room before it; what is hidden stands right before one's nose
+    const w = m.to && m.when !== 'done' && !m.hide && C.ray(x, y + 1.5, z, Math.sin(a), 0, Math.cos(a), 3, {}); if (w && w.p >= 0) no.push(`a wall ${w.t.toFixed(1)} m in front`);
     if (m.at && m.when !== 'done' && Math.hypot(S.p.x - m.at[0], S.feet - m.at[1], S.p.z - m.at[2]) >= m.at[3]) no.push('not in its circle');
     if (no.length) o.fall.push(`${m.id} (${f(to)}): ${no.join(', ')}`);
   }
