@@ -6,7 +6,7 @@ const under = n => { const k = CARS[n.replace?.(/^car_/, '')]; return k ? [k.L /
 const CS = 64; let X0 = -1728, Z0 = -3456, CW = 70, CH = 108, Y0 = -3, Y1 = 420; // the grid covers New Meridian; the four lands ask for a wider one before the first Props is made
 export const propGrid = (x, z, w, h, y0, y1) => { X0 = x; Z0 = z; CW = w; CH = h; Y0 = y0; Y1 = y1; };
 // near prefab, far limit, then coarser stand-ins; s = casts shadows (2 = also in the far cascade)
-export const LOD = { boardwalk: [['boardwalk', 70], ['boardwalkFar', 420]], ...Object.fromEntries(['sedan', 'hatch', 'suv', 'coupe', 'van', 'taxi', 'truck'].map(k => ['car_' + k, [['car_' + k, 62], ['car_' + k + 'Far', 420]]])), tank: [['tank', 190], ['tankFar', 1700]], potTree: [['potTree', 60], ['potTreeFar', 280]] };
+export const LOD = { boardwalk: [['boardwalk', 70], ['boardwalkFar', 420]], ...Object.fromEntries(['sedan', 'hatch', 'suv', 'coupe', 'van', 'taxi', 'truck', 'tuk'].map(k => ['car_' + k, [['car_' + k, 62], ['car_' + k + 'Far', 420]]])), tank: [['tank', 190], ['tankFar', 1700]], potTree: [['potTree', 60], ['potTreeFar', 280]] };
 export const RANGE = { boardwalk: 420, sigmast: 2600, mast: 4000, crane: 3000, billboard: 1500, clock: 1400, helipad: 900, pylon: 3000, hvacBig: 520, balcony: 420, escape: 240, escapeLow: 240, escapeTop: 240, antenna: 300, hvac: 260, fanUnit: 260, chimney: 300, skylight: 300, roofDoor: 260, coop: 280, roofDeck: 260, clothesline: 300, duct: 260, potTree: 280, awning: 300, blade: 300, canopy: 220, dish: 150, vent: 170, pipes: 170, lamp: 300, lampOld: 260, signal: 260, shelter: 240, metro: 240, kiosk: 240, shed: 260, stoop: 170, cafe: 180, cart: 170, hoop: 200, fence: 260, steam: 200, barrier: 160, dumpster: 170 }; export const BIG = new Set(['tank', 'crane', 'billboard', 'hvacBig', 'pylon', 'mast', 'shed', 'sigmast']), NOSH = new Set(['vent', 'cone', 'meter', 'dish', 'pipes', 'helipad', 'clock', 'skylight', 'antenna', 'coop']);
 export const PVS = /* glsl */`in vec3 position; in vec4 aN,aC,aK; in vec2 aU; in vec4 iA; in vec3 iB; in vec2 iC; out vec3 vP,vN,vL; out vec2 vU; flat out vec4 vC,vK; flat out vec3 vI; flat out float vF; uniform vec2 uFar;
 #ifdef DYN
@@ -27,7 +27,7 @@ vec3 place(){ vec3 p=(int(aK.w*255.0+.5)==24?hand(position):position)*iB; if(int
 #else
  se=fract(sin(dot(iA.xz,vec2(12.9898,78.233)))*43758.5453); st=(se-.5)*.55*step(.5,fract(se*7.0)); odo=se*9.0;
 #endif
- if(aN.w*aN.w>.001){ if(abs(aN.w)>.5){ /* a front wheel turns about its own upright */ vec2 c=vec2(sign(aN.w)*((abs(aN.w)-.55)/.45*.6+.6),aU.x); p.xz-=c; E.xz-=c; p=rot(p,st); E=rot(E,-st); nn=rot(nn,st); p.xz+=c; E.xz+=c; } } else { p=swing(p,ln); nn=swing(nn,ln); E=unswing(E,ln); }
+ if(aN.w*aN.w>.001){ if(abs(aN.w)>.5){ /* a front wheel turns about its own upright */ vec2 c=vec2(abs(aN.w)<.53?0.0:sign(aN.w)*((abs(aN.w)-.55)/.45*.6+.6),aU.x); p.xz-=c; E.xz-=c; p=rot(p,st); E=rot(E,-st); nn=rot(nn,st); p.xz+=c; E.xz+=c; } } else { p=swing(p,ln); nn=swing(nn,ln); E=unswing(E,ln); }
  vE=E/iB; vW=vec4(odo/max(aU.y,.1),dz/max(aU.y,.1),se,man);
 #endif
  p=tilt(p); vN=rot(tilt(nn),iA.w); vP=rot(p,iA.w)+iA.xyz; if(int(aK.w*255.0+.5)==6){ float t=uTime; vN=rot(aN.xyz,iA.w); vec3 q=vP*.35; float g=.6+.4*sin(t*.7+iA.x*.05+iA.z*.04); vP+=(sin(vec3(2.1,2.7,2.3)*t+q.zxy*3.0)*.035+vec3(sin(t*1.1+iA.x*.3),0,cos(t*.9+iA.z*.3))*.045)*g*min(p.y*.12,1.4); } float d=distance(iA.xyz,uCam); vF=min(1.0-smoothstep(uFar.y*.90,uFar.y,d),uFar.x>0.0?smoothstep(uFar.x*.94,uFar.x,d):1.0);

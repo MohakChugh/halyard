@@ -119,7 +119,7 @@ void carled(inout Surf s,float lit){ float P=.0150,n1=floor(vW.z*89.0)+10.0; vec
 #endif
 `;
 // the branches of the main function
-export const CARM = /* glsl */` else if(m==17) carside(s,clear,gone,tint,v); else if(m==25) carface(s,clear,tint,v,lit,dist); else if(m==27) carrim(s,clear);
+export const CARM = /* glsl */` else if(m==30){ s.rough=.05; clear=1.0; gone=gone||ign(gl_FragCoord.xy+5.0)>.10+.72*pow(1.0-abs(dot(N,V)),2.5); } /* a pane without a room behind it: mostly holes, more glass the flatter one looks at it */ else if(m==31){ s.alb=plate(vU,vec2(.218,.052),vW.z,fwidth(vU.x)).rgb; s.metal=0.0; s.rough=.45; } else if(m==17) carside(s,clear,gone,tint,v); else if(m==25) carface(s,clear,tint,v,lit,dist); else if(m==27) carrim(s,clear);
 #ifdef MAINPASS
  else if(m==26){ carglass(s,v,lit); clear=1.0; } else if(m==28){ carroom(s,v,lit); clear=1.0; } else if(m==29){ carled(s,lit); clear=.4; }
 #else
