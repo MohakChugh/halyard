@@ -4,14 +4,14 @@ const PI = Math.PI;
 
 export const PLACES = [
   { id: 'market', n: 'The Floating Market', at: [-455, -1.1, 1716], r: 70, to: [-451, .16, 1654.2, 0], call: 'South of the quay there is a market that floats. Every shop is a boat and every boat has an opinion. Buy the small melons. The big ones are only big.' },
-  { id: 'redkettle', n: 'The Red Kettle', at: [-455, -.7, 1791], r: 24, to: [-453.3, -.7, 1788.2, -.15], call: 'At the far end of the market lies the Red Kettle, a tea house with a keel. My cousin runs it. We have not spoken for nine years, so say hello.' },
+  { id: 'redkettle', n: 'The Red Kettle', at: [-455, -.7, 1791], r: 24, to: [-453.6, -.7, 1789.6, -.2], call: 'At the far end of the market lies the Red Kettle, a tea house with a keel. My cousin runs it. We have not spoken for nine years, so say hello.' },
   { id: 'longback', n: 'Longback', at: [-640, 9, 1699], r: 95, to: [-640.06, .3, 1642.27, .07, .02], call: 'West of the market a dragon lies asleep, two hundred metres of broken plates. Everybody here gave one. Mine is the blue one with the fish. I still miss it.' },
   { id: 'kitehill', n: 'Kite Hill', at: [712, 16.3, 1880], r: 60, to: [712.64, 14.01, 1911.99, -2.55, .38], call: 'Out on the east cape it is always windy, so they gave the hill to the kites. Hold on to your hat. Then hold on to me, I am small.' },
   { id: 'oldnod', n: 'Old Nod', at: [-300, 10.9, 3045], r: 34, to: [-300.4, 10.94, 3045.2, PI], call: 'There is an island in the middle of the bay with one keeper and one bell. Some mornings it lies a little further left. The keeper says I imagine that.' },
   { id: 'moongate', n: 'The Moon Gate', at: [-668, 354, -5090], r: 42, to: [-669.6, 354, -5079.5, PI], call: 'High in the north there is a gate with no wall and no door. The moon goes through it. Everybody else takes the long stair with the lanterns.' },
   { id: 'cloudleaf', n: 'Cloudleaf', at: [-676, 120.6, -4285], r: 80, to: [-676, 120.56, -4272, PI], call: 'My tea comes from Cloudleaf, right under the clouds. They pick it before breakfast, by hand, and complain about their knees until lunch. You can taste both.' },
   { id: 'lotuslake', n: 'Lotus Lake', at: [-3690, -.6, -1570], r: 75, to: [-3621, -.5, -1572, -PI / 2], call: 'West behind the hills lies a lake with a bridge that turns nine corners. Ghosts can only walk straight on. I go there when my sister in law visits.' },
-  { id: 'steam', n: 'The Steam Terraces', at: [5472, 310, -820], r: 85, to: [5545.58, 292.88, -814.06, -1.6, .17], call: 'Beyond the tunnel, up on the Pass Road, somebody forgot a kettle three hundred years ago. It is still boiling over. Bring a towel.' },
+  { id: 'steam', n: 'The Steam Terraces', at: [5472, 310, -820], r: 85, to: [5545.58, 292.88, -814.06, -1.45, .15], call: 'Beyond the tunnel, up on the Pass Road, somebody forgot a kettle three hundred years ago. It is still boiling over. Bring a towel.' },
 ];
 
 export const SECRETS = [
