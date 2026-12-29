@@ -4,14 +4,14 @@
 // Horizon draws the part of it that lies round the land that is open now. Its ground is made of the same pictures and by the same rules as the land's own (lands/earth.js), so that nobody sees the edge.
 import * as THREE from 'three';
 import { U, HAZE } from '../render/glsl.js';
-import { WAVE } from '../render/waves.js';
+import { FACE as WET, WAVE } from '../render/waves.js';
 import { surface } from '../render/mats.js';
 import { mat, blit, rt } from '../render/pass.js';
 import { asset, assetImage, clamp, lerp, smooth } from '../core/util.js';
 import { PLACE, SIDE, W, H } from './atlas.js';
 import { SEA } from './isles.js';
 import { HGT, meanOf } from './lands/land.js';
-import { EARTH, PLOT, VNG } from './lands/earth.js';
+import { EARTH, PLOT, VNG, WATER } from './lands/earth.js';
 import { NM } from './lands/geo.js';
 
 const IDS = ['meridian', 'carillon', 'valdorne', 'hanlu', 'ravipura'];
@@ -127,14 +127,14 @@ float cub(vec2 p){ vec2 u=(p+uWO.xy)*uWH.z-.5,i=floor(u),f=u-i,g=f*f,h=g*f; ivec
  vec4 a=vec4(-.5*f.x+g.x-.5*h.x,1.0-2.5*g.x+1.5*h.x,.5*f.x+2.0*g.x-1.5*h.x,-.5*g.x+.5*h.x),b=vec4(-.5*f.y+g.y-.5*h.y,1.0-2.5*g.y+1.5*h.y,.5*f.y+2.0*g.y-1.5*h.y,-.5*g.y+.5*h.y);
  for(int y=0;y<4;y++) s+=b[y]*dot(a,vec4(wh(q+ivec2(-1,y-1)),wh(q+ivec2(0,y-1)),wh(q+ivec2(1,y-1)),wh(q+ivec2(2,y-1)))); return s; }
 `;
-// patches that slide into the next coarser ones, as in land.js. Next to the land they take over its height, and their first row of points lies under its ground: no gap
-const VS = PLACED + `#ifdef LAND\n${HGT}\n#endif\n` + /* glsl */`in vec2 aG; in vec4 aI; uniform vec4 uSq; uniform float uG; out vec3 vP;
+// patches that slide into the next coarser ones, as in land.js. Next to the land they take over its height, and their first row of points lies under its ground or its water: no gap
+const VS = PLACED + `#ifdef LAND\n${HGT}${WATER.split('\n').slice(1, 3).join('\n')}\n#endif\n` + /* glsl */`in vec2 aG; in vec4 aI; uniform vec4 uSq; uniform float uG; out vec3 vP;
 vec3 place(){ float lv=floor(aI.w),pt=step(.25,aI.w-lv),s=aI.z/uG,st=1.0+pt; vec2 g=aG; if(pt>.5) g-=mod(g,2.0);
  vec2 w=aI.xy+g*s; float r=uFar.x*exp2(lv),d=length(vec3(w.x-uCam.x,uFar.y,w.y-uCam.z)); g-=mod(g,2.0*st)*clamp((d-r*.8)/(r*.2),0.0,1.0); w=aI.xy+g*s;
  vec2 c=clamp(w,uSq.xy,uSq.zw); float o=length(w-c),y=cub(w);
 #ifdef LAND
- if(o<200.0){ y+=(land(c,d).x-cub(c))*(1.0-smoothstep(0.0,200.0,o));
-  if(o<.5){ vec2 m=(uSq.xy+uSq.zw)*.5; w+=sign(m-w)*step(abs(abs(w-m)-${SIDE / 2}.0),vec2(.5))*24.0; y=min(y,land(w,d).x)-4.0; } }
+ if(o<200.0){ y+=(max(land(c,d).x,lvl(c))-cub(c))*(1.0-smoothstep(0.0,200.0,o));
+  if(o<.5){ vec2 m=(uSq.xy+uSq.zw)*.5; w+=sign(m-w)*step(abs(abs(w-m)-${SIDE / 2}.0),vec2(.5))*24.0; float g=land(w,d).x,l=lvl(w); y=min(y,max(g,l))-(l>g?1.5:4.0); } }
 #endif
  vP=vec3(w.x,y,w.y); return vP; }`;
 // light: shared by the ground and the houses
@@ -151,11 +151,14 @@ vec4 lit(vec3 P,vec3 N,vec3 V,vec3 al,float sh,float o,float ro,float sp,float t
  vec2 ab=envBRDF(ro,nv); vec3 s=envSample(normalize(mix(reflect(-V,N),N,a)),ro)*(sp*ab.x+ab.y)*sat(pow(nv+o,exp2(-16.0*ro-1.0))-1.0+o)*mix(1.0,sat(o*1.6+.12),ro);
  amb=amb/PI+mix(s,vec3(luma(s)),.45*ro)*ss; vec3 c=dir+amb; return vec4(c,luma(amb)/max(luma(c),1e-5)); }
 `;
-
 // the rules of the land's own ground for laying pictures: stones, crowns, parcels
 const LAID = VNG + PLOT + `uniform sampler2DArray tGC,tGN; uniform sampler2D tLM; uniform vec4 uAir,uCrop[8]; uniform float uTree; uniform vec3 uWd[3],uMean[14];
 ` + EARTH.slice(EARTH.indexOf('struct G{'), EARTH.indexOf('#ifdef VERGE'));
-const FS = LIT + WAVE + LAID + /* glsl */`in vec3 vP; uniform vec3 uTown,uBack;
+// spurs and gullies as water cuts them into a mountainside: ridges side by side that all run down the slope. p: place, one spur wide; g: which way is up. How high it is there, -1 to 1, and how that changes
+const SPUR = /* glsl */`vec3 spur(vec2 p,vec2 g){ vec2 i=floor(p),k=vec2(-g.y,g.x)*6.2832; vec3 s=vec3(0); float w=0.0;
+ for(int a=0;a<9;a++){ vec2 c=vec2(a%3-1,a/3-1),o=p-i-c-.2-.6*hash22(i+c); float e=exp(-3.2*dot(o,o)),f=dot(o,k); s+=e*vec3(cos(f),-sin(f)*k); w+=e; } return s/w; }
+`;
+const FS = LIT + 'uniform vec3 uSea;' + WET + LAID + SPUR + /* glsl */`in vec3 vP; uniform vec3 uTown;
 void main(){ vec3 V=uCam-vP,dx=dFdx(vP),dy=dFdy(vP); float d=length(V); V/=d; vec2 p=vP.xz,m=(p+uWO.xy)/uWO.zw,px=dx.xz,pz=dy.xz;
  vec4 a=texture(tWA,m),c=vec4(0); vec3 al=texture(tWC,m).rgb,mk=texture(tWM,m).rgb,N=vec3(0,1,0); float sh=wsh(vP,m)*cloudShade(vP),wet=1.0-smoothstep(.08,.20,a.w);
 #ifdef DRY
@@ -163,10 +166,16 @@ void main(){ vec3 V=uCam-vP,dx=dFdx(vP),dy=dFdy(vP); float d=length(V); V/=d; ve
 #endif
  if(wet<1.0){ N=vec3(a.x*2.0-1.0,0,a.y*2.0-1.0); N.y=sqrt(max(.02,1.0-dot(N,N)));
   float lum=luma(al),fp=sqrt(length(px)*length(pz)),rk=max(0.0,mk.g*2.0-1.0),fm=max(0.0,1.0-mk.g*2.0),green=smoothstep(-.02,.10,(al.g-al.r)/(lum+.004)),ro=.93,sp=.025,sn=0.0,f=mk.r,rock=rk*.9; vec3 Ns=N;
-  if(d<7000.0){ const mat2 R=mat2(.8,.6,-.6,.8),R3=mat2(.342,.940,-.940,.342); vec4 ns=texture(tNoise,p/430.0),nt=texture(tNoise,p/61.0); float z=1.0-smoothstep(4500.0,7000.0,d),fw=0.0; vec3 n=vec3(0);
+  float z=1.0-smoothstep(4500.0,7000.0,d),far=smoothstep(17000.0,12000.0,d),rib=0.0; vec4 ns=texture(tNoise,p/430.0),nt=texture(tNoise,p/61.0);
+  // a mountainside from a few kilometres off: spurs with gullies between them, small ones running into large ones
+  vec2 up=-N.xz/N.y; float sl=length(up),st=smoothstep(.35,.80,sl)*smoothstep(1000.0,2600.0,d)*far;
+  if(st>0.0){ vec2 k=smoothstep(vec2(60,24),vec2(30,12),vec2(max(length(dx),length(dy))))*st; vec3 u=spur(p/150.0,up/sl),v=spur(p/58.0+9.0,normalize(up+u.yz*.13));
+   rib=u.x*k.x*.6+v.x*k.y*.5; N=normalize(N-N.y*vec3(u.y*.07*k.x+v.y*.06*k.y,0,u.z*.07*k.x+v.z*.06*k.y).xyz); Ns=N; al*=1.0+.30*rib; }
+  // snow: the picture of the world only knows how much of it there is. It lies in patches with edges, longest in the gullies, and not on walls
+  { float s=sat((lum-.13)/.70)*smoothstep(-.02,.02,al.b-al.r); if(s>.01){ float e=mix(.35,.15,z); sn=mix(s,smoothstep(.5-e,.5+e,s+.5*(nt.b-.5)*z+.35*(ns.g-.5)-.45*rib-.5*smoothstep(.72,.45,N.y)*st),max(z,far));
+    al=mix(mix(al,vec3(.13,.125,.115),min(1.0,s*1.6)),vec3(.80,.83,.88),sn); } }
+  if(d<7000.0){ const mat2 R=mat2(.8,.6,-.6,.8),R3=mat2(.342,.940,-.940,.342); float fw=0.0; vec3 n=vec3(0);
    vec3 t=pow(abs(N),vec3(5)); t/=t.x+t.y+t.z; t*=step(.1,t); t/=t.x+t.y+t.z;
-   // snow: the picture of the world only knows how much of it there is. It lies in patches with edges
-   { float s=sat((lum-.13)/.70)*smoothstep(-.02,.02,al.b-al.r); if(s>.01){ sn=mix(s,smoothstep(.35,.65,s+.5*(nt.b-.5)+.35*(ns.g-.5)),z); al=mix(mix(al,vec3(.13,.125,.115),min(1.0,s*1.6)),vec3(.80,.83,.88),sn); } }
    // under trees that are drawn one by one lies what falls from them, and hardly any light gets down there
    { float u=f*(1.0-smoothstep(uTree*.55,uTree*.95,d)); al=mix(al,uWd[2]*(.75+lum*5.0),smoothstep(.1,.5,u)*.85); al*=1.0-.55*smoothstep(.15,.6,u); }
    float over=uAir.z*green*smoothstep(.40,.60,N.y+.16*(ns.g-.5)); rock=max(rock,smoothstep(.80,.60,N.y+.12*(nt.r-.5))*(1.0-over)); f*=1.0-rock;
@@ -192,15 +201,19 @@ void main(){ vec3 V=uCam-vP,dx=dFdx(vP),dy=dFdy(vP); float d=length(V); V/=d; ve
    if(mk.r>.05&&d>uTree*.5){ vec3 g,e; hexT(10.0,p/uAir.w,px/uAir.w,pz/uAir.w,g,e); float cov=smoothstep(.03,.12,mk.r)*thick(p,smoothstep(.06,.5,mk.r))*(1.0-.9*rock),T=1.0-cov;
     float k=smoothstep(uTree*.55,uTree*.95,d)*smoothstep(T-.10,T+.10,mix(e.z*1.75,.5,smoothstep(2.0,7.0,fp))+.02)*z; al*=mix(vec3(1.0+.35*mk.r*(1.0-mk.r)*z),g/uMean[10]*(1.0-.25*mk.r*(1.0-mk.r)),k);
     Ns=normalize(mix(Ns,normalize(N+vec3(e.x,0,-e.y)*1.25),k)); f=max(f*(1.0-z),k); } }
+  // from further off the edges of the woods stay edges, too: dark crowns against light meadows, as many of each as the picture has on average
+  { float m=mk.r*(1.0-rock)*(1.0-sn),q=(1.0-z)*far*smoothstep(.02,.12,m)*smoothstep(.98,.85,m); if(q>.01) al*=mix(1.0,mix(1.25,.60,smoothstep(-.1,.1,m-.5+(ns.g-.5)*1.3))/mix(1.25,.60,m),q); }
   float w=.75*uWet*uWet*(1.0-sn); al*=mix(1.0,.52,w); ro=mix(ro,.36,w*.8); ro=mix(ro,.62,sn);
   c=lit(vP,Ns,V,min(al,vec3(.86)),sh,a.z,ro,mix(sp,.04,w),.16*max(0.0,1.0-rock-f)*green*(1.0-sn)+.30*f*smoothstep(uTree*.6,uTree,d)); c.rgb+=uTown*mk.b*(al*1.6+.02); }
- if(wet>0.0){ sh=wsh(vP+vec3(0,13,0),m)*cloudShade(vP); // a low shore throws no shadow that far
-#ifdef LAND
-  { vec2 q=abs(p-(uSq.xy+uSq.zw)*.5)-${SIDE / 2}.0; al=mix(uBack,al,smoothstep(0.0,4000.0,max(q.x,q.y))); } // at the edge of the land the water has the colour it has there
-#endif
-  float big=uSea.x*3.0; Sea w=rough(p,d,big,uSea.y); if(d<1850.0){ Sea q=sea(p,d,big,uSea.y); float k=smoothstep(1400.0,1850.0,d); w.s=mix(q.s,w.s,k); w.v=mix(q.v,w.v,k); }
-  c=mix(c,vec4(seen(w,vP,V,al*(.5+texture(tNoise,p/2300.0).g)/PI*(irr(vec3(0,1,0))+uSunCol*sh*max(uSun.y,0.0)),sh),.3),wet); }
+ if(wet>0.0){ float big=uSea.x*3.0,rip=uSea.y*wind(p,d); c=mix(c,vec4(seen(rough(p,big,rip),vP,V,al*(.5+texture(tNoise,p/2300.0).g)/PI*(irr(vec3(0,1,0))+uSunCol*sh*max(uSun.y,0.0)),sh),.3),wet); }
  emit(vec4(air(vP,c.rgb,d),c.w),N,.9,vec2(0),0.0); }`;
+// water nearer than NEAR, with its waves and with what stands behind it in the mirror, as the land has it (WFS in land.js). It is drawn before the ground and hides it
+const NEAR = 1890, RIM = Math.ceil(NEAR * N0 / SIDE), POND = LIT + WAVE + EARTH.slice(EARTH.indexOf('float wind('), EARTH.indexOf('\n', EARTH.indexOf('float wind('))) + /* glsl */`
+in vec3 vP; void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; vec2 p=vP.xz,m=(p+uWO.xy)/uWO.zw; if(d>${NEAR}.0||texture(tWA,m).w>.08) discard;
+ float big=uSea.x*3.0,rip=uSea.y*wind(p,d),k=smoothstep(1500.0,1750.0,d),sh=wsh(vP,m)*cloudShade(vP); Sea w=rough(p,big,rip),q=sea(p,d,big,rip); w.s=q.s*(1.0-k); w.v=mix(q.v,w.v,k);
+ vec3 N,R; float F,sa; face(w,V,N,R,F,sa); vec4 h=ssr(vP,R,5200.0,.01+sa*.6); h.a*=smoothstep(${NEAR}.0,1600.0,d);
+ vec3 c=texture(tWC,m).rgb*(.5+texture(tNoise,p/2300.0).g)/PI*(irr(vec3(0,1,0))+uSunCol*sh*max(uSun.y,0.0));
+ c=c*(1.0-F)+mix(fogOn(vP.y,R.y,skied(R,w.v,d)),h.rgb,h.a)*(1.0+uNight)*F+glint(w,V)*sh; emit(vec4(air(vP,c,d),.25),N,.08,vec2(0),0.0); }`;
 
 // ---- the houses: a box for each, or one for a few, and a point of light for each lamp. The numbers in them: build-world.mjs
 const HOUSE = /* glsl */`in vec4 iA,iB; uniform vec4 uWO; uniform float uPx; // metres a pixel covers at a distance of one metre
@@ -247,6 +260,14 @@ export class Horizon {
     this.a = new THREE.InstancedBufferAttribute(new Float32Array(480 * 4), 4); this.a.setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('aG', new THREE.BufferAttribute(v, 2)); g.setAttribute('aI', this.a); g.setIndex(ix); g.instanceCount = 0;
     this.add(g, surface({ vs: VS, fs: FS, uniforms: un, defines: land ? {} : { DRY: 1 }, polygonOffset: land ? 0 : -4 }).main, 8.5);
+    if (land) { // the same patches once more where there is water close by, with 32 x 32 of their points
+      const g = this.gw = new THREE.InstancedBufferGeometry(), s = G / 32, q = []; this.aw = new THREE.InstancedBufferAttribute(new Float32Array(160 * 4), 4); this.aw.setUsage(THREE.DynamicDrawUsage);
+      for (let j = 0; j < G; j += s) for (let i = 0; i < G; i += s) { const a = j * (G + 1) + i, b = a + s * (G + 1); q.push(a, b, a + s, a + s, b, b + s); }
+      g.setAttribute('aG', this.g.attributes.aG); g.setAttribute('aI', this.aw); g.setIndex(q); g.instanceCount = 0; this.pond = this.add(g, surface({ vs: VS, fs: POND, uniforms: un, ssr: 'far', polygonOffset: -2 }).main, 8.4);
+      // which squares of the finest kind have water in them, as far out as anybody at the edge can see waves
+      const w = this.wide = N0 + 2 * RIM, c = SIDE / N0; this.soak = new Uint8Array(w * w);
+      for (let k = 0; k < w * w; k++) { const i = k % w - RIM, j = (k / w | 0) - RIM; if (i < 0 || j < 0 || i >= N0 || j >= N0) for (let v = 4; v < c; v += 14) for (let u = 4; u < c; u += 14) if (A.wet(at[0] + i * c + u, at[1] + j * c + v)) this.soak[k] = 1; }
+    }
     // cities, the furthest houses first; of the one that is open only the lamps
     const cube = this.cube(), quad = new THREE.BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2), bm = surface({ vs: BVS, fs: BFS, uniforms: un }).main, lm = surface({ vs: LVS, fs: LFS, uniforms: un }).main;
     Object.assign(lm, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor });
@@ -282,10 +303,11 @@ export class Horizon {
   update(c) {
     const { P, A, un, g } = this; if (!A) return;
     const p = this.eye = c.position, f = this.fr ??= new THREE.Frustum(), m = this.mx ??= new THREE.Matrix4(), n = U.uNight.value, w = U.uPow.value;
-    A.update(); f.setFromProjectionMatrix(m.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); this.pl = f.planes; this.n = 0; U.uSq.value.copy(this.sq); U.uHz.value.fromArray(this.haze);
+    A.update(); f.setFromProjectionMatrix(m.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); this.pl = f.planes; this.n = this.m = 0; U.uSq.value.copy(this.sq); U.uHz.value.fromArray(this.haze);
     this.alt = un.uFar.value.y = clamp(p.y - Math.max(this.height(p.x, p.z), -5), 1, 4000);
     for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (i || j) this.node(LV - 1, i, j);
     g.instanceCount = this.n; this.meshes[0].visible = this.n > 0; this.a.clearUpdateRanges(); this.a.addUpdateRange(0, this.n * 4); this.a.needsUpdate = true;
+    if (this.gw) { this.gw.instanceCount = this.m; this.pond.visible = this.m > 0; this.aw.clearUpdateRanges(); this.aw.addUpdateRange(0, this.m * 4); this.aw.needsUpdate = true; }
     un.uPx.value = 2 * Math.tan(c.fov * Math.PI / 360) / Math.min(U.uRes.value.y, 1000); un.uTown.value.set(1, .56, .25).multiplyScalar(.5 * n * w); un.uGlow.value.x = smooth(.15, .7, n) * (.2 + .8 * w);
     for (const t of this.towns) {
       const x = p.x + wrap(t.x - p.x, W), z = p.z + wrap(t.z - p.z, H); let on = Math.hypot(x - p.x, z - p.z) < REACH + t.r;
@@ -305,7 +327,18 @@ export class Horizon {
     for (let q = 0; q < 4; q++) { const a = q & 1, b = q >> 1; if (!this.node(k - 1, i * 2 + a, j * 2 + b)) this.put(x + a * w / 2, z + b * w / 2, w / 2, k + .5); }
     return true;
   }
-  put(x, z, w, l) { if (this.n < 480) { const a = this.a.array, k = this.n++ * 4; a[k] = x; a[k + 1] = z; a[k + 2] = w; a[k + 3] = l; } }
+  put(x, z, w, l) {
+    if (this.n < 480) this.set(this.a.array, this.n++ * 4, x, z, w, l);
+    if (this.gw && this.m < 160 && this.damp(x, z, w)) this.set(this.aw.array, this.m++ * 4, x, z, w, l);
+  }
+  set(a, k, x, z, w, l) { a[k] = x; a[k + 1] = z; a[k + 2] = w; a[k + 3] = l; }
+  // whether a patch has water in it and is near enough for waves
+  damp(x, z, w) {
+    const p = this.eye, dx = Math.max(x - p.x, 0, p.x - x - w), dz = Math.max(z - p.z, 0, p.z - z - w), n = this.wide, c = SIDE / N0; if (dx * dx + dz * dz + this.alt * this.alt > NEAR * NEAR) return false;
+    const i = Math.round((x - this.x0) / c) + RIM, j = Math.round((z - this.z0) / c) + RIM, m = Math.round(w / c);
+    for (let v = Math.max(j, 0); v < Math.min(j + m, n); v++) for (let u = Math.max(i, 0); u < Math.min(i + m, n); u++) if (this.soak[v * n + u]) return true;
+    return false;
+  }
   dispose() { for (const o of this.meshes ?? []) { o.removeFromParent(); o.geometry.dispose(); o.material.dispose(); } this.meshes = []; }
 }
 // the haze out there: extra per metre down in the valleys, how fast it thins out with height, share of the usual haze that goes on past the first kilometres
