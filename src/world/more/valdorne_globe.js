@@ -1,4 +1,5 @@
 // The snow globe: a glass ball of forty metres on a turned wooden foot, and inside it Small Valdorne, knee-high, where it never stops snowing.
+import { asin, atan2 } from '../../core/exact.js';
 import * as THREE from 'three';
 import { PB, M } from '../prefabs.js';
 import { rng, clamp, smooth, damp } from '../../core/util.js';
@@ -86,7 +87,7 @@ export function build(c) {
 // the glass, the snow in it, the small train; and what happens when somebody turns the crank
 export function live(G) {
   const [X, Y, Z, yaw] = AT.globe, un = { uAt: { value: new THREE.Vector3(X, Y + CY, Z) }, uGo: { value: new THREE.Vector2(0, 0) }, uYaw: { value: yaw } };
-  const b = new PB(), n = 40, m = 26, y0 = Math.asin((P - CY) / R0); for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const a = lerp(y0, Math.PI / 2, j / m), t = i / n * TAU, p = [cos(a) * cos(t), sin(a), cos(a) * sin(t)]; b.v([p[0] * R0, p[1] * R0, p[2] * R0], p); if (i && j) { const q = b.n - 1; b.I.push(q, q - 1, q - n - 1, q - 1, q - n - 2, q - n - 1); } }
+  const b = new PB(), n = 40, m = 26, y0 = asin((P - CY) / R0); for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const a = lerp(y0, Math.PI / 2, j / m), t = i / n * TAU, p = [cos(a) * cos(t), sin(a), cos(a) * sin(t)]; b.v([p[0] * R0, p[1] * R0, p[2] * R0], p); if (i && j) { const q = b.n - 1; b.I.push(q, q - 1, q - n - 1, q - 1, q - n - 2, q - n - 1); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.P, 3)); g.setIndex(b.I);
   const glass = G.fx.mk(g, `in vec3 position; uniform vec3 uAt; uniform float uYaw; out vec3 vP,vN,vL; out float vW; void main(){ vL=position; float c=cos(uYaw),s=sin(uYaw); vN=vec3(position.x*c+position.z*s,position.y,-position.x*s+position.z*c)/${R0.toFixed(1)}; vP=vN*${R0.toFixed(1)}+uAt; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1); vW=gl_Position.w; }`,
     `in vec3 vP,vN,vL; in float vW; uniform sampler2D tNoise; void main(){ if(abs(vL.x)<2.7&&vL.y<-6.4&&vL.z>0.0) discard; vec3 V=normalize(uCam-vP),N=normalize(vN); float s=soft(vW,.02),c=abs(dot(N,V)),f=pow(1.0-c,2.6),far=smoothstep(3600.0,2200.0,distance(uCam,vP)); bool out_=dot(N,V)>0.0;
@@ -97,7 +98,7 @@ export function live(G) {
   const snow = G.fx.mk(q, `in vec3 position; uniform vec3 uAt; uniform vec2 uGo; out vec2 vQ; out float vA,vW; void main(){ float id=float(gl_InstanceID); vec2 h=hash22(vec2(id,3.0)),k=hash22(vec2(id*1.7,11.0)); float r=20.6*sqrt(h.x),a=h.y*6.2832+uGo.y*(1.2+k.x*2.2)*(1.0-.5*h.x),v=.55+.8*k.y,y=mod(k.x*33.0-uTime*v+uGo.y*(3.0+5.0*k.y),33.0)-12.0; vec3 p=vec3(cos(a)*r,y,sin(a)*r)+vec3(sin(uTime*.7+id),0,cos(uTime*.6+id*1.3))*.5; vA=smoothstep(20.9,19.6,length(p)); float D=distance(p+uAt,uCam); if(vA<=0.0||h.y>.42+uGo.x&&k.y>.4) { gl_Position=vec4(2,2,2,1); return; } float s=.030+.035*k.x+D*.00035; vec3 X=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),Up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]); vQ=position.xy; gl_Position=projectionMatrix*viewMatrix*vec4(p+uAt+(X*position.x+Up*position.y)*s,1); vW=gl_Position.w; }`,
     `in vec2 vQ; in float vA,vW; void main(){ float a=smoothstep(1.0,.3,length(vQ))*vA*soft(vW,.05); o=vec4((uSunL*vec3(.95,.98,1.0)+vec3(1.0,.80,.55)*uNight*.55)*a*.9,a*.9); }`, un);
   let go = 0, spin = 0, T = 0, k = 0; const cars = [0, 1, 2].map(i => G.world.thing('vdTrain', X, Y + P, Z, 0, i ? 1 : 1.12));
-  const s = sin(yaw), c = cos(yaw), put = (o, t) => { const [x, z] = rail(((t % 1) + 1) % 1), [u, w] = rail((((t + .004) % 1) + 1) % 1); o.x = X + x * c + z * s; o.z = Z - x * s + z * c; o.y = Y + P + .22; o.yaw = Math.atan2(u - x, w - z) + yaw; };
+  const s = sin(yaw), c = cos(yaw), put = (o, t) => { const [x, z] = rail(((t % 1) + 1) % 1), [u, w] = rail((((t + .004) % 1) + 1) % 1); o.x = X + x * c + z * s; o.z = Z - x * s + z * c; o.y = Y + P + .22; o.yaw = atan2(u - x, w - z) + yaw; };
   return {
     update(dt) {
       const d = hypot(G.P.camera.position.x - X, G.P.camera.position.z - Z), on = d < 520; glass.visible = d < 3600; snow.visible = on; T += dt;

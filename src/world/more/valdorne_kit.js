@@ -2,7 +2,9 @@
 // what is drawn, what is solid, what shines and what stands around are all given in its axes, so they always fit together.
 import * as THREE from 'three';
 import * as G from '../poly.js';
+import { Quick } from './valdorne_quick.js';
 import { sin, cos, hypot } from '../../core/exact.js';
+import { rng } from '../../core/util.js';
 const TAU = Math.PI * 2;
 export class Spot {
   // c: the Country. (x, y, z): the origin, yaw: where the front looks
@@ -41,17 +43,35 @@ export class Spot {
   // nothing grows here and nothing else is built here
   free(x, z, r) { this.c.take(...this.at(x, z), r); }
 }
-// hangs a structure into the picture: one mesh for close by with its shadow, one for far away, and if there is a p.mid one for in between (up to p.wide)
+// a drawing in several steps that share one row of random numbers: [f(b, R), ...]
+export const steps = (seed, l) => { let R; return l.map((f, i) => b => { if (!i) R = rng(seed); f(b, R); }); };
+// Hangs a structure into the picture. What is seen from far away is made at once, all the rest step by step when somebody comes closer (View).
+// Its levels from fine to coarse: { fn: the steps, near and far: from where to where it is seen, shade: it throws a shadow, o and s: the two meshes once they are there }
 export function hang(props, p) {
-  const { x, y, z, yaw } = p.spot, lod = props.P.lean ? .7 : 1, a = p.split * lod, w = (p.wide ?? p.split * 3.5) * lod, put = (fn, near, far) => {
-    const o = props.fixed(fn, x, y, z, p.r), s = props.P.shadow.children[props.P.shadow.children.length - 1], i = o.geometry.attributes.iA.data;
-    i.array[3] = yaw; i.array[8] = p.v; i.needsUpdate = true; o.material = props.mat(near, far, false, '').main; o.geometry.boundingSphere = s.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(x, y + p.r * .5, z), p.r * 1.1); return [o, s];
-  };
-  p.l = []; const add = (fn, near, far, shade) => { const [o, s] = put(fn, near, far); if (!shade) { s.visible = false; props.P.shadow.remove(s); s.material.dispose(); } p.l.push({ o, s: shade ? s : null, near: near * .93, far }); };
-  add(p.near, 0, p.mid || p.far || p.gone ? a : 9e3, 1); if (p.mid) add(p.mid, a * .94, p.far ? w : 9e3); if (p.far) add(p.far, (p.mid ? w : a) * .94, 9e3);
+  const lod = props.P.lean ? .7 : 1, a = p.split * lod, w = (p.wide ?? p.split * 3.5) * lod, l = p.l = [], add = (fn, near, far, shade) => l.push({ fn: [fn].flat(), near, far, shade, i: 0 });
+  add(p.near, 0, p.mid || p.far || p.gone ? a : 9e3, 1); if (p.mid) add(p.mid, a * .94, p.far ? w : 9e3); if (p.far) { add(p.far, (p.mid ? w : a) * .94, 9e3); step(props, p, l[l.length - 1], 1e9); }
 }
-// shows of every structure what belongs to the distance of the camera
+// draws on at one level for about ms milliseconds; true when it is finished and hangs in the picture
+function step(props, p, q, ms) {
+  q.b ??= new Quick(p.far && q.fn === p.far ? 2048 : 16384); const t = performance.now(); do q.fn[q.i++](q.b); while (q.i < q.fn.length && performance.now() - t < ms);
+  if (q.i < q.fn.length) return false;
+  const { x, y, z, yaw } = p.spot, b = q.b, o = props.fixed(e => { e.data = () => b.data(); }, x, y, z, p.r), S = props.P.shadow, s = S.children[S.children.length - 1], i = o.geometry.attributes.iA.data; q.b = null; q.i = 0;
+  i.array[3] = yaw; i.array[8] = p.v; i.needsUpdate = true; o.material = props.mat(q.near, q.far, false, '', o.geometry.attributes.aE).main; o.geometry.boundingSphere = s.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(x, y + p.r * .5, z), p.r * 1.1);
+  if (!q.shade) { S.remove(s); s.material.dispose(); } o.visible = s.visible = false; q.o = o; q.s = q.shade ? s : null; return true;
+}
+// Shows of every structure what belongs to the distance of the camera, and makes what is missing: the one that is needed first comes first
 export class View {
-  constructor(list) { this.l = list; }
-  update(cam) { const c = cam.position; for (const p of this.l) { if (!p.l) continue; const { x, y, z } = p.spot, d = hypot(c.x - x, c.y - y, c.z - z); for (const q of p.l) { q.o.visible = d >= q.near && d < q.far; if (q.s) q.s.visible = d < q.far + 60; } } }
+  constructor(list, props) { this.l = list.filter(p => p.l); this.props = props; this.n = 0; this.at = null; }
+  update(cam) {
+    const c = cam.position, lean = this.props.P.lean, far = this.at && hypot(c.x - this.at.x, c.y - this.at.y, c.z - this.at.z) > 150; this.at = { x: c.x, y: c.y, z: c.z }; if (far) return this.now();
+    let next = null, best = lean ? 3 : 1e9; for (const p of this.l) { this.show(p, c); for (const q of p.l) { if (q.o) { if (lean && p.d > q.far * 5 && q.fn !== p.far && q.near < p.l[p.l.length - 1].near) this.drop(q); continue; } const k = p.d / q.far; if (k < best) { best = k; next = [p, q]; } } }
+    if (next && (best < 3 || ++this.n % 12 === 0)) step(this.props, ...next, best < 1.1 ? 9 : 2);
+  }
+  show(p, c) {
+    const { x, y, z } = p.spot, d = p.d = hypot(c.x - x, c.y - y, c.z - z); let bare = true; // nothing finer is there yet
+    for (const q of p.l) { if (!q.o) continue; q.o.visible = d < q.far && (bare || d >= q.near * .93); q.o.material.uniforms.uFar.value.x = bare ? 0 : q.near; if (q.s) q.s.visible = d < q.far + 60; bare = false; }
+  }
+  // somebody was set down here from far away: make at once what they see
+  now() { const c = this.at; for (const p of this.l) { this.show(p, c); for (const q of p.l) if (!q.o && p.d < q.far * 1.3) step(this.props, p, q, 1e9); this.show(p, c); } }
+  drop(q) { for (const o of [q.o, q.s]) if (o) { o.parent?.remove(o); o.geometry.dispose(); o.material.dispose(); } q.o = q.s = null; }
 }
