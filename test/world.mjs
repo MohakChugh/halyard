@@ -24,7 +24,7 @@ const play = async () => {
 const go = async (land, hero, veil) => p.evaluate(async ([land, hero, veil]) => {
   const t = performance.now(); let last = t, hang = 0, on = true; const tick = () => { const n = performance.now(); hang = Math.max(hang, n - last); last = n; if (on) setTimeout(tick); }; tick();
   const how = veil ? { hero, veil, at: [-1e5, 260, 200], yaw: Math.PI / 2, turn: 0, pitch: -.1, v: [32, 0, 0], up: 200, state: hero === 'halyard' ? 'air' : window.__game.S.kit?.fly ? 'fly' : 'air', ride: null } : { hero };
-  { const G = window.__game, { p } = G.S; G.warp([p.x, p.y, p.z]); } const did = await Promise.race([window.__game.cross(land, how), new Promise(r => setTimeout(() => r('no end: ' + document.querySelector('#load')?.innerText), 24e4))]); on = false; window.been.push(new WeakRef(window.__game.city)); return { did, ms: Math.round(performance.now() - t), hang: Math.round(hang) };
+  { const G = window.__game, { p } = G.S; G.warp([p.x, p.y, p.z]); } const did = await Promise.race([window.__game.cross(land, how), new Promise(r => setTimeout(() => r('no end: ' + document.querySelector('#load')?.innerText), 24e4))]); on = false; window.been.push(new WeakRef(window.__game.city ?? {})); return { did, ms: Math.round(performance.now() - t), hang: Math.round(hang) };
 }, [land, hero, veil]);
 
 await p.goto(`http://127.0.0.1:${port}/?test=1&ui${touch ? '&touch' : ''}`); await p.waitForFunction(() => window.__game?.ready, null, { timeout: 120000 }); await G(`window.been=[new WeakRef(window.__game.city)]; void 0`);

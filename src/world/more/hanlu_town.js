@@ -7,7 +7,7 @@ import './hanlu_shops.js';
 import './hanlu_yard.js';
 const Y = .16, N = 13, fr = x => x - floor(x), { fround } = Math;
 // the same dice as in the shader (render/glsl.js): where the door of a shop is, and whether its shutter is down
-const hash12 = (x, y) => { let a = fr(fround(x * .1031)), b = fr(fround(y * .1031)), c = a; const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); a += d; b += d; c += d; return fr((a + b) * c); };
+export const hash12 = (x, y) => { let a = fr(fround(x * .1031)), b = fr(fround(y * .1031)), c = a; const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); a += d; b += d; c += d; return fr((a + b) * c); };
 // for each of the 32 names in SHOPS.hanlu (landstreet.js), in their order: what such a shop puts out
 const GOODS = ['spTea', 'spNoodle', 'spHard', 'spPlants', 'spDry', 'spFish', 'spDry', 'spNoodle', 'spNoodle', 'spToys', 'spBox', 'spPlants', 'spCloth', 'spPlants', 'spBook', 'spFlower', 'spFlower', 'lionHead', 'spNoodle', 'spHard', 'spBarber', 'spCages', 'spUmb', 'spToys', 'spFruit', 'spNoodle', 'spCloth', 'spTea', 'spCaps', 'spPlants', 'spFruit', 'spFish'];
 const LIT = { spFruit: .55, spFish: .5, spTea: .5, spFlower: .5, spDry: .55 }, DEEP = { spNoodle: 1.45, spBarber: .74, spCaps: .5, lionHead: .5 }, OTHER = ['spFruit', 'spBox', 'spCages', 'spPlants', 'spFruit', 'spFlower'];
