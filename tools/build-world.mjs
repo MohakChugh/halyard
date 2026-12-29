@@ -1,18 +1,24 @@
-// One model of the whole world, 48 x 32 km, laid out like src/world/atlas.js:   node tools/build-world.mjs     (about five minutes and 6 GB of memory; STEP=31.25 for a quick look)
+// One model of the whole world, 48 x 32 km, laid out like src/world/atlas.js. Three steps, to be done again whenever a land, src/world/lands/earth.js or a picture of the ground changes:
+//   node tools/build-world.mjs wide    what lies around the four lands, dressed like the lands themselves   -> <RAW>/world/<land>_*.bin, and _look.jpg to see it (about six minutes, 4 GB of memory)
+//   node tools/shoot-land.mjs          the game paints all of it, seen from far above                       -> <RAW>/world/<land>.bin
+//   node tools/build-world.mjs         puts the world together (about five minutes; STEP=31.25 for a quick look, OUT=<folder>: not into assets/)
 // The five squares come from the lands' own files. What lies between and around them is the real country around the measured places, faded into one another, with a coast
 // where COAST wants one. That country is fetched once, with the numbers of raw/land/<id>/from.json (RAW=<folder>: where the raw material is, if not in raw/):
 //   node tools/fetch-land.mjs <id>_wide <lat> <lon> 32 <turn> 14 14 3072 4096
 // -> assets/world.webp                  the chart for the giant map, in the colours of the lands' charts (LandMap)
 //    assets/world_c.webp, world_cs.webp what the ground looks like from far away, squeezed into a square; the small one is for phones
-//    assets/world_m.webp                woods (red) and bare rock (green)
+//    assets/world_m.webp                woods (red), bare rock or farmland (green: above or below the middle), how bright the ground is at night (blue)
 //    assets/world.bin, world_s.bin      heights, what is water, the houses of the five cities as boxes, their lamps: read by src/world/horizon.js. The small one is for phones
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 import sharp from 'sharp';
 import { PLACE, SIDE, W, H } from '../src/world/atlas.js';
-import { GEO, NH, NW, SEA } from '../src/world/lands/geo.js';
-import { makePlan, onLand, terrain, PARK, LAKE } from '../src/world/plan.js';
+import { GEO, NC, NH, NM, NW, SEA, SPAN } from '../src/world/lands/geo.js';
+import { hash2 } from '../src/core/util.js';
+import { LAYOUT, farm } from '../src/world/lands/earth.js';
+import { makePlan, onLand, terrain, PARK, LAKE, ISLET } from '../src/world/plan.js';
 import { ISLES, isleAt } from '../src/world/isles.js';
+import { BRIDGES } from '../src/world/landmarks.js';
 
 const { min, max, abs, floor, ceil, round, hypot, cos, sin, sqrt, exp } = Math;
 const R = +(process.env.STEP ?? 7.8125), NX = W / R, NZ = H / R, N = NX * NZ, KM = R / 1000; // metres per point, and how many points
@@ -28,7 +34,8 @@ const COAST = {
     [[23.2, -1.2], [24.6, -1.5], [27, -1.3], [30, -1.6], [31.3, -2.6], [31, -4], [36, -4], [46, -2.6], [47.2, -3.2], [47.1, -1.9], [45.7, -1.1], [44.2, -.7], [42.9, .2], [42.3, 1.6], [42.2, 3.4],
       [41.6, 5], [42.1, 6.6], [43, 7.8], [42.8, 9.4], [42.4, 10.6], [43, 12], [43.6, 13.2], [44.6, 13.9], [45.9, 14.1], [47.1, 14.7], [47.6, 15.9], [47, 16.9], [46.75, 17.7], [47.5, 18.6], [47.55, 19.6],
       [46.85, 20.5], [47.3, 21.4], [47.6, 22.6], [46.8, 23.6], [46.7, 24.5], [47.5, 25.4], [47.3, 26.5], [46.75, 27.4], [47.55, 28.5], [47.2, 29.6], [47.7, 30.6], [46.8, 31.4], [40, 31], [30, 28], [29.3, 22], [29.6, 17], [23, 17], [15.5, 17], [15.2, 15.9],
-      [17, 15.1], [20.5, 15.25], [22.2, 14.9], [22.9, 13.6], [22.75, 11.2], [22.9, 9], [23, 6.4], [23.2, 4], [22.9, 2]],
+      [17, 15.1], [20.5, 15.25], [22.2, 14.9], [22.9, 13.9], [22.35, 12.9], [22.2, 11.7], [22.35, 10.6], [22.9, 9.7], [23.55, 9], [23.6, 8.2], [22.9, 7.4], [22.5, 6.4], [22.75, 5.4], [22.45, 4.2],
+      [22.3, 3], [22.6, 1.8], [22.35, .6], [22.7, -.5]],
     // Hanlu's own coast
     [[15.3, 15.5], [14.4, 16.3], [14.7, 17.1], [15.6, 17.7], [15.1, 18.5], [14.35, 19.1], [14.5, 20], [15.4, 20.7], [15.5, 21.3], [14.7, 22], [14.5, 30.3], [22, 30.9], [30.6, 30.4], [31, 24], [31, 16]]],
   // Carillon with the islands around it, the way they are
@@ -38,16 +45,16 @@ const COAST = {
   rivers: [
     [3, 330, SEA, SEA, [[31.6, 16.2], [31.45, 16.9], [31.1, 17.7], [30.95, 18.8], [31.2, 20.2], [31, 21.4], [31.4, 22.1], [32, 22.45]]],
     [330, 420, SEA, SEA, [[45.29, 30], [45.62, 30.5], [45.7, 31], [46.05, 31.5], [46.1, 32.2]]],
-    [46, 46, -81, -81, [[24, 11.43], [23.85, 11.4], [23.7, 11.5]]], [70, 330, -81, -81, [[23.78, 10.3], [23.66, 10.7], [23.7, 11.2], [23.64, 11.6]]], [330, 60, -81, -81, [[23.64, 11.6], [23.72, 11.9], [23.68, 12.3], [23.8, 12.7]]],
+    [46, 60, -81, -81, [[24, 11.43], [23.85, 11.4], [23.7, 11.5]]], [90, 420, -81, -81, [[23.86, 10.5], [23.74, 10.62], [23.62, 10.85], [23.56, 11.15]]], [420, 560, -81, -81, [[23.56, 11.1], [23.5, 11.3], [23.52, 11.55]]],
+    [560, 240, -81, -81, [[23.52, 11.5], [23.44, 11.75], [23.5, 12.05], [23.42, 12.3]]], [240, 60, -81, -81, [[23.42, 12.3], [23.5, 12.5], [23.62, 12.6]]], [260, 50, -81, -81, [[23.5, 11.35], [23.3, 11.25], [23.2, 11.05], [23.05, 11]]],
     [46, 60, -63.8, -7.5, [[28.26, 14], [28.4, 14.35], [28.9, 14.6], [29.7, 14.75], [30.8, 14.7], [32, 14.85], [33.2, 14.6], [34.6, 14.75], [35.9, 14.4], [36.7, 14.2]]]],
 };
-// what the game does to the colours of the ground when it is far away (land.js), so that a land looks the same from outside: trees in the two colours of its woods, turf put right, snow above
-// a height, water with the light it throws back and the light it swallows per metre
+// the light that the water of a land throws back and the light it swallows per metre: as in land.js
 const FAR = {
-  hanlu: { wood: [[.0659, .0978, .0245], [.0741, .1064, .0296]], turf: [.88, 1.11, .42, .65], back: [.011, .034, .035], eat: [.85, .46, .50] },
-  carillon: { wood: [[.0342, .0518, .0224], [.1100, .0739, .0185]], back: [.016, .022, .018], eat: [.50, .40, .60] },
-  valdorne: { wood: [[.0339, .0512, .0222], [.0726, .0758, .0208]], snow: [1080, 380], back: [.013, .046, .050], eat: [.45, .14, .13] },
-  ravipura: { wood: [[.0645, .0765, .0203], [.0680, .0846, .0223]], back: [.046, .050, .026], eat: [.60, .46, .70] },
+  hanlu: { back: [.011, .034, .035], eat: [.85, .46, .50] },
+  carillon: { back: [.016, .022, .018], eat: [.50, .40, .60] },
+  valdorne: { back: [.013, .046, .050], eat: [.45, .14, .13] },
+  ravipura: { back: [.046, .050, .026], eat: [.60, .46, .70] },
 };
 
 // noise that closes at the edges of the world; f: how many waves per kilometre (a whole number)
@@ -60,11 +67,6 @@ const noise1 = (x, z, f, s) => {
   const X = x * f, Z = z * f, i = floor(X), j = floor(Z), u = X - i, v = Z - j, p = u * u * (3 - 2 * u), q = v * v * (3 - 2 * v), I = 48 * f, J = 32 * f;
   const a = mod(i, I), b = mod(i + 1, I), c = mod(j, J), d = mod(j + 1, J);
   return lerp(lerp(hash(a, c, s), hash(b, c, s), p), lerp(hash(a, d, s), hash(b, d, s), p), q);
-};
-// the noise land.js mixes the two colours of its woods with: in groves of about 200 m. x, z: the land's own metres
-const grove = (x, z) => {
-  x = (x + 900) / 210; z = (z - 400) / 210; const i = floor(x), j = floor(z), u = x - i, v = z - j, p = u * u * (3 - 2 * u), q = v * v * (3 - 2 * v);
-  return smooth(.35, .7, lerp(lerp(hash(i, j, 0), hash(i + 1, j, 0), p), lerp(hash(i, j + 1, 0), hash(i + 1, j + 1, 0), p), q) * .6 + .2);
 };
 const fbm = (x, z, f, s, n = 4) => { let o = 0, a = .5; for (let k = 0; k < n; k++, f *= 2, a /= 2) o += (noise1(x, z, f, s + k) - .5) * a; return o; };
 // colours: sRGB bytes to light and back
@@ -83,6 +85,16 @@ const inside = (P, x, z) => {
 };
 const log = (...a) => console.log(`${(performance.now() / 1000).toFixed(0).padStart(4)} s `, ...a);
 
+// how the game shows a land and the 9 km around it from far above (shoot-land.mjs): C colour (sRGB bytes) and the shares of woods and rock, F share of farmland. Water has the colour it has from the air
+function shot(id) {
+  const b = fs.readFileSync(`${RAW}/world/${id}.bin`), n = sqrt(b.length / 8), q = n / WN, C = new Uint8Array(WN * WN * 5), F = new Uint8Array(WN * WN), v = new Float64Array(6);
+  if (q % 1) throw new Error(`${id}.bin has ${n} points a side, not a multiple of ${WN}: run tools/shoot-land.mjs again`);
+  for (let j = 0; j < WN; j++) for (let i = 0; i < WN; i++) {
+    v.fill(0); for (let y = 0; y < q; y++) for (let x = 0; x < q; x++) { const a = ((j * q + y) * n + i * q + x) * 8; for (let e = 0; e < 6; e++) v[e] += e < 3 ? (b[a + e] / 255) ** 2 : b[a + e]; }
+    const k = j * WN + i; for (let e = 0; e < 5; e++) C[k * 5 + e] = e < 3 ? byte(v[e] / q / q) : round(v[e] / q / q); F[k] = round(v[5] / q / q);
+  }
+  return { C, F };
+}
 // one land out of its files: heights, level of the water, roads and rails, single houses
 async function readLand(id) {
   const b = zlib.inflateSync(fs.readFileSync(`assets/land_${id}.bin`)), n = b.readUInt32LE(0), head = JSON.parse(b.subarray(4, 4 + n).toString());
@@ -101,53 +113,6 @@ async function readLand(id) {
   });
   const homes = []; for (let i = 0; i < head.homes; i++, o += 4) homes.push([b.readInt16LE(o) / 4, b.readInt16LE(o + 2) * 1.25 / 4]);
   return { id, h, w, ways, homes };
-}
-
-// ---- the photograph of the country around a land shows it in its own light and season: it is freed from its sun like the land's own (build-land.mjs), and then translated,
-// colour by colour, into what the land's picture has at the same place
-function unlit(P, h) {
-  const n = WN, F = new Float32Array(n * n * 3), S = [], v = [0, 0, 0];
-  const face = k => {
-    const i = k % n, j = k / n | 0, x = (h[k + (i < n - 1)] - h[k - (i > 0)]) / (2 * R), z = (h[min(n - 1, j + 1) * n + i] - h[max(0, j - 1) * n + i]) / (2 * R), l = hypot(x, z, 1);
-    v[0] = -x / l; v[1] = 1 / l; v[2] = -z / l;
-  };
-  for (let i = 0; i < F.length; i++) F[i] = lin[P[i]];
-  const lum = k => F[k * 3] * .3 + F[k * 3 + 1] * .59 + F[k * 3 + 2] * .11, step = 200 / R | 0;
-  for (let j = 8; j < n; j += step) for (let i = 8; i < n; i += step) { const k = j * n + i; face(k); if (v[1] < .985 && h[k] > 3 && lum(k) > .004) S.push([...v, lum(k)]); }
-  let best = { r: 0 };
-  for (let e = 20; e <= 75; e += 5) for (let a = 0; a < 360; a += 10) {
-    const s = [cos(a * .01745) * cos(e * .01745), sin(e * .01745), sin(a * .01745) * cos(e * .01745)]; let sx = 0, sy = 0, xx = 0, yy = 0, xy = 0;
-    for (const [p, q, r, l] of S) { const x = max(0, p * s[0] + q * s[1] + r * s[2]); sx += x; sy += l; xx += x * x; yy += l * l; xy += x * l; }
-    const m = S.length, r = (m * xy - sx * sy) / sqrt((m * xx - sx * sx) * (m * yy - sy * sy)), B = (m * xy - sx * sy) / (m * xx - sx * sx);
-    if (r > best.r) best = { r, s, e, a, B, A: (sy - B * sx) / m };
-  }
-  log('  sun in the photograph', best.a, best.e, 'fit', best.r.toFixed(2));
-  if (best.r < .2) return F;
-  const { s, A, B } = best, amb = max(.012, A), flat = amb + B * s[1];
-  for (let k = 0; k < n * n; k++) {
-    face(k); const d = max(0, v[0] * s[0] + v[1] * s[1] + v[2] * s[2]), f = clamp(flat / max(amb * .8, amb + B * d), .55, 2.6);
-    for (let c = 0; c < 3; c++) F[k * 3 + c] *= f;
-  }
-  return F;
-}
-// learns from pairs what every colour of A becomes in B (five values a point), and gives that for any colour. from: [index in A, index in B, ...]
-function translator(A, B, from) {
-  const Q = 12, q = Q * Q * Q, T = new Float64Array(q * 6), t = new Int32Array(8), w = new Float64Array(8);
-  const eight = k => {
-    const x = clamp(enc(clamp(A[k * 3])) * (Q - 1), 0, Q - 1.001), y = clamp(enc(clamp(A[k * 3 + 1])) * (Q - 1), 0, Q - 1.001), z = clamp(enc(clamp(A[k * 3 + 2])) * (Q - 1), 0, Q - 1.001);
-    const i = x | 0, j = y | 0, l = z | 0, u = x - i, v = y - j, s = z - l;
-    for (let a = 0; a < 8; a++) { t[a] = (((i + (a & 1)) * Q + j + (a >> 1 & 1)) * Q + l + (a >> 2)) * 6; w[a] = (a & 1 ? u : 1 - u) * (a & 2 ? v : 1 - v) * (a & 4 ? s : 1 - s); }
-  };
-  for (let p = 0; p < from.length; p += 2) { eight(from[p]); const b = from[p + 1] * 5; for (let a = 0; a < 8; a++) { const c = t[a], f = w[a]; for (let e = 0; e < 5; e++) T[c + e] += B[b + e] * f; T[c + 5] += f; } }
-  // colours never met there become what their neighbours become
-  for (let r = 0; r < Q * 2; r++) {
-    const o = T.slice();
-    for (let c = 0; c < q; c++) if (o[c * 6 + 5] < 4) for (const d of [1, -1, Q, -Q, Q * Q, -Q * Q]) {
-      const u = c + d; if (u < 0 || u >= q || abs(u % Q - c % Q) > 1 || abs((u / Q | 0) % Q - (c / Q | 0) % Q) > 1) continue;
-      const m = o[u * 6 + 5], f = .08 * min(1, m) / (m || 1); for (let e = 0; e <= 5; e++) T[c * 6 + e] += o[u * 6 + e] * f;
-    }
-  }
-  return (k, O) => { O.fill(0); eight(k); for (let a = 0; a < 8; a++) { const c = t[a], m = T[c + 5]; if (m > 0) for (let e = 0; e < 5; e++) O[e] += T[c + e] / m * w[a]; } };
 }
 
 // distance in points to the nearest marked point (exact, one pass each way)
@@ -170,20 +135,23 @@ function edt(mark, w, h) {
   return g;
 }
 
-// ---- a land with the country around it, WN x WN points, the square in the middle: H ground or bed, V level of the water or DRY, C colour (sRGB bytes) and the shares of woods and rock
+// ---- the lie of a land with the country around it, WN x WN points, the square in the middle: H ground or bed, V level of the water or DRY. odd: land where the photograph shows water
+// a reef under water that the survey takes for level ground (land coordinates); inside the square build-land.mjs has taken it away
+const REEF = { hanlu: [[3700, 6600], [4530, 6600], [4500, 6760], [4400, 6930], [4340, 7180], [4330, 7400], [4330, 7700], [4390, 7900], [4250, 8200], [3700, 8200]] };
 async function around(L) {
-  const n = WN, m = SQ, o = OUT, G = GEO[L.id], { from } = PLACE[L.id], dir = `${RAW}/land/${L.id}_wide/`, at = (i, j) => (j + o) * n + i + o, cell = SIDE / NH, all = n * n;
+  const n = WN, m = SQ, o = OUT, G = GEO[L.id], G0 = PLACE[L.id].from, dir = `${RAW}/land/${L.id}_wide/`, at = (i, j) => (j + o) * n + i + o, cell = SIDE / NH, all = n * n;
   const f = fs.readFileSync(dir + 'h.f32'), D = new Float32Array(f.buffer.slice(f.byteOffset, f.byteOffset + f.length)), dn = sqrt(D.length), q = dn / n;
-  const survey = (i, j) => bi(D, dn, (i + .5) * q - .5, (j + .5) * q - .5) - G.base, h = new Float32Array(all), w = new Float32Array(all).fill(DRY), C = new Uint8Array(all * 5);
+  const survey = (i, j) => bi(D, dn, (i + .5) * q - .5, (j + .5) * q - .5) - G.base, h = new Float32Array(all), w = new Float32Array(all).fill(DRY), odd = new Uint8Array(all);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) h[j * n + i] = survey(i, j);
-  const P = await sharp(dir + 'c.png').resize(n, n).removeAlpha().raw().toBuffer(), F = unlit(P, h);
+  const P = await sharp(dir + 'c.png').resize(n, n).removeAlpha().raw().toBuffer();
   // water outside: the sea by height and colour, lakes where the survey is perfectly level. blank: no photograph there
   let wet = new Uint8Array(all); const lev = new Float32Array(all).fill(SEA), blank = new Uint8Array(all), lake = L.id === 'valdorne', sum = k => P[k * 3] + P[k * 3 + 1] + P[k * 3 + 2], e = round(48 / R);
   for (let k = 0; k < all; k++) if (sum(k) < 6) for (let b = -e; b <= e; b += e) for (let a = -e; a <= e; a += e) { const i = k + b * n + a; if (i >= 0 && i < all) blank[i] = 1; }
   for (let j = 2; j < n - 2; j++) for (let i = 2; i < n - 2; i++) {
     const k = j * n + i, y = h[k] + G.base, r = P[k * 3], g = P[k * 3 + 1], b = P[k * 3 + 2];
-    if (G.sea) wet[k] = y < .45 || y < 2.6 && b > r * 1.1 || y < 40 && (b > r * 1.35 && b > g * 1.12 || blank[k]) ? 1 : 0; // the survey has ground in places where the camera saw the sea
-    else if (lake && sum(k) < 190 && abs(h[k + 2] - h[k]) + abs(h[k - 2] - h[k]) + abs(h[k + 2 * n] - h[k]) + abs(h[k - 2 * n] - h[k]) < .05) { wet[k] = 1; lev[k] = h[k]; }
+    if (G.sea) wet[k] = y < .45 || y < 2.6 && b > r * 1.1 || y < 40 && (b > r * 1.35 && b > g * 1.12 || blank[k]) || y < 120 && b > r * 1.55 && g > r * 1.5 && g > 95 ? 1 : 0; // the survey has ground in places where the camera saw the sea, or a reef
+    if (REEF[L.id] && inside(REEF[L.id], G0[0] + (i - o + .5) * R, G0[1] + (j - o + .5) * R)) wet[k] = 1;
+    if (lake && sum(k) < 190 && abs(h[k + 2] - h[k]) + abs(h[k - 2] - h[k]) + abs(h[k + 2 * n] - h[k]) + abs(h[k - 2 * n] - h[k]) < .05) { wet[k] = 1; lev[k] = h[k]; }
   }
   for (let r = 0; r < 4; r++) { // single points go, small gaps close
     const a = wet.slice();
@@ -192,25 +160,23 @@ async function around(L) {
       if (lake && wet[k] && !a[k]) lev[k] = max(...[-1, 1, -n, n].map(e => a[k + e] ? lev[k + e] : DRY));
     }
   }
+  { // no puddles, no specks of land
+    const seen = new Uint8Array(all), q = new Int32Array(all);
+    for (let k = 0; k < all; k++) if (!seen[k]) {
+      const v = wet[k]; let m = 1; q[0] = k; seen[k] = 1;
+      for (let a = 0; a < m; a++) { const c = q[a], i = c % n; for (const e of [i ? c - 1 : -1, i < n - 1 ? c + 1 : -1, c - n, c + n]) if (e >= 0 && e < all && !seen[e] && wet[e] === v) { seen[e] = 1; q[m++] = e; } }
+      if (m * R * R < (v ? lake ? 1e4 : 1.2e5 : 1.3e4)) for (let a = 0; a < m; a++) { const c = q[a]; wet[c] = v ^ 1; if (lake && !v) lev[c] = lev[q[0] - 1] > -9e3 && wet[q[0] - 1] ? lev[q[0] - 1] : h[c]; }
+    }
+  }
   for (let i = 0; i < n; i++) for (const r of [1, 0]) { wet[r * n + i] = wet[(r + 1) * n + i]; wet[(n - 1 - r) * n + i] = wet[(n - 2 - r) * n + i]; }
   for (let j = 0; j < n; j++) for (const r of [1, 0]) { wet[j * n + r] = wet[j * n + r + 1]; wet[j * n + n - 1 - r] = wet[j * n + n - 2 - r]; }
-  // the square itself
-  const pic = async (s, n) => sharp(`assets/land_${L.id}_${s}.webp`).resize(m, m).removeAlpha().raw().toBuffer(), c0 = await pic('c'), k0 = await pic('m'), B = new Float32Array(m * m * 5), y0 = new Float32Array(m * m), town = new Uint8Array(m * m), pairs = [];
+  // the bed gets deeper from the shore on; where the camera saw it shine lies one of Hanlu's reefs
+  const deep = edt(k => !wet[k], n, n), bed = k => -max(.8, lerp(min(26, 1.2 + deep[k] * R * .06), .9 + min(1.4, deep[k] * R * .01), L.id === 'hanlu' ? clamp((sum(k) / 3 - 95) / 70) : 0));
+  const y0 = new Float32Array(m * m), rim = ceil(40 / R), damp = (u, v) => w[at(clamp(u, rim, m - 1 - rim), clamp(v, rim, m - 1 - rim))] > -9e3;
   for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) {
-    const u = (i + .5) * R, v = (j + .5) * R, k = at(i, j), y = bi(L.h, NH, u / cell - .5, v / cell - .5), l = L.w[min(NW - 1, v * NW / SIDE | 0) * NW + min(NW - 1, u * NW / SIDE | 0)], e = j * m + i;
-    y0[e] = y; if (l > y) w[k] = l; town[e] = G.site.some(p => inside(p, u + from[0], v + from[1])) ? 1 : 0; if (l <= y && !town[e] && i & 1) pairs.push(k, e);
-    for (let c = 0; c < 3; c++) B[e * 5 + c] = lin[c0[e * 3 + c]]; B[e * 5 + 3] = k0[e * 3] / 255; B[e * 5 + 4] = k0[e * 3 + 1] / 255;
+    const u = (i + .5) * R, v = (j + .5) * R, y = bi(L.h, NH, u / cell - .5, v / cell - .5), l = L.w[min(NW - 1, v * NW / SIDE | 0) * NW + min(NW - 1, u * NW / SIDE | 0)];
+    y0[j * m + i] = y; if (l > y) w[at(i, j)] = l;
   }
-  const tell = translator(F, B, pairs), c = new Float64Array(5), mean = [0, 0, 0]; for (let p = 1; p < pairs.length; p += 2) for (let t = 0; t < 3; t++) mean[t] += B[pairs[p] * 5 + t] / pairs.length * 2;
-  // how the translated picture differs from the land's own, softly: that goes along over the border
-  const s = 250 / R, g = m / s, soft = new Float32Array(g * g * 6);
-  for (let p = 0; p < pairs.length; p += 2) { const e = pairs[p + 1], t = ((e / m / s | 0) * g + (e % m / s | 0)) * 6; tell(pairs[p], c); for (let q = 0; q < 5; q++) soft[t + q] += B[e * 5 + q] - c[q]; soft[t + 5]++; }
-  const off = (u, v, e) => {
-    let a = 0, b = 0;
-    for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) { const t = (clamp((v / s | 0) + y, 0, g - 1) * g + clamp((u / s | 0) + x, 0, g - 1)) * 6; a += soft[t + e]; b += soft[t + 5]; }
-    return b > 20 ? a / b : 0;
-  };
-  const deep = edt(k => !wet[k], n, n), put = k => { for (let t = 0; t < 3; t++) C[k * 5 + t] = byte(c[t]); C[k * 5 + 3] = round(clamp(c[3]) * 255); C[k * 5 + 4] = round(clamp(c[4]) * 255); }, rim = ceil(40 / R), damp = (u, v) => w[at(clamp(u, rim, m - 1 - rim), clamp(v, rim, m - 1 - rim))] > -9e3;
   const along = [t => [t, 0], t => [t, m - 1], t => [0, t], t => [m - 1, t]].map(f => { // how far along each edge of the square the next water is, in metres
     const d = new Float32Array(m).fill(1e5); let s = 1e5;
     for (let t = 0; t < m; t++) d[t] = s = damp(...f(t)) ? 0 : s + R;
@@ -218,48 +184,175 @@ async function around(L) {
     return d;
   });
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    const k = j * n + i, a = i - o, b = j - o, u = clamp(a, 0, m - 1), v = clamp(b, 0, m - 1), d = hypot(a - u, b - v) * R, e = v * m + u;
-    if (!d) { h[k] = y0[e]; for (let t = 0; t < 5; t++) c[t] = B[e * 5 + t]; put(k); continue; }
-    const z = at(clamp(u, rim, m - 1 - rim), clamp(v, rim, m - 1 - rim)), sea = w[z] > -9e3, t = 1 - smooth(0, 700, d), y = 1 - smooth(0, 1800, d);
-    const next = min(b < 0 ? along[0][u] : b >= m ? along[1][u] : 1e5, a < 0 ? along[2][v] : a >= m ? along[3][v] : 1e5), keep = min(1.2 * next, 120 + 1500 * clamp(fbm((i + u) * KM, (j + v) * KM, 1, 61) + .25)) * (1 + .8 * fbm(i * KM, j * KM, 4, 65, 3));
-    if (wet[k] && !sea && d < keep) { h[k] = lev[k] + max(2.1, (y0[e] - lev[k]) * (1 - d / keep)); const l = clamp(2 * v - b, 0, m - 1) * m + clamp(2 * u - a, 0, m - 1); for (let q = 0; q < 5; q++) c[q] = B[l * 5 + q]; put(k); continue; } // the land goes on for a bit
-    const bed = q => -1.2 - min(25, deep[q] * R * .06);
+    const k = j * n + i, a = i - o, b = j - o, u = clamp(a, 0, m - 1), v = clamp(b, 0, m - 1), d = hypot(a - u, b - v) * R, e = v * m + u; if (!d) { h[k] = y0[e]; continue; }
+    const z = at(clamp(u, rim, m - 1 - rim), clamp(v, rim, m - 1 - rim)), sea = w[z] > -9e3;
+    const next = min(b < 0 ? along[0][u] : b >= m ? along[1][u] : 1e5, a < 0 ? along[2][v] : a >= m ? along[3][v] : 1e5);
+    const keep = min(1.2 * next, 120 + 1500 * clamp(fbm((i + u) * KM, (j + v) * KM, 1, 61) + .25)) * (1 + .8 * fbm(i * KM, j * KM, 4, 65, 3));
+    if (wet[k] && !sea && d < keep) { h[k] = lev[k] + max(2.1, (y0[e] - lev[k]) * (1 - d / keep)); odd[k] = 1; continue; } // the land goes on for a bit
     if (wet[k]) { w[k] = lev[k]; h[k] = lev[k] + bed(k); }
-    if (sea === (w[k] > -9e3)) h[k] += (y0[e] - (sea ? w[z] + bed(z) : survey(u + o, v + o))) * t;
-    tell(k, c); if (blank[k]) for (let q = 0; q < 3; q++) c[q] = mean[q];
-    if (L.id === 'carillon') { // woods and heath in patches, like inside
-      const p = smooth(-.10, .10, fbm(i * KM, j * KM, 2, 101) + (c[3] - .45) * .3), g = lerp(1.08, .86, p) * (1 + .5 * fbm(i * KM, j * KM, 8, 105, 2)); c[3] = p * .8;
-      for (let q = 0; q < 3; q++) c[q] *= g * lerp([1.06, .98, .94][q], [.95, 1.02, .86][q], p);
-    }
-    if (y > 0) for (let q = 0; q < 5; q++) c[q] = clamp(c[q] + off(u, v, q) * y, q < 3 ? .004 : 0, 1);
-    put(k);
+    if (sea === (w[k] > -9e3)) h[k] += (y0[e] - (sea ? w[z] + bed(z) : survey(u + o, v + o))) * (1 - smooth(0, 700, d));
   }
-  far(L.id, h, w, C); log(L.id, 'with the country around it');
-  return { ...L, H: h, V: w, C, B: blunt(h, w) };
+  log(L.id, 'with the country around it');
+  return { ...L, H: h, V: w, B: blunt(h, w), S: steep(h, w, n, n), odd };
+}
+// the mean of the 2 r + 1 points around every point of a square sheet, both ways
+function mean(A, n, r) {
+  const B = A.slice(), line = new Float64Array(n), pass = (o, s) => {
+    let v = 0; for (let i = -r; i <= r; i++) v += B[o + clamp(i, 0, n - 1) * s];
+    for (let i = 0; i < n; i++) { line[i] = v / (2 * r + 1); v += B[o + min(n - 1, i + r + 1) * s] - B[o + max(0, i - r) * s]; }
+    for (let i = 0; i < n; i++) B[o + i * s] = line[i];
+  };
+  for (let i = 0; i < n; i++) pass(i * n, 1);
+  for (let i = 0; i < n; i++) pass(i, n);
+  return B;
 }
 // the lie of the land without its hills and gullies (everything smaller than about 600 m is gone), a point for every 4 x 4
 function blunt(h, w) {
   const n = WN / 4, r = round(80 / R), A = new Float32Array(n * n); for (let k = 0; k < n * n; k++) { const q = ((k / n | 0) * 4 + 2) * WN + (k % n) * 4 + 2; A[k] = max(h[q], w[q]); }
-  const line = new Float32Array(n), pass = (o, s) => { let v = 0; for (let i = -r; i <= r; i++) v += A[o + clamp(i, 0, n - 1) * s]; for (let i = 0; i < n; i++) { line[i] = v / (2 * r + 1); v += A[o + min(n - 1, i + r + 1) * s] - A[o + max(0, i - r) * s]; } for (let i = 0; i < n; i++) A[o + i * s] = line[i]; };
-  for (let q = 0; q < 2; q++) for (let i = 0; i < n; i++) { pass(i * n, 1); pass(i, n); }
-  return A;
+  return mean(mean(A, n, r), n, r);
 }
-// the colours as the game shows them from afar
-function far(id, h, w, C) {
-  const n = WN, { wood, turf, snow, back, eat } = FAR[id], [x0, z0] = PLACE[id].from, c = [0, 0, 0], b = ceil(45 / R), S = snow && new Float32Array(n * n);
-  if (snow) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { let s = 0; for (const y of [-b, 0, b]) for (const x of [-b, 0, b]) s += h[clamp(j + y, 0, n - 1) * n + clamp(i + x, 0, n - 1)]; S[j * n + i] = s / 9; }
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    const k = j * n + i, o = k * 5; for (let t = 0; t < 3; t++) c[t] = lin[C[o + t]];
-    if (w[k] > h[k]) { for (let t = 0; t < 3; t++) C[o + t] = byte(lerp(back[t], c[t] * .55, exp(-eat[t] * (w[k] - h[k]) * 2.6))); C[o + 3] = C[o + 4] = 0; continue; }
-    const l = clamp(i, 1, n - 2) + clamp(j, 1, n - 2) * n, up = 1 / hypot((h[l + 1] - h[l - 1]) / (2 * R), (h[l + n] - h[l - n]) / (2 * R), 1), rock = max(C[o + 4] / 255 * .9, smooth(.80, .60, up)), f = smooth(.1, .5, C[o + 3] / 255 * (1 - rock));
-    if (turf) { const l = luma(...c), a = turf[3] * smooth(-.02, .12, (c[1] - c[0]) / (l + .004)) * (1 - C[o + 4] / 255); for (let t = 0; t < 3; t++) c[t] = lerp(c[t], l * turf[t], a); }
-    if (f > 0) { const g = grove((i - OUT + .5) * R + x0, (j - OUT + .5) * R + z0); for (let t = 0; t < 3; t++) c[t] = lerp(c[t], lerp(wood[0][t], wood[1][t], g), .8 * f); }
-    if (snow && h[k] > 300) {
-      const x = i * KM, z = j * KM, y = h[k] + fbm(x, z, 9, 121) * 920 + (h[k] - S[k]) * 24 + fbm(x, z, 64, 131, 2) * 290;
-      const s = smooth(snow[0] - snow[1], snow[0] + snow[1], y) * smooth(.55, .74, up + .2 * fbm(x, z, 64, 141, 2)); for (let t = 0; t < 3; t++) c[t] = lerp(c[t], [.80, .83, .88][t], s); C[o + 3] *= 1 - s;
+// how steep it is thereabouts (metres per metre), out of the means of squares of 125 m -> a function of the place in points
+function steep(h, w, nx, nz) {
+  const q = 125 / R, n = nx / q, m = nz / q, S = new Float32Array(n * m), e = round(32 / R), y = (i, j) => { const k = clamp(j, 0, nz - 1) * nx + clamp(i, 0, nx - 1); return max(h[k], w[k]); };
+  for (let k = 0; k < n * m; k++) for (let t = 0; t < 16; t++) { const i = (k % n) * q + ((t & 3) + .5) * q / 4 | 0, j = (k / n | 0) * q + ((t >> 2) + .5) * q / 4 | 0; S[k] += hypot(y(i + e, j) - y(i - e, j), y(i, j + e) - y(i, j - e)) / (32 * e * R); }
+  return (u, v) => { u = clamp(u / q - .5, 0, n - 1.001); v = clamp(v / q - .5, 0, m - 1.001); const i = u | 0, j = v | 0, k = j * n + i; return lerp(lerp(S[k], S[k + 1], u - i), lerp(S[k + n], S[k + n + 1], u - i), v - j); };
+}
+// ---- the land's own pictures (heights, water, photograph, mask) continued over the country around it, for shoot-land.mjs: the same points as in the game, and EXT points of the mask more on every side.
+// The photograph out there belongs to the same survey as the land's own and goes through the same rules. ponytail: those of build-land.mjs, written down a second time; to be shared when one of them changes
+const EXT = 660, EC = EXT * NC / NM, EH = EXT * NH / NM, nm = NM + 2 * EXT, nc = NC + 2 * EC, nh = NH + 2 * EH;
+const vn = (x, y) => { const i = floor(x), j = floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return lerp(lerp(hash2(i, j), hash2(i + 1, j), u), lerp(hash2(i, j + 1), hash2(i + 1, j + 1), u), v); };
+const fb = (x, y) => vn(x, y) * .5 + vn(x * 2.03 + 7, y * 2.03) * .25 + vn(x * 4.1, y * 4.1 + 3) * .14 + vn(x * 8.3 + 1, y * 8.3) * .11;
+const grey = c => c[0] * .3 + c[1] * .59 + c[2] * .11, vivid = (c, s) => { const l = grey(c); for (let e = 0; e < 3; e++) c[e] = l + (c[e] - l) * s; };
+// what grows at a point, and its colour in the season of the land. c: the colour in the photograph without its sun; l: how bright, gr: how green; y: height; up: how level; x, z: the place in the land's own metres; field: number of the field there, -1 for none -> c, trees in c[3], bare rock in c[4]
+const RULES = {
+  hanlu(c, l, gr, y, up) {
+    c[3] = smooth(.20, .09, l) * smooth(.0, .07, gr) * smooth(.45, .62, up); c[4] = max(smooth(.62, .45, up), smooth(.25, .4, l) * .8);
+    vivid(c, 1.12); c[0] *= 1.02; c[1] *= 1.02; c[2] *= .84;
+  },
+  carillon(c, l, gr, y, up, x, z) {
+    const f = smooth(.43, .55, fb(x / 420 + 9, z / 420) + smooth(120, 20, y) * .10 - (1 - up) * .4) * smooth(.14, .07, l), bare = max(smooth(.80, .62, up), smooth(.12, .22, l) * smooth(60, 160, y));
+    const p = smooth(.42, .62, fb(x / 150, z / 150 + 40)) * .7, g = smooth(.35, .6, fb(x / 260 + 70, z / 260)), v = .72 + .66 * fb(x / 38, z / 38), k = (1 - f) * (1 - bare) * .78; vivid(c, 1.25);
+    c[0] = lerp(c[0], lerp(lerp(.120, .085, g), .098, p) * v, k); c[1] = lerp(c[1], lerp(lerp(.100, .098, g), .058, p) * v, k); c[2] = lerp(c[2], lerp(lerp(.046, .036, g), .056, p) * v, k);
+    if (f > .05) { c[0] *= lerp(1, .80, f); c[1] *= lerp(1, 1.02, f); c[2] *= lerp(1, .62, f); }
+    c[3] = f; c[4] = bare;
+  },
+  valdorne(c, l, gr, y, up, x, z) {
+    const f = smooth(.075, .045, l) * smooth(-.02, .08, gr) * smooth(1050, 760, y), bare = max(smooth(.80, .62, up), smooth(.16, .28, l) * smooth(.10, .0, gr) * smooth(80, 260, y + (1 - up) * 900)), k = (1 - f) * (1 - bare) * smooth(900, 500, y) * .84;
+    for (let e = 0; e < 3; e++) c[e] = lerp(c[e], [.085, .125, .032][e] * (.75 + .6 * l / .16) * (.86 + .3 * fb(x / 210 + e * .02, z / 210)), k);
+    c[3] = f; c[4] = bare;
+  },
+  ravipura(c, l, gr, y, up, x, z, field) {
+    const f = smooth(.085, .045, l) * smooth(-.04, .05, gr) * smooth(30, 60, y + max(0, -z - 1500) * .02), plain = smooth(15, 8, y) * smooth(.985, .995, up), r = field < 0 ? 1 : hash2(field, 77), v = .72 + .5 * fb(x / 60, z / 60);
+    if (plain > 0 && r < .48) for (let e = 0; e < 3; e++) c[e] = lerp(c[e], (r < .2 ? [.46, .33, .022] : [.075, .15, .022])[e] * v, (r < .2 ? .86 : .7) * plain); else { c[0] *= 1.048; c[2] *= .856; }
+    if (y > 30 && f < .3) { c[0] *= 1.06; c[1] *= .97; c[2] *= .80; }
+    c[3] = f; c[4] = smooth(.80, .62, up);
+  },
+};
+// the pictures themselves, written to <RAW>/world/<land>_{h,w,n,c,m}.bin; and one to look at, <land>_look.jpg
+async function dress(L) {
+  const { id, H, V, odd } = L, G = GEO[id], [x0, z0] = PLACE[id].from, ca = SPAN / NC, ch = SPAN / NH, dir = `${RAW}/land/${id}_wide/`, own = (i, j, n, e) => i >= e && j >= e && i < e + n && j < e + n;
+  // heights and water: the land's own inside, those of around() outside, where a shore also knows the level of the water beside it. dep: how deep the water is, below zero where it is dry
+  const h = new Float32Array(nh * nh), w = new Float32Array(nh * nh), dep = new Float32Array(nh * nh), W0 = new Float32Array(WN * WN), rim = round(20 / R);
+  for (let j = 0; j < WN; j++) for (let i = 0; i < WN; i++) {
+    let v = DRY; for (let b = -rim; b <= rim; b++) for (let a = -rim; a <= rim; a++) v = max(v, V[clamp(j + b, 0, WN - 1) * WN + clamp(i + a, 0, WN - 1)]); W0[j * WN + i] = v;
+  }
+  for (let j = 0; j < nh; j++) for (let i = 0; i < nh; i++) {
+    const k = j * nh + i, u = (i - EH + .5) * ch, v = (j - EH + .5) * ch, q = clamp(floor(v / R) + OUT, 0, WN - 1) * WN + clamp(floor(u / R) + OUT, 0, WN - 1);
+    if (own(i, j, NH, EH)) { h[k] = L.h[(j - EH) * NH + i - EH]; w[k] = L.w[min(NW - 1, v * NW / SPAN | 0) * NW + min(NW - 1, u * NW / SPAN | 0)]; dep[k] = w[k] - h[k]; }
+    else { h[k] = bi(H, WN, u / R + OUT - .5, v / R + OUT - .5); w[k] = W0[q]; dep[k] = V[q] > -9e3 ? max(.1, V[q] - h[k]) : -1; }
+  }
+  // which way the ground faces, and whether it is a hollow or a ridge: as in Land.paint
+  const N4 = new Uint8Array(nh * nh * 4), up = new Float32Array(nh * nh), nx = new Float32Array(nh * nh), nz = new Float32Array(nh * nh), M = mean(h, nh, 5);
+  for (let j = 0; j < nh; j++) for (let i = 0; i < nh; i++) {
+    const k = j * nh + i, x = (h[j * nh + min(nh - 1, i + 1)] - h[j * nh + max(0, i - 1)]) / (2 * ch), z = (h[min(nh - 1, j + 1) * nh + i] - h[max(0, j - 1) * nh + i]) / (2 * ch), l = hypot(x, z, 1), d = hash(i, j, 3) - .5;
+    nx[k] = -x / l; nz[k] = -z / l; up[k] = 1 / l; N4.set([clamp((nx[k] * .5 + .5) * 255 + d + .5, 0, 255), clamp((nz[k] * .5 + .5) * 255 - d + .5, 0, 255), 255, clamp(.5 + (h[k] - M[k]) * .035) * 255], k * 4);
+  }
+  // the photograph, and where its sun stood when the land was photographed
+  const p0 = await sharp(dir + 'c.png').removeAlpha().raw().toBuffer({ resolveWithObject: true }), pad = round(((nc * ca - 32000) / 2) / (32000 / p0.info.width));
+  const p1 = await sharp(p0.data, { raw: p0.info }).extend({ top: pad, bottom: pad, left: pad, right: pad, extendWith: 'copy' }).raw().toBuffer({ resolveWithObject: true }), C = await sharp(p1.data, { raw: p1.info }).resize(nc, nc, { fit: 'fill' }).raw().toBuffer();
+  const near = (i, j) => clamp(round((j + .5) * NH / NC - .5), 1, nh - 2) * nh + clamp(round((i + .5) * NH / NC - .5), 1, nh - 2), F = new Float32Array(nc * nc * 3), c = [0, 0, 0, 0, 0], s = []; for (let k = 0; k < F.length; k++) F[k] = lin[C[k]];
+  const town = (i, j) => G.site.some(p => inside(p, x0 + (i - EC + .5) * ca, z0 + (j - EC + .5) * ca)), lum = k => F[k * 3] * .3 + F[k * 3 + 1] * .59 + F[k * 3 + 2] * .11;
+  for (let j = EC + 8; j < EC + NC; j += 11) for (let i = EC + 8; i < EC + NC; i += 11) { const k = near(i, j); if (up[k] < .985 && dep[k] <= 0 && !town(i, j)) s.push([nx[k], up[k], nz[k], lum(j * nc + i)]); }
+  let best = { r: 0 };
+  for (let e = 20; e <= 75; e += 5) for (let a = 0; a < 360; a += 10) {
+    const X = cos(a * .01745) * cos(e * .01745), Y = sin(e * .01745), Z = sin(a * .01745) * cos(e * .01745); let sx = 0, sy = 0, xx = 0, yy = 0, xy = 0;
+    for (const [p, q, r, l] of s) { const x = max(0, p * X + q * Y + r * Z); sx += x; sy += l; xx += x * x; yy += l * l; xy += x * l; }
+    const n = s.length, r = (n * xy - sx * sy) / sqrt((n * xx - sx * sx) * (n * yy - sy * sy)), B = (n * xy - sx * sy) / (n * xx - sx * sx); if (r > best.r) best = { r, a, e, X, Y, Z, B, A: (sy - B * sx) / n };
+  }
+  log('  sun in the photograph', best.a, best.e, 'fit', best.r.toFixed(2));
+  // the sun is taken out. sure: how far the colour can be trusted: not in shadows, not where people live, not where there is no photograph. bins: mean colours by height and slope
+  const sure = new Float32Array(nc * nc), amb = max(.012, best.A), flat = amb + best.B * best.Y, HB = 28, SB = 7, bins = new Float64Array(HB * SB * 4), bin = k => clamp((h[k] + 10) / 90 | 0, 0, HB - 1) * SB + min(SB - 1, (1 - up[k]) * 14 | 0);
+  for (let j = 0; j < nc; j++) for (let i = 0; i < nc; i++) {
+    const k = near(i, j), a = j * nc + i, o = a * 3, l = lum(a), f = best.r > .2 ? clamp(flat / max(amb * .8, amb + best.B * max(0, nx[k] * best.X + up[k] * best.Y + nz[k] * best.Z)), .55, 2.6) : 1, r = F[o] *= f, g = F[o + 1] *= f, b = F[o + 2] *= f;
+    if (dep[k] > 0 || C[o] + C[o + 1] + C[o + 2] < 6) continue;
+    sure[a] = id === 'valdorne' ? b > r * 1.15 && l < .045 ? 0 : smooth(.012, .03, l) : id === 'hanlu' && (g < r * 1.12 + .004 || b > g * .92) || id === 'carillon' && min(r, g, b) > .16 && up[k] > .97 ? 0 : 1;
+    if (sure[a] > .9) { const q = bin(k) * 4; bins[q] += r; bins[q + 1] += g; bins[q + 2] += b; bins[q + 3]++; }
+  }
+  const all = [0, 1, 2, 3].map(e => { let v = 0; for (let q = e; q < bins.length; q += 4) v += bins[q]; return v; });
+  for (let y = 0; y < HB; y++) for (let x = 0; x < SB; x++) {
+    const q = (y * SB + x) * 4; if (bins[q + 3] >= 60) continue; let v = [0, 0, 0, 0];
+    for (let e = -3; e <= 3; e++) for (let g = -1; g <= 1; g++) { const t = (clamp(y + e, 0, HB - 1) * SB + clamp(x + g, 0, SB - 1)) * 4; if (bins[t + 3] >= 60) v = v.map((a, k) => a + bins[t + k]); }
+    if (!v[3]) v = all; v.forEach((a, k) => { bins[q + k] = a; });
+  }
+  // what cannot be trusted takes the colour of what lies around it: from coarse to fine
+  const lv = []; { let n = nc, A = null; while (n > 8) {
+    const m = n >> 1, B = new Float32Array(m * m * 4), get = A ? (a, e) => A[a * 4 + e] : (a, e) => e < 3 ? F[a * 3 + e] * sure[a] : sure[a];
+    for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const a = j * 2 * n + i * 2; for (let e = 0; e < 4; e++) B[(j * m + i) * 4 + e] = (get(a, e) + get(a + 1, e) + get(a + n, e) + get(a + n + 1, e)) / 4; }
+    lv.push([m, B]); n = m; A = B;
+  } }
+  let U = null, un = 0; const blur = (i, j, e) => { const x = clamp((i - .5) / 2, 0, un - 1.001), y = clamp((j - .5) / 2, 0, un - 1.001), p = x | 0, q = y | 0, f = x - p, k = (q * un + p) * 3 + e; return lerp(lerp(U[k], U[k + 3], f), lerp(U[k + un * 3], U[k + un * 3 + 3], f), y - q); };
+  for (const [m, B] of lv.reverse()) {
+    const O = new Float32Array(m * m * 3);
+    for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const k = j * m + i, a = B[k * 4 + 3], t = U ? clamp(a * 1.6) : 1; for (let e = 0; e < 3; e++) { const v = U ? blur(i, j, e) : 0; O[k * 3 + e] = a > 1e-4 ? lerp(v, B[k * 4 + e] / a, t) : v; } }
+    U = O; un = m;
+  }
+  for (let j = 0; j < nc; j++) for (let i = 0; i < nc; i++) {
+    const a = j * nc + i, t = sure[a]; if (t >= .999) continue; const q = bin(near(i, j)) * 4, g = .8 + .4 * fb((i - EC) / 5, (j - EC) / 5);
+    for (let e = 0; e < 3; e++) { const v = F[a * 3 + e]; F[a * 3 + e] = lerp(lerp(lerp(blur(i, j, e), v, t), bins[q + e] / max(1, bins[q + 3]), .45) * g, v, t); }
+  }
+  // Ravipura's plain: fields as the camera saw them, each with a number
+  const fn = nc >> 1, field = new Int32Array(fn * fn).fill(-1); if (id === 'ravipura') {
+    const Q = new Float32Array(fn * fn * 3), v = new Float64Array(9), size = [];
+    for (let j = 0; j < fn; j++) for (let i = 0; i < fn; i++) for (let e = 0; e < 3; e++) { for (let t = 0; t < 9; t++) v[t] = sqrt(F[(clamp(j * 2 + (t / 3 | 0) - 1, 0, nc - 1) * nc + clamp(i * 2 + t % 3 - 1, 0, nc - 1)) * 3 + e]); v.sort(); Q[(j * fn + i) * 3 + e] = v[4]; }
+    for (let k = 0; k < fn * fn; k++) if (field[k] < 0) {
+      const n = size.length, q = [k]; field[k] = n;
+      for (let a = 0; a < q.length; a++) { const c = q[a], i = c % fn; for (const e of [i ? c - 1 : -1, i < fn - 1 ? c + 1 : -1, c - fn, c + fn]) if (e >= 0 && e < fn * fn && field[e] < 0) {
+        let d = 0, b = 0; for (let g = 0; g < 3; g++) { d = max(d, abs(Q[e * 3 + g] - Q[c * 3 + g])); b = max(b, abs(Q[e * 3 + g] - Q[k * 3 + g])); } if (d < .022 && b < .075) { field[e] = n; q.push(e); }
+      } }
+      size.push(q.length);
     }
-    for (let t = 0; t < 3; t++) C[o + t] = byte(c[t]);
-    C[o + 4] = round(255 * clamp(rock));
+    for (let k = 0; k < fn * fn; k++) if (size[field[k]] <= 90) field[k] = -1;
+  }
+  // the rules; inside, the land's own files
+  const O = Buffer.alloc(nc * nc * 4, 255), T = new Uint8Array(nc * nc * 2), M4 = new Uint8Array(nm * nm * 4).fill(255), pic = (s, n) => sharp(`assets/land_${id}_${s}.webp`).resize(n, n).removeAlpha().raw().toBuffer(), c1 = await pic('c', NC), m1 = await pic('m', NM), sand = id === 'hanlu' ? [.42, .40, .30] : [.16, .15, .11];
+  const fold = (v, n) => clamp(v < 0 ? -1 - v : v >= n ? 2 * n - 1 - v : v, 0, n - 1);
+  for (let j = 0; j < nc; j++) for (let i = 0; i < nc; i++) {
+    const a = j * nc + i, k = near(i, j), x = x0 + (i - EC + .5) * ca, z = z0 + (j - EC + .5) * ca;
+    if (own(i, j, NC, EC) || odd[clamp(floor((z - z0) / R) + OUT, 0, WN - 1) * WN + clamp(floor((x - x0) / R) + OUT, 0, WN - 1)]) { // land where the camera saw water is like that on the other side of the border
+      const p = fold(i - EC, NC), q = fold(j - EC, NC), t = ((q >> 1) * NM + (p >> 1)) * 3; for (let e = 0; e < 3; e++) O[a * 4 + e] = c1[(q * NC + p) * 3 + e]; T[a * 2] = m1[t]; T[a * 2 + 1] = m1[t + 1]; continue;
+    }
+    for (let e = 0; e < 3; e++) c[e] = F[a * 3 + e]; c[3] = c[4] = 0;
+    if (dep[k] > 0) for (let e = 0; e < 3; e++) c[e] = lerp(sand[e], [.02, .05, .06][e], clamp(dep[k] / 6)); else { const l = grey(c); RULES[id](c, l, (c[1] - max(c[0], c[2] * .9)) / (l + .01), h[k], up[k], x, z, field[(j >> 1) * fn + (i >> 1)]); }
+    for (let e = 0; e < 3; e++) O[a * 4 + e] = byte(clamp(c[e], .004, .9)); T[a * 2] = 255 * clamp(c[3]); T[a * 2 + 1] = 255 * clamp(c[4]);
+  }
+  for (let j = 0; j < nm; j++) for (let i = 0; i < nm; i++) for (let e = 0; e < 2; e++) { const a = (j * 2 * nc + i * 2) * 2 + e; M4[(j * nm + i) * 4 + e] = (T[a] + T[a + 2] + T[a + nc * 2] + T[a + nc * 2 + 2]) / 4; }
+  farms(id, h, w, O, M4);
+  fs.mkdirSync(`${RAW}/world`, { recursive: true }); for (const [n, A] of [['h', h], ['w', w], ['n', N4], ['c', O], ['m', M4]]) fs.writeFileSync(`${RAW}/world/${id}_${n}.bin`, Buffer.from(A.buffer, A.byteOffset, A.byteLength));
+  const m3 = Buffer.alloc(nm * nm * 3); for (let k = 0; k < nm * nm; k++) { m3[k * 3] = M4[k * 4 + 3]; m3[k * 3 + 1] = M4[k * 4]; m3[k * 3 + 2] = M4[k * 4 + 1]; }
+  const half = b => b.resize(1172, 1172).jpeg({ quality: 90 }).toBuffer(); await sharp({ create: { width: 2344, height: 1172, channels: 3, background: '#000' } }).composite([
+    { input: await half(sharp(O, { raw: { width: nc, height: nc, channels: 4 } }).removeAlpha()), left: 0, top: 0 }, { input: await half(sharp(m3, { raw: { width: nm, height: nm, channels: 3 } })), left: 1172, top: 0 }]).jpeg({ quality: 88 }).toFile(`${RAW}/world/${id}_look.jpg`);
+  log(id, 'dressed');
+}
+// where the country around is farmed: by the rule of the game (farm() in earth.js, which asks for a square of 14 km: here for the eight around, one after the other), into the fourth number of the mask
+function farms(id, h, w, photo, M4) {
+  const [x0, z0] = PLACE[id].from, ch = SPAN / NH, s = NM / 4, K = (x, z) => clamp(round((z - z0) / ch - .5) + EH, 0, nh - 1) * nh + clamp(round((x - x0) / ch - .5) + EH, 0, nh - 1), at = (x, z) => h[K(x, z)], level = (x, z) => max(-999, w[K(x, z)]);
+  for (let k = 3; k < M4.length; k += 4) M4[k] = 0;
+  for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (a || b) {
+    const M = new Uint8Array(NM * NM * 4).fill(255), P = new Uint8Array(s * s * 4), i0 = EXT + a * NM, j0 = EXT + b * NM, on = (i, j) => i >= 0 && j >= 0 && i < nm && j < nm;
+    for (let j = 0; j < NM; j++) for (let i = 0; i < NM; i++) if (on(i0 + i, j0 + j)) for (let e = 0; e < 2; e++) M[(j * NM + i) * 4 + e] = M4[((j0 + j) * nm + i0 + i) * 4 + e];
+    for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) if (on(i0 + i * 4, j0 + j * 4)) for (let e = 0; e < 3; e++) { let v = 0; for (let t = 0; t < 64; t++) v += photo[(((j0 + j * 4) * 2 + (t >> 3)) * nc + (i0 + i * 4) * 2 + (t & 7)) * 4 + e]; P[(j * s + i) * 4 + e] = v / 64; }
+    farm({ M, x0: x0 + a * SPAN, z0: z0 + b * SPAN, at, level }, LAYOUT[id], P);
+    for (let j = 0; j < NM; j++) for (let i = 0; i < NM; i++) if (on(i0 + i, j0 + j)) M4[((j0 + j) * nm + i0 + i) * 4 + 3] = M[(j * NM + i) * 4 + 3];
   }
 }
 
@@ -283,14 +376,14 @@ async function shore(polys) {
 }
 // for every point near a river of COAST: how far from its middle, half its width there, and how high the water is
 function streams() {
-  const o = new Float32Array(N * 3), reach = ceil(1400 / R), S = 1000 / R; for (let k = 0; k < N; k++) o[k * 3] = 1e9;
+  const o = new Float32Array(N * 3), rag = new Float32Array(N), reach = ceil(1400 / R), S = 1000 / R; for (let k = 0; k < N; k++) { o[k * 3] = 1e9; rag[k] = 2.6 * fbm((k % NX + .5) * KM, ((k / NX | 0) + .5) * KM, 3, 97, 3); }
   for (const [w0, w1, y0, y1, p] of COAST.rivers) {
     const at = []; for (let i = 1; i < p.length; i++) { const [a, b] = p[i - 1], [c, d] = p[i], n = ceil(hypot(c - a, d - b) * 32); for (let t = 0; t < n; t++) at.push([lerp(a, c, t / n) * S, lerp(b, d, t / n) * S]); }
     for (let r = 0; r < 60; r++) for (let i = 1; i < at.length - 1; i++) for (const e of [0, 1]) at[i][e] = at[i][e] * .5 + (at[i - 1][e] + at[i + 1][e]) * .25; // rounder bends
     at.forEach(([x, z], i) => {
       const t = i / at.length, hw = lerp(w0, w1, t) / 2 * (1 + .5 * fbm(x / S, z / S, 4, 95)), y = lerp(y0, y1, t);
       for (let b = -reach; b <= reach; b++) for (let a = -reach; a <= reach; a++) {
-        const q = floor(x) + a, r = floor(z) + b, k = (mod(r, NZ) * NX + mod(q, NX)) * 3, d = hypot(q + .5 - x, r + .5 - z) * R;
+        const q = floor(x) + a, r = floor(z) + b, k = (mod(r, NZ) * NX + mod(q, NX)) * 3, d = max(0, hypot(q + .5 - x, r + .5 - z) * R + rag[mod(r, NZ) * NX + mod(q, NX)] * hw);
         if (d - hw < o[k] - o[k + 1]) { o[k] = d; o[k + 1] = hw; o[k + 2] = y; }
       }
     });
@@ -316,16 +409,41 @@ function meridian(x, z, c) {
   }
   return y;
 }
+// between two lands of very different height the ground would be a wall. It slides down until no slope of 125 m is steeper than 40 degrees; the squares themselves and all water stay as they are
+function soften(h, w, far) {
+  const q = 125 / R, n = NX / q, m = NZ / q, A = new Float32Array(n * m), fix = new Uint8Array(n * m), top = 105;
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const k = j * NX + i, c = (j / q | 0) * n + (i / q | 0); A[c] += h[k] / q / q; if (w[k] > -9e3 || !far(i, j)) fix[c] = 1; }
+  const B = A.slice();
+  for (let t = 0; t < 900; t++) { const O = A.slice(); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const k = j * n + i; if (fix[k]) continue; let v = 0;
+    for (const c of [j * n + (i + 1) % n, j * n + (i + n - 1) % n, (j + 1) % m * n + i, (j + m - 1) % m * n + i]) { const e = O[c] - O[k]; v += e > top ? e - top : e < -top ? e + top : 0; } A[k] = O[k] + v * .2; } }
+  for (let k = 0; k < n * m; k++) A[k] -= B[k];
+  const D = mean3(A, n, m); let most = 0; for (const v of D) most = max(most, abs(v)); log('  ground between the lands moved by up to', round(most), 'm');
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const k = j * NX + i, d = far(i, j); if (!d || w[k] > -9e3) continue; const u = mod((i + .5) / q - .5, n), v = mod((j + .5) / q - .5, m), a = u | 0, b = v | 0, f = u - a, g = v - b, a1 = (a + 1) % n, b1 = (b + 1) % m;
+    h[k] = max(h[k] + lerp(lerp(D[b * n + a], D[b * n + a1], f), lerp(D[b1 * n + a], D[b1 * n + a1], f), g) * smooth(0, 250, d), min(h[k], .4)); }
+}
+// the mean of 3 x 3 on a sheet that closes at its edges
+const mean3 = (A, n, m) => { const o = new Float32Array(n * m); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { let v = 0; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) v += A[mod(j + b, m) * n + mod(i + a, n)] * (a ? 1 : 2) * (b ? 1 : 2) / 16; o[j * n + i] = v; } return o; };
+// what grows where no land can say it: meadows, woods in the hollows, rock on the ridges and where it is steep, snow high up. The ground itself decides, so that it follows every gully
+const WILD = { meadow: [.074, .104, .034, .05, 0], woods: [.030, .045, .018, .9, 0], scree: [.190, .176, .154, 0, .8], rock: [.140, .127, .108, 0, 1], snow: [.62, .65, .70, 0, .6] };
+function wild(h, i, j, s) {
+  const X = (i + .5) * KM, Z = (j + .5) * KM, e = round(32 / R), g = 3 * e, y = (a, b) => h[mod(j + b, NZ) * NX + mod(i + a, NX)], y0 = y(0, 0), f = lerp(hypot(y(e, 0) - y(-e, 0), y(0, e) - y(0, -e)) / (2 * e * R), s, .35);
+  const low = (y(g, 0) + y(-g, 0) + y(0, g) + y(0, -g)) / 4 - y0, n1 = fbm(X, Z, 5, 327, 4), n2 = fbm(X, Z, 23, 331, 3), n3 = fbm(X, Z, 60, 335, 2); // low: above zero in a hollow
+  const line = 760 + 420 * n1, t1 = smooth(.40, .60, .54 + 1.2 * n1 + .7 * n2 + low * .012 + (400 - y0) * 3e-4) * smooth(line + 120, line - 120, y0), t2 = smooth(.76, 1.12, f + .8 * n2 + .5 * n3 - low * .012 + smooth(500, 1200, y0) * .24), t3 = smooth(850, 1250, y0 + 500 * n1 + low * 5) * smooth(1.25, .8, f + .5 * n2);
+  const r = WILD.rock.map((v, t) => lerp(v, WILD.scree[t], smooth(-6, 14, low + 30 * n3))), c = WILD.meadow.map((v, t) => lerp(lerp(lerp(v, WILD.woods[t], t1), r[t], t2), WILD.snow[t], t3)), l = .86 + .28 * noise1(X, Z, 47, 325) + n1 * .3;
+  return c.map((v, t) => t < 3 ? v * l : v);
+}
 async function build() {
-  const land = []; for (const id of LANDS) land.push(await around(await readLand(id))); // one after the other: each needs a lot of memory
+  const land = []; for (const id of LANDS) land.push({ ...await around(await readLand(id)), ...shot(id) }); // one after the other: each needs a lot of memory
   const e1 = await shore(COAST.main), e2 = await shore(COAST.moors), rv = streams(); log('coasts and rivers');
-  const h = new Float32Array(N), w = new Float32Array(N).fill(DRY), C = new Uint8Array(N * 5), town = new Uint8Array(N), who = new Uint8Array(N), half = SQ / 2, wide = WN / 2, c = new Float64Array(5), back = [0, 0, 0], eat = [0, 0, 0], at = [0, 0, 0, 0], G = [0, 0, 0, 0], D = [0, 0, 0, 0], way = [0, 0, 0, 0];
+  const h = new Float32Array(N), w = new Float32Array(N).fill(DRY), C = new Uint8Array(N * 5), T = new Uint8Array(N), town = new Uint8Array(N), who = new Uint8Array(N), half = SQ / 2, wide = WN / 2, c = new Float64Array(5), cw = new Float64Array(5), back = [0, 0, 0], eat = [0, 0, 0], at = [0, 0, 0, 0], G = [0, 0, 0, 0], D = [0, 0, 0, 0], way = [0, 0, 0, 0];
   const mid = LANDS.map(id => PLACE[id].at.map(v => v / R + half)), M5 = PLACE.meridian, rav = land[3], sheet = (L, x, z) => (floor((z - PLACE[L.id].at[1]) / R) + OUT) * WN + floor((x - PLACE[L.id].at[0]) / R) + OUT;
-  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
+  const far = (i, j) => { let d = 1e9; for (const [a, b] of mid) d = min(d, hypot(max(0, abs(near(i + .5 - a, NX)) - half), max(0, abs(near(j + .5 - b, NZ)) - half))); return d * R; };
+  let lie = null; // first round: the heights; second round: the colours, for which one must know how steep it became
+  for (let turn = 0; turn < 2; turn++) { if (turn) { soften(h, w, far); lie = steep(h, w, NX, NZ); } for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
     const k = j * NX + i, X = (i + .5) * KM, Z = (j + .5) * KM, m5 = hypot(max(0, abs(near(X - 7, 48)) - 7), max(0, abs(near(Z - 23, 32)) - 7)) * 1000 - 350; // New Meridian lies in the open sea
     let e = min(max(e1[k], e2[k]), m5); const cont = smooth(-300, 500, e1[k]), moor = smooth(-700, 200, e2[k]); let sw = 0, sc = 0, ss = 0, bh = 0, bt = 0, bb = 0, dm = 1e9, top = 0, tw = DRY, th = 0; // bh ground or bed, bt what is to be seen, bb the lie of the land
     for (let n = 0; n < 4; n++) way[n] = fbm(X, Z, 1, 230 + n * 10, 3) * 9;
-    let sb = 1e-11, dry = 1; c.fill(0); for (let t = 0; t < 3; t++) { back[t] = [.013, .029, .031][t] * sb; eat[t] = .5 * sb; }
+    let sb = 1e-11, dry = 1, fw = 0, sea = 0; c.fill(0); cw.fill(0); for (let t = 0; t < 3; t++) { back[t] = [.013, .029, .031][t] * sb; eat[t] = .5 * sb; }
     for (let n = 0; n < 4; n++) {
       let a = near(i - mid[n][0], NX), b = near(j - mid[n][1], NZ); const F = FAR[LANDS[n]], d = hypot(max(0, abs(a + .5) - half), max(0, abs(b + .5) - half)) * R, gb = (n < 3 ? 1 : 1 - smooth(300, 1200, d)) / (d + 200) ** 3; // d: from the square. The Vahini's mud does not reach the ocean
       sb += gb; for (let t = 0; t < 3; t++) { back[t] += F.back[t] * gb; eat[t] += F.eat[t] * gb; }
@@ -335,11 +453,15 @@ async function build() {
       at[n] = q; G[n] = g; D[n] = d; if (L.V[q] > -9e3) dry = 0;
       sw += g; bh += L.H[q] * g; bt += max(L.H[q], L.V[q]) * g; if (d) bb += bi(L.B, WN / 4, (a + wide) / 4, (b + wide) / 4) * g; if (abs(L.V[q] - SEA) < .5) ss += g; if (d < dm) dm = d; if (g > top) { top = g; tw = L.V[q]; th = L.H[q]; }
     }
-    for (let n = 0; n < 4; n++) if (G[n]) { // colours: one land or the other, and no straight line where they meet
-      const d = D[n], f = dry && d < 2600 ? smooth(0, 500, d) * smooth(2600, 1700, d) : 0, g = (f ? G[n] * exp((fbm(X, Z, 1, 200 + n * 10) * 22 + fbm(X, Z, 11, 206 + n * 10, 3) * 10) * f) : G[n]) ** 2, q = at[n] * 5, S = land[n].C;
-      sc += g; for (let t = 0; t < 5; t++) c[t] += S[q + t] * g; G[n] = 0;
+    const s = lie?.(i, j); let fit = 0, val = 0; for (let n = 0; n < 4; n++) if (G[n]) { // colours: one land or the other, and no straight line where they meet. c: of dry ground, cw: of water
+      const d = D[n], f = dry && d < 2600 ? smooth(0, 500, d) * smooth(2600, 1700, d) : 0, q = at[n] * 5, S = land[n].C, own = lie && d ? land[n].S(at[n] % WN, at[n] / WN | 0) : 0;
+      const up = lie && d ? exp(-16 * max(0, s - own - .03) - 3 * max(0, own - s - .12) - smooth(0, 1500, abs(h[k] - land[n].H[at[n]])) * 3) : 1; // a land colours only what is about as steep and as high as it is itself: no fields on a mountainside
+      const g = ((f ? G[n] * exp((fbm(X, Z, 1, 200 + n * 10) * 22 + fbm(X, Z, 11, 206 + n * 10, 3) * 10) * f) : G[n]) * up) ** 2;
+      if (d) fit = max(fit, up * min(1, G[n] / top) ** .15); G[n] = 0; if (land[n].V[at[n]] > -9e3) { sea += g; for (let t = 0; t < 3; t++) cw[t] += lin[S[q + t]] * g; continue; }
+      sc += g; for (let t = 0; t < 5; t++) c[t] += S[q + t] * g; fw += land[n].F[at[n]] * g; if (n === 1) val = g;
     }
-    if (sw) { bh /= sw; bt /= sw; bb /= sw; for (let t = 0; t < 5; t++) c[t] = t < 3 ? lin[round(c[t] / sc)] : c[t] / sc / 255; } for (let t = 0; t < 3; t++) { back[t] /= sb; eat[t] /= sb; }
+    if (sw) { bh /= sw; bt /= sw; bb /= sw; } if (sea) for (let t = 0; t < 3; t++) cw[t] /= sea;
+    if (sc > 1e-30) { for (let t = 0; t < 5; t++) c[t] = t < 3 ? lin[round(c[t] / sc)] : c[t] / sc / 255; T[k] = fw / sc; } else [.085, .100, .036, .15, 0].forEach((v, t) => { c[t] = v; }); for (let t = 0; t < 3; t++) { back[t] /= sb; eat[t] /= sb; }
     let y = bh, lv = tw > -9e3 && (abs(tw - SEA) > .5 || bh < SEA) ? tw : DRY, old = lv; // old: there the colour is that of water already
     if (dm > 0) {
       if (lv < -9e3 && bh < SEA && ss > sw * .5) old = lv = SEA; // where one sea fades into another
@@ -351,6 +473,11 @@ async function build() {
         if (lv > -9e3 && th - y > 3) { lv = old = DRY; y = bb * f + (bt - bb) * lerp(.45, 1, f); [.085, .100, .036, .15, 0].forEach((v, t) => { c[t] = v; }); } // no lake hangs on a slope
       }
       if (lv < -9e3 && e > 0) y = lerp(y, max(y, .4 + 2.4 * smooth(0, 300, e)), (1 - smooth(900, 1800, e)) * smooth(0, 900, dm));
+      if (lie) { // Valdorne's snow and rock stay up there; what no land has the right colour for grows as the ground says
+        const l = luma(c[0], c[1], c[2]), o = mid[1], d1 = hypot(max(0, abs(near(i + .5 - o[0], NX)) - half), max(0, abs(near(j + .5 - o[1], NZ)) - half)) * R;
+        const v = max(smooth(.3, .06, fit), (sc > 1e-30 ? val / sc : 0) * smooth(.55, .25, (c[1] - c[2]) / l) * smooth(.07, .14, l) * smooth(1000, 650, h[k] + 300 * fbm(X, Z, 3, 321, 4)) * smooth(200, 900, d1));
+        if (v > .004) { wild(h, i, j, s).forEach((q, t) => { c[t] = lerp(c[t], q, v); }); T[k] *= 1 - v; }
+      }
       if (X > 46 && X < 47.6 && Z > 14.6 && Z < 31 && e > -20) { // hills along Ravipura's coast: two pieces of its Buttes, one after the other, as large as they are
         const a = X - 46 - .62 * clamp(.5 + 1.9 * fbm(X, Z, 1, 311, 3)), b = Z - 15, q = sheet(rav, (36.9 + min(b, 8.6)) * 1000, (17.3 + a) * 1000), r = sheet(rav, (43.6 - max(0, b - 7)) * 1000, (21.2 + a) * 1000), v = smooth(7.2, 8.4, b), f = smooth(0, .4, a) * smooth(-20, 380, e) * smooth(14.6, 15.6, Z) * smooth(31, 29.6, Z);
         y += max(0, lerp(rav.H[q], rav.H[r], v)) * .75 * f; if (f > .02) old = lv = DRY;
@@ -363,21 +490,52 @@ async function build() {
       }
       const y5 = X < 14 && Z > 16 && Z < 30 ? meridian(X * 1000 - M5.at[0] + M5.from[0], Z * 1000 - M5.at[1] + M5.from[1], c) : null; if (y5 !== null) { y = y5; lv = y < SEA ? SEA : DRY; old = DRY; who[k] = 5; }
     } else who[k] = 1;
-    h[k] = y; w[k] = lv > y ? lv : DRY;
+    if (!lie) { h[k] = y; w[k] = lv > y ? lv : DRY; continue; }
+    if (w[k] > -9e3 || dm > 0 && X > 46) T[k] = 0;
     if (w[k] > -9e3) { // the light has a longer way here than in the picture
-      const m = lv - y - (old > -9e3 ? max(0, old - bh) : 0); if (m > 0) for (let t = 0; t < 3; t++) c[t] = lerp(back[t], c[t] * (old > -9e3 ? 1 : .5), exp(-eat[t] * m * 2.6)); c[3] = c[4] = 0;
+      if (sea && who[k] !== 5) c.set(cw); const m = lv - y - (old > -9e3 ? max(0, old - bh) : 0); if (m > 0) for (let t = 0; t < 3; t++) c[t] = lerp(back[t], c[t] * (old > -9e3 ? 1 : .5), exp(-eat[t] * m * 2.6)); c[3] = c[4] = 0;
+      const deep = smooth(5, 14, lv - y) * smooth(0, 1500, dm), g = (hash(i, j, 9) - .5) / 330; for (let t = 0; t < 3; t++) c[t] = lerp(c[t], back[t], deep) + g * sqrt(c[t]); // and a trace of grain, or one would see the steps between 256 shades
     }
     for (let t = 0; t < 5; t++) C[k * 5 + t] = t < 3 ? byte(c[t]) : round(255 * clamp(c[t]));
-  }
+  } }
   // a lake is held by its shore
   const r = round(400 / R); for (let k = 0; k < N; k++) if (w[k] > SEA + .5 && !who[k]) { const i = k % NX, j = k / NX | 0; let low = false; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = mod(j + b, NZ) * NX + mod(i + a, NX); low ||= w[q] < -9e3 && h[q] < w[k] + .3; }
     if (low) for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { const q = mod(j + b, NZ) * NX + mod(i + a, NX), y = w[k] + .5 - .32 * R * hypot(a, b); if (!who[q] && w[q] < -9e3 && h[q] < y) h[q] = y; } }
-  log('one world'); return { land: land.map(({ id, ways, homes }) => ({ id, ways, homes })), h, w, C, town, who };
+  log('one world'); return { land: land.map(({ id, ways, homes }) => ({ id, ways, homes })), h, w, C, T, town, who };
 }
 
+// roads, rails and single houses, which the ground of a land knows nothing of, as the eye finds them from afar: strips as wide as they are, and specks
+async function roads(M) {
+  const on = (id, x, z) => { const { at, from } = PLACE[id]; return [(x - from[0] + at[0]) / R, (z - from[1] + at[1]) / R]; };
+  for (const [road, c] of [[true, [.150, .142, .128]], [false, [.105, .088, .072]]]) {
+    const d = [];
+    for (const { id, ways } of M.land) for (const y of ways) {
+      if ((y.kind === 'road') !== road) continue;
+      const run = y.p.map(([x, z, k], i) => k === 2 ? '' : (i && y.p[i - 1][2] !== 2 ? 'L' : 'M') + on(id, x, z).map(v => v.toFixed(2)).join(' ')); // 2: in a tunnel
+      d.push(`<path stroke-width="${((y.w + 2) / R).toFixed(2)}" d="${run.join('')}"/>`);
+    }
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${NX}" height="${NZ}"><rect width="100%" height="100%"/><g fill="none" stroke="#fff" stroke-linejoin="round">${d.join('')}</g></svg>`;
+    const { data, info } = await sharp(Buffer.from(svg), { unlimited: true }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    for (let k = 0; k < N; k++) spot(M, k, c, data[k * info.channels] / 255 * .85);
+  }
+  for (const { id, homes } of M.land) {
+    const all = [...homes]; for (const v of GEO[id].villages) for (let i = 0; i < v.n; i++) { const a = i * 2.4, q = sqrt((i + .5) / v.n) * 150; all.push([v.x + cos(a) * q, v.z + sin(a) * q]); }
+    all.forEach(([x, z], i) => { const [u, v] = on(id, x, z), f = .6 + .8 * hash(i, 2, 3); spot(M, mod(floor(v), NZ) * NX + mod(floor(u), NX), TILE[id].map(c => c * f), min(1, 130 / R / R)); });
+  }
+}
+const TILE = { valdorne: [.16, .085, .06], ravipura: [.33, .24, .17], carillon: [.11, .10, .095], hanlu: [.24, .21, .19] };
+// covers a share of a point with a colour; nothing grows there, and no rock
+const spot = ({ C, w }, k, c, a) => { if (!(a > .02) || w[k] > -9e3) return; for (let t = 0; t < 5; t++) C[k * 5 + t] = t < 3 ? byte(lerp(lin[C[k * 5 + t]], c[t], a)) : C[k * 5 + t] * (1 - a); };
+
+// what stands out from afar and is no house: the bridges and the Lampkeeper. x, z, foot, top, width, depth, turn (metres of the land)
+const TALL = {
+  meridian: [...BRIDGES.flatMap(o => [[(o.x0 + o.x1) / 2, o.z, o.y - 4, o.y + 3, o.x1 - o.x0, 26, 0], ...[o.t0, o.t1].flatMap(x => [-11, 11].map(e => [x, o.z + e, -8, o.top, 9, 7, 0]))]), [ISLET.x, ISLET.z, 0, 12, 26, 26, 0], [ISLET.x, ISLET.z, 12, 35, 20, 20, 0], [ISLET.x, ISLET.z, 35, 67, 9, 9, 0]],
+  hanlu: [[-2026, 1955, 30, 36, 820, 18, 2.234], ...[[-1884, 1773], [-2167, 2135]].flatMap(([x, z]) => [-1, 1].map(e => [x + e * 5 * .788, z + e * 5 * .615, -14, 152, 5, 6, 2.234]))],
+};
 // ---- the five cities, built like the game builds them: their roofs in the picture, boxes for what stands there, lamps
 // A box: x, z (metres in the world), foot (200 m added, 5 cm steps), width, depth (25 cm), height (6.25 cm), the angle of its width (high byte, half a turn) with how much of the wall is window (low byte, 128: a wall of glass),
-// and the colour of its walls (5 6 5 bits, square root of the light). A lamp is a box without width: its depth is how bright it is
+// and the colour of its walls (5 6 5 bits, square root of the light). A lamp is a box without width: its depth is how bright it is. A lamp with a height is the glow in the air over a town:
+// where the others have the angle it has half its breadth in metres
 const box = (B, x, z, y, w, d, h, a, win, c) => B.push(...[mod(round(x), W), mod(round(z), H), (y + 200) * 20, w * 4, d * 4, h * 16, (floor(mod(a, Math.PI) / Math.PI * 255.99) << 8) + win, pack(c)].map(v => clamp(round(v), 0, 65535)));
 const pack = c => { const [r, g, b] = c.map(v => sqrt(clamp(v))); return (round(r * 31) << 11) + (round(g * 63) << 5) + round(b * 31); };
 const WARM = [[1, .56, .22], [1, .66, .34], [1, .78, .52], [.86, .90, 1]]; // lamps: sodium, two warm whites, cold white
@@ -414,13 +572,18 @@ async function cities(M) {
       for (const k of n < 700 ? [o.k40, o.k110] : [o.k40]) { k.area -= o.area; k.h -= o.h * o.area; k.x -= o.x * o.area; k.z -= o.z * o.area; k.g -= o.g % 128 * o.area; o.c.forEach((v, e) => { k.c[e] -= v * o.area; }); }
     }
     for (const c of cells.values()) if (c.area > c.C * c.C * .05) { const s = min(c.C * .94, sqrt(c.area) * 1.1), y = c.h / c.area; box(c.C === 40 ? B : S, X(c.x / c.area), Z(c.z / c.area), -6, s, s, y * .95 + 6, c.a, round(c.g / c.area), c.c.map(v => v / c.area)); }
+    for (const [x, z, y0, y1, w, d, a] of TALL[id] ?? []) for (const T of [B, S]) box(T, X(x), Z(z), y0, w, d, y1 - y0, a, 0, [.36, .37, .36]);
     // lamps: along the streets, a little above the roofs so that they are seen from afar, at the houses in the country, and red ones on the towers
     const lamp = [], Y = (x, z) => { const k = K(x, z); return max(M.h[k], M.w[k]); }; let far = 0;
     for (const r of city.plan.roads) for (let s = 12 + (far++ % 5) * 5, n = 0; s < r.l; s += 36, n++) { const e = (n & 1 ? 1 : -1) * (r.w / 2 - .6), x = r.ax + r.ux * s - r.uz * e, z = r.az + r.uz * s + r.ux * e, q = cells.get(40 * 1e8 + floor(x / 40 + 5e3) * 1e4 + floor(z / 40 + 5e3)), v = hash(far, 5, 1); lamp.push([x, max(Y(x, z) + 8, q?.area > 80 ? q.h / q.area + 1 : 0), z, (r.w > 16 ? 1.25 : r.w > 9 ? 1 : .6) * (.75 + .5 * hash(n, far, 2)), WARM[r.w > 16 ? v > .7 ? 2 : 1 : v > .92 ? 3 : v > .5 ? 1 : 0]]); }
-    const town = lamp.length; for (const o of rank) if (o.h > 120 && min(o.w, o.d) > 8) lamp.push([o.x, o.h + 3, o.z, 1.1, [1, .03, .015]]);
+    const town = lamp.length, red = []; for (const o of rank.toSorted((a, b) => b.h - a.h)) if (o.h > 90 && min(o.w, o.d) > 8 && red.every(p => hypot(p.x - o.x, p.z - o.z) > 330)) { red.push(o); lamp.push([o.x, o.h + 3, o.z, 1.1, [1, .03, .015]]); }
     if (L) { for (const [x, z] of L.homes) if (hash(x | 0, z | 0, 1) > .5) lamp.push([x, Y(x, z) + 5, z, .35 + .5 * hash(z | 0, x | 0, 6), WARM[1 + (hash(x | 0, 9, z | 0) * 2 | 0)]]); for (const v of GEO[id].villages) for (let i = 0; i < v.n * 2; i++) { const a = i * 2.4, q = sqrt((i + .5) / v.n / 2) * 170, x = v.x + cos(a) * q, z = v.z + sin(a) * q; lamp.push([x, Y(x, z) + 6, z, .5 + .5 * hash(i, 3, 3), WARM[1]]); } }
     else for (const q of ISLES) for (let i = 0; i < 14; i++) { const a = i * 2.4, r = sqrt((i + .5) / 14) * (q.x1 - q.x0) * .3, x = q.x + cos(a) * r, z = q.z + sin(a) * r; if (q.at(x, z) > 0) lamp.push([x, q.at(x, z) + 5, z, .5, WARM[1]]); }
     const share = max(1, town / 9000); lamp.forEach(([x, y, z, l, c], n) => { M.light[K(x, z)] += l * R; const d = min(255, l * 128) / 4; if (n >= town || hash(n, 7, 4) * share < 1) box(B, X(x), Z(z), y, 0, d, 0, 0, 0, c); if (n >= town ? n % 2 < 1 || c[1] < .1 : hash(n, 7, 4) * share < .27) box(S, X(x), Z(z), y, 0, d * 1.6, 0, 0, 0, c); });
+    { // the glow in the air
+      const l = lamp.slice(0, town), m = e => l.reduce((v, p) => v + p[e], 0) / l.length, x = m(0), z = m(2), r = sqrt(l.reduce((v, p) => v + (p[0] - x) ** 2 + (p[2] - z) ** 2, 0) / l.length);
+      for (const T of [B, S]) T.push(mod(round(X(x)), W), mod(round(Z(z)), H), 240 * 20, 0, 128, 800 * 16, round(r * 1.41 + 1300), pack([1, .60, .30]));
+    }
     const some = (A, big) => { let n = 0; for (let k = 3; k < A.length; k += 8) n += A[k] > 0 === big ? 1 : 0; return n; }; log(' ', id, city.b.length, 'buildings,', rank.length, 'one by one; boxes', some(B, true), 'lamps', some(B, false), '; phones', some(S, true), some(S, false)); out.big.push(Uint16Array.from(B)); out.small.push(Uint16Array.from(S));
   }
   return out;
@@ -429,10 +592,10 @@ async function cities(M) {
 // ---- what the game loads to show the world beyond the present land
 async function files(M, boxes) {
   const q = Buffer.alloc(N * 3), raw = { raw: { width: NX, height: NZ, channels: 3 } }; for (let k = 0; k < N; k++) for (let e = 0; e < 3; e++) q[k * 3 + e] = min(248, M.C[k * 5 + e]);
-  for (const [f, s, Q] of [['world_c', 4096, 80], ['world_cs', 2048, 76]]) await sharp(q, raw).resize(s, s, { fit: 'fill' }).webp({ quality: Q, effort: 6 }).toFile(`${DIR}/${f}.webp`);
-  // woods, rock, and how bright the ground is at night
+  for (const [f, s, Q] of [['world_c', 4096, 92], ['world_cs', 2048, 84]]) await sharp(q, raw).resize(s, s, { fit: 'fill' }).webp({ quality: Q, effort: 6 }).toFile(`${DIR}/${f}.webp`);
+  // woods; bare rock (above 128) or farmland (below), which are never in the same place; how bright the ground is at night
   const g = NX / 2, m = NZ / 2, l = Buffer.alloc(g * m); for (let j = 0; j < m; j++) for (let i = 0; i < g; i++) { const k = j * 2 * NX + i * 2; l[j * g + i] = round(255 * clamp((M.light[k] + M.light[k + 1] + M.light[k + NX] + M.light[k + NX + 1]) * .06)); }
-  const glow = await sharp(l, { raw: { width: g, height: m, channels: 1 } }).blur(28 / R).resize(NX, NZ).toColourspace('b-w').raw().toBuffer(); for (let k = 0; k < N; k++) { q[k * 3] = M.C[k * 5 + 3]; q[k * 3 + 1] = M.C[k * 5 + 4]; q[k * 3 + 2] = glow[k]; }
+  const glow = await sharp(l, { raw: { width: g, height: m, channels: 1 } }).blur(28 / R).resize(NX, NZ).toColourspace('b-w').raw().toBuffer(); for (let k = 0; k < N; k++) { q[k * 3] = M.C[k * 5 + 3]; q[k * 3 + 1] = 128 + M.C[k * 5 + 4] / 2 - M.T[k] / 2; q[k * 3 + 2] = glow[k]; }
   await sharp(q, raw).resize(1536, 1024, { fit: 'fill' }).webp({ quality: 84, effort: 6 }).toFile(DIR + '/world_m.webp');
   // heights of what is to be seen, ground or water, as the error of a guess from three neighbours; one bit for each point that is water
   for (const [f, n, step, B] of [['world', 3072, .25, boxes.big], ['world_s', 1536, .5, boxes.small]]) {
@@ -469,5 +632,6 @@ async function chart(M) {
   await sharp(all.data, { raw: all.info }).resize(3072, 2048).webp({ quality: 84, effort: 6 }).toFile(DIR + '/world.webp');
 }
 
-const M = await build(); await chart(M); await files(M, await cities(M));
+if (process.argv[2] === 'wide') { for (const id of process.argv[3] ? [process.argv[3]] : LANDS) await dress(await around(await readLand(id))); process.exit(); }
+const M = await build(); await chart(M); await roads(M); await files(M, await cities(M));
 log(['world.bin', 'world_s.bin', 'world_c.webp', 'world_cs.webp', 'world_m.webp', 'world.webp'].map(f => `${f} ${fs.statSync(`${DIR}/${f}`).size / 1024 | 0} KB`).join(', '));
