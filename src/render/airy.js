@@ -29,7 +29,7 @@ class Shape {
       const u = a / nu, v = b / nv, at = (du, dv) => f(lim(u + du), lim(v + dv)), along = nrm(sub(at(0, e), at(0, -e)));
       let n = cross(sub(at(e, 0), at(-e, 0)), sub(at(0, e), at(0, -e)));
       if (len(n) < 1e-11) { // a pole: a look a little beside it
-        const w = v < .5 ? .03 : -.03, q = nu > 2 ? .25 : 0; n = cross(sub(at(e + q, w), at(-e + q, w)), sub(at(0, w + e), at(0, w - e))); if (len(n) < 1e-11) n = [0, 1, 0];
+        const w = v < .5 ? .03 : -.03; n = cross(sub(at(e, w), at(-e, w)), sub(at(0, w + e), at(0, w - e))); if (len(n) < 1e-11) n = [0, 1, 0];
       }
       n = nrm(n); this.P.push(...f(u, v)); this.N.push(...n.map(x => x * 127), 0); this.T.push(...along.map(x => x * 127), 0);
       this.C.push(...this.c); this.M.push(this.m, loose(u, v) * 255, this.j, this.h); this.U.push(...uv(u, v)); this.n++;
@@ -315,11 +315,10 @@ void water(inout Surf s,float sd,float ph){
  float hole=smoothstep(-.07,.07,f-mix(.12,.78,ph*ph)-.16*v*ph),foam=sat(smoothstep(.42,.72,b)*.7+v*.35+ph*.3);
  if(ign(gl_FragCoord.xy+fract(uTime*7.31)*61.0)>hole*mix(.42,.95,foam)*smoothstep(1.0,.86,ph)) discard;
  s.N=bump(vP,s.N,.05*a+.012*b); s.alb=mix(vec3(.42,.55,.58),vec3(.90,.94,.95),foam); s.trans=.8; s.rough=.10; s.spec=.03; s.sh=sunShadow(vP+uSun*.8,uSun); }
-// hairs that spread from one point, each with finer ones on it. From further off: a veil
+// hairs that spread from one point: as many as the eye can tell apart from here, every one at least a dot wide
 void hairs(inout Surf s){
- float v=vU.y,a=vU.x*34.0,w=.025/(v+.08),f=fwidth(a),h=abs(fract(a+.12*sin(v*9.0+floor(a)*2.0))-.5);
- float k=smoothstep(w+f,w,h)+.45*step(.45,v)*smoothstep(.36,.10,abs(fract(vU.x*97.0+v*2.0)-.5));
- if(ign(gl_FragCoord.xy+9.0)>mix(k,.42,smoothstep(.3,1.2,f))) discard; s.trans=.9; s.rough=.7; s.spec=.03; }
+ float x=vU.x+.002*sin(vU.y*11.0+vU.x*70.0),f=fwidth(x),n=clamp(exp2(floor(log2(.28/max(f,1e-5)))),6.0,96.0),h=abs(fract(x*n+.5)-.5);
+ if(h>max(.55*f*n,.045)) discard; s.trans=.9; s.rough=.7; s.spec=.03; }
 void main(){
  int m=int(vK.x+.5); vec3 V=normalize(cameraPosition-vP),N=normalize(vN),n0=N; bool back=dot(N,V)<0.0; if(back) N=-N; vec3 own=unpackRGB(vK.y); float sd=vK.z,glow=vK.w,clear=0.0;
  Surf s=surf(vP,N,V); s.alb=vC.rgb*vC.rgb*mix(vec3(1),own,vC.a); s.rough=.62; s.spec=.035; s.mono=.45;

@@ -18,6 +18,8 @@ const waves = (u, v) => 26 * row(u, v, .94, .34, 152, 24) + 6 * row(u + 40, v, .
 // where things stand among them, from their middle: the hall with its dome, the pool with the palms
 export const HALL = [6, 1.6, 14], POOL = [190, .6, 190];
 export const dune = (u, v) => { const x = u - HALL[0], z = v - HALL[2], t = atan2(v - POOL[2], u - POOL[0]), a = hypot(u - POOL[0], v - POOL[2]) * (1 + .13 * sin(t * 2 + .8) + .09 * sin(t * 3 - .6) + .05 * sin(t * 5)), w = waves(u, v), hall = max(abs(x), abs(z)); /* the wind has filled the west side up to the roof and left a trench along the wall */ let h = lerp(1 + 13.5 * smooth(-13, -30, x + .25 * abs(z)) + 5 * smooth(18, 34, -z) * smooth(20, -10, x), w, smooth(24, 58, max(hall, hypot(x, z) * .86))); if (hall < 17) h = min(h, 1); return a < 60 ? lerp(max(-1.6, -1.6 + 3.6 * smooth(10, 27, a)), h, smooth(27, 58, a)) : h; };
+// the shore of the salt lake at the angle t: how many times farther out a point counts than it is. The lake's own surface (ravipura_mirror.js) says the same
+export const shore = t => 1.066 + .03 * sin(3 * t + 1) + .022 * sin(5 * t + 2.2) + .014 * sin(11 * t);
 // how far a point is from the edge of a square with its middle here (negative inside)
 const sq = (u, v, a, b = a) => max(abs(u) - a, abs(v) - b);
 // ---- all of it
@@ -27,7 +29,7 @@ export function shape(L) { const M = new Mould(L), S = SITE;
   // dunes, with the hall of the drowned palace lying free in the lee of the highest
   { const [, y] = S.sand, R = 350; M.at(S.sand, R + 30, (u, v, o) => { const w = 1 - smooth(R * .74, R, hypot(u, v)); const h = lerp(o, y + dune(u, v), w), c = hypot(u - 166, v - 219), p = hypot(u - POOL[0], v - POOL[2]); /* a level place for the camp */ return c < 35 ? lerp(y + 3, h, max(smooth(22, 34, c), smooth(34, 26, p))) : h; }); M.pool([S.sand[0] + POOL[0], 0, S.sand[2] + POOL[2]], 30, y + POOL[1], () => 1); L.dunes = U.uSand.value.set(S.sand[0], S.sand[2], R, 1); }
   // the bed of the salt lake lies under its crust, and a low rim all round it hides where the crust ends
-  M.at(S.mirror, 364, (u, v, o) => { const r = hypot(u, v); return lerp(lerp(-.75, max(o, .1) + .3, smooth(312, 330, r)), o, smooth(344, 360, r)); });
+  M.at(S.mirror, 364, (u, v, o) => { const r = hypot(u, v); return lerp(lerp(-.75, max(o, .1) + .3, smooth(312, 330, r * shore(atan2(v, u)))), o, smooth(344, 360, r)); });
   M.at(S.hours, 135, (u, v, o) => lerp(S.hours[1] - .12, o, smooth(92, 128, hypot(u, v))));
   // the summit gets a level top
   M.at(S.winds, 44, (u, v, o) => lerp(S.winds[1] - 2.4, o, smooth(15, 38, hypot(u, v))));
