@@ -73,11 +73,14 @@ export class Explore {
     const { G } = this, m = this.by[id], d = G.save.d; if (!m || this.has(m)) return; (m.g === 'power' ? d.can : d.did)[id] = 1; G.save.put(); G.world.dirty = true;
     if (!G.roam) return; if (this.aim?.m === m) this.stop(true); /* a hidden place shows its own card */ if (m.hide) this.full(); else this.news.push(m); }
 
+  // over the border into the next land: that counts for the one that is left, and its card comes in the new one
+  over() { const m = this.list.find(o => o.when === 'cross'); if (!m || this.has(m)) return null; this.mark(m.id); return this.G.roam ? { ...m, tag: `${this.got} of ${this.list.length}` } : null; }
+
   // ---- cards for what has just been ticked off: one after the other, and one for all if there are many
   show(dt) {
-    const { G, news: l } = this; if ((this.wait -= dt) > 0 || !l.length || G.cineOn || G.over || G.talk || G.hop) return void (l.length || this.caller(dt));
+    const { G, news: l } = this; if ((this.wait -= dt) > 0 || !l.length || this.hello || G.cineOn || G.over || G.talk || G.hop) return void (l.length || this.caller(dt));
     const n = this.got, tag = `${n} of ${this.list.length}`, some = l.length > 2 ? l.splice(0) : [l.shift()], one = some[0]; this.wait = 1.8; G.audio.play('gate', { ui: 1, v: .5, r: 1.12 }); G.input.rumble(.15, .3, 90);
-    G.ui.note(some.length > 1 ? { icon: 'tick', who: `${some.length} at once`, tag, text: some.map(m => m.n).join('. ') + '.', ms: 6500 } : { icon: 'tick', who: one.n, tag, text: one.say, ms: one.say ? 7000 : 4600 }); if (!l.length) this.full(); }
+    G.ui.note(some.length > 1 ? { icon: 'tick', who: `${some.length} at once`, tag, text: some.map(m => m.n).join('. ') + '.', ms: 6500 } : { icon: 'tick', who: one.n, tag: one.tag ?? tag, text: one.say, ms: one.say ? 7000 : 4600 }); if (!l.length) this.full(); }
   full() { const { G } = this; if (this.got < this.list.length || this.done) return; this.done = true; G.later(2.4, () => { G.ui.banner(here.city, 'Nothing here is left that you have not seen'); G.audio.sting('level'); G.fx.confetti(G.S.p, 90); }); }
 
   // ---- going for one of them. how: 'go' takes the hero there at once, 'way' puts a marker on it. Answers false if there is nothing to be done about it now
@@ -87,24 +90,26 @@ export class Explore {
     const w = this.where(m); this.aim = { m, ...w, left: w ? 1e9 : 60 }; if (m.when === 'rain') this.weather(m); if (w) { this.pin(); if (how === 'go') this.go(); } this.track(); return true; }
   // what there is to go to: a vehicle, or a place { x, y, z }. Null for what can be done anywhere
   where(m) {
-    const { G } = this, { world: W } = G, p = G.S.p, d = G.save.d, kinds = m.ride ?? m.near ?? (m.when === 'low' && !m.to ? AFLOAT : null), at = m.at ?? m.to, least = l => l.length ? l.reduce((a, b) => far(a, p) < far(b, p) ? a : b) : null;
-    if (kinds) { const ride = least([].concat(kinds).map(k => G.rides.near(k, p.x, p.z)).filter(Boolean)); return ride && { ride }; }
+    const { G } = this, { world: W } = G, p = G.S.p, d = G.save.d, kinds = m.ride ?? m.near ?? (m.when === 'low' && !m.to ? AFLOAT : null), at = m.at ?? m.to, least = (l, o = p) => l.length ? l.reduce((a, b) => far(a, o) < far(b, o) ? a : b) : null;
+    /* one that is needed at a certain place (then) comes from there */ if (kinds) { const then = m.near && m.at ? { x: at[0], y: at[1], z: at[2] } : null, o = then ?? p, ride = least([].concat(kinds).map(k => G.rides.near(k, o.x, o.z)).filter(Boolean), o); return ride && { ride, then }; }
     if (at) return { p: { x: at[0], y: at[1], z: at[2] }, r: m.at?.[3] ?? 0, to: m.to };
     if (m.when === 'town') { const q = least(W.masts.filter(o => town(o.D) && !d.been['d' + o.D] && !d.seen['d' + o.D])); return q && { p: { x: q.x, y: q.y, z: q.z }, D: q.D, r: 0 }; }
     if (m.when === 'photo') { const q = W.nearest('view'); return q && { p: { x: q.x, y: q.y, z: q.z }, view: W.views[q.i], r: 0, /* most of them are places with a good spot to look at them from */ to: this.list.find(o => o.to && o.at && !HOUR[o.when] && far({ x: o.at[0], z: o.at[2] }, q) < 160)?.to }; }
     if (m.when === 'find') { const q = least(W.tokens.map(([x, y, z], i) => ({ x, y, z, i })).filter(o => !d.tok[o.i])); return q && { p: { x: q.x, y: q.y, z: q.z }, r: 0, tok: q.i }; }
-    return m.when === 'cross' ? G.border.nearest?.(p) ?? null : null; }
+    if (m.when !== 'cross' || !here.edge) return null; /* the nearest side of this land */ const [a, b, c, e] = here.edge, l = [[p.x - a, a, p.z], [c - p.x, c, p.z], [p.z - b, p.x, b], [e - p.z, p.x, e]].reduce((q, r) => r[0] < q[0] ? r : q); return { p: { x: l[1], y: max(p.y, 40), z: l[2] }, r: 0, out: true }; }
+  // where the marker is: on the vehicle, and once somebody sits in it at the place it is needed for
+  get spot() { const a = this.aim; return a.on && a.then ? a.then : a.ride ?? a.p; }
   // the marker: where it is comes from the vehicle as long as that moves. A hidden place is only marked roughly
   pin() {
     const { G, aim: a } = this, { m } = a, W = G.world, k = [...m.id].reduce((s, c) => s * 31 + c.charCodeAt(0) | 0, 7) >>> 0, w = k % 628 / 100, off = m.hide && !this.has(m) ? 60 + k % 40 : 0;
     if (off) a.p = { x: a.p.x + Math.cos(w) * off, y: a.p.y, z: a.p.z + Math.sin(w) * off };
-    const at = () => a.ride ?? a.p; a.pin = { id: 'aim', icon: 'mile', pin: true, up: a.ride ? 2.2 : 3, name: this.name(m), sub: '', get x() { return at().x; }, get y() { return at().y; }, get z() { return at().z; } }; W.pins.push(a.pin); W.dirty = true; }
+    const E = this; a.pin = { id: 'aim', icon: 'mile', pin: true, up: a.ride ? 2.2 : 3, name: this.name(m), sub: '', get x() { return E.spot.x; }, get y() { return E.spot.y; }, get z() { return E.spot.z; } }; W.pins.push(a.pin); W.dirty = true; }
   // once in a while: is it still there, is the hero on it, is the time up?
   steer(t) {
-    const { G, aim: a } = this, { m } = a, d = G.save.d, on = G.wheel.on; if ((a.left -= t) < 0 || a.p && m.hide && far(a.p, G.S.p) < 45 || this.has(m) && (a.ride ? on : a.p && m.at && this.within(m))) return this.stop(true); if (a.p && !a.set && HOUR[m.when] && m.at && this.within(m)) this.weather(m);
+    const { G, aim: a } = this, { m } = a, d = G.save.d, on = G.wheel.on, close = !a.then || far(a.then, G.S.p) <= m.at[3]; if ((a.left -= t) < 0 || a.p && m.hide && far(a.p, G.S.p) < 45 || this.has(m) && (a.ride ? on && close : a.p && m.at && this.within(m))) return this.stop(true); if (a.p && !a.set && HOUR[m.when] && m.at && this.within(m)) this.weather(m);
     /* one more part of the town, one more find: on to the next. Out of the car again: the nearest one */ if (a.D && (d.been['d' + a.D] || d.seen['d' + a.D]) || a.tok !== undefined && d.tok[a.tok] || a.ride && a.on && !on) return void this.goal(m.id);
     if (a.pin && !a.ride && !m.at && a.to && !a.view && far(a.p, G.S.p) < 25) { this.unpin(); a.left = 120; }
-    if (a.ride) { G.rides.hold?.(a.ride, 3); if (on !== !!a.on) { a.on = on; a.pin.pin = !on; a.pin.range = 0; G.world.dirty = true; } } }
+    if (a.ride) { G.rides.hold(a.ride, 3); if (on !== !!a.on) { a.on = on; this.track(); } const see = !on || !close; if (a.pin.pin !== see) { a.pin.pin = see; a.pin.range = 0; G.world.dirty = true; } } }
   unpin() { const { G, aim: a } = this, l = G.world.pins, i = l.indexOf(a.pin); if (i >= 0) l.splice(i, 1); a.pin = null; G.world.dirty = true; }
   // away with the goal, its marker and its line on the screen
   stop(quiet) {
@@ -129,7 +134,7 @@ export class Explore {
 
   // ---- the line in the corner while there is a goal: what, and where. Nothing about how
   name(m) { return m.hide && !this.has(m) ? 'A hidden place' : m.n; }
-  track() { const a = this.aim, { ui } = this.G; if (a) ui.track(this.name(a.m), a.p || a.ride ? this.place(a.ride ?? a.p) : ''); }
+  track() { const a = this.aim, { ui } = this.G; if (a) ui.track(this.name(a.m), a.p || a.ride ? this.place(this.spot) : ''); }
   place(o) { return here.names[here.place(o.x, o.z)] ?? ''; }
   // 240 m north-east, Lantern Rows
   line(o) {
@@ -151,7 +156,7 @@ export class Explore {
   // what can be done about one of them, as [words, how] for goal(). w: where it is. Nothing at all if it is over and done with, or if there is none around
   offer(m, w = this.where(m)) {
     const at = w && (w.ride ?? w.p), sky = HOUR[m.when], was = this.has(m), tour = [['Take me there', 'go'], ['Show me the way', 'way']]; if (m.hide && !was) return [['Show me roughly', 'way']];
-    if (m.when === 'map' || m.when === 'suit') return [[m.when === 'map' ? 'Open the map' : 'Show me', 'way']]; if (at) return sky ? [tour[0]] : w.tok === undefined ? tour : [tour[1]];
+    if (m.when === 'map' || m.when === 'suit') return [[m.when === 'map' ? 'Open the map' : 'Show me', 'way']]; if (at) return sky ? [tour[0]] : w.tok === undefined && !w.out ? tour : [tour[1]];
     return m.when === 'rain' ? [['Let it rain', 'go']] : was || m.ride || m.near || ['town', 'photo', 'find'].includes(m.when) ? [] : [['I will try it', 'way']]; }
   call(m) {
     const { G } = this, w = this.where(m), at = w && (w.ride ?? w.p), o = this.offer(m, w); this.told[m.id] = this.t + 600; this.last = [m.g, this.last[0]]; if (!o.length) { this.next = 4; return; }
@@ -163,10 +168,13 @@ export class Explore {
     if (this.shy < 3) return; this.shy = 0; G.set.calls = 'off'; G.save.opt(); G.later(.6, () => G.ui.note({ icon: 'call', who: this.voice, text: 'All right, I will leave you in peace. Should you miss me: I am in the settings, under Calls.', ms: 7000 })); }
 
   // ---- play begins, in a story or here. What the story has already seen of the city is ticked off without much ado
-  begin() {
-    const { G } = this, d = G.save.d; this.q = fresh(); this.q.tod = G.sky.tod; this.news = []; this.aim = this.card = null; this.wait = 2.5; this.next = 25; this.shy = 0; this.slow = 1; this.done = this.got === this.list.length; if (!G.roam) return;
+  begin(left) {
+    const { G } = this; this.q = fresh(); this.q.tod = G.sky.tod; this.news = left ? [left] : []; this.aim = this.card = null; this.hello = false; this.wait = 2.5; this.next = 25; this.shy = 0; this.slow = 1; this.done = this.got === this.list.length; if (!G.roam) return;
     for (const m of this.list) if (['town', 'photo', 'find'].includes(m.when) && !this.has(m) && this.met(m)) this.mark(m.id);
-    if (!G.set.met && G.set.calls !== 'off') { G.set.met = true; G.save.opt(); this.wait = 11; G.later(2.2, () => G.roam && G.mode === 'play' && G.ui.note({ icon: 'call', who: this.voice, text: 'Hello! No work today, the whole city is yours. Now and then I will call when something comes to my mind that is worth a look.', sub: 'Put three calls away in a row and I will keep quiet.', ms: 9000 })); } }
+    if (G.set.met || G.set.calls === 'off') return; G.set.met = this.hello = true; G.save.opt();
+    /* the cards for what has been ticked off wait until this one is gone */ G.later(2.2, () => { this.hello = G.roam; if (G.roam) G.ui.note({ icon: 'call', who: this.voice, text: 'Hello! No work today, the whole city is yours. Now and then I will call when something comes to my mind that is worth a look.', sub: 'Put three calls away in a row and I will keep quiet.', ms: 9000, end: () => { this.hello = false; } }); }); }
+  // "Go there" for a sign on the map that is one of them (things to do and hidden places have ids of their own there)
+  jump(id) { const m = this.by[id.replace(/^mile_/, '').replace(/^do_/, 'd_').replace(/^se_/, 's_')]; return m && (() => this.goal(m.id, 'go')); }
   // places for the big map: those of the list that are no secret
-  mapinfo() { return this.list.filter((m, i, l) => m.at && !m.hide && m.when !== 'done' && !(HOUR[m.when] && l.some(o => o !== m && o.at && !HOUR[o.when] && hypot(o.at[0] - m.at[0], o.at[2] - m.at[2]) < 80))).map(m => ({ id: 'mile_' + m.id, icon: 'mile', x: m.at[0], y: m.at[1], z: m.at[2], up: 3, name: m.n, sub: m.call, range: 0, dim: this.has(m), mile: m.id })); }
+  mapinfo() { return this.list.filter((m, i, l) => m.at && !m.hide && m.when !== 'done' && !(HOUR[m.when] && l.some(o => o !== m && o.at && !HOUR[o.when] && hypot(o.at[0] - m.at[0], o.at[2] - m.at[2]) < 80))).map(m => ({ id: 'mile_' + m.id, icon: 'mile', x: m.at[0], y: m.at[1], z: m.at[2], up: 3, name: m.n, sub: m.call, range: 0, dim: this.has(m), jump: this.jump(m.id) })); }
 }

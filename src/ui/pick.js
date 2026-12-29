@@ -24,9 +24,13 @@ export class Pick {
   // the page of one city, with whoever is playing now
   visit(l) { this.ui.choose('pause'); this.at[1] = WHERE.indexOf(l); this.page(1); }
   back() { if (this.step) return this.page(0); if (this.from) this.ui.G.setMode(this.from); }
-  // another hero or another city is another world to load, and a fresh page does that best
-  choose(h, l) { const { G } = this.ui, { save } = G, same = save.key[0] === h && save.key[1] === l; save.all.who = h; save.all.where = l; save.put(); if (this.done) { const f = this.done; this.done = null; return f(); } if (same) return this.from === 'pause' ? G.setMode('play') : G.begin(false); G.mode = 'load'; this.away(); }
-  away() { const u = new URL(location.href); for (const k of ['hero', 'land']) u.searchParams.delete(k); location.replace(u); }
+  // another hero or another city: what belongs to them is exchanged while the page stays (G.cross in main.js)
+  choose(h, l) { const { G } = this.ui, { save } = G, same = save.key[0] === h && save.key[1] === l; if (!this.done && !same) return G.cross(l, { hero: h }); save.all.who = h; save.all.where = l; save.put(); if (this.done) { const f = this.done; this.done = null; return f(); } return this.from === 'pause' ? G.setMode('play') : G.begin(false); }
+  // the city that was chosen is not on this device, and it cannot come: everything is as it was
+  lost(l) { this.ui.G.setMode('pick'); this.bio.insertAdjacentHTML('afterbegin', `<p class="who"><b>No connection</b> ${PLACES[l].name} is not on this device yet. Once it has arrived it stays.</p>`); this.bio.scrollTop = 0; }
+  // the way out if something goes wrong: a fresh page. The address may still name somebody else
+  bare() { const u = new URL(location.href); for (const k of ['hero', 'land']) u.searchParams.delete(k); return u; }
+  away() { location.replace(this.bare()); }
   // the line sags under whoever is picked and swings into its new shape, and the flags swing with it
   tick(dt) { const R = this.rope, W = R.clientWidth, H = R.clientHeight; if (!W) return; const one = (x, a) => x < a ? x / a : (1 - x) / (1 - a), sag = H * .1, deep = H * .11, still = calm.matches, sub = Math.max(1, Math.ceil(dt / .017)), s = dt / sub; for (let n = 0; n < sub; n++) this.pens.forEach((p, i) => { const g = i === this.sel ? 1 : 0; if (still) { p.w = g; p.r = 0; return; } p.v += ((g - p.w) * 130 - p.v * 9) * s; p.w += p.v * s; p.u += (-p.r * 60 - p.u * 3.4) * s; p.r += p.u * s; });
     const y = x => 6 + sag * 4 * x * (1 - x) + deep * this.pens.reduce((q, p) => q + p.w * one(x, p.x), 0); for (const p of this.pens) p.b.style.transform = `translate(-50%,${y(p.x).toFixed(1)}px) rotate(${(p.r * .5).toFixed(2)}deg)`; let d = ''; for (let i = 0; i <= 50; i++) d += `${i ? 'L' : 'M'}${(i / 50 * W).toFixed(1)} ${y(i / 50).toFixed(1)}`; this.path.setAttribute('d', d); R.firstChild.setAttribute('viewBox', `0 0 ${W} ${H}`); }

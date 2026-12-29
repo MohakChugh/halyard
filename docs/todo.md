@@ -13,7 +13,7 @@ Worked through from top to bottom; each part is a branch and a pull request of i
 - [ ] Menu page with all milestones, "Show me" for each, and how far the other cities are
 - [ ] The map shows everything there is to drive: boats, buses, trains, cable cars, helicopters, planes. Pick one to mark it or to travel right next to it, in both modes
 - [ ] Laptop, gamepad, phone; tests for all of it
-- [x] Pull request #6: tapping the map works again on phones; a car that touches a wall slides along it
+- [x] Pull request #6 (merged): tapping the map works again on phones; a car that touches a wall slides along it
 
 ## B One world (`feature/world`)
 - [ ] Where the five cities lie on one map, and what connects them: roads, railways, sea, air, passes and tunnels
@@ -38,7 +38,18 @@ Worked through from top to bottom; each part is a branch and a pull request of i
 - [ ] Hidden places are riddles in the milestones until somebody finds them
 - [ ] 60 frames a second on a laptop, phones keep their quality ladder
 
-## D Bugs and polish
+## D True to life, and everything on the device
+- [ ] Whatever is built with the prefab builder shows photographed surfaces with dirt, wear and moss instead of plain colours, in every city
+- [ ] Up to six surfaces of its own for each city, exchanged when the city changes
+- [ ] The streets of the four newer cities as fine as New Meridian's centre: windows, doors, shutters, gutters, shop fronts, roofs, road surfaces
+- [ ] The open country close up: grass, flowers, stones, cliffs, shores, snow; and from the air without repeating patterns
+- [ ] Cars, buses, trains, boats, helicopters and planes that pass for photographs, from outside and from the seat
+- [ ] The first visit downloads everything for all heroes and cities before the game begins, shows how far it is, and offers to play as soon as the chosen city is there
+- [ ] It stays on the device, also in a browser tab; the game starts without a connection; an update fetches only what changed
+- [ ] What is computed at the start is kept as well; shaders and pictures are ready before the picture opens; no stutter in the first minute
+- [ ] After that: lighter versions for phones
+
+## E Bugs and polish
 - [ ] A test that plays at random with every hero in every city and watches for errors, falls through the ground and dead ends
 - [ ] Driving with gamepad and thumbs in every city, all browsers
 - [ ] Known blemishes: rings through the hood of the rickshaw, a driver in empty cars, squares too dark at night, slate roofs coarse from close up, tunnel mouths, trees that smear in front of the camera, blocky shore on the map when zoomed in
