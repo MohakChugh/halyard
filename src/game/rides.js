@@ -1,5 +1,6 @@
 // Everything in this city that can be driven: where it is, what it is called, and how to get right next to it. The map shows it, Explore sends people to it.
-import { rng, clamp } from '../core/util.js'; import { SPEC } from '../world/street.js'; import { SHAPE, model } from '../world/fleet.js'; import { H } from '../hero/sim.js';
+import { rng, clamp } from '../core/util.js'; import { SPEC } from '../world/street.js'; import { SHAPE, model } from '../world/fleet.js';
+import { PB, buildPrefab } from '../world/prefabs.js'; import { H } from '../hero/sim.js';
 const { sin, cos, atan2, hypot, abs, min, max, floor, ceil, PI } = Math;
 // what the legend of the map calls each kind
 export const KINDS = {
@@ -174,7 +175,7 @@ export class Rides {
     l.sort((a, b) => D(a) - D(b)); if (road && (!l[0] || D(l[0]) > 260) && (kind !== 'tuk' || T.dyn.tuk)) {
       const c = this.kerb(kind === 'car' ? 'sedan' : kind, x, z, 400) ?? (kind === 'car' ? this.verge(x, z) : null); if (c) return this.add(c);
     }
-    for (const r of l.slice(0, 6)) if (road || r.it.t || this.spot(r)) return r;
+    for (const r of l.slice(0, 6)) if (road || r.it.t || r.it.ride === 'boat' || this.spot(r)) return r;
     return null;
   }
   // ---- everything solid around a place, also where the hero is not
@@ -197,7 +198,8 @@ export class Rides {
   // far out, where a long ship goes up and down. Worked out once for each model: [along it, to its right]
   deck(p) {
     if (this.decks[p]) return this.decks[p];
-    const { attributes: { position: { array: V } }, index: { array: I } } = this.G.props.g(model(p)), [m, L, W, , T] = SHAPE[p][0];
+    // built once more for this: phones keep no copy of a model that is on the graphics chip
+    const f = model(p), pb = new PB(), { P: V, I } = f.call ? (f(pb), pb.data()) : buildPrefab(f), [m, L, W, , T] = SHAPE[p][0];
     // a grid of 40 cm: how much higher than the box the model is there
     const g = .4, w = ceil(W / g), l = ceil(L / g), n = 2 * l + 1, up = new Float32Array((2 * w + 1) * n).fill(-9);
     for (let i = 0; i < I.length; i += 3) {
