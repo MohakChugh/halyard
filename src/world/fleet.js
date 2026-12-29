@@ -6,10 +6,12 @@ export const SHAPE = { train: [[0, 7.6, 1.34, -.5, 3.75]], gondola: [[0, 3, 1.6,
   metro: [[0, 8.5, 1.46, 0, 3.8]], express: [[-1, 9.4, 1.46, 0, 3.77]], saloon: [[0, 10.4, 1.46, 0, 3.78]], coach: [[0, 10.75, 1.46, 0, 3.84]], mail: [[0, 10.75, 1.46, 0, 3.84]], mailopen: [[0, 10.75, 1.46, 0, 3.84]], steam: [[-.75, 8.85, 1.4, 0, 3.4]], cog: [[0, 6.4, 1.4, 0, 3.78]],
   heli: [[.5, 3.7, 1.14, .3, 3.3], [-5.2, 2.4, .25, 1.9, 2.8]], jet: [[.6, 7, 1.1, .9, 2.5], [-2, 3.2, 4.4, 1.5, 1.86]], airliner: [[0, 17.5, 1.95, 2, 5.96], [.6, 3.4, 17, 3, 3.95]], boat: [[0, 4.2, 1.4, -.5, .94]], cargo: [[0, 74, 12.4, -6, 9.6], [-51, 5, 11, 9, 29], [12, 53, 10.4, 9, 17.8]] };
 const MODEL = { train: TRAIN, ...VESSELS, longboat: 'longboat', matboat: 'matboat', lorry: 'lorry' }, FAR = { cargo: 7000, airliner: 6500, heli: 3600, jet: 3600 };
+// the name of its model, or the function that builds it
+export const model = p => MODEL[p] ?? 'v_' + p;
 export class Fleet {
   constructor(props) { this.props = props; this.items = []; this.trains = []; this.dyn = {}; this.time = 0; }
   // o: {k: what kind, p: its model when that is something else, x, y, z, yaw, ...}. ride: what the player can do with it
-  add(o, cap = 24) { const p = o.p ??= o.k, car = SPEC[p]; o.shape = car ? [[car.m, car.l, car.w, 0, car.h]] : SHAPE[p]; o.L = o.shape[0][1]; o.far ??= FAR[p] ?? (car ? 900 : 3000); this.dyn[p] ??= car ? this.props.dynamic(...(p === 'bus' ? ['bus', 'busFar'] : ['car_' + p, 'car_' + p + 'Far']), 96) : this.props.dynamic(MODEL[p] ?? 'v_' + p, null, cap); this.items.push(o); return o; }
+  add(o, cap = 24) { const p = o.p ??= o.k, car = SPEC[p]; o.shape = car ? [[car.m, car.l, car.w, 0, car.h]] : SHAPE[p]; o.L = o.shape[0][1]; o.far ??= FAR[p] ?? (car ? 900 : 3000); this.dyn[p] ??= car ? this.props.dynamic(...(p === 'bus' ? ['bus', 'busFar'] : ['car_' + p, 'car_' + p + 'Far']), 96) : this.props.dynamic(model(p), null, cap); this.items.push(o); return o; }
   // parked, until somebody takes it
   moor(o) { return this.add({ ...o, still: true, home: [o.x, o.y, o.z, o.yaw] }); }
   // rotors turn above every helicopter, and slowly come to rest on a parked one
