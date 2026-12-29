@@ -1,5 +1,5 @@
 // node test/world.mjs [touch] [hero ...]   from place to place on one page (G.cross in main.js): every hero through all five of them, a few seconds of play in each.
-// No error, no page loaded anew, and at the end everything the graphics chip and the page hold is where it was at the beginning. BROWSER=webkit for Safari's engine, SLOW=1 with the times of every step
+// No error, no page loaded anew, and at the end everything the graphics chip and the page hold is where it was at the beginning (compiled shaders: where it was before the last three). BROWSER=webkit for Safari's engine, SLOW=1 with the times of every step
 import { open, serve, loud, port, kind } from './browser.mjs';
 const LANDS = ['meridian', 'hanlu', 'carillon', 'valdorne', 'ravipura'], HEROES = ['halyard', 'isobar', 'curfew', 'orrery', 'noontide'], VEILS = ['cloud', 'fog', 'tunnel', 'plain'];
 const args = process.argv.slice(2), touch = args.includes('touch'), who = HEROES.filter(h => args.includes(h)), team = who.length ? who : HEROES, srv = await serve(port, '--dev'), b = await open({});
@@ -35,7 +35,7 @@ for (const [land, hero] of [...tour, ...first]) {
 }
 for (let i = 0; i < first.length; i++) {
   const a = seen[i], z = seen[tour.length + i], more = k => z[k] - a[k];
-  ok(`memory of ${first[i].join(' with ')} after ${tour.length} changes`, more('geo') <= 8 && more('tex') <= 4 && more('prog') <= 6 && z.alive <= 2 && more('page') <= 40 && !(more('heap') > 12), JSON.stringify({ first: a, last: z }));
+  ok(`memory of ${first[i].join(' with ')} after ${tour.length} changes`, more('geo') <= 8 && more('tex') <= 4 && z.prog - seen[tour.length - 1].prog <= 3 /* compiled shaders stay, so where somebody has been before nothing new comes */ && z.alive <= 2 && more('page') <= 40 && !(more('heap') > 12), JSON.stringify({ first: a, last: z }));
 }
 ok('one page all the time', loads === 1, `loaded ${loads} times`); console.log(`    a change takes ${Math.round(times.reduce((s, t) => s + t, 0) / times.length)} ms, at most ${Math.max(...times)}`);
 await b.close(); srv.kill(); console.log(bad ? bad + ' problems' : 'no problems'); process.exit(bad ? 1 : 0);

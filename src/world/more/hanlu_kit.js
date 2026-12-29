@@ -40,8 +40,8 @@ export function boulder(b, x, y, z, r, seed, n = 14, m = 9, sy = .72) {
   const P = Array.from({ length: m + 1 }, (_, i) => Array.from({ length: n }, (_, j) => { const v = -cos(i / m * PI), q = sqrt(max(0, 1 - v * v)), a = -j / n * TAU, d = [cos(a) * q, v, sin(a) * q], s = .82 + .42 * chance(d[0] * 1.6 + seed, d[1] * 1.6 + 9, d[2] * 1.6) + .12 * chance(d[0] * 5 + seed, d[1] * 5, d[2] * 5), p = d.map(e => e * s); for (const c of cut) { const t = p[0] * c[0] + p[1] * c[1] + p[2] * c[2] - c[3]; if (t > 0) for (let e = 0; e < 3; e++) p[e] -= c[e] * t * .9; } return [x + p[0] * r, y + p[1] * r * sy, z + p[2] * r]; }));
   return skin(b, P, { wrap: 1, uv: r });
 }
-// a skin over rows of points P[i][j], lit smoothly. wrap: every row is a closed ring. tint(i, j): one colour per tile, like a mosaic; dye(i, j): a colour at every point; hole(i, j): no tile here
-export function skin(b, P, { wrap = 0, tint = null, dye = null, hole = null, side = 1, uv = 1 } = {}) {
+// a skin over rows of points P[i][j], lit smoothly. wrap: every row is a closed ring. tint(i, j): one colour per tile, like a mosaic; dye(i, j): a colour at every point; hole(i, j): no tile here; flip(i, j): this tile is folded along its other diagonal
+export function skin(b, P, { wrap = 0, tint = null, dye = null, hole = null, flip = null, side = 1, uv = 1 } = {}) {
   const n = P.length, m = P[0].length, J = wrap ? m : m - 1, jj = j => wrap ? (j + m) % m : clamp(j, 0, m - 1);
   const N = P.map((row, i) => row.map((_, j) => nrm(cross(sub(row[jj(j + 1)], row[jj(j - 1)]), sub(P[min(n - 1, i + 1)][j], P[max(0, i - 1)][j]))).map(v => v * side)));
   for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) if (hypot(...N[i][j]) < .5) N[i][j] = (N[i + 1] ?? N[i - 1])[j].map((v, k) => k === 1 ? v || side * .01 : v); // the tip of a shape borrows from the ring beside it
@@ -49,7 +49,7 @@ export function skin(b, P, { wrap = 0, tint = null, dye = null, hole = null, sid
   if (!tint) {
     const k = b.n;
     for (let i = 0; i < n; i++) for (let j = 0; j <= J; j++) { if (dye) { const h = dye(i, jj(j)); b.c = [h >> 16 & 255, h >> 8 & 255, h & 255, b.c[3]]; } b.v(P[i][jj(j)], N[i][jj(j)], j / J * uv, i / (n - 1) * uv); }
-    for (let i = 0; i < n - 1; i++) for (let j = 0; j < J; j++) { if (hole?.(i, j)) continue; const a = k + i * (J + 1) + j, c = a + J + 1; face(a, a + 1, c + 1, c); }
+    for (let i = 0; i < n - 1; i++) for (let j = 0; j < J; j++) { if (hole?.(i, j)) continue; const a = k + i * (J + 1) + j, c = a + J + 1; flip?.(i, j) ? face(a + 1, c + 1, c, a) : face(a, a + 1, c + 1, c); }
     return b;
   }
   const rough = b.c[3];
@@ -79,6 +79,11 @@ export function curve(p, n) {
   }
   o.push(p[p.length - 1]);
   return o;
+}
+// a way through a few points, measured in metres: at(s, q) puts the place s metres along it and the heading there into q
+export class Track {
+  constructor(p, n = 14) { const a = this.a = curve(p, n), d = this.d = [0]; for (let i = 1; i < a.length; i++) d.push(d[i - 1] + hypot(...sub(a[i], a[i - 1]))); this.L = d[d.length - 1]; }
+  at(s, q) { const { a, d } = this; s = clamp(s, 0, this.L); let i = 0, j = d.length - 1; while (j - i > 1) { const m = i + j >> 1; d[m] <= s ? i = m : j = m; } const A = a[i], B = a[j], k = (s - d[i]) / (d[j] - d[i] || 1), h = i => { const u = a[max(0, i - 1)], v = a[min(a.length - 1, i + 1)]; return atan2(v[0] - u[0], v[2] - u[2]); }, y0 = h(i), y1 = h(j); for (let e = 0; e < 3; e++) q[e] = lerp(A[e], B[e], k); q[3] = y0 + (((y1 - y0 + PI * 3) % TAU) - PI) * k; return q; }
 }
 // a flat shape with a thickness: a fin, a leaf, a fish made of board. pts: its outline in the plane of u and v, round a middle that sees all of them
 export function plate(b, o, u, v, pts, thick = .06) {
@@ -160,7 +165,7 @@ export function leaves(b, x, y, z, w, h, d, n, r, dice, light = [150, 190, 110],
 
 // ---- one city's worth of additions
 export class Kit {
-  constructor(c) { Object.assign(this, { c, C: c.C, land: c.land, R: rng(52001), lists: new Map(), lamps: [], spots: [], trees: [], shrubs: [], shapes: [], keep: [], wet: [] }); }
+  constructor(c) { Object.assign(this, { c, C: c.C, land: c.land, R: rng(52001), lists: new Map(), lamps: [], spots: [], trees: [], shrubs: [], shapes: [], wet: [], steam: [] }); }
   h(x, z) { return this.land.h(x, z); }
   // fn may use the house kit of the land; it draws from the dice of these additions meanwhile
   own(fn) { const { C, c } = this, a = C.R, d = c.R; C.R = c.R = this.R; try { return fn(); } finally { C.R = a; c.R = d; } }
@@ -171,8 +176,8 @@ export class Kit {
   shrub(x, y, z, k = 'bush', s = .8) { this.shrubs.push([x, y, z, k, s]); }
   // no wild plants here
   bare(x, z, r) { this.c.plots.push([x, z, r]); }
-  // a single large thing, seen from any distance. (x, y, z) is its origin, r: a ball round (x, y + 30, z) that holds all of it; less: [[from how far on, a simpler fn], ...]
-  shape(fn, x, y, z, r, less) { this.shapes.push([fn, x, y, z, r, less]); }
+  // a single large thing, seen from any distance. (x, y, z) is its origin, r: a ball round (x, y + 30, z) that holds all of it; less: [[from how far on, a simpler fn], ...]; yaw: turned that way
+  shape(fn, x, y, z, r, less, yaw = 0) { this.shapes.push([fn, x, y, z, r, less, yaw]); }
   // ---- solid things. None of them counts as a roof to fight on
   solid(p, y0, y1) { return this.C.prism(G.ccw(p), y0, y1, { soft: 1 }); }
   // w across, d along the direction yaw looks
@@ -222,9 +227,15 @@ export class Kit {
     for (const t of this.trees) st.trees.push(t);
     for (const s of this.shrubs) st.shrubs.push(s);
   }
-  dress(props) { this.big = []; for (const [fn, x, y, z, r, less = []] of this.shapes) [[0, fn], ...less].forEach(([near, f], i) => { if (!f) return; /* nothing is seen of it from there */ const far = less[i]?.[0] ?? 1e6, o = props.fixed(f, x, y, z, r, 0, 0, { near, far }); if (less.length) this.big.push([o, x, y, z, near * .88, far * 1.01]); }); }
-  // every frame: of a thing with several versions only the one that is seen is drawn
-  see(c) { for (const [o, x, y, z, a, b] of this.big) { const d = hypot(c.x - x, c.y - y, c.z - z); o.visible = o.twin.visible = d >= a && d < b; } }
+  // of a thing with several versions only the one that is seen is drawn, whichever camera looks: the game's, a photograph's, a cut scene's
+  dress(props) {
+    const c = props.P?.camera?.position;
+    for (const [fn, x, y, z, r, less = [], yaw] of this.shapes) [[0, fn], ...less].forEach(([near, f], i) => {
+      if (!f) return; /* nothing is seen of it from there */
+      const far = less[i]?.[0] ?? 1e6, o = props.fixed(f, x, y, z, r, 0, 0, { yaw, near, far }), a = near * .88, e = far * 1.01, seen = { get() { const d = hypot(c.x - x, c.y - y, c.z - z); return d >= a && d < e; }, set() {} };
+      if (c && less.length) for (const q of [o, o.twin]) Object.defineProperty(q, 'visible', seen);
+    });
+  }
   // takes away what the streets had put where something of ours stands now: small props and planted trees within r of (x, z). A lamp stays in its list, without a size: the lamps know their number
   sweep(st, x, z, r, only) {
     const lit = new Set(st.lamps.map(l => l.a)), dark = new Set();
