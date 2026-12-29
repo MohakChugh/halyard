@@ -28,7 +28,7 @@ void gear(int m,vec3 tint,float v,float lit,vec4 nz,vec4 nf,inout vec3 N,inout S
  vec3 px=dFdx(vP),py=dFdy(vP); vec2 dx=dFdx(vU),dy=dFdy(vU); vec3 a=cross(py,N),b=cross(N,px),T=a*dx.x+b*dy.x,B=a*dx.y+b*dy.y; float q=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20)); T*=q; B*=q;
  float w=max(length(vec2(dx.x,dy.x)),length(vec2(dx.y,dy.y))),y=vL.y; vec2 u=vU,g=vec2(0);
  if(m==52){ /* bare metal, wiped now and then */ s.alb*=.86+.20*nz.r; s.rough=clamp(vC.w*(.70+.75*nz.g),.04,1.0); }
- else if(m==41){ /* a ship's side. vK.z: 0 smooth, .5 riveted, 1 welded. vK.x: how old */
+ else if(m==56){ /* a ship's side. vK.z: 0 smooth, .5 riveted, 1 welded. vK.x: how old */
   float st=vK.z,old=vK.x*(.3+.7*smoothstep(.05,.75,abs(vL.x))); s.metal=0.0; float sd=step(vL.x,0.0)*.37; vec4 A=texture(tNoise,vec2(u.x*.043+id*3.7+sd,y*.11+sd)),C=texture(tNoise,vec2(u.x*1.1+id+sd,y*.085)); float k=0.0;
   if(st<.25){ s.alb*=.93+.10*nz.r; s.rough=mix(vC.w*.7,vC.w*1.5,nz.g); clear=.7; }
   else { bool weld=st>.75; vec2 P=weld?vec2(5.6,2.1):vec2(3.2,1.02),c=u/P; float r=floor(c.y); c.x+=.5*mod(r,2.0)+.13*r; vec2 id=floor(c),f=fract(c),e=min(f,1.0-f)*P,o=sign(.5-f); s.alb*=.90+.18*hash12(id+7.0); s.rough=vC.w+.16*(nz.g-.4);
@@ -38,15 +38,15 @@ void gear(int m,vec3 tint,float v,float lit,vec4 nz,vec4 nf,inout vec3 N,inout S
    k=max(k,.55*smoothstep(.07,.0,min(e.x,e.y))); }
   float R=smoothstep(.60,.76,A.r*.42+C.g*.46+old*.20+k*.10-.06)*sat(old*1.6),run=smoothstep(.52,.86,C.r*.7+C.b*.4)*old; s.alb=mix(s.alb,s.alb*vec3(.72,.56,.42),run*.55); s.alb=mix(s.alb,vec3(.155,.066,.028)*(.45+1.1*nf.g),R*.85); s.rough=mix(s.rough,.88,R); clear*=1.0-R;
   float salt=smoothstep(.75,.25,y)*smoothstep(.02,.30,y)*C.b; s.alb=mix(s.alb,vec3(.42,.41,.38),salt*.14); float weed=smoothstep(.24+.30*(A.b-.5),-.02,y); s.alb=mix(s.alb,vec3(.030,.040,.018)*(.5+nf.r),weed*(.45+.35*old)); float wet=smoothstep(.20,.02,y+.10*(nz.b-.5)); s.alb*=1.0-.30*wet; s.rough=mix(s.rough,.12,wet); clear=max(clear,wet*.6); }
- else if(m==42){ /* a laid deck: narrow planks, black caulking, butts with two plugs. u across, v along */
+ else if(m==57){ /* a laid deck: narrow planks, black caulking, butts with two plugs. u across, v along */
   float P=.056,x=u.x/P,id=floor(x),f=(fract(x)-.5)*P,h=hash11(id*1.37+3.0),t=u.y/1.9+h*7.0,j=(fract(t)-.5)*1.9,n=hash12(vec2(id,floor(t))),k=max(seam(P*.5-abs(f),.0021,w),seam(.95-abs(j),.0014,w));
   vec4 G=texture(tNoise,vec2(u.x*4.3+id*.37,u.y*.42+n*5.0)),W=texture(tNoise,u*.17+.3); s.alb*=(.80+.36*n)*(.72+.56*G.r); s.alb=mix(s.alb,vec3(luma(s.alb))*vec3(1.05,1.02,.96),.18+.6*smoothstep(.40,.75,W.g)); s.alb=mix(s.alb,vec3(.010),k); s.rough=mix(vC.w+.2*(G.g-.4),.75,k); g.x-=sign(f)*seam(P*.5-abs(f)-.003,.0016,w)*.5;
   if(w<.01){ vec2 d=vec2(abs(f)-.013,abs(abs(j)-.92)); float l=length(d); s.alb*=1.0-.5*seam(l-.0048,.0007,w)-.12*step(l,.0048); } }
- else if(m==43){ /* cloth. vK.z: 0 canvas, .5 a sail, 1 a mat woven of split cane */
+ else if(m==58){ /* cloth. vK.z: 0 canvas, .5 a sail, 1 a mat woven of split cane */
   if(vK.z>.75){ float P=.034; vec2 c=u/P,i=floor(c),f=fract(c)-.5; bool o=mod(i.x+i.y,2.0)<.5; float x=o?f.x:f.y,l=o?f.y:f.x,h=hash12(o?vec2(i.x,floor(c.y*.25)):vec2(floor(c.x*.25),i.y)),fd=smoothstep(.030,.008,w); s.alb*=(.66+.62*h)*(.80+.35*nf.r)*mix(.80,1.0-.55*smoothstep(.34,.5,abs(x))-.25*l*l*4.0*.5,fd); vec2 z=vec2(x*1.1,l*.8)*fd; g-=(o?z:z.yx); s.rough=.62; }
   else { float fd=smoothstep(.0045,.0012,w); vec2 c=u/.0032,i=floor(c),f=fract(c)-.5; bool o=mod(i.x+i.y,2.0)<.5; g-=(o?vec2(f.x*1.1,0):vec2(0,f.y*1.1))*fd; vec4 A=texture(tNoise,u*.21+id),C=texture(tNoise,u*.83); g+=(A.rg-.5)*.30+(C.gb-.5)*.16; s.alb*=.84+.22*A.b+.10*(C.r-.5); s.rough=.85; s.trans=vK.z>.25?.55:.18;
    if(vK.z>.25){ float e=(fract(u.y/.92)-.5)*.92,k=max(seam(.46-abs(e)-.018,.0012,w),seam(.46-abs(e),.0012,w)); s.alb*=1.0-.30*k; s.alb*=1.0-.10*smoothstep(.020,.016,.46-abs(e)); } } }
- else if(m==44){ /* rope of three strands. u once round, v along; vK.z: metres to one full twist, halved */
+ else if(m==59){ /* rope of three strands. u once round, v along; vK.z: metres to one full twist, halved */
   float h=max(vK.z*.5,.02),t=fract(u.x*3.0+u.y/h*3.0)-.5,fd=smoothstep(.10,.02,w/h); s.alb*=mix(.72,.30+.90*smoothstep(.5,.18,abs(t)),fd)*(.70+.6*texture(tNoise,vec2(u.x*2.0+u.y*9.0,u.y*3.0)).r); g.x-=t*2.6*fd; g.y-=t*1.5*fd; s.rough=.92; }
  else if(m==45){ /* rubber. vK.z>.5: a tyre, u metres round it, v once round its body */
   s.alb*=.75+.5*nz.r; if(vK.z>.5){ float t=(fract(u.y+.5)-.5)*2.0,tr=smoothstep(.30,.26,abs(t)),x=u.x/.050+abs(t)*2.4*sign(t),f=fract(x)-.5,k=max(smoothstep(.36,.42,abs(f)),smoothstep(.028,.020,abs(abs(t)-.10)))*tr*smoothstep(.03,.006,w); s.alb*=1.0-.75*k; g.x-=sign(f)*smoothstep(.34,.40,abs(f))*(1.0-smoothstep(.42,.46,abs(f)))*tr*.8*smoothstep(.02,.006,w); s.alb*=1.0+.35*(1.0-tr)*seam(abs(t)-.55,.012,w*.5); }

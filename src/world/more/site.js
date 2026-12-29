@@ -67,7 +67,7 @@ export class Stage {
   at(site, r, fn, ...dyn) { this.moving.push({ site, r, fn, dyn, on: false }); }
   update(dt) {
     const { G } = this, c = G.P.camera.position; this.t += dt;
-    if (this.beat-- <= 0) { this.beat = 6; for (const s of this.sites) { const d = hypot(s.x - c.x, s.y - c.y, s.z - c.z); if (s.F) s.F.visible = s.F.twin.visible = d < s.near; if (s.B) { s.B.visible = d < s.mid; s.B.twin.visible = d < min(s.mid, 700); } if (s.G) { s.G.visible = d > s.mid * .85 && d < s.far; s.G.twin.visible = false; } } }
+    if (this.beat-- <= 0) { this.beat = 6; for (const s of this.sites) { const d = hypot(s.x - c.x, s.y - c.y, s.z - c.z); if (s.F) { s.F.visible = s.F.twin.visible = d < s.near; if (s.F.pane) s.F.pane.visible = d < s.near; } if (s.B) { s.B.visible = d < s.mid; s.B.twin.visible = d < min(s.mid, 700); if (s.B.pane) s.B.pane.visible = d < min(s.mid, 260); } if (s.G) { s.G.visible = d > s.mid * .85 && d < s.far; s.G.twin.visible = false; } } }
     for (const m of this.moving) { const d = hypot(m.site.x - c.x, m.site.y - c.y, m.site.z - c.z); if (d < m.r) { m.fn(dt, this.t, d); m.on = true; } else if (!m.on) continue; else m.on = false; for (const p of m.dyn) p.flush(); }
     this.people(dt, G.S.p);
   }
