@@ -1,6 +1,6 @@
 // node test/play.mjs [name ...]   Plays the game the way a person does: real page, real keys, mouse, taps and (faked) gamepad and thumbs. Prints one line per check, pictures go to shots/pl_*.jpg. DIST=1 plays the packaged dist/halyard.html from disk instead, AT=https://... plays a published copy, BROWSER=webkit or firefox another browser.
-import { open, kind, serve, loud } from './browser.mjs'; import fs from 'node:fs';
-const port = 5800 + (process.pid % 90), srv = process.env.AT ? null : await serve(port, '--dev');
+import { open, kind, serve, loud, port } from './browser.mjs'; import fs from 'node:fs';
+const srv = process.env.AT ? null : await serve(port, '--dev');
 const url = process.env.AT || process.env.DIST ? process.env.AT || 'file://' + process.cwd() + '/dist/halyard.html' : `http://127.0.0.1:${port}/`;
 const b = await open();
 const SAVE = { v: 1, xp: 0, lv: 1, pts: 0, sk: {}, suit: 0, done: { first: 1 }, best: {}, mast: {}, tok: {}, seen: { dexchange: 1 }, at: [236.5, 74.7, 1788], tod: 15.6 };

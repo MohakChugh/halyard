@@ -1,7 +1,7 @@
 // node test/start.mjs [address]   Opens the game the way a first-time visitor does, takes the first hero and city, times every loading step, then plays for a few seconds. Without an address it starts its own server.
 // BROWSER and GL as in browser.mjs, LOW=1 for machines without a graphics chip, LIMIT=seconds to wait at most. Pictures go to shots/start_*.jpg.
-import { open, kind, serve } from './browser.mjs';
-const E = process.env, port = 5900 + (process.pid % 90), srv = process.argv[2] ? null : await serve(port, '--dev');
+import { open, kind, serve, port } from './browser.mjs';
+const E = process.env, srv = process.argv[2] ? null : await serve(port, '--dev');
 const url = process.argv[2] || `http://127.0.0.1:${port}/`, b = await open();
 let bad = 0; const p = await b.newPage({ viewport: E.LOW ? { width: 480, height: 270 } : { width: 1280, height: 720 } }), said = new Set(), say = (k, t) => { if (/ReadPixels|GPU stall|WEBGL_debug_renderer_info/.test(t) || said.has(t)) return; said.add(t); if (k !== 'warning') bad++; console.log(`  [${k}] ${t.slice(0, 1500)}`); }; p.on('console', m => { if (['error', 'warning'].includes(m.type())) say(m.type(), m.text()); }); p.on('pageerror', e => say('page error', e.stack || e.message));
 await p.addInitScript(low => { window.steps = []; let was = ''; new MutationObserver(() => { const t = document.querySelector('#load p')?.textContent.replace(/: \d+ of \d+ MB/, '') ?? ''; if (t !== was) window.steps.push([performance.now(), was = t]); }).observe(document, { subtree: true, childList: true, characterData: true }); if (low && !localStorage.getItem('halyard.settings')) localStorage.setItem('halyard.settings', JSON.stringify({ quality: 'low', res: 'half' })); }, !!E.LOW);

@@ -1,6 +1,6 @@
 // node test/drive.mjs [land or meridian ...] [case ...]   Gets into everything that moves, with real keys, a (faked) gamepad and thumbs, drives it and gets out again. One line per check, pictures go to shots/dr_*.jpg. Two places at a time. BY=pad or BY=touch drives everything with a gamepad or with thumbs.
-import { hands, open, serve, loud } from './browser.mjs';
-const LANDS = ['meridian', 'hanlu', 'carillon', 'valdorne', 'ravipura'], args = process.argv.slice(2), lands = args.filter(a => LANDS.includes(a)), only = args.filter(a => !LANDS.includes(a)), port = 6100 + (process.pid % 90), srv = await serve(port, '--dev'), b = await open(), by = process.env.BY; let bad = 0;
+import { hands, open, serve, loud, port } from './browser.mjs';
+const LANDS = ['meridian', 'hanlu', 'carillon', 'valdorne', 'ravipura'], args = process.argv.slice(2), lands = args.filter(a => LANDS.includes(a)), only = args.filter(a => !LANDS.includes(a)), srv = await serve(port, '--dev'), b = await open(), by = process.env.BY; let bad = 0;
 const HAS = { meridian: ['car', 'moving', 'wall', 'bus', 'train', 'boat', 'heli', 'cabin', 'rules', 'pad', 'thumbs'], hanlu: ['road', 'train', 'boat', 'heli', 'jet', 'land', 'airliner', 'edge'], carillon: ['road', 'train', 'boat', 'heli'], valdorne: ['road', 'train', 'boat', 'heli', 'jet', 'cabin', 'edge'], ravipura: ['tuk', 'road', 'train', 'heli', 'jet', 'land'] };
 // what a parked car stands on, the nearest moving thing of a kind, a point on the runway: t metres along it, s to its right
 const LIB = `window.near = f => { let b = null, d = 1e9; for (const o of G.rails.items) if (!o.hid && !o.ext && f(o)) { const e = Math.hypot(o.x - G.S.p.x, o.z - G.S.p.z); if (e < d) { d = e; b = o; } } return b; };
