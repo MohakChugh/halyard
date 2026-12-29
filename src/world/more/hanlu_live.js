@@ -27,7 +27,7 @@ export class Alive {
   update(dt) { this.t += dt; const c = this.G.P.camera.position; for (const p of this.parts) p.update(dt, this.t, c); }
 }
 
-// ---- Old Button. It sleeps with its head in the water. Somebody close by makes it open one eye; the keeper's bell or a hand on its neck wakes it
+// ---- Old Nod. It sleeps with its head in the water. Somebody close by makes it open one eye; the keeper's bell or a hand on its neck wakes it
 const [X, Z] = TURTLE, ease = u => u * u * (3 - 2 * u), PIECES = ['tuNeck', 'tuHead', 'tuLid', 'tuLid', 'tuArmR', 'tuLegR', 'tuArmL', 'tuLegL'], FARS = { tuNeck: 'tuNeckF', tuHead: 'tuHeadF', tuArmR: 'tuArmFR', tuArmL: 'tuArmFL', tuLegR: 'tuLegFR', tuLegL: 'tuLegFL', tuLid: null };
 class Turtle {
   constructor(G, A) {

@@ -1,4 +1,4 @@
-// Out in the bay. Old Button: an island that is a turtle. Grass and trees grow on its shell, somebody lives on top, there is a way in at the back, and when one scratches its neck it lifts its head.
+// Out in the bay. Old Nod: an island that is a turtle. Grass and trees grow on its shell, somebody lives on top, there is a way in at the back, and when one scratches its neck it lifts its head.
 import { rng, lerp, clamp, smooth } from '../../core/util.js';
 import { add, pen, glow, skin, tube, curve, leaves, boulder, blend, chance, nrm, cross, sin, cos, atan2, hypot, min, max, abs, sqrt, floor, round, PI, TAU, SEA } from './hanlu_kit.js';
 import { settle } from './hanlu_house.js';
@@ -110,7 +110,7 @@ export function pose(u, look, eye, t) {
 // a point of the head in the same measure: (0, 3.1, 3) is the top of its skull
 export function onHead(u, look, t, p) { const [, q] = pose(u, look, 0, t), [, x, y, z, hy, hp] = q, e = p[1] * cos(hp) - p[2] * sin(hp), f = p[1] * sin(hp) + p[2] * cos(hp); return [x + p[0] * cos(hy) + f * sin(hy), y + e, z - p[0] * sin(hy) + f * cos(hy), hy, hp]; }
 
-export function oldButton(k) {
+export function oldNod(k) {
   const [X, Z] = TURTLE, w = (x, y, z) => [X + x, SEA + y, Z + z], R = rng(4242), up = (x, z) => SEA + shell(x - X, z - Z);
   k.shape(turtle, X, SEA, Z, 62, [[190, turtleFar]]); k.shape(den, X, SEA, Z, 62, [[70, null]]);
   // solid: the shell over the hollow, the shell elsewhere, the hollow's floor and walls
