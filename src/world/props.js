@@ -1,5 +1,5 @@
 // Instanced prop renderer: one shader, per-type instance lists sorted into 64 m cells and refilled around the camera every frame.
-import * as THREE from 'three'; import { surface } from '../render/mats.js'; import { U } from '../render/glsl.js'; import { PREFABS, buildPrefab, PREFABS, PB, CARS } from './prefabs.js';
+import * as THREE from 'three'; import { surface } from '../render/mats.js'; import { U } from '../render/glsl.js'; import { PREFABS, buildPrefab, PB, CARS } from './prefabs.js';
 import { hypot, sin, cos } from '../core/exact.js'; import { had, keep } from '../core/util.js'; import { CARV, CARF, CARM } from './carshade.js'; import { SCANF } from './surfaces.js'; import { SAND } from '../render/sand.js'; import { RIGV, RIGF, PANE } from './craft/shade.js'; import { artSheet } from './craft/art.js';
 const WHEELED = /^(car_|bus|v_gondola$)/; // these get the shader that draws what is on and in a vehicle
 const RIGGED = /^(v_|longboat|matboat|rowboat|dragonboat|lorry|handcart|bus|car_(?!tuk))/; // and these the one for ships, trains and aircraft: craft/shade.js
