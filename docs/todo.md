@@ -17,12 +17,12 @@ Worked through from top to bottom; each part is a branch and a pull request of i
 
 ## B One world (`feature/world`)
 - [ ] Where the five cities lie on one map, and what connects them: roads, railways, sea, air, passes and tunnels
-- [ ] A city can be exchanged for the next one while the game runs, without loading a new page; memory stays level however often that happens
+- [x] A city can be exchanged for the next one while the game runs, without loading a new page; memory stays level however often that happens (`test/world.mjs`: 28 changes on one page, Chrome and Safari's engine, computer and phone)
 - [ ] Flying, sailing, driving, riding or walking over a border leads into the neighbouring country, with the same vehicle, speed, hour and weather
 - [ ] The neighbour is fetched and prepared before the border is reached; what is left of the wait hides in cloud, sea fog or a tunnel
 - [ ] The neighbouring country and its city can be seen on the horizon
 - [ ] One map of the whole world in the menu; travel to any place in any city from there
-- [ ] Change of hero without a new page
+- [x] Change of hero without a new page, from the menu too (the same test: every hero in every city)
 - [ ] Ships, trains and airliners that cross from one city to another
 - [ ] Story, saves, installed app, single file and phones go on working
 
