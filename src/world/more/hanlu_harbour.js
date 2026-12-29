@@ -5,6 +5,7 @@ import { rng, lerp, smooth, clamp } from '../../core/util.js';
 import { add, pen, sin, cos, atan2, hypot, max, min, abs, round, PI, TAU, SEA, tone, skin, rings, tube, ball, curve, plate, eaves, lantern, fence, leaves, blend, nrm, boards } from './hanlu_kit.js';
 import { roof8 } from './hanlu_props.js';
 import { barge, bargeFar } from './hanlu_barge.js';
+import { kiteYard } from './hanlu_kiteyard.js';
 const RED = 0xa62e20, GOLD = 0xd9a441, WOOD = 0x7a5a38, DECK = SEA + .62;
 export const MARKET = [-455, 1657], BARGE = [-455, 1792.5], KITES = [712, 1880];
 // where the paved town ends and the quay begins
@@ -63,14 +64,15 @@ add('stoneLamp', 420, b => { pen(b, 'stone', 0xa39e92); b.lathe([[.42, 0], [.42,
 // ---- Kite Hill: a reel for every giant kite, a pavilion, wind wheels in the grass
 export const REELS = [[640, 1905], [690, 1938], [742, 1915], [780, 1860], [706, 1850]];
 export function kiteHill(k) {
-  const [x0, z0] = KITES, R = k.R; k.bare(x0, z0, 95); k.clear(x0, z0 + 20, 125); const y = (x, z) => k.h(x, z);
+  const [x0, z0] = KITES, R = k.R; k.clear(x0, z0 + 20, 125); const y = (x, z) => k.h(x, z); /* the wild plants keep off the way of the carp and of whoever runs with a kite */ for (const [x, z, r] of [[700, 1915, 24], [722, 1896, 16], [706, 1850, 9]]) k.bare(x, z, r);
   k.put('pavilion', x0, y(x0, z0) + .1, z0, 0, { s: 1.35 }); k.disc(x0, z0, 4.4, y(x0, z0) - 2, y(x0, z0) + .1 + .43, 8); k.lamp(x0, y(x0, z0) + 3.6, z0, .7, 16);
   REELS.forEach(([x, z], i) => { k.put('reelH', x, y(x, z), z, i); k.box(x, z, 1.6, 1.2, i, y(x, z) - 1, y(x, z) + 1.3); k.who(x + sin(i) * 1.7, y(x + sin(i) * 1.7, z + cos(i) * 1.7), z + cos(i) * 1.7, i + PI, 'look'); });
   for (let i = 0; i < 46; i++) { const a = i * 2.4, r = 12 + 9.4 * Math.sqrt(i), x = x0 + cos(a) * r, z = z0 + sin(a) * r * 1.15; if (k.land.water(x, z) > -90 || y(x, z) < 4) continue; k.put('pinwheel', x, y(x, z) - .05, z, -.9 + R.range(-.5, .5), { s: R.range(.8, 1.5), tint: tone(R.pick(['#e0483a', '#f0b63a', '#3f8f9a', '#e87a9a', '#6fae5a', '#f0e8d8'])) }); }
   for (const [x, z, a] of [[694, 1968, 0], [728, 1972, .1], [664, 1950, -.3], [764, 1950, .4]]) { k.put('stoneSeat', x, y(x, z) - .05, z, a); if (R() < .7) k.who(x, y(x, z), z, a, 'sit'); }
   for (let i = 0; i < 8; i++) { const a = R() * TAU, r = R.range(9, 40), x = x0 + cos(a) * r, z = z0 + sin(a) * r; k.who(x, y(x, z), z, R() * TAU, R.pick(['look', 'point', 'wave', 'idle', 'look'])); }
   for (const [x, z] of [[668, 1868], [752, 1890], [700, 1916], [726, 1836]]) { k.put('stoneLamp', x, y(x, z) - .1, z, 0); k.lamp(x, y(x, z) + 1.5, z, .5, 12); }
+  { const dice = k.R; k.R = rng(8123); kiteYard(k, x0, z0); k.R = dice; } /* dice of its own: what is built after it keeps its place */
 }
 add('reelH', 300, b => { pen(b, 'timber', 0x7a5a38); for (const s of [-.7, .7]) { b.bar([s, 0, -.5], [s, 1.2, 0], .12); b.bar([s, 0, .5], [s, 1.2, 0], .12); } b.s(0xc0392b, .5); b.cyl([-.6, 1.1, 0], [.6, 1.1, 0], .42, .42, 14); b.s(0xe8dcc0, .8); b.cyl([-.45, 1.1, 0], [.45, 1.1, 0], .5, .5, 14, 0); b.s(0x3a3d3f, .5, .5); b.bar([.6, 1.1, 0], [.95, 1.1, 0], .05); b.bar([.95, 1.1, 0], [.95, 1.5, 0], .05); });
 add('pinwheel', 260, b => { b.s(0xd8c088, .8); b.cyl([0, 0, 0], [0, 1.5, 0], .025, .02, 5, 0); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, c = a + .75; b.s(0xffffff, .5, 0, M.plain, 1); b.tri([0, 1.5, .06], [sin(a) * .42, 1.5 + cos(a) * .42, .06], [sin(c) * .24, 1.5 + cos(c) * .24, .16]); b.s(0xffffff, .5, 0, M.plain, .5); b.tri([0, 1.5, .06], [sin(c) * .24, 1.5 + cos(c) * .24, .16], [sin(c) * .4, 1.5 + cos(c) * .4, .05]); } pen(b, 'gild', GOLD); b.cyl([0, 1.5, .05], [0, 1.5, .2], .05, .04, 8); }, { flat: 1 });
-void rng; void clamp; void hypot; void atan2; void leaves; void roof8; void WOOD;
+void clamp; void hypot; void atan2; void leaves; void roof8; void WOOD;

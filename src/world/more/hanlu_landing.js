@@ -1,10 +1,10 @@
 // The wreck PATIENCE in the world: what of her is solid, the orchard on board, and on the beach a landing with a stall, from which a gangway runs out to her side and to which the oranges come down in a wooden chute.
 // Her own shape is in hanlu_ship.js; on(x, y, z) turns a place on board into one in the world.
 import { M } from '../prefabs.js';
-import { rng, lerp } from '../../core/util.js';
+import { rng, lerp, packRGB, lin } from '../../core/util.js';
 import { bulb, hang, chain, wide, write } from './craft.js';
 import { ship, on, half, bulwark, heap, sandy, SHIP, YAW, GX, GZ, DECK, FORE, FLOORS, STEPS, CRATES, TARP } from './hanlu_ship.js';
-import { add, pen, glow, skin, tube, ball, curve, boards, gangway, lantern, leaves, blend, sub, cross, nrm, SEA, TAU, PI, sin, cos, atan2, hypot, min, max, round } from './hanlu_kit.js';
+import { Track, add, pen, glow, skin, tube, ball, curve, boards, gangway, lantern, leaves, blend, sub, cross, nrm, SEA, TAU, PI, sin, cos, atan2, hypot, min, max, round } from './hanlu_kit.js';
 const ORANGE = 0xe07a16, WOOD = 0x8f7350, fruit = (b, e = .8) => b.s(ORANGE, .42, .37, M.fruit, 0, e), stripe = i => i & 1 ? 0xf0e6cc : 0xd8702a;
 // the platform on the beach [x0, z0, x1, z1, y], the gangway from there to her side, the pontoon in front of the hole, and the way down to it
 const PLAT = [-5428, 4595.5, -5409, 4603.5, 1.15], WAY = [[-5426.4, 1.15, 4603.4], [-5408.7, 2.45, 4647.7]], PONT = [-5410.55, 4637.2, -1.14], DOWN = [[-5409.55, 2.24, 4643.5], [-5410.5, -1.14, 4639]];
@@ -141,3 +141,23 @@ export function patience(k) {
   // steam over the copper pots, a little smoke from the funnel
   k.steam.push([...o(-2.7, 5.5, -24.1), .3, .8], [...o(-1.35, 5.4, -24.1), .2, .5], [...o(0, 15.9, -29.4), .8, 1]);
 }
+
+// ---- what moves there: oranges roll down the chute one after the other and jump into the straw; the horn lets off steam when somebody pulls its cord
+const WHITE = packRGB(lin('#ffffff'));
+export class Rolling {
+  constructor(G, A) {
+    this.G = G; this.w = new Track(CHUTE.map(p => [p[0], p[1] + .035, p[2]]), 8); this.d = G.props.dynamic('orange1', null, 18); this.toot = 0; this.n = 0;
+    this.l = Array.from({ length: 18 }, (_, i) => ({ s: i * this.w.L / 18, v: 3, x: ((i * 7) % 5 - 2) * .14, q: [0, 0, 0, 0], p: [0, 0, 0, 0], y: 0, u: 0 })); A.calls.latehorn = () => { this.toot = 4.2; };
+  }
+  update(dt, t, c) {
+    const { G, w } = this, d = hypot(c.x - O[0], c.z - O[2]); if (d > 260) { if (this.on) this.d.flush(); this.on = 0; return; } this.on = 1; const R = G.R;
+    if (d < 130) for (const o of this.l) {
+      const { q, p } = o; for (let k = 0; k < 4; k++) p[k] = q[k]; const s0 = o.s; o.v += (2.2 - o.v * .42) * dt; o.s += o.v * dt;
+      if (o.s < w.L) { w.at(o.s, q); q[0] += cos(q[3]) * (o.x + .05 * sin(o.s * 1.7 + o.x * 40)); q[2] -= sin(q[3]) * o.x; o.y = 0; o.u = 0; } else { o.u += dt; o.y += dt * 9; q[0] += sin(q[3]) * o.v * .55 * dt; q[2] += cos(q[3]) * o.v * .55 * dt; q[1] -= (o.y - 1.2) * dt; if (o.u > .42) { o.s = 0; o.v = .4 + R() * .6; o.x = (R() - .5) * .62; w.at(0, q); if (d < 60 && R() < .5) G.fx.add(0, BIN[0] + (R() - .5), PLAT[4] + .7, BIN[1] + 1, 0, .6, 0, .12, .8, [.9, .78, .45], .3, { gr: .6 }); } }
+      if (o.s < s0 || !this.was) for (let k = 0; k < 4; k++) p[k] = q[k]; this.d.push(q, p, WHITE, .5, false, 1, (o.s / .046) % TAU, 0);
+    }
+    this.was = 1; this.d.flush();
+    if ((this.toot -= dt) > 0) { const [x, y, z] = HORN, a = YAW; for (let i = 0; i < 2; i++) G.fx.add(0, x + sin(a) * .9, y, z + cos(a) * .9, sin(a) * (5 + R() * 3) + (R() - .5), .8 + R(), cos(a) * (5 + R() * 3) + (R() - .5), .25 + R() * .2, 1.6, [.93, .95, .96], .3, { gr: 1.8, dr: 1.4 }); }
+  }
+}
+const HORN = on(.7, 12.05, -20.7);
