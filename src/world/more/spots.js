@@ -6,8 +6,8 @@ export const AT = {
   pier: [-1170, 1.7, 3410, PI], arch: [-1170, 1.55, 3412, PI], band: [-1150, 2, 3566, 0], wheel: [-1216, 2, 3594, 0], derby: [-1100, 2.1, 3530, 0], cork: [-1062, 10.6, 3622, 0], pillow: [-1120, 2, 3654, 0], tent: [-1208, 2, 3524, 1.2], striker: [-1127, 2.05, 3526, .32], balloons: [-1160, 1.9, 3527, 1.35],
   // Gull Rock, middle -2450, 1350: the tower, the cottage, the horn house, the weather telegraph and its instruments, the hole that breathes, the quay, the railway (in metres from the middle), stone men, the arch, the plank
   light: [-2470, 18, 1342, 0], keeper: [-2428, 9.2, 1355.5, .1], horn: [-2492.5, 19.4, 1379.5, -1.26], orders: [-2486.5, 19.3, 1382, 2.12], airs: [-2469, 19.1, 1374, .4], breath: [-2446, 9.4, 1404, 0], quay: [-2368, .3, 1364, 0], rail: [-2450, 0, 1350, 0],
-  // Fort Contrary, middle 560, 3440: the court; the cannon on the western walk that points at Sunday Island, the swing on the south-eastern one, the jetty
-  fort: [560, 2, 3440, 0], cannon: [506.4, 13, 3440, -PI / 2 - .03], swing: [560 + 57.6 * Math.SQRT1_2, 13, 3440 + 57.6 * Math.SQRT1_2, PI / 4], jetty: [560, 1.2, 3324, 0],
+  // Fort Contrary, middle 560, 3440: the court; the cannon on the western walk that points at the giant's pillow on Sunday Island, its twin over there that points back at a heap of pillows in the court, the swing on the south-eastern walk, the jetty
+  fort: [560, 2, 3440, 0], cannon: [506.4, 13, 3440, -1.44], cannon2: [-1140, 1.8, 3682, 1.729], heap: [533.5, 2, 3415, .4], swing: [560 + 57.6 * Math.SQRT1_2, 13, 3440 + 57.6 * Math.SQRT1_2, PI / 4], jetty: [560, 1.2, 3324, 0],
   men: [-2478, 21.6, 1298, 0], arch2: [-2392, -1.7, 1300, .35], plank: [-2497.2, 19.35, 1372.5, -PI / 2],
 };
 // a point of a site in the world, with a direction: x, y, z from its middle

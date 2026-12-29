@@ -58,8 +58,8 @@ export function swingFrame(b, f) {
 export function swingSeat(b) { const L = SWING.rope, w = SWING.w; pen.rope(b, 0xd8c9a4); for (const s of [-1, 1]) { tube(b, [[s * w, 0, 0], [s * w, -L, 0]], .02, 6, false, false); tube(b, [[s * w, -L + .5, 0], [s * w, -L - .06, .0]], .03, 6); } pen.oldwood(b, 0xc78f5a); slab(b, -.62, -L - .045, -.17, .62, -L, .17, .014); pen.gloss(b, 0xb8392e); for (const s of [-1, 1]) slab(b, s * .57 - .045, -L - .05, -.175, s * .57 + .045, -L + .005, .175, .006); }
 swingSeat.near = 400;
 
-// ---- a fountain in no hurry to follow the rules: the basin is where its water starts. FALL: the arcs of water, from the basin up to the bowl
-export const FALL = { n: 10, r0: 2.35, y0: .5, r1: .95, y1: 2.32, top: 3.15 };
+// ---- a fountain in no hurry to follow the rules: the basin is where its water starts. FALL: the strands of water, from the basin (r0, y0) up over the lip of the bowl (r1, y1)
+export const FALL = { n: 18, r0: 1.86, y0: .42, r1: 1.2, y1: 2.47 };
 export function fountain(b, f) {
   pen.dressed(b, 0xc9c0ae, { moss: .35 }); turn(b, [[3.45, -.3], [3.45, .12], [3.4, .18], [3.05, .18], [3.02, .3], [3.0, .5], [3.08, .58], [3.08, .66], [3.0, .7], [2.74, .7], [2.68, .64], [2.68, .1]], 44); turn(b, [[2.7, .12], [0, .12]], 30);
   turn(b, [[.95, .1], [.92, .3], [.6, .42], [.42, .6], [.34, .9], [.4, 1.2], [.52, 1.36], [.38, 1.46], [.3, 1.7], [.42, 1.95], [.9, 2.12], [1.22, 2.36], [1.26, 2.44], [1.2, 2.48], [1.12, 2.44], [.8, 2.24], [0, 2.2]], 32);
@@ -145,3 +145,14 @@ export function downside(b, f) {
 // what hangs from that ceiling, and therefore stands up: a chandelier; its foot at the origin
 export function chandelier(b, f) { pen.brass(b); turn(b, [[.12, 0], [.1, .03], [.02, .05], [.018, .9], [.07, .96], [.12, 1.05], [.07, 1.14], [.03, 1.2], [.05, 1.3], [.02, 1.36], [0, 1.4]], 16); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, c = cos(a), s = sin(a), P = (r, y) => [c * r, y, s * r]; pen.brass(b); tube(b, [P(.08, 1.05), P(.25, 1.2), P(.45, 1.16), P(.56, 1.0), P(.56, .92)], .013, 6); turn(b, [[.05, .93], [.06, .9], [.02, .86]], 10, c * .56, s * .56); pen.plain(b, 0xf6efdc); b.cyl([c * .56, .72, s * .56], [c * .56, .88, s * .56], .014, .014, 7); pen.lit(b, 0xffd890, 1); ball(b, c * .56, .67, s * .56, .022, 6, 1.7); b.s(0xdfeef0, .04, 0, 2); tube(f, hang(P(.56, .95), [cos(a + TAU / 8) * .56, .95, sin(a + TAU / 8) * .56], -.09, 6), .008, 4, false, false); } }
 void cloth;
+
+// ---- a pillow that has been slept on: w long, d wide, h thick, n: how finely
+export function pillow(b, w = .8, d = .55, h = .26, n = 6) { for (const k of [-1, 1]) surf(b, (u, v) => { const x = u * 2 - 1, z = v * 2 - 1, e = max(0, 1 - x ** 4) ** .5 * max(0, 1 - z ** 4) ** .5; return [x * w / 2 * (1 - .10 * z * z), k * h / 2 * e * (1 + .10 * sin(x * 5 + z * 3)), z * d / 2 * (1 - .10 * x * x)]; }, n, n, { flip: k > 0 }); }
+// where the letter cannon from the other side puts its passengers: pillows of the sleeping classes on a few old mattresses. R: a row of random numbers
+export const HEAP = { r: 3.1, h: 1.55 };
+export function heap(b, R) {
+  const base = b.t?.slice() ?? [0, 0, 0, 1, 0, 1, 0], o = atan2(base[4], base[3]), C = [0xf4efe2, 0xe9d9b8, 0xc9553f, 0x4f86a8, 0xe3b04a, 0x7fa87a, 0xd98aa6, 0xf4efe2, 0x8d7db0], at = (x, y, z, ry, rx) => { const c = cos(o), s = sin(o); b.at(base[0] + x * c + z * s, base[1] + y, base[2] - x * s + z * c, o + ry, rx); };
+  for (const [x, z, a, t] of [[-1.3, .3, .2, 0], [1.2, -.4, -.35, 0], [.1, 1.5, 1.7, 0], [0, -1.5, 1.45, 0], [.1, .1, .8, .24]]) { at(x, .13 + t, z, a, 0); pen.canvas(b, 0xe8e0cc); for (const k of [-1, 1]) surf(b, (u, v) => { const X = u * 2 - 1, Z = v * 2 - 1, e = (max(0, 1 - X ** 8) * max(0, 1 - Z ** 8)) ** .4; return [X * .72, k * .12 * e, Z * 1.05]; }, 8, 8, { flip: k > 0 }); pen.canvas(b, 0x6f8fae); for (const q of [-.4, -.13, .13, .4]) for (const k of [1]) surf(b, (u, v) => { const X = q + (u - .5) * .07, Z = v * 2 - 1, e = (max(0, 1 - (X / .72) ** 8) * max(0, 1 - Z ** 8)) ** .4; return [X, k * .125 * e, Z * 1.04]; }, 1, 8, { flip: true }); }
+  for (let i = 0; i < 52; i++) { const k = i / 52, a = i * 2.4 + R() * .5, r = 2.75 * (1 - k) ** .62 * (.86 + R() * .2), y = .34 + HEAP.h * (1 - (r / 3.0) ** 1.7) * .82 + R() * .06, s = .9 + R() * .5; at(cos(a) * r, y, sin(a) * r, R() * TAU, (R() - .5) * .9); pen.canvas(b, C[(i * 7 + (R() * 3 | 0)) % 9]); pillow(b, .82 * s, .58 * s, .28 * s, 5); }
+  b.t = base;
+}
