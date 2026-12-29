@@ -1,0 +1,56 @@
+// Another land in place of the one that is open, while the page stays. What every land starts from is noted here once, and what one leaves behind is taken away again:
+// off the graphics chip, out of the scenes, out of the numbers all shaders share, and out of the few modules that remember where they are.
+import { EventDispatcher } from 'three'; import { U, DEF } from '../render/glsl.js'; import { home } from './here.js'; import { propGrid } from './props.js'; import { T } from '../game/tuning.js';
+// three.js listens for 'dispose' on everything it has given to the graphics chip: that is how all of it is found again, whoever made it
+const refs = new Set(), known = new WeakSet(), listen = EventDispatcher.prototype.addEventListener;
+EventDispatcher.prototype.addEventListener = function (type, f) {
+  if (type === 'dispose' && !known.has(this)) { known.add(this); refs.add(new WeakRef(this)); }
+  listen.call(this, type, f);
+};
+const live = () => {
+  const l = [];
+  for (const r of refs) { const o = r.deref(); if (o?._listeners?.dispose?.length) l.push(o); else { refs.delete(r); if (o) known.delete(o); } }
+  return l;
+};
+// everything these lead to. Not looked into: plain numbers, the page itself, functions, and the renderer, which knows everybody
+const reach = (roots, r) => {
+  const seen = new Set([r]), todo = roots.slice(), add = o => { if (o && typeof o === 'object' && !seen.has(o)) { seen.add(o); todo.push(o); } };
+  roots.forEach(o => seen.add(o));
+  while (todo.length) {
+    const o = todo.pop();
+    if (ArrayBuffer.isView(o) || o instanceof ArrayBuffer || o instanceof Node || o === window || Array.isArray(o) && typeof o[0] === 'number') continue;
+    if (o instanceof Map) for (const [k, v] of o) add(k), add(v);
+    else if (o instanceof Set || Array.isArray(o)) for (const v of o) add(v);
+    else for (const k of Object.keys(o)) add(o[k]);
+  }
+  return seen;
+};
+const clone = v => Array.isArray(v) ? v.map(clone) : v?.clone?.() ?? v, back = (v, w) => Array.isArray(w) ? (w.forEach((x, i) => { v[i] = back(v[i], x); }), v) : w?.isTexture || !w?.copy ? w : v.copy(w);
+// called once, when everything that stays is there and nothing of a land is
+export function lands(G) {
+  const { P } = G, five = [P.scene, P.shadow, P.env, P.fx, P.over], first = live(), keys = new Set([...Object.keys(G), 'tune', 'pulse', 'cross']), rules = { ...T };
+  const own = ['land', 'lamps', 'night', 'onShadowPass', 'eye', 'near', 'far'].map(k => [k, P[k]]), nums = ['uWorld', 'uLd', 'uCty', 'uLA', 'uSea', 'tLS', 'uGap', 'uGapK', 'uBow', 'uGrid', 'uPow', 'uLawn', 'uLampN'].map(k => [k, clone(U[k].value)]); /* what lands write into the numbers all shaders share. The rest is the sky's and the camera's */
+  let old = [];
+  for (const s of five) for (const o of s.children) o.userData.stay = true;
+  return {
+    // the land that is open goes. Its shaders stay until settle(): the next one wants most of them again
+    clear() {
+      for (const s of five) for (const o of [...s.children]) if (!o.userData.stay) s.remove(o);
+      for (const k of Object.keys(G)) if (!keys.has(k)) delete G[k];
+      for (const [k, v] of own) P[k] = v;
+      for (const [k, v] of nums) U[k].value = back(U[k].value, v);
+      for (const c of P.envCam.children) { c.far = 4000; c.updateProjectionMatrix(); }
+      for (const k in rules) if (k !== 'gravity') T[k] = rules[k]; /* a cheat may have changed that one */
+      home(); propGrid(); G.ui.map = null; G.input.onUnlock = null; P.r.renderLists.dispose(); P.cars.length = 0; P.hid = true;
+      const stay = this.stay = reach([G, ...first], P.r);
+      for (const o of live()) if (!stay.has(o)) { if (!o.isMaterial) { o.dispose(); continue; } if (o.uniforms !== U) for (const k in o.uniforms) delete o.uniforms[k]; old.push(o); }
+    },
+    // the four lands are drawn by other shaders than New Meridian: what stays has to change over
+    shade(land) {
+      if (!!DEF.LAND === land) return;
+      const set = d => { if (land) d.LAND = 1; else delete d.LAND; }; set(DEF);
+      for (const m of this.stay) if (m.isMaterial && m.defines) { set(m.defines); m.needsUpdate = true; }
+    },
+    settle() { for (const m of old) m.dispose(); old = []; },
+  };
+}
