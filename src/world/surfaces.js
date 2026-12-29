@@ -55,7 +55,7 @@ export const OWN = {
     fresco: Q('stucco', T(2.5, 1, 1), FLAKES),
   },
   ravipura: {
-    cutstone: Q('sandstone', T(2, 1, 1), PAINT),
+    cutstone: Q('ashlar', T(2, 1, 1), PAINT),
     mudwall: Q('stucco', T(2, 1, 1), PAINT),
     limewash: Q('stucco', T(2.5, 1, 1), FLAKES),
     marble: Q('stucco', T(2.5, 0, 1)),
@@ -66,6 +66,8 @@ export const OWN = {
 let mine = OWN.meridian;
 // told by whoever opens a city, before anything is built
 export const surfacesOf = id => { mine = OWN[id]; };
+// moss on what stands in every city: none where it hardly ever rains
+export const damp = moss => mine === OWN.ravipura ? 0 : moss;
 // what is known about a surface, and its layer: at
 export function surfaceOf(name) {
   if (SCAN[name]) return SCAN[name];
@@ -111,7 +113,7 @@ void scan(int m,vec3 tint,vec4 nz,vec4 nf,inout vec3 N,inout Surf s){
  al*=1.0-.45*wear*smoothstep(.85,.45,g); /* dirt stays in the joints */
  float ed=min(e.x,e.y),w0=max(fp.x,fp.y),wr=min(.005+.055*wear*smoothstep(.35,.75,nf.g*.5+nz.r*.3+nf.b*.2),min(vE.z,vE.w)*.6),rub=smoothstep(wr+w0,wr*.3,ed)*min(1.0,wear*1.8)*clamp(.03/(w0+1e-4),0.0,1.0)*smoothstep(.22,.60,nf.g*.6+nz.r*.4);
  al=mix(al,mix(al*1.25+.012,vec3(luma(al)*1.2+.045),.45),rub*.75); ro=mix(ro,.78,rub*.4); /* rubbed off by everybody who came past */
- if(moss>0.0){ float k=smoothstep(.62,.86,N1.y*.42+(1.0-g)*.22+ma.b*.42+nz.b*.30+moss*.42-.12); vec3 mc=vec3(.055,.075,.020)*(.45+1.1*nf.g)*(.7+.7*nz.g); al=mix(al,mc,k*.88); ro=mix(ro,.96,k); N=normalize(mix(N,N1+(nf.rgb-.5)*.9,k*.8)); }
+ if(moss>0.0){ float k=smoothstep(.62,.86,N1.y*.42+(1.0-g)*.22+ma.b*.42+nz.b*.30+moss*.54-.22); vec3 mc=vec3(.055,.075,.020)*(.45+1.1*nf.g)*(.7+.7*nz.g); al=mix(al,mc,k*.88); ro=mix(ro,.96,k); N=normalize(mix(N,N1+(nf.rgb-.5)*.9,k*.8)); }
  float w=.75*uWet*uWet*(.55+.45*max(N1.y,0.0)); al*=mix(1.0,.58,w*ro); ro=mix(ro,.30,w);
  s.alb=al; s.rough=ro; s.metal=float(kx&63)/63.0; s.N=N; }
 `;
