@@ -176,9 +176,35 @@ export async function asset(name) {
   const el = inside(name); if (el) return b64(el.textContent.trim());
   const n = 'assets/' + name, p = soon.get(n) ?? get(n); soon.delete(n); return p;
 }
-export async function assetImage(name, flip, size) {
-  const how = { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: flip ? 'flipY' : 'from-image' };
-  return createImageBitmap(new Blob([await asset(name)]), { ...how, ...(size && { resizeWidth: size[0], resizeHeight: size[1], resizeQuality: 'high' }) });
+const look = (flip, size) => ({ premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: flip ? 'flipY' : 'from-image', ...size && { resizeWidth: size[0], resizeHeight: size[1], resizeQuality: 'high' } });
+export async function assetImage(name, flip, size) { return createImageBitmap(new Blob([await asset(name)]), look(flip, size)); }
+// Safari unpacks pictures on the page's own thread and then needs long to hand them to the graphics chip. There workers turn them into plain numbers, which it takes at once.
+// Sent into a worker as text like the carrier. Told { i, b: the file, how }, it says { i, data, width, height }, or only i if it cannot. Numbers that have been used come back to be thrown away here, where that holds up nobody
+function unroll(tell) {
+  let c = null;
+  return async ({ i, b, how }) => {
+    if (b) try {
+      const m = await createImageBitmap(b, how), { width, height } = m;
+      if (c?.canvas.width !== width || c.canvas.height !== height) { c = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true }); c.globalCompositeOperation = 'copy'; }
+      c.drawImage(m, 0, 0); m.close(); const { data } = c.getImageData(0, 0, width, height); tell({ i, data, width, height }, [data.buffer]);
+    } catch { tell({ i }); }
+  };
+}
+export const APPLE = /^Apple/.test(globalThis.navigator?.vendor);
+const crew = { l: [], on: new Map(), n: 0, rest: 0 };
+// a picture without holes for the graphics chip: the bitmap, or in Safari { data, width, height }. Either has to be close()d. One with holes needs assetImage(): a canvas forgets the colour of what cannot be seen
+export async function assetPixels(name, flip, size) {
+  const b = new Blob([await asset(name)]), how = look(flip, size); if (!APPLE) return createImageBitmap(b, how);
+  try {
+    if (!crew.l.length) crew.l = Array.from({ length: Math.min(4, Math.max(2, (navigator.hardwareConcurrency || 4) - 1)) }, () => {
+      const w = new Worker(URL.createObjectURL(new Blob([`const on=(${unroll})((m,l)=>postMessage(m,l??[]));onmessage=e=>on(e.data)`], { type: 'text/javascript' })));
+      w.onmessage = e => { const { i } = e.data; crew.on.get(i)?.(e.data); crew.on.delete(i); }; w.onerror = e => { e.preventDefault(); for (const [i, f] of crew.on) f({ i }); crew.on.clear(); }; return w;
+    });
+    const i = crew.n++, w = crew.l[i % crew.l.length], m = await new Promise(r => { crew.on.set(i, r); w.postMessage({ i, b, how }); });
+    clearTimeout(crew.rest); crew.rest = setTimeout(() => { if (!crew.on.size) for (const w of crew.l.splice(0)) w.terminate(); }, 8000); // until the next city
+    if (m.data) return { ...m, close: () => w.postMessage({}, [m.data.buffer]) };
+  } catch { /* no such workers here */ }
+  return createImageBitmap(b, how);
 }
 // a box of arrays: [length of the note][the note: what is where, and meta][the arrays], as tools/pack.mjs writes it
 const TA = { Float32Array, Int8Array, Uint8Array, Int16Array, Uint16Array, Uint32Array };
@@ -222,10 +248,11 @@ export async function clip(name, tick) {
 // ---- all of it
 export const clips = () => Object.keys(LIST ?? {}).filter(n => n.startsWith('clips/'));
 // Every file this device can ever need, the clips aside. small: the smaller of the two sizes most pictures come in (materials() in world/textures.js), lean: a phone or tablet.
-// First the pictures to choose by, then what all cities share, last what belongs to one of them or to a hero. Grass and bark are needed in both sizes (Land.ground)
+// First the pictures to choose by, then what all cities share, last what belongs to one of them or to a hero. Some are needed in both sizes: the ground of the four lands takes those small on a computer as well (Land.ground)
+export const both = k => /^(grass|bark|dirt|gravel)$/.test(k);
 export const everything = (small, lean) => {
   const rank = n => /\/(pick|map)_/.test(n) ? 0 : /\/(land|h)_/.test(n) ? 2 : 1, two = n => LIST[n.replace(/\.webp$/, '2.webp')] && n.endsWith('.webp');
-  return Object.keys(LIST ?? {}).filter(n => n.startsWith('assets/') && !(lean ? /land_\w+_c\.webp/ : /land_\w+_cs\.webp/).test(n) && (small ? !n.endsWith('2.webp') : !two(n) || /\/(grass|bark)_/.test(n)))
+  return Object.keys(LIST ?? {}).filter(n => n.startsWith('assets/') && !(lean ? /land_\w+_c\.webp/ : /land_\w+_cs\.webp/).test(n) && (small ? !n.endsWith('2.webp') : !two(n) || both(n.slice(7).split('_')[0])))
     .sort((a, b) => rank(a) - rank(b));
 };
 // takes away what this version has no use for, and says how much that was. page: its page is on the shelf as well. The page of an older version would not start without its files

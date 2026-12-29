@@ -48,7 +48,7 @@ The map shows where they are (Tab or M; on a phone, tap the small one). Pick a s
 
 - A computer with a keyboard and mouse or a gamepad, or a phone or tablet: there the touch controls come up by themselves.
 - A current Chrome, Edge, Firefox or Safari with hardware acceleration on (it is by default). While it loads, the game finds out how sharp a picture your device can draw at a steady 60 frames a second, and draws that one. Quality can also be set by hand in the menu.
-- About 47 MB of download for the first city on a computer, 19 MB on a phone. That happens once: the files stay on your device. The other cities and heroes together are 30 MB more on a computer, 17 MB on a phone.
+- About 115 MB of download on a computer, 55 MB on a phone. That is every city and every hero, and it happens once, before the game begins: from then on everything starts from your device. A page shows how far it is, and as soon as your city is there a button lets you play while the rest arrives. On a slow line, or one that is paid by the megabyte, it asks first and offers your city alone. The help films, 60 MB more, follow while you play.
 
 Full screen is best: press Z, or the button with the four corners at the top right. On an iPhone, where a page may not do that by itself, the same button shows how: swipe the page up once, and the bars of the browser are gone. Hold a phone sideways. If holding Shift makes Windows ask about Sticky Keys, say no, or use the right mouse button instead.
 
@@ -56,8 +56,9 @@ Full screen is best: press Z, or the button with the four corners at the top rig
 
 Where the browser can do it, the title screen has an **Install** button. It puts the game on your home screen or desktop with an icon of its own and no browser around it. On an iPhone or iPad the button shows the way: Share, then Add to Home Screen. In Safari on a Mac it is File, then Add to Dock.
 
-- Installed or not, a city you have opened once also starts without a connection. The installed game fetches every city, every hero and the clips of the hints: 136 MB on a computer, 95 MB on a phone.
+- Installed or not, the game starts without a connection once everything is on your device. **This device** in the settings says how much that is, fetches what is missing and gives the room back.
 - Updates arrive by themselves, and only the files that changed are downloaded.
+- What takes long to work out, such as the shapes of a city or how sharp a picture your device can draw, is kept there as well. So the second start is quicker than the first.
 - Progress is kept on your device and nowhere else, for each hero and each city. The app on an iPhone starts with a clean slate, because it does not share its storage with the browser. **Copy progress** in the settings gives you a code, and **Paste progress** in the app goes on from there. That also works from one device to another.
 
 ## Controls

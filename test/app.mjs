@@ -18,10 +18,8 @@ const srv = http.createServer(async (q, s) => {
   // as on GitHub Pages the browser may use the code it just got a second time. Nothing else may come from its own cache here, or that would hide a mistake
   s.writeHead(d ? 200 : 404, { 'content-type': TYPE[path.extname(n)] ?? 'application/octet-stream', 'content-length': d?.length ?? 0, 'cache-control': n === '/game.js' ? 'max-age=600' : 'no-store' });
   if (!d || !net.rate) return s.end(d);
-  for (let i = 0; i < d.length && !s.destroyed; i += 65536) {
-    const c = d.subarray(i, i + 65536); net.free = Math.max(net.free, Date.now()) + c.length / net.rate / 1000; s.write(c); await nap(net.free - Date.now());
-  }
-  s.end();
+  let i = 0; for (; net.rate && i < d.length && !s.destroyed; i += 65536) { const c = d.subarray(i, i + 65536); net.free = Math.max(net.free, Date.now()) + c.length / net.rate / 1000; s.write(c); await nap(net.free - Date.now()); }
+  s.end(d.subarray(i));
 });
 await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const url = `http://127.0.0.1:${srv.address().port}/`, cut = () => { net.up = false; srv.closeAllConnections(); };
@@ -63,7 +61,7 @@ const parts = {
     await p.goto(url); await until(`G?.ui?.m==='pick'`, 20000); await nap(700); ok(/Fetching everything, once: \d+ of \d+ MB/.test(await G(`document.querySelector('#pick .got')?.textContent`)), 'it begins to arrive while a hero is chosen');
     await pick(); await until(`G.ui.stock.up`, 9000).catch(() => { }); await nap(900); const t = await says(); ok(/NEW MERIDIAN.*\d+ of \d+ MB.*Only once/i.test(t ?? ''), `the page says how far it is: ${t?.split(' | ').slice(1, 4).join(' | ')}`); await shot('page');
     await title('first visit'); ok(!(await short()).length || await G('G.ui.stock.up'), 'before the game begins every city and hero is here'); const n = files().filter(f => !/clips/.test(f));
-    ok(!twice(n).length && !n.some(f => site.has(f.replace('.webp', '2.webp')) && !/grass|bark/.test(f)), `${n.length} files, ${mb(n).toFixed(0)} MB, each once, the large pictures only ${twice(n).join(' ')}`);
+    ok(!twice(n).length && !n.some(f => site.has(f.replace('.webp', '2.webp')) && !/\/(grass|bark|dirt|gravel)_/.test(f)), `${n.length} files, ${mb(n).toFixed(0)} MB, each once, the large pictures only ${twice(n).join(' ')}`);
     net.rate = 0; const z = await whole(); ok(z > 100 && !twice(files()).length, `then the films arrive: ${await G('G.ui.app.note')}`);
     net.log = []; await p.reload(); await title('second visit'); await nap(1500); ok(!files().length && !net.log.includes('/game.js'), 'nothing is downloaded again, only ' + [...new Set(net.log)].join(' '));
     cut(); await p.reload(); await title('without a connection'); ok(await G('G.ui.app.size') > 100e6, 'and it knows that it can'); await p.keyboard.press('Enter'); await until(`G.mode==='play' && !G.busy`); ok(true, 'it plays');
@@ -80,7 +78,7 @@ const parts = {
     net.up = true; await until(`/ of \\d+ MB/.test(document.querySelector('#stock .mb').textContent)`, 20000); ok(true, 'it goes on by itself when the line is back'); await nap(1500); const had = new Set(files()); await p.reload(); await until('G?.ui?.stock?.up', 20000); await nap(300); const again = twice(files()).filter(n => had.has(n));
     ok(again.length < 14, `loaded again in the middle it goes on where it was: ${had.size} files had been asked for, ${again.length} of them are asked for once more`);
     await until(`document.querySelector('#stock [data-a=now]')`); await shot('ready'); ok(/HANLU|Hanlu/.test(await G(`document.querySelector('#stock .say').textContent`)), `the chosen city is ready first: ${(await says()).split(' | ')[3]}`);
-    await G(`void (window.GP.buttons[0]={pressed:true,value:1})`); await nap(120); await G(`void (window.GP.buttons[0]={pressed:false,value:0})`); await title('"Play now" with the gamepad'); const left = (await short()).length; ok(left > 0, `the game is there while ${left} files are still to come`);
+    await G(`void (window.GP.buttons[0]={pressed:true,value:1})`); await nap(120); await G(`void (window.GP.buttons[0]={pressed:false,value:0})`); net.rate = .7; await title('"Play now" with the gamepad'); const left = (await short()).length; ok(left > 0, `the game is there while ${left} files are still to come`);
     await p.keyboard.press('Enter'); await until(`G.mode==='play' && !G.busy`); net.rate = 0; await whole(); ok(!(await short()).length, 'they arrive behind the game'); ok(await G('G.set.stock===undefined'), 'and the next time nobody is asked anything'); await c.close();
   },
   async slow() {
@@ -102,7 +100,7 @@ const parts = {
   },
   async room() {
     if (kind === 'chrome') {
-      const { c, p, G, until, title, pick, shot, press } = await visit(PC); const t = await c.newCDPSession(p); await t.send('Storage.overrideQuotaForOrigin', { origin: url.slice(0, -1), quotaSize: 24e6 }); net.rate = 40;
+      const { c, p, G, until, title, pick, shot, press } = await visit(PC); const t = await c.newCDPSession(p); await t.send('Storage.overrideQuotaForOrigin', { origin: url.slice(0, -1), quotaSize: 24e6 }); net.rate = 9;
       await p.goto(url); await pick(3); await until(`/no room/.test(document.querySelector('#stock .mb')?.textContent) || G.mode==='title'`); await shot('full'); ok(await G(`/no room for everything/.test(document.querySelector('#stock .mb')?.textContent)`), 'a full device is told so'); await title('and plays all the same'); net.rate = 0;
       await p.keyboard.press('Enter'); await until(`G.mode==='play' && !G.busy`); await G(`G.setMode('pause')`); await G('G.ui.open(G.ui.tabs?.length?G.ui.tabs.length-1:0)').catch(() => { }); ok(await G(`G.cross('hanlu')`), 'another city is fetched when somebody goes there'); net.log = []; await p.reload(); await title('second visit'); ok(true, `${files().length} files had to come again`); await c.close();
     }
