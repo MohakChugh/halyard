@@ -109,7 +109,7 @@ void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; if(d<3000.0){ bool gone=fa
  { float l=luma(ph),c=uCap*luma(uLA); ph=mix(ph,l*vec3(1.06,1.0,.86),smoothstep(.80,1.05,ph.b/max(ph.g,.004))*.9); if(l>c) ph*=mix((c+(l-c)*.16)/l,1.0,max(smoothstep(.05,.3,mk.g),uSnow.z*smoothstep(.93,.85,N.y))); } // and shows white villages where there are none here
  float und=mk.r*(1.0-smoothstep(uTree*.55,uTree*.95,d)); ph=mix(ph,uWd[2]*(.75+.5*luma(ph)/.05*.5),smoothstep(.1,.5,und)*.85); // under trees lies what falls from them; the photograph only saw their tops
  float lum=luma(ph),wl=lvl(p),up=vP.y-wl,sd=uSand.z>0.0?1.0-smoothstep(.80,1.0,length(p-uSand.xy)/uSand.z+.16*(ns.r-.5)):0.0; // dunes: nothing but sand
- if(sd>0.0){ ph=mix(ph,vec3(.52,.315,.135)*(.86+.28*ns.b),sd); mk.rg*=1.0-sd; lum=luma(ph); }
+ if(sd>0.0){ ph=mix(ph,vec3(.62,.345,.140)*(.86+.28*ns.b)*(.94+.12*nt.g),sd); mk.rg*=1.0-sd; lum=luma(ph); }
  // how much of the ground is rock, floor of the woods, loose stuff, snow, bushes, grass
  float green=smoothstep(-.02,.10,(ph.g-ph.r)/(lum+.004)),steep=smoothstep(.80,.60,N.y+.12*(nt.r-.5)),over=uAir.z*green*smoothstep(.40,.60,N.y+.16*(ns.g-.5)),rock=max(mk.g*.9,steep*(1.0-sd)*(1.0-over)),f=mk.r*(1.0-rock);
  float shore=smoothstep(2.4,.5,up+1.6*(nt.g-.5)),loose=max(shore,(1.0-f)*smoothstep(.93,.83,N.y)*(1.0-rock)*(1.0-over)*.8*uLoose.y)*(1.0-rock); loose=max(loose,sd);
@@ -120,7 +120,7 @@ void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; if(d<3000.0){ bool gone=fa
  // close up
  if(d<300.0){ G g; g.r=g.o=g.n=vec3(0); g.ro=g.w=0.0; float n1=smoothstep(.35,.65,nt.a),n2=1.0-n1,tf=turf*(1.0-fw); vec2 p2=R*p+17.3,x2=R*px,z2=R*pz;
   flatTap(g,tf*green*n2,0,p,px,pz,2.3); flatTap(g,tf*green*n1,0,p2,x2,z2,3.1); flatTap(g,tf*(1.0-green)*n2,2,p,px,pz,2.4); flatTap(g,tf*(1.0-green)*n1,2,p2,x2,z2,3.3); flatTap(g,fw,11,p,px,pz,2.2);
-  flatTap(g,f*n2,1,p,px,pz,1.7); flatTap(g,f*n1,1,p2,x2,z2,2.5); flatTap(g,loose*n2,int(uLoose.x),p,px,pz,uLoose.z); flatTap(g,loose*n1,int(uLoose.x),p2,x2,z2,uLoose.z*1.43); rockTap(g,rock,5,vP,dx,dy,t,7.6);
+  flatTap(g,f*n2,1,p,px,pz,1.7); flatTap(g,f*n1,1,p2,x2,z2,2.5); { float sa=loose*sd,lo=loose-sa; g.r+=sa; g.o+=sa*ph; g.ro+=sa*.93; g.w+=sa; flatTap(g,lo*n2,int(uLoose.x),p,px,pz,uLoose.z); flatTap(g,lo*n1,int(uLoose.x),p2,x2,z2,uLoose.z*1.43); } rockTap(g,rock,5,vP,dx,dy,t,7.6);
   float iw=1.0/max(g.w,1e-4); g.r*=iw; g.o*=iw; g.n*=iw; g.ro*=iw; float k=1.0-smoothstep(70.0,300.0,d),od=.42*k*(1.0-smoothstep(8.0,160.0,d)*.5); al=mix(ph*mix(vec3(1),g.r,k),g.o*(lum/max(luma(g.o/max(g.r,vec3(.01))),.01)),od); ro=mix(.93,g.ro,k); n=g.n*k; nr=mix(vec3(1),vec3(luma(g.r)),k*.8); }
  // from the air
  if(d<7000.0){ float k=smoothstep(9.0,45.0,d); G b; b.r=b.o=b.n=vec3(0); b.ro=b.w=0.0; float a=(1.0-f)*(1.0-rock)*(1.0-scrub)*(1.0-.8*shore)*(1.0-.75*fw)*(1.0-sd); { float gw=smoothstep(.35,.65,green+.5*(nt.b-.5)); hexFlat(b,a*k*gw,9,p,px,pz,uAir.x); hexFlat(b,a*k*(1.0-gw),13,p,px,pz,uAir.x*.95); } if(rock>.02){ float w=rock*k; if(t.y>0.0) hexFlat(b,w*t.y,6,p,px,pz,uAir.y); hexRock(b,w,5,vP,dx,dy,vec3(t.x,0,t.z),uAir.y*.62); } hexFlat(b,scrub*k,10,p,px,pz,46.0);
@@ -130,7 +130,7 @@ void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; if(d<3000.0){ bool gone=fa
   al*=mix(1.0,.70+.30*vng(R3*p/37.0).x+.30*vng(R*p/93.0).x,(turf+scrub)*(1.0-fw)*.8*smoothstep(40.0,200.0,d)); }
  if(fw>.01){ vec2 b=vec2(-fd.a.y,fd.a.x); crop(al,n,ro,sp,fd,fw*smoothstep(60.0,20.0,max(length(px),length(pz))),fp,length(vec2(dot(px,b),dot(pz,b))),d,nt,ns,luma(lo),nr); }
  if(sd>0.0){ float w=fp; vec2 u=vec2(.94,.34); float a=dot(p,u),b=dot(p,vec2(-u.y,u.x)); a+=.55*sin(b*.31)+.35*sin(b*.83+a*.21)+1.6*(ns.g-.5)*8.0; float k1=sd*smoothstep(.10,.03,w),k2=sd*smoothstep(1.1,.35,w); // ripples a hand wide, and low waves of two metres
-  n-=vec3(u.x,0,u.y)*(cos(a*38.0+2.0*sin(b*2.1))*.30*k1+cos(a*2.9)*.075*k2); al*=1.0+sd*(.09*sin(a*38.0+2.0*sin(b*2.1))*k1+.05*sin(a*2.9)*k2); }
+  n-=vec3(u.x,0,u.y)*(cos(a*38.0+2.0*sin(b*2.1))*.30*k1+cos(a*2.9)*.075*k2); al*=1.0+sd*(.09*sin(a*38.0+2.0*sin(b*2.1))*k1+.05*sin(a*2.9)*k2); vec4 gn=texture(tNoise,vP.xz*2.3),gm=texture(tNoise,vP.xz*.19); al*=1.0+sd*((gn.r-.5)*.34*smoothstep(.035,.008,w)+(gm.g-.5)*.16); /* grains, and patches the wind has sorted */ al=mix(al,al*vec3(.80,.74,.70),sd*k1*smoothstep(.62,.80,gm.b)*.8); }
  al*=1.0-.42*turf*(1.0-.72*smoothstep(.35,.75,mk.r))*(1.0-smoothstep(uGk*.3,uGk,d)); // the blades shade the soil they stand in
  Ns=normalize(N+n*(.95-.25*f));
  // woods too far for single trees: the crowns from above. Where few trees stand only the tallest come through, so the edge of a wood is ragged and lone trees stay alone

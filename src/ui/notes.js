@@ -24,7 +24,7 @@ export class Notes {
     const up = q => {
       if (!d || q.pointerId !== d.id) return; const { c, b, dx, dy, far } = d, ms = Math.max(1, q.timeStamp - d.t), w = Math.max(Math.abs(dx), -dy), side = Math.abs(dx) >= -dy; d.b?.classList.remove('hit'); d = null; c.held = false; c.e.classList.remove('drag');
       if (q.type === 'pointercancel') return slide(c, 0, 0); if (!far) { if (b) this.press(c, b.dataset.n); return; }
-      if (w > 60 || w > 22 && w / ms > .4) this.press(c, 'x', side ? Math.sign(dx) * 24 : 0, side ? 0 : -9); else slide(c, 0, 0); };
+      /* there is less room above it than beside it */ if (w > (side ? 50 : 30) || w > 16 && w / ms > .35) this.press(c, 'x', side ? Math.sign(dx) * 24 : 0, side ? 0 : -9); else slide(c, 0, 0); };
     on('pointerup', up); on('pointercancel', up);
   }
   // a card. who: the name on it; tag: a word beside it; text; sub: a small line below; icon: call or tick; yes, no: [the words on the button, what it does];

@@ -1,8 +1,9 @@
 // Where one land ends and the next one begins. A quiet line says what lies ahead, the air thickens to cloud or sea fog, and behind it is the next land:
 // with the same speed and direction, in the same vehicle. Boats come in from the sea. During a job of the story everybody turns back as before.
 import { PLACES } from './cast.js';
+import { Bank } from './bank.js';
 import { here } from '../world/here.js';
-import { beyond, port, apart } from '../world/atlas.js';
+import { PLACE, beyond, port, apart, toWorld } from '../world/atlas.js';
 import { H } from '../hero/sim.js';
 import { clamp, damp, lerp, smooth, angDiff } from '../core/util.js';
 
@@ -12,8 +13,8 @@ export const km = m => m < 950 ? `${max(50, round(m / 50) * 50)} m` : `${m < 995
 
 export class Border {
   constructor(G) {
-    this.G = G; this.k = 0; this.out = {}; this.going = false; this.at = null; this.vx = this.vz = 0; this.said = ''; this.t = 0;
-    this.el = document.getElementById('ahead'); if (this.el) return;
+    this.G = G; this.k = 0; this.out = {}; this.going = false; this.at = null; this.vx = this.vz = 0; this.said = ''; this.t = this.shut = 0; // shut: seconds for which nobody gets over
+    this.bank = new Bank(G); this.el = document.getElementById('ahead'); if (this.el) return;
     this.el = document.createElement('div'); this.el.id = 'ahead'; this.el.className = 'sh'; this.el.append(document.createElement('b'), document.createElement('span')); G.ui.hud.append(this.el);
   }
 
@@ -26,13 +27,13 @@ export class Border {
     this.at = [o.x, o.z];
     const sp = hypot(this.vx, this.vz), look = cam.yaw, hx = sp > 2 ? this.vx / sp : sin(look), hz = sp > 2 ? this.vz / sp : cos(look);
     const job = !!quests.cur && !quests.cur.def.free, kind = v ? v.kind : S.grounded && !S.on ? 'foot' : 'air', d = this.ahead(o.x, o.z, hx, hz);
-    here.open = !job; // the old wall: moves.js and drive.js
-    const free = !job && !G.hop && !G.over && !G.talk && v?.kind !== 'train' && v?.kind !== 'cabin', far = max(1500, sp * 16);
+    if (this.shut > 0) this.shut -= dt; const no = this.shut > 0; here.open = !job && !no; if (!no) here.why = 'The next land can wait until this job is done'; // the old wall: moves.js and drive.js
+    const free = here.open && !G.hop && !G.over && !G.talk && v?.kind !== 'train' && v?.kind !== 'cabin', far = max(1500, sp * 16);
     const near = free && d < far, reach = clamp(sp * 7, 240, 1100), goal = free ? .999 * smooth(reach, 0, max(0, d)) : 0;
     if (near && (this.t -= dt) <= 0) { this.t = .5; this.next = this.to(o.x + hx * max(0, d), o.z + hz * max(0, d), hx, hz, kind); }
-    if (near && !this.on) G.veil.ready();
+    if (!near) this.t = 0; else if (!this.on) { G.veil.ready(); G.ahead?.(this.next.to); }
     this.tell(near && this.next ? this.next.to : null, near && this.next ? d + this.next.far : 0);
-    this.fog(goal, dt, kind);
+    this.fog(goal, dt, kind); this.bank.update(dt, near, o.y, kind === 'air' || !!AIR[kind]);
     if (free && this.next && d < sp * .35) this.go(this.next, kind, sp);
   }
   // metres to the border on this course; below nothing: already past it
@@ -56,14 +57,21 @@ export class Border {
     // the picture on the screen can only be read right after it was drawn
     await new Promise(r => requestAnimationFrame(() => r(G.veil.show(how.veil, n.to, sp))));
     if (G.mode !== 'play' || G.busy) { this.going = false; G.veil.hide(); return; }
-    Object.assign(how, this.pack(n)); await (G.cross ?? ((to, h) => this.reload(to, h)))(n.to, how);
+    Object.assign(how, this.pack(n)); if (await G.cross(n.to, how) === false) this.back(n);
+  }
+  // that land cannot be had now (no connection, and it is not on this device): out of the cloud again on the side where somebody went in
+  back(n) {
+    const { G } = this, { S, cam, wheel: { v } } = G; if (v) { v.vx *= -1; v.vz *= -1; v.it.yaw += PI; } else { S.v.x *= -1; S.v.z *= -1; S.f.x *= -1; S.f.z *= -1; }
+    cam.yaw += PI; cam.fresh = true; G.P.flags.cut = 1; this.vx *= -1; this.vz *= -1; this.at = null; this.going = false; this.shut = 30; here.why = `${PLACES[n.to].name} is not on this device yet`; G.ui.toast(here.why, 'Turning back');
   }
   // everything that goes along
   pack(n) {
     const { G } = this, { S, cam, wheel } = G, v = wheel.v, it = v?.it, sp = hypot(this.vx, this.vz), yaw = v && !PLANE[v.kind] && v.kind !== 'heli' ? atan2(v.vx, v.vz) : sp > 3 ? atan2(this.vx, this.vz) : cam.yaw, y = it?.y ?? S.feet;
     return { hero: G.who, at: [n.x, y, n.z], up: y - this.top(it?.x ?? S.p.x, it?.z ?? S.p.z, y + 1), yaw, turn: angDiff(yaw, cam.yaw), pitch: cam.pitch, v: v ? [v.vx, v.vy, v.vz] : S.v.toArray(), state: v ? 'drive' : S.state,
-      ride: v ? { kind: v.kind, p: it.p ?? it.k, type: it.type, tint: it.tint, f: v.f, cl: v.cl, thr: v.thr } : null, tod: G.sky.tod };
+      ride: v ? { kind: v.kind, p: it.p ?? it.k, type: it.type, tint: it.tint, f: v.f, cl: v.cl, thr: v.thr } : null, tod: G.sky.tod, way: this.way() };
   }
+  // the marker somebody has set on the map goes along, and keeps its place in the world
+  way() { const w = this.G.way; return w && !w.ride ? [...toWorld(here.id, w.x, w.z), w.y] : null; }
   // the way out if G.cross fails: the page is loaded anew and finds what it needs here. There may be no land at this moment, so nothing of one is used
   reload(to, how) {
     try { sessionStorage.setItem(KEY, JSON.stringify({ to, how, t: Date.now() })); } catch { /* then the hero starts at the first roof */ }
@@ -74,16 +82,27 @@ export class Border {
   // what an earlier page left there, once
   static came() { try { const s = JSON.parse(sessionStorage.getItem(KEY)); sessionStorage.removeItem(KEY); return s && Date.now() - s.t < 180000 && PLACES[s.to] ? s : null; } catch { return null; } }
 
-  // ---- in the new land: called when it runs, before anybody sees it
+  // ---- in the new land. put() sets the hero down, before the light of the place is worked out. arrive() is called when it runs, before anybody sees it
+  put(how) {
+    const { G } = this; how.put = this.going = true;
+    if (how.way) { const { at: a, from: b } = PLACE[here.id], [x, z, y] = how.way; G.way = { x: x - a[0] + b[0], z: z - a[1] + b[1], y }; } // where it lies on the chart
+    const m = how.mast && G.world.masts.find(m => m.D === how.mast); if (m) how.spot = [...m.at, this.look(m.at)];
+    if (how.spot) G.place(how.spot.slice(0, 3), how.spot[3]); else if (!how.at) G.place(here.start, here.yaw); else { this.set(how); this.k = how.ride?.kind === 'train' ? 0 : 1; }
+  }
   async arrive(how) {
-    const { G } = this, { P, S, cam, veil } = G; this.going = true; const cross = !!how.at;
-    if (how.spot) G.place(how.spot.slice(0, 3), how.spot[3]); else if (!cross) G.place(here.start, here.yaw); else { this.set(how); this.k = how.ride?.kind === 'train' ? 0 : 1; }
-    P.flags.reset = 2; P.hid = true; const t0 = performance.now(), pause = ms => new Promise(r => setTimeout(r, ms));
-    // the light of the new place is worked out behind the veil; meanwhile the hero waits
-    const v = S.v.clone(), at = S.p.clone(), w = G.wheel.v;
-    const was = G.scale; G.scale = 0; for (let n = 0; n < 4 || P.rush && performance.now() - t0 < 2500; n++) await pause(90);
+    const { G } = this, { P, S, cam, veil } = G, done = how.put, t0 = performance.now(), pause = ms => new Promise(r => setTimeout(r, ms)); if (!done) { this.put(how); P.flags.reset = 2; }
+    // meanwhile the hero waits: until people and cars are there, and the light, if it was worked out for another place
+    const v = S.v.clone(), at = S.p.clone(), w = G.wheel.v, was = G.scale; G.scale = 0; P.hid = true;
+    for (let n = 0; n < (done ? 2 : 4) || !done && P.rush && performance.now() - t0 < 2500; n++) await pause(90);
+    if (how.at && this.k) { await Promise.race([this.bank.ready(), pause(3000)]); this.bank.k = 1; } // out of the same clouds
     G.scale = was; S.v.copy(v); if (!w) S.p.copy(at); P.hid = false; cam.fresh = true; P.flags.cut = 1; await pause(60);
     veil.hide(); this.going = false; this.at = null; this.vx = v.x; this.vz = v.z;
+  }
+  // which way to look at a place: where the view is wide, and rather towards the city
+  look([x, y, z]) {
+    const { col } = this.G, c = atan2(here.start[0] - x, here.start[2] - z); let b = c, bd = -1e9;
+    for (let k = 0; k < 16; k++) { const a = k / 8 * PI, d = (col.ray(x, y + 1.2, z, sin(a), 0, cos(a), 300)?.t ?? 300) + 90 * cos(a - c); if (d > bd) { bd = d; b = a; } }
+    return b;
   }
   // what is the highest thing here: ground, roof or water
   top(x, z, y = 3000) { const { col, horizon } = this.G, w = col.water(x, z); return max(col.floor(x, z, y, this.out).y, w > -90 ? w : -99, horizon?.height?.(x, z) ?? -99); }
