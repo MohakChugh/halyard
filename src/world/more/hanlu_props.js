@@ -2,7 +2,7 @@
 import { rng } from '../../core/util.js';
 import { M } from '../prefabs.js';
 import { hull } from '../lands/landprefabs.js';
-import { add, pen, glow, nrm, sin, cos, PI, TAU, skin, tube, ball, curve, lantern, leaves, blend, floor, boulder, plate, max, boards, round, chance } from './hanlu_kit.js';
+import { add, pen, glow, nrm, sin, cos, PI, TAU, skin, tube, ball, curve, lantern, leaves, blend, floor, boulder, plate, max, boards, round, chance, eaves } from './hanlu_kit.js';
 const WOOD = 0x7a5a38, DARK = 0x4a3524, STRAW = 0xb99a5e, BAMBOO = 0xb8a35e, RED = 0xb23524, GOLD = 0xd9a441, STONE = 0xa9a59a;
 const wood = (b, c = WOOD) => pen(b, 'timber', c), plain = (b, c, r = .7) => b.s(c, r), lamp = (b, c = 0xffc070, e = 1) => b.s(c, .5, 0, M.lamp, 0, e);
 
@@ -107,6 +107,14 @@ add('flowerTub', 190, b => { const R = rng(21); wood(b, 0x6f4c30); b.lathe([[.36
 add('telescope', 260, b => { pen(b, 'iron', 0x1f3a38, { rough: .5 }); b.lathe([[.26, 0], [.26, .08], [.1, .2], [.07, 1.05], [.12, 1.12]], 10); b.s(0xb8913f, .3, .8); b.cyl([0, 1.28, -.42], [0, 1.42, .5], .085, .11, 12, 3); b.s(0x8a2a20, .4); b.cyl([0, 1.32, -.16], [0, 1.38, .22], .105, .112, 12, 0); b.s(0x0c1416, .05, 0, M.glass); b.cyl([0, 1.421, .5], [0, 1.423, .515], .09, .09, 12, 2); pen(b, 'iron', 0x1f3a38, { rough: .5 }); b.bar([0, 1.1, 0], [0, 1.3, .02], .06); });
 add('stoneSeat', 260, b => { pen(b, 'stone', STONE); b.box(-1.1, .36, -.26, 1.1, .5, .26); for (const s of [-.8, .8]) b.box(s - .13, 0, -.2, s + .13, .36, .2, 't'); });
 add('cushion', 150, b => { b.s(0xffffff, .95, 0, M.plain, 1); b.lathe([[.2, 0], [.29, .07], [.27, .15], [0, .19]], 10); });
+
+// a bell in a small red gallows with a roof; what swings is a thing of its own: (0, 0, 0) is where it hangs
+add('bellPost', 320, b => {
+  for (const s of [.66, -.66]) { pen(b, 'stone', STONE, { moss: .3 }); b.bev(s - .17, -.3, -.19, s + .17, .17, .19, .03, 'b'); pen(b, 'lacquer', 0xa82a1c); b.cyl([s, .16, 0], [s * .95, 1.86, 0], .068, .06, 16, 0); for (const z of [1, -1]) b.bar([s, .2, z * .15], [s * .98, .72, z * .05], .05, .06); pen(b, 'brass', 0xb8923f); b.lathe([[.076, .17], [.08, .19], [.08, .27], [.074, .29]], 16, s, 0); }
+  pen(b, 'lacquer', 0xa82a1c); b.bev(-.98, 1.78, -.07, .98, 1.90, .07, .015); for (const s of [1, -1]) b.bar([s * .62, 1.46, 0], [s * .34, 1.79, 0], .045, .05); pen(b, 'iron', 0x3a3634); b.cyl([0, 1.60, 0], [0, 1.79, 0], .012, .012, 7, 0); b.lathe([[.06, 1.765], [.055, 1.785], [.02, 1.79]], 10);
+  eaves(b, 0, 1.94, 0, 2.15, 1.05, .42, { tiles: [0x3a7560, 0x2a5c4a], trim: 0x9a7a3a, edge: 0x7e2c20, ridge: 1.35, step: .13, rows: 5, lift: .07, fig: .2, part: .36 });
+}, { near: 60, far: b => { pen(b, 'lacquer', 0xa82a1c); for (const s of [.66, -.66]) b.box(s - .07, 0, -.07, s + .07, 1.86, .07, 'b'); b.box(-.98, 1.78, -.07, .98, 1.9, .07); pen(b, 'glaze', 0x40806a); b.quad([-1.08, 1.98, .52], [1.08, 1.98, .52], [.7, 2.4, 0], [-.7, 2.4, 0]); b.quad([1.08, 1.98, -.52], [-1.08, 1.98, -.52], [-.7, 2.4, 0], [.7, 2.4, 0]); } });
+add('bellBody', 320, b => { pen(b, 'brass', 0xa8853c, { rough: .3 }); b.lathe([[.275, -.66], [.272, -.61], [.235, -.54], [.20, -.40], [.182, -.27], [.165, -.19], [.12, -.13], [.05, -.10], [0, -.095]], 28); b.lathe([[0, -.13], [.11, -.16], [.15, -.22], [.165, -.30], [.18, -.42], [.215, -.55], [.25, -.62], [.275, -.66]].map(([r, y]) => [r, y]).reverse(), 28); for (const [r, y] of [[.248, -.565], [.19, -.31]]) b.lathe([[r - .004, y - .018], [r + .012, y - .009], [r + .012, y + .009], [r - .006, y + .018]], 28); tube(b, Array.from({ length: 9 }, (_, i) => { const a = i / 8 * PI; return [cos(a) * .05, -.10 + sin(a) * .11, 0]; }), .014, 7, [0, 0, 1]); pen(b, 'iron', 0x3a3634); b.bar([0, -.16, 0], [0, -.58, 0], .02); ball(b, 0, -.60, 0, .045, 10, 7); pen(b, 'rope', 0xb8a070); tube(b, [[0, -.62, 0], [.004, -.80, .004], [0, -.98, 0]], .011, 6); pen(b, 'cloth', 0xb8302a); b.lathe([[.028, -1.14], [.024, -1.02], [.012, -.97]], 10); }, { near: 70, far: b => { pen(b, 'brass', 0xa8853c); b.lathe([[.275, -.66], [.2, -.4], [.16, -.19], [0, -.095]], 9); } });
 
 // ---- in front of shops and doors, up on the roofs
 add('crateFruit', 170, b => { wood(b, 0x9a7a50); for (const [x, z, y, c, k] of [[-.48, .1, .34, 0xe08a22, 0], [.48, .1, .34, 0xc23a2a, 1], [-.48, -.42, .62, 0x7fa03a, 0], [.48, -.42, .62, 0xe8cf50, 1]]) { wood(b, 0x9a7a50); b.box(x - .42, 0, z - .24, x + .42, y, z + .24, 'b'); b.s(blend(c, 0, .3), .7); b.quad([x - .38, y + .01, z + .2], [x + .38, y + .01, z + .2], [x + .38, y + .05, z - .2], [x - .38, y + .05, z - .2]); for (let i = 0; i < 10; i++) { b.s(blend(c, i & 1 ? 0xffffff : 0, .1), .5); b.lathe([[0, y - .02], [.075, y + .06], [0, y + .13]], 5, x - .3 + (i % 5) * .15, z - .09 + floor(i / 5) * .18); } } void 0; });

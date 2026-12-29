@@ -204,3 +204,33 @@ export function flag(b, w, h, cols, { wave = .16, star = 0 } = {}) {
   cols.forEach((c, j) => { P.cloth(b, c); skin(b, n, 3, (u, v) => at(u, 1 - (j + 1 - v) / cols.length), { both: 1 }); });
   if (star) for (const s of [1, -1]) { P.cloth(b, star); const p = Array.from({ length: 10 }, (_, i) => { const a = TAU / 4 + i * TAU / 10, r = (i & 1 ? .13 : .31) * h; return at(.42 + cos(a) * r / w, .5 + sin(a) * r / h, s * .012); }), c = at(.42, .5, s * .012); for (let i = 0; i < 10; i++) { const q = p[i], e = p[(i + 1) % 10]; s > 0 ? b.tri(c, q, e) : b.tri(c, e, q); } }
 }
+
+// An open umbrella that hangs by its tip (0, 0, 0) or, with up, stands above the hand that holds it at (0, 0, 0). cols: colours of its eight gores in turn, lit: a small light under it
+export function umbrella(b, cols, { r = .56, lit = 0, up = 0 } = {}) {
+  const y0 = up ? .86 : 0, dome = v => y0 - .06 - r * .66 * v ** 1.9;
+  const at = (k, f, v) => {
+    const a = (k + f) / 8 * TAU, q = r * v * (1 - .085 * sin(f * Math.PI) * v);
+    return [cos(a) * q, dome(v) - .018 * sin(f * Math.PI) * v, sin(a) * q];
+  };
+  for (let k = 0; k < 8; k++) {
+    P.canvas(b, cols[k % cols.length]);
+    skin(b, 3, 4, (u, v) => at(k, u, 1 - v));
+    P.steel(b, 0x9a9ea2);
+    b.bar(at(k, 0, .04), at(k, 0, 1.02), .007);
+    b.bar([0, y0 - .42, 0], at(k, 0, .5), .006);
+  }
+  P.planed(b, 0x6a4428);
+  b.cyl([0, y0 - .8, 0], [0, y0 + .05, 0], .011, .011, 6);
+  tube(b, Array.from({ length: 9 }, (_, i) => { const a = i / 8 * Math.PI; return [.055 - cos(a) * .055, y0 - .8 - sin(a) * .055, 0]; }), .013, 6);
+  P.brass(b);
+  b.cyl([0, y0 - .02, 0], [0, y0 + .07, 0], .014, .006, 7);
+  if (lit) { P.jar(b, 0xfff0d0); ball(b, [.03, y0 - .3, 0], .045, 9, 7); }
+}
+// the same put away: the cloth wound round the shaft, standing on its tip
+export function furled(b, col, R) {
+  P.canvas(b, col);
+  skin(b, 16, 5, (u, v) => { const a = -u * TAU, q = [.008, .03, .036, .036, .03, .014][Math.round(v * 5)] * (1 + .22 * cos(a * 8 + v * 5)); return [cos(a) * q, .08 + v * .56, sin(a) * q]; }, { round: 1 });
+  P.planed(b, vary(0x6a4428, R, .2));
+  b.cyl([0, 0, 0], [0, .82, 0], .011, .011, 6);
+  tube(b, Array.from({ length: 9 }, (_, i) => { const a = i / 8 * Math.PI; return [.05 - cos(a) * .05, .82 + sin(a) * .05, 0]; }), .013, 6);
+}

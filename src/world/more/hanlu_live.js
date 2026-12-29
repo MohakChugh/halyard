@@ -14,7 +14,7 @@ export class Alive {
     Object.assign(this, { G, k: G.country.more, t: 0, paths: {}, acts: {}, calls: {}, hard: [] });
     this.calm(); const { rails } = G, old = rails.boxes; // what moves and carries somebody is asked for together with the boats and trains
     rails.boxes = (x, z, r, out) => { old.call(rails, x, z, r, out); for (const o of this.hard) if (hypot(o.x - x, o.z - z) < r + o.r) out.push(o); return out; };
-    this.parts = [Turtle, Kites, Ferries, Hills, Lake, Springs, Steam].map(P => new P(G, this));
+    this.parts = [Turtle, Kites, Ferries, Hills, Lake, Springs, Bells, Steam].map(P => new P(G, this));
   }
   // the boats of the bay keep out of the new places; whoever has started in one of them starts further out
   calm() {
@@ -27,7 +27,7 @@ export class Alive {
   update(dt) { this.t += dt; const c = this.G.P.camera.position; for (const p of this.parts) p.update(dt, this.t, c); }
 }
 
-// ---- Old Button. It sleeps with its head in the water. Somebody close by makes it open one eye; the keeper's bell or a hand on its neck wakes it
+// ---- Old Nod. It sleeps with its head in the water. Somebody close by makes it open one eye; the keeper's bell or a hand on its neck wakes it
 const [X, Z] = TURTLE, ease = u => u * u * (3 - 2 * u), PIECES = ['tuNeck', 'tuHead', 'tuLid', 'tuLid', 'tuArmR', 'tuLegR', 'tuArmL', 'tuLegL'], FARS = { tuNeck: 'tuNeckF', tuHead: 'tuHeadF', tuArmR: 'tuArmFR', tuArmL: 'tuArmFL', tuLegR: 'tuLegFR', tuLegL: 'tuLegFL', tuLid: null };
 class Turtle {
   constructor(G, A) {
@@ -57,7 +57,7 @@ class Turtle {
 }
 
 // ---- two long boats with a lantern that take people over to the turtle and back. Each waits at its own pier and goes home by itself
-const OVER = [[-396.4, 1756], [-396.2, 1772], [-392, 1800], [-380, 1880], [-345, 2150], [-300, 2500], [-262, 2800], [-250, 2960], [-259.4, 3018], [-259.6, 3046]], HOME = [[-259.6, 3060], [-259.6, 3076], [-246, 3096], [-226, 3070], [-222, 2980], [-250, 2700], [-310, 2350], [-352, 2100], [-372, 1880], [-381, 1800], [-390.5, 1752], [-396.4, 1740]];
+const OVER = [[-396.4, 1756], [-396.2, 1772], [-392, 1800], [-380, 1880], [-345, 2150], [-300, 2500], [-262, 2800], [-252, 2960], [-256.5, 3018], [-259, 3040], [-259.1, 3050]], HOME = [[-264.5, 3054.95], [-254, 3055], [-240, 3047], [-231, 3012], [-234, 2950], [-250, 2700], [-310, 2350], [-352, 2100], [-372, 1880], [-381, 1800], [-388, 1760], [-394, 1738], [-396.4, 1723]];
 class Ferries {
   constructor(G, A) {
     this.G = G; this.d = G.props.dynamic('boFerry', null, 2); this.b = [OVER, HOME].map((l, i) => { const w = new Track(l.map(([x, z]) => [x, SEA, z])), q = [0, 0, 0, 0]; w.at(0, q); const o = { w, s: 0, v: 0, yaw: q[3], q, p: q.slice(), T: w.L / 15, on: -9, wait: 0, i, man: G.crowd.add({ type: i ? 2 : 0, seed: .3 + i * .4 }), res: [0, 0, 0, 0, 0, 0] }; G.crowd.play(o.man, 'idle', .01); A.paths[i ? 'ferry2' : 'ferry'] = t => this.go(o, t); return o; });
@@ -73,6 +73,12 @@ class Ferries {
     }
     this.d.flush();
   }
+}
+
+// ---- bells and gongs: k.bell() has put up the frame, here they swing after a press. [id of the thing to do, prefab, x, y, z, yaw]
+class Bells {
+  constructor(G, A) { this.G = G; this.d = {}; this.l = A.k.bells.map(([id, n, x, y, z, yaw]) => ({ id, n, q: [x, y, z, yaw], was: 0 })); for (const o of this.l) this.d[o.n] ??= G.props.dynamic(o.n, null, this.l.filter(e => e.n === o.n).length); }
+  update(dt, t, c) { const { G, d } = this; for (const o of this.l) { if (hypot(c.x - o.q[0], c.z - o.q[2]) > 420) continue; const a = G.doings?.sway(o.id, o.n === 'gongDisc' ? 2.6 : 3.4) ?? 0; d[o.n].push(o.q, o.q, WHITE, .5, false, 1, a, 0); } for (const n in d) d[n].flush(); }
 }
 
 // ---- steam over pots, kettles and hot water. Every spot: [x, y, z, how wide, how much]
