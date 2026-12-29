@@ -92,7 +92,7 @@ export class Border {
   // everything that goes along
   pack(n) {
     const { G } = this, { S, cam, wheel } = G, v = wheel.v, it = v?.it, sp = hypot(this.vx, this.vz), yaw = v && !PLANE[v.kind] && v.kind !== 'heli' ? atan2(v.vx, v.vz) : sp > 3 ? atan2(this.vx, this.vz) : cam.yaw, y = it?.y ?? S.feet;
-    return { hero: G.who, at: [n.x, y, n.z], up: y - this.top(it?.x ?? S.p.x, it?.z ?? S.p.z, y + 1), yaw, turn: angDiff(yaw, cam.yaw), pitch: cam.pitch, v: v ? [v.vx, v.vy, v.vz] : S.v.toArray(), state: v ? 'drive' : S.state,
+    return { hero: G.who, at: [n.x, y, n.z], up: y - this.top(it?.x ?? S.p.x, it?.z ?? S.p.z, y + 1), yaw, turn: angDiff(yaw, cam.yaw), pitch: cam.pitch, v: v ? [v.vx, v.vy, v.vz] : n.roof >= 0 ? [this.vx, 0, this.vz] /* the train's */ : S.v.toArray(), state: v ? 'drive' : S.state,
       ride: v ? { kind: v.kind, p: it.p ?? it.k, type: it.type, tint: it.tint, f: v.f, cl: v.cl, thr: v.thr } : n.roof >= 0 ? { kind: 'train', roof: n.roof } : null, mouth: n.g?.on, tod: G.sky.tod, way: this.way() };
   }
   // the marker somebody has set on the map goes along, and keeps its place in the world
@@ -166,7 +166,7 @@ export class Border {
     G.place([o.x, o.y, o.z], o.yaw); const t = R?.kind === 'train' && rails.trains.filter(t => t.l === g.l).sort((a, b) => abs(a.s - g.s) - abs(b.s - g.s))[0];
     if (t) {
       t.dir = g.d; if (t.loop) t.off = abs(t.off) * g.d; t.s = clamp(g.s - g.d * (D + t.H), t.lo, t.hi); t.v = min(sp, t.vmax); t.wait = 0; t.last = null; rails.pull(t);
-      if (R.roof >= 0) { const c = t.cars[min(R.roof, t.cars.length - 1)]; t.s += g.d * ((g.x - c.x) * g.tx + (g.z - c.z) * g.tz - 8); rails.pull(t); const a = { yaw: c.yaw + (c.turn < 0 ? PI : 0) }; S.reset(c.x, c.y + c.shape[0][4] + .02, c.z); S.set('ground'); go(a, t.v); }
+      if (R.roof >= 0) { const c = t.cars[min(R.roof, t.cars.length - 1)]; t.s += g.d * ((g.x - c.x) * g.tx + (g.z - c.z) * g.tz - 8); rails.pull(t); S.reset(c.x, c.y + c.shape[0][4] + .02, c.z); S.set('ground'); go({ yaw }, t.v); }
       else { const h = wheel.head(t); S.reset(h.x, h.y + 1, h.z); wheel.enter(['train', h]); wheel.v.f = t.v; wheel.v.far = true; }
     } else if (R?.kind === 'car') {
       const it = wheel.park({ type: R.type, x: o.x, y: o.y + .02, z: o.z, yaw: o.yaw, tint: R.tint }); S.reset(o.x, o.y, o.z); wheel.enter(['car', it]); const v = wheel.v, s = min(sp, 34); v.vx = sin(o.yaw) * s; v.vz = cos(o.yaw) * s; v.f = s; go(o, s);

@@ -28,7 +28,7 @@ const lime = (b, t = 0xd3c8b2, o) => b.scan('ashlar', sand(t), { wear: .6, moss:
 const black = b => b.scan('granite', 0x3d4349, { wear: .3, rough: .28, size: 2.4 }), rough = (b, t, o) => b.scan('stoneRough', t, { wear: .8, size: 2, ...o });
 const bronze = (b, t = 0x8a7448) => b.scan('paintedMetal', t, { wear: .55, metal: .7, rough: .4 }), brick = (b, t = 0xc9b3a4) => pen.brick(b, t, { wear: .7, moss: .08 });
 lime.wet = (b, k) => lime(b, [16, 8, 0].reduce((v, s) => v | round((0xd3c8b2 >> s & 255) * (1 - .5 * k)) << s, 0), { wear: 1, moss: .3, rough: .3 });
-const neon = (b, c) => b.s(c, .4, 0, M.neon, 0, 1);
+const led = (b, c) => b.s(c, .4, 0, M.lamp, 0, .35); // a coloured lamp that keeps its colour at night (M.neon takes the one of the whole thing)
 
 // a slab between two places to the side, on the side e; k: which faces nobody sees
 const at = (b, e, xa, xb, y0, y1, za, zb, c, k) => slab(b, min(e * xa, e * xb), y0, min(za, zb), max(e * xa, e * xb), y1, max(za, zb), c, k);
@@ -105,7 +105,7 @@ function portal(b, f) {
     for (const [i, c] of [pen.TEAL, pen.CREAM, pen.TEAL].entries()) { pen.flying(b, c); cloth(b, [x + .05, 19.3 - i * .56, .13], [x + .05, 18.74 - i * .56, .13], [2.7, -.14, .3], 10, 2); }
   }
   // who may drive where: a green arrow for those who go in, a red cross for the other half of the road
-  for (const e of SIDES) { const x = e * H / 2, y = 5.42; pen.iron(b); slab(b, x - .38, y - .38, -.12, x + .38, y + .38, .1, .03); beam(b, [x, y + .36, 0], [x, 6.25, 0], .07, .07, .01); neon(b, e > 0 ? 0x14b848 : 0xd01c10); b.at(x, y, .108, 0); if (e > 0) { b.quad([-.07, -.05, 0], [.07, -.05, 0], [.07, .27, 0], [-.07, .27, 0]); b.tri([0, -.28, 0], [.22, 0, 0], [-.22, 0, 0]); } else for (const k of SIDES) b.quad([-.27, k * -.27 - .06, 0], [-.21, k * -.27 - .06 * k - .03, 0], [.27, k * .27 + .06, 0], [.21, k * .27 + .06 * k + .03, 0]); b.t = null; }
+  for (const e of SIDES) { const x = e * H / 2, y = 5.42; pen.iron(b); slab(b, x - .38, y - .38, -.12, x + .38, y + .38, .1, .03); beam(b, [x, y + .36, 0], [x, 6.25, 0], .07, .07, .01); led(b, e > 0 ? 0x14b848 : 0xd01c10); b.at(x, y, .108, 0); if (e > 0) { b.quad([-.07, -.05, 0], [.07, -.05, 0], [.07, .27, 0], [-.07, .27, 0]); b.tri([0, -.28, 0], [.22, 0, 0], [-.22, 0, 0]); } else for (const k of SIDES) b.quad([-.27, k * -.27 - .06, 0], [-.21, k * -.27 - .06 * k - .03, 0], [.27, k * .27 + .06, 0], [.21, k * .27 + .06 * k + .03, 0]); b.t = null; }
 }
 
 // ---- the stairs on both sides of it

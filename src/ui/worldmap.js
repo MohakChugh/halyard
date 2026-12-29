@@ -115,12 +115,12 @@ export class WorldMap {
     }
     g.restore();
   }
-  // names of the other lands: the city from further away, its quarters from close by, places in the country always
+  // names of the other lands: the city from further away, its quarters from close by, places in the country always. A whole city has its name above it, inside stand too many signs
   names(own) {
-    const { k } = this.map.view, { home } = this, { sel } = this.G.ui.chart; if (this.far) return [];
-    const l = k < .12 && home.id === 'meridian' ? [[here.city, home.cx, home.cz, 1], ...own.filter(n => n[4])] : own.slice();
+    const { k } = this.map.view, { home } = this, { sel } = this.G.ui.chart, over = l => [l.name, l.cx, l.cz - l.half - 14 / k, 1]; if (this.far) return [];
+    const l = k < .12 && home.id === 'meridian' ? [over(home), ...own.filter(n => n[4])] : own.map(n => n[0] === home.name ? over(home) : n);
     for (const o of this.others) {
-      if (k < .17 && sel !== o.entry) l.push([o.name, o.cx, o.cz, 1]); // whoever is picked has the name on the card
+      if (k < .17 && sel !== o.entry) l.push(over(o)); // whoever is picked has the name on the card
       for (const [n, x, z, place] of o.names) if (place || k >= .17) l.push([n, x + o.dx, z + o.dz, 1, place]);
     }
     return l;
@@ -218,7 +218,7 @@ export class WorldMap {
   }
   lit() { for (const q of this.box.children) q.classList.toggle('on', +q.dataset.i === this.at); }
   show(i) {
-    const { chart: c } = this.G.ui, { lim } = this.map, l = this.all[i]; this.at = l ? i : -1; this.lit(); if (l) this.G.ahead?.(l.id, 1); c.blip(); c.fly = null; c.aim = false;
+    const { chart: c } = this.G.ui, { lim } = this.map, l = this.all[i]; if (!this.w) this.tick(c.w, c.page.clientHeight, 0); /* a key came before the first picture */ this.at = l ? i : -1; this.lit(); if (l) this.G.ahead?.(l.id, 1); c.blip(); c.fly = null; c.aim = false;
     c.sel = l && !l.home ? this.entry(l) : null; c.held = !!c.sel; c.said = 0; c.card(); if (!l) return this.fly(this.o[0] + W / 2, this.o[1] + H / 2, lim[4]);
     const [x0, z0, x1, z1] = l.box; this.fly(l.cx, l.cz, min((this.w - 60) / (x1 - x0), (this.h - 90) / (z1 - z0)) * .92);
   }
