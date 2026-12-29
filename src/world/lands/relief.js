@@ -4,9 +4,8 @@
 import { FRONT } from './shopfront.js';
 export const LOOKS = ['', 'tong', 'works', 'brick', 'ware', 'stone', 'plaster', 'hotel', 'bungalow', 'haveli', 'bazaar', 'flats', 'estate', 'gothic']; // the kinds of house, as they are numbered in the tables below
 export const RELIEF = /* glsl */`
-uniform int uCity; // 0 Hanlu Bay, 1 Carillon, 2 Valdorne, 3 Ravipura
 #define WALLS 14
-vec4 bR[12],cW,hR,hW; vec2 bH[12],cS; /* the last two boxes are only shadows: of the rain pipe and of the washing, which hangs in hW */ float lk,bd,nW,nF,cV,cQ,cG,cA,rE,rl,hT,hI; bool nr=true; vec3 hN; vec2 gS; /* nr: near enough for what is thinner than a hand */ /* gS: how much finer a pixel lies on what stands out sideways, up or down than on the wall */
+vec4 bR[12],cW,hR,hW; vec2 bH[12],cS; /* the last two boxes are only shadows: of the rain pipe and of the washing, which hangs in hW */ float lk,bd,nW,nF,cV,cQ,cG,cA,rE,rl,hT,hI; bool nr=true; float gb=0.0; /* a side wall: how many of its bays have windows */ vec3 hN; vec2 gS; /* nr: near enough for what is thinner than a hand */ /* gS: how much finer a pixel lies on what stands out sideways, up or down than on the wall */
 // one row for each kind of house. How deep its relief is; sills: how far they reach past the window, high, out; hoods: past, gap, high, out; the band around a window: wide, out; plinth: high, out
 const float DEEP[WALLS]=float[WALLS](.12,.32,.32,.115,.115,.125,.22,.22,.12,.125,.32,.32,.32,.13);
 const vec3 SILL[WALLS]=vec3[WALLS](vec3(.05,.07,.05),vec3(.05,.06,.07),vec3(.04,.08,.06),vec3(.08,.10,.065),vec3(.07,.13,.075),vec3(.19,.11,.09),vec3(.13,.055,.085),vec3(.19,.09,.10),vec3(.10,.08,.07),
@@ -25,7 +24,8 @@ const vec3 sP=vec3(0); const bool sO=false;
 vec4 win(float c){ float w=(cW.z-cW.x)*.5*(1.0-cV*step(.5,hash11(c*1.37+cQ*57.0))),m=(cW.x+cW.z)*.5; return vec4(m-w,cW.y,m+w,cW.w); }
 // the opening of a front door in its cell: one step above the pavement, as high as the ground floor allows
 vec4 doorway(){ float w=lk==4.0?1.15:min(uCity==3?.66:uCity==0?.60:.54,cS.x*.5-.12); return vec4(cS.x*.5-w,(lk==4.0?.19:.30)-cG+cS.y,cS.x*.5+w,min(cG-.5,lk==4.0?3.4:2.95)-cG+cS.y); }
-bool isDoor(vec2 c,int kind){ return kind==3&&mod(c.x,3.0)==1.0; }
+bool blind(float c){ return gb>0.0&&(c<0.0||hash11(c*3.7+cQ*47.0)>gb); }
+bool isDoor(vec2 c,int kind){ return kind==3&&mod(c.x,3.0)==1.0&&(gb<=0.0||!blind(c.x)&&hash11(cQ*91.0)<.6); }
 // what a box is: 1 stone or plaster, 2 shutter, 3 air conditioner, 4 concrete, 5 pipe, 6 plinth, 7 timber, 8 trough, 9 steel bars, 10 leaves and flowers, 11 lamp, 12 letter boxes, 13 steel sheet
 void boxes(vec2 c,int kind){
 #if PART==1
@@ -45,7 +45,7 @@ void boxes(vec2 c,int kind){
    bool sd=d.z+j+.33<x1; vec2 m=sd?vec2(d.z+j+.23,2.15-cG):vec2((d.x+d.z)*.5,d.w+(j>0.0?.42:.30)); if(g<(uCity==1?.35:.8)&&(sd||m.y<-.16)) put(7,vec4(m-vec2(.065,.13),m+vec2(.065,.13)),.105,11.0);
    return; }
   put(8,vec4(o.x,-cG-1.0,x1,y),p.y,6.0); }
- vec4 w=win(c.x)+o.xyxy; float hw=(w.z-w.x)*.5; vec3 s=SILL[L]; vec2 f=BAND[L]; vec4 u=HOOD[L];
+ if(blind(c.x)) return; vec4 w=win(c.x)+o.xyxy; float hw=(w.z-w.x)*.5; vec3 s=SILL[L]; vec2 f=BAND[L]; vec4 u=HOOD[L];
  if(nr){ put(0,vec4(w.x-s.x,w.y-s.y,w.z+s.x,w.y),s.z,1.0);
  if(L==3&&a<.6&&cA<.5) put(1,vec4(w.x-.14,w.w,w.z+.14,w.w+.21),.018,1.0);
  if(f.x>0.0){ float t=cA>.5?w.w-hw:w.w; put(4,vec4(w.x-f.x,w.y,w.x,t),f.y,1.0); put(5,vec4(w.z,w.y,w.z+f.x,t),f.y,1.0); if(cA<.5) put(1,vec4(w.x-f.x,w.w,w.z+f.x,w.w+f.x),f.y,1.0); }
@@ -68,7 +68,7 @@ vec2 among(vec2 F,float z,vec2 j,bool lit){ vec2 ij=1.0/(j+vec2(1e-5)); float k=
   if(lit){ u*=ij; w*=ij; vec2 a=min(u,w),b=max(u,w); k=max(k,sat((min(min(b.x,b.y),L)-max(max(a.x,a.y),0.0))*q)); } } }
  return vec2(1.0-k,o); }
 // posts, rails and braces of a timber frame: more than 0 is wood
-float timber(vec2 P){ vec2 c=floor(P/cS),f=P-c*cS; vec4 w=win(c.x); float e=min(f.x,cS.x-f.x),d=min(e,min(f.y,cS.y-f.y)),up=mod(c.x+c.y,2.0)*2.0-1.0; bool mid=f.x>w.x-.14&&f.x<w.z+.14;
+float timber(vec2 P){ vec2 c=floor(P/cS),f=P-c*cS; vec4 w=win(c.x); float e=min(f.x,cS.x-f.x),d=min(e,min(f.y,cS.y-f.y)),up=mod(c.x+c.y,2.0)*2.0-1.0; bool mid=f.x>w.x-.14&&f.x<w.z+.14&&!blind(c.x);
  d=min(d,mid?min(abs(f.y-w.y+.09),abs(f.y-w.w-.09)):abs(f.y-cS.y*.5-(f.x-cS.x*.5)*up*cS.y/cS.x)*.72); return .085-min(d,max(abs(abs(f.x-cS.x*.5)-(w.z-w.x)*.5-.09),0.0)); }
 // thin bars, x: upright every .115 m, y: level every .37 m; w: what a pixel covers
 float bars(vec2 q,float w){ vec2 a=abs(fract(q/vec2(.115,.37))-.5)*vec2(.115,.37),r=vec2(.0065,.010),k=sat((r-a)/w+.5)*min(vec2(1),2.0*r/w); return max(k.x,k.y); }
@@ -147,7 +147,7 @@ void marks(vec2 q,float yg,float px,int kind,vec4 mid,inout Surf s){ vec2 c=floo
   if(uCity==1&&(lk==3.0||lk==4.0)&&kind==0&&hash11(cQ*83.0)<.45){ /* plates that hold the beams */ vec2 g=vec2(q.x-round(q.x/(3.0*cS.x))*3.0*cS.x,q.y-max(round(q.y/cS.y),1.0)*cS.y+.05); float l=length(g),k=sat((.155-l)/w+.5),t=atan(g.y,g.x); s.alb*=1.0-.45*smoothstep(.20,.13,length(g+vec2(.0,.03)))*(1.0-k); if(k>0.0){ float rib=smoothstep(.16,.10,abs(fract(t*.9549+.5)-.5)*l*2.0/.1),nut=step(l,.035); s.alb=mix(s.alb,mix(vec3(.022),vec3(.13,.058,.03),smoothstep(.5,.75,mid.g))*(1.0+.8*max(rib,nut)),k); s.metal=.4*k; s.rough=mix(s.rough,.5,k); s.N=normalize(s.N+(T*g.x+vec3(0,g.y,0))/max(l,.01)*smoothstep(.12,.155,l)*k); } } } }
 // what the years do to the face of a wall. lay: what it is built of, w: a pixel
 void aged(vec2 q,float yg,vec2 dx,vec2 dy,float px,float lay,vec4 mid,vec4 mac,vec3 wt,vec3 tt,int kind,inout Surf s){ float near=1.0-smoothstep(.03,.10,px); vec4 n=texture(tNoise,q*.33+cQ*5.0),m=texture(tNoise,q*.07+cQ*11.0);
- if(kind==0){ /* what runs down below the ends of the sills, and the water of the air conditioners */ vec2 c=floor(q/cS),f=q-c*cS; vec4 w=win(c.x); float y=w.y-SILL[int(lk)].y-f.y,h=hash12(c+cQ*13.0),e=min(abs(f.x-w.x+.02),abs(f.x-w.z-.02)),z=texture(tNoise,vec2(q.x*3.1,q.y*.16)+cQ).r; if(y>0.0&&h>.3) s.alb*=1.0-(uCity==0?.55:uCity==1?.50:uCity==3?.45:.28)*smoothstep(.13,.0,e+.12*(z-.5))*exp(-y*(1.0+1.6*h))*(.35+.65*z);
+ if(kind==0&&!blind(floor(q.x/cS.x))){ /* what runs down below the ends of the sills, and the water of the air conditioners */ vec2 c=floor(q/cS),f=q-c*cS; vec4 w=win(c.x); float y=w.y-SILL[int(lk)].y-f.y,h=hash12(c+cQ*13.0),e=min(abs(f.x-w.x+.02),abs(f.x-w.z-.02)),z=texture(tNoise,vec2(q.x*3.1,q.y*.16)+cQ).r; if(y>0.0&&h>.3) s.alb*=1.0-(uCity==0?.55:uCity==1?.50:uCity==3?.45:.28)*smoothstep(.13,.0,e+.12*(z-.5))*exp(-y*(1.0+1.6*h))*(.35+.65*z);
   if(bH[7].y==3.0&&q.y<bR[7].y){ float x=q.x-mix(bR[7].x,bR[7].z,.25+.5*h); s.alb*=mix(vec3(1),vec3(.40,.40,.31),.85*smoothstep(.10,.01,abs(x)+.07*(z-.5))*exp((q.y-bR[7].y)*.9)); } }
  if(lay==6.0||lay==4.0){ /* plaster: mended places, fine cracks, holes that show the bricks */ float a=hash11(cQ*7.7),pa=smoothstep(.585,.60,m.g+.10*(n.r-.5)); s.alb*=mix(1.0,a<.5?1.13:.84,pa*.75); s.alb*=1.0-.30*near*smoothstep(.0,.02,.02-abs(m.g+.10*(n.r-.5)-.592))*.8;
   float h=m.b*.66+n.g*.26+n.b*.12+.16*smoothstep(2.4,.2,yg)-(uCity==2?.12:uCity==0?.03:0.0),o=smoothstep(.775,.783,h),rim=smoothstep(.745,.775,h)*(1.0-o); { float D=dx.x*dy.y-dx.y*dy.x,hx=dFdx(h),hy=dFdy(h); vec2 k=vec2(hx*dy.y-hy*dx.y,hy*dx.x-hx*dy.x)*sign(D); float l=length(k); if(l>1e-9) s.N=normalize(s.N+(T*k.x+vec3(0,k.y,0))/l*smoothstep(.013,.0,abs(h-.776))*near*1.1); } if(o>0.0&&near>0.0){ vec3 k=textureGrad(tCol,vec3(q/2.1,uCity==2?7.0:uCity==3?21.0:0.0),dx/2.1,dy/2.1).rgb; s.alb=mix(s.alb,k*.85,o*near); s.rough=mix(s.rough,.92,o*near); } s.alb*=1.0+.10*rim*near-.5*smoothstep(.006,.0,abs(h-.784))*near;
@@ -157,6 +157,29 @@ void aged(vec2 q,float yg,vec2 dx,vec2 dy,float px,float lay,vec4 mid,vec4 mac,v
   if((lk==5.0||lk==7.0||lk==13.0)){ /* cut stone with deep joints */ vec2 g=vec2(.92,.40),z=vec2(q.x,yg-.16)/g; z.x+=.5*mod(floor(z.y),2.0); vec2 f=(fract(z)-.5)*g,d=g*.5-abs(f); float j=min(d.x,d.y),k=smoothstep(.026,.010,j)*(1.0-smoothstep(.02,.06,px)); s.alb*=(.86+.26*hash12(floor(z)+cQ*13.0))*(1.0-.55*k); if(j<.030) s.N=normalize(s.N+(d.x<d.y?T*sign(f.x):vec3(0,sign(f.y),0))*.9*near*step(.010,j)); }
   float w=smoothstep(1.1,.0,yg-.16+.7*(n.b-.5)); s.alb*=mix(vec3(1),uCity==3?vec3(.80,.66,.54):vec3(.62,.62,.58),w*.75); }
  if(px<.05) marks(q,yg,px,kind,mid,s); }
+// the sides of a house, where it has no windows: some that were walled up or painted on, the line of a roof that leaned here once, pipes with a little window at every floor, a sundial, and what climbs up from the ground
+vec3 vine(float t){ return uCity==2?mix(mix(vec3(.070,.105,.024),vec3(.34,.165,.03),sat(t*2.0)),vec3(.215,.020,.017),sat(t*2.0-1.0)):mix(vec3(.030,.075,.020),vec3(.095,.150,.042),sat(t)); }
+#define VINE(o) vine(z.b*1.7-.38+.55*(o))
+float rect(vec2 p,vec2 a,vec2 b,float w){ vec2 d=clamp(min(p-a,b-p)/w+.5,0.0,1.0); return d.x*d.y; }
+void gable(vec2 q,float yg,vec2 dx,vec2 dy,float px,vec2 wl,vec4 mid,vec4 mac,vec3 wt,vec3 tt,vec3 ac,bool old,inout Surf s){ if(px>.35) return; vec2 c=floor(q/cS),f=q-c*cS; float w=max(px,.002),near=1.0-smoothstep(.03,.12,px),h=hash12(c+cQ*53.0),a=hash11(cQ*19.0+.3),b=hash11(cQ*29.0+.9),n=max(1.0,floor(nW/cS.x+.5));
+ vec4 o=win(c.x); vec2 e=min(f-o.xy,o.zw-f); float d=min(e.x,e.y),hw=(o.z-o.x)*.5,mx=(o.x+o.z)*.5; bool bl=gb<=0.0||blind(c.x);
+ if(old&&uCity==1&&nF<2.5&&nW>7.0&&yg-q.y<1.0){ /* the low halls of a mill: piers of brick, and between them the wall steps back */ float u=min(f.x,cS.x-f.x)-.30,t=cS.y*nF+.35-q.y,v=min(min(u,t),yg-.62),k=sat(v/w+.5); s.alb*=1.0-k*(.17+.40*smoothstep(.34,.0,v)*(t<u?1.0:.75)); s.alb*=1.0+.22*near*sat((.03-abs(yg-.60))/w+.5)*step(.0,u); s.N=normalize(s.N+T*sign(cS.x*.5-f.x)*.4*near*sat((.03-abs(u))/w+.5)); }
+ if(old&&(uCity==1||uCity==2)&&b<.34){ float xr=nW*(.3+.4*a),u=cS.y*(1.3+1.7*fract(b*17.3))-.75*abs(q.x-xr)+.10*(mid.r-.5)-q.y,k=sat((.08-abs(u))/w+.5); if(u>0.0&&yg>.7) s.alb=mix(s.alb,mix(vec3(.40,.365,.30),vec3(.25,.31,.29),step(.5,fract(b*31.0)))*(.65+.6*mid.b),.62*smoothstep(.46,.60,mid.r*.55+mac.g*.5)); s.alb=mix(s.alb,vec3(.34,.325,.30)*(.7+.6*mid.g),k*.75); }
+ if(bl&&(yg>2.4||yg-q.y<1.0)&&c.y>-.5&&c.y<nF){
+  if(uCity==1&&h<.40){ /* bricks of another year */ if(d>0.0){ layer(wl.x,q/wl.y+vec2(cQ*5.1+h*3.0,.37),dx/wl.y,dy/wl.y,.9,s,wt*(h<.2?.72:1.18)); s.alb*=(.75+.4*mid.g)*(1.0-near*(.55*smoothstep(.11,.0,o.w-f.y)+.22*smoothstep(.07,.0,f.x-o.x))); }
+   float k=max(rect(f,vec2(o.x-.09,o.y-.10),vec2(o.z+.09,o.y),w),rect(f,vec2(o.x-.13,o.w),vec2(o.z+.13,o.w+.20),w)); s.alb=mix(s.alb,tt*(.62+.5*mid.r),k*.9); s.alb*=1.0-.45*near*rect(f,vec2(o.x-.07,o.y-.17),vec2(o.z+.07,o.y-.10),w); }
+  else if(uCity==2&&h<.42&&(gb>0.0||a>=.5||length((c+.5)*cS-vec2(nW*.5,cS.y*1.62))>2.3)){ /* a window that never was one: shutters, always closed */ s.alb=mix(s.alb,tt*1.05*(.8+.3*mid.r),sat((d+.11)/w+.5)); if(d>0.0){ float x=abs(f.x-mx),y=fract((f.y-o.y)/.05); bool fr=x>hw-.07||x<.075||e.y<.08||abs(f.y-(o.y+o.w)*.5)<.04; s.alb=ac*(.62+.5*mid.r)*(fr?.95:mix(.78,.42+.66*y,near))*(x<.010?.4:1.0)*(1.0-.4*near*smoothstep(.08,.0,o.w-f.y)); s.rough=.6; } }
+  else if(uCity==3&&h<.34){ /* a stone lattice */ if(d>0.0){ vec2 z=fract((f-o.xy)/.15)-.5; float k=mix(.45,sat((.36-abs(z.x)-abs(z.y))*.15/w+.5),near); s.alb=mix(tt*(.75+.4*mid.r),vec3(.012),k*step(.09,d)); } else if(d>-.10) s.alb=mix(s.alb,tt*(.85+.3*mid.r),sat((d+.10)/w+.5)); }
+ }
+ if((uCity==0||uCity==3&&a>.4)&&gb<=0.0&&n>1.0){ float x0=cS.x*clamp(floor(n*(.25+.5*a)+.5),1.0,n-1.0),y0=c.y*cS.y,k; vec2 g=q-vec2(x0,y0);
+  if(uCity==0&&c.y>-.5&&c.y<nF&&h<.86){ /* a bathroom at every floor */ vec2 z=g-vec2(.98,cS.y*.60); k=rect(z,vec2(-.31,-.37),vec2(.31,.37),w); if(k>0.0){ float gl=rect(z,vec2(-.265,-.325),vec2(.265,.325),w)*(1.0-sat((.018-abs(z.x))/w+.5)*near),y=fract(z.y/.108),on=step(.55,fract(h*17.0))*uLit*uPow; vec3 v=mix(vec3(.10,.13,.12),vec3(.24,.29,.28),y)*(.8+.4*mid.r); s.alb=mix(s.alb,mix(vec3(.42,.43,.42),v,gl),k); s.rough=mix(s.rough,.22,gl*k); s.emi+=k*gl*on*vec3(1.0,.84,.58)*(.30+.35*y); } s.alb*=1.0-.4*near*rect(z,vec2(-.33,-.45),vec2(.33,-.37),w);
+   float v=length(z-vec2(.56,.10)); s.alb=mix(s.alb,mix(vec3(.40,.41,.40),vec3(.02),smoothstep(.075,.065,v)),sat((.10-v)/w+.5)); k=rect(g,vec2(0,.36),vec2(1.0,.44),w); s.alb=mix(s.alb,vec3(.36,.36,.34)*(.7+.5*mid.r),k); s.alb*=1.0-.35*near*rect(g,vec2(0,.29),vec2(1.0,.36),w); }
+  for(int i=0;i<3;i++){ if(uCity==3&&i==2) continue; float r=i==1?.062:.043,x=g.x-(float(i)-1.0)*.20,co=step(mod(q.y+float(i)*.7,1.9),.09); k=sat((r*(1.0+.28*co)-abs(x))/w+.5); vec3 l=i==0?mix(vec3(.17,.085,.045),vec3(.26,.24,.22),smoothstep(.4,.6,mid.g)):vec3(.40,.40,.375); s.alb*=1.0-.38*near*smoothstep(r+.09,r,abs(x-.035)); s.alb=mix(s.alb,l*(.68+.5*mid.r),k); s.N=normalize(s.N+T*clamp(x/r,-1.0,1.0)*1.4*k*near); s.rough=mix(s.rough,.45,k); }
+  s.alb*=1.0-.30*smoothstep(.75,.0,abs(g.x))*smoothstep(.35,.75,mid.b+.2*(1.0-near)); }
+ if(uCity==2&&gb<=0.0&&a<.5&&nW>5.0){ /* a sundial */ vec2 u=(q-vec2(nW*.5,cS.y*1.62))/1.05; float l=length(u),t=atan(u.y,u.x),p=w/1.05; if(l<1.35){ vec3 v=vec3(.56,.50,.38); v=mix(v,vec3(.45,.24,.04),sat((.055-abs(l-.93))/p+.5)); float ry=sat((.011-abs(fract(t*3.8197+.5)-.5)*.2618*l)/p+.5)*step(.30,l)*step(l,.84)*step(u.y,.10); v=mix(v,vec3(.20,.035,.02),ry*.8); v=mix(v,vec3(.62,.36,.05),sat((.20-l)/p+.5)); float g=u.x+u.y*.45; v=mix(v,vec3(.02),sat((.012-abs(g))/p+.5)*step(u.y,0.0)*step(l,.62)); float st=1.02+.24*(1.0-abs(fract(t*2.5465)-.5)*2.0)*step(1.0,l); s.alb=mix(s.alb,mix(vec3(.50,.28,.05),v,step(l,1.0))*(.62+.55*mid.r),sat((st-l)/p+.5)*(.86-.35*smoothstep(.5,.7,mac.g))); } }
+ if(uCity!=1&&b>.60&&px<.25){ /* what climbs: vines that turn red, creepers, bougainvillea */ float x=a<.5?q.x:nW-q.x; vec4 z=texture(tNoise,q*.23+cQ*3.0),y=texture(tNoise,q*1.1+cQ); float m=(uCity==3?3.6:6.2)*(.55+.75*fract(b*13.0))*exp(-x*x*.055)+3.0*(z.g-.5)+1.0*(z.b-.5)-yg; if(!bl) m=min(m,-d*6.0-.9+z.r); m+=1.1*(y.g-.5);
+  if(m>0.0){ vec3 l=vec3(0),nn=vec3(0); float k=0.0; for(int j=0;j<2;j++){ vec2 g=q*mat2(.8,.6,-.6,.8)/(j==0?.13:.088)+float(j)*5.3,i=floor(g); vec3 r=hash32(i+float(j)*17.0+cQ*7.0); vec2 p=fract(g)-.5-(r.xy-.5)*.55; float u=sat((.34+.16*r.z-length(p*vec2(1.0,1.3)))*.11/w+.5)*step(r.z*.5,m); vec3 v=VINE(r.y-.5); if(uCity==3&&r.x<.18+.62*z.b) v=vec3(.52,.030,.18); l=mix(l,v*(.30+.55*r.z+.55*y.r)*(1.0-.35*step(abs(p.x),.03)*near),u); nn=mix(nn,vec3(r.xy-.5,.3),u); k=max(k,u); }
+   vec3 av=VINE(0.0); if(uCity==3) av=mix(av,vec3(.52,.030,.18),.18+.62*z.b); float far=smoothstep(.016,.05,px); l=mix(mix(vec3(.018,.020,.010),l,k),av*(.22+.85*y.r)*.85,far); float cv=max(k,smoothstep(.15,.8,m)*.9); cv=mix(cv,.85*smoothstep(.0,.5,m),far); s.alb=mix(s.alb*(1.0-.4*smoothstep(.0,.3,m)),l,cv); s.N=normalize(s.N+(T*nn.x+vec3(0,nn.y,0))*1.5*cv*(1.0-far)); s.rough=mix(s.rough,.6,cv); s.metal*=1.0-cv; s.trans=max(s.trans,.25*cv); } } }
 // ---- front doors
 // a sunk field from lo to hi with a slope b wide: xy how the surface leans, z 1 inside it
 vec3 field(vec2 p,vec2 lo,vec2 hi,float b){ vec2 a=p-lo,c=hi-p; float d=min(min(a.x,a.y),min(c.x,c.y)); return d<0.0?vec3(0):d>b?vec3(0,0,1):vec3(a.x==d?1.0:c.x==d?-1.0:0.0,a.y==d?1.0:c.y==d?-1.0:0.0,.5); }
@@ -173,7 +196,6 @@ float leaf(vec2 p,vec2 S,float px,float h,vec3 col,vec4 mid,inout Surf s){ float
 `;
 // Small parts that are built (landcity.js), told by the third byte of a trim: 2 eaves from below, 3 gutters, 4 ridge tiles, 5 door steps, 6 the underside of a verge, 7 sun shades. c: metres along and across
 export const PARTS = /* glsl */`
-uniform int uCity;
 void piece(int b,vec2 c,float px,vec3 tt,float lay,vec4 mid,vec4 mac,inout Surf s){ float fine=1.0-smoothstep(.01,.05,px); vec4 nz=texture(tNoise,vec2(c.x*.7,c.y*1.3)+vP.y*.31);
  if(b==2||b==6){ /* rafters and the boards above them: the ray goes in between until it meets one of them */ vec3 w=(uCity==0?vec3(.30,.33,.30):uCity==1?vec3(.40,.385,.35):uCity==2?vec3(.27,.165,.10):vec3(.27,.17,.105))*(.62+.6*mid.r); float per=b==6?1.1:.60,r=.042,h=b==6?.07:.12,x=(fract(c.x/per)-.5)*per,a=abs(x)-r,sx=dot(V,T)/max(-V.y,.12),d=x*sx>0.0?a:per-2.0*r-a,t=d/max(abs(sx),1e-3); float k,g=texture(tNoise,vec2(c.x*.3,c.y*4.0)).g;
   if(a<0.0){ k=1.0; w*=.75+.5*texture(tNoise,vec2(c.x*9.0,c.y*.6)).r; } else if(t<h){ k=mix(.72,.30,t/h); s.N=normalize(s.N*.3-T*sign(sx)); } else { float e=min(abs(x-sx*h),per-abs(x-sx*h))-r; k=.20+.26*smoothstep(0.0,.13,e); float j=abs(fract(c.y/.14)-.5); w*=(.7+.6*g)*mix(1.0,.55,smoothstep(.44,.48,j)*fine); }
