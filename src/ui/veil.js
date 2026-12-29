@@ -3,43 +3,33 @@
 // show(kind, text) covers the screen and is done once nothing else can be seen, progress(0..1, text) says how far it is, hide() clears it again
 import { PLACES } from '../game/cast.js';
 import { picture } from './pick.js';
-import { clamp, lerp, smooth, hash2, rng } from '../core/util.js';
+import { assetImage, clamp, lerp, smooth, rng } from '../core/util.js';
 
-const { sin, cos, max, min, round, floor, hypot, PI } = Math, PUFF = 224, OPEN = 1200;
+const { sin, cos, max, min, round, hypot, PI } = Math, PUFF = 512, OPEN = 1200;
 const el = (tag, cls = '') => Object.assign(document.createElement(tag), { className: cls });
 const rgb = (c, k = 1, add = 0) => c.map(v => round(clamp(v * k + add, 0, 255))), css = c => `rgb(${c.join()})`;
 const mix = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
-const soft = (x, y) => { const i = floor(x), j = floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v);
-  return lerp(lerp(hash2(i, j), hash2(i + 1, j), a), lerp(hash2(i, j + 1), hash2(i + 1, j + 1), a), b); };
-
-// One ball of cloud without its colour: how thick it is in every point, and how much light falls there from above
-function puff(seed) {
-  const n = PUFF, d = new Float32Array(n * n), light = new Uint8Array(n * n), thick = new Uint8Array(n * n), step = round(n / 26);
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const u = x / n * 2 - 1, v = y / n * 2 - 1, r = hypot(u, v * 1.15);
-    if (r > 1) continue;
-    let s = 0, k = .5, a = u * 2.1 + seed * 17.3, b = v * 2.1 + seed * 9.1;
-    for (let o = 0; o < 5; o++) { s += soft(a, b) * k; a = a * 2.03 + 7.1; b = b * 2.03 + 3.3; k *= .5; }
-    d[y * n + x] = max(0, (1 - r) * 1.25 + (s - .5) * 1.9 * (1 - r * r) - .12);
-  }
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const i = y * n + x, up = d[max(0, y - step) * n + max(0, x - (step >> 1))];
-    light[i] = 255 * clamp(.5 + (d[i] - up) * 1.5 - (y / n - .5) * .35);
-    thick[i] = 255 * smooth(0, .75, d[i]);
-  }
-  return { light, thick };
-}
-
 export class Veil {
   constructor(G, root) {
-    this.G = G; this.on = false; this.puffs = []; this.k = 0;
+    this.G = G; this.on = false; this.k = 0;
     this.el = el('div'); this.el.id = 'veil'; this.el.setAttribute('role', 'status');
     this.el.innerHTML = '<div class="sky"></div><div class="vt"><h1 class="hd"></h1><p></p><u><b></b></u><i></i></div>';
     [this.sky, this.words] = this.el.children; [this.name, this.line, this.bar, this.note] = this.words.children;
     root.append(this.el);
   }
-  // The clouds are worked out once, one at a time, when a border comes near. True when all are there
-  ready() { if (this.puffs.length < 3) this.puffs.push(puff(this.puffs.length + 1)); return this.puffs.length > 2; }
+  // The picture with the four clouds (tools/build-clouds.mjs). The bank at the border shows the same ones
+  clouds() { return this.pic ??= assetImage('clouds.webp'); }
+  // Fetched and cut up when a border comes near. Of every cloud one picture says how light it is in each point, another how thick; colours come later
+  ready() { return this.got ??= this.clouds().then(i => this.cut(i)).catch(() => { this.got = this.pic = null; }); }
+  async cut(img) {
+    this.light = []; this.thick = [];
+    for (let n = 0; n < 4; n++) {
+      const [a, b] = [0, 1].map(() => Object.assign(document.createElement('canvas'), { width: PUFF, height: PUFF }).getContext('2d')), h = img.width / 2;
+      b.drawImage(img, n % 2 * h, (n >> 1) * h, h, h, 0, 0, PUFF, PUFF); const im = b.getImageData(0, 0, PUFF, PUFF), p = im.data, o = a.createImageData(PUFF, PUFF), q = o.data;
+      for (let i = 0; i < p.length; i += 4) { q[i] = q[i + 1] = q[i + 2] = min(255, (p[i] * p[i] * .74 + p[i + 1] * p[i + 1] * .52) / 255); q[i + 3] = 255; } // sun and sky
+      a.putImageData(o, 0, 0); this.light.push(a.canvas); this.thick.push(b.canvas); await new Promise(r => setTimeout(r, 40)); // a little at a time: the game goes on
+    }
+  }
 
   // The colours of the picture on the screen, top, middle and bottom, so that the veil grows out of the haze that is there already
   tones() {
@@ -52,31 +42,30 @@ export class Veil {
     } catch { /* no picture yet: the colours of the hour will do */ }
     return was;
   }
-  // A ball of cloud in the colours of the moment
-  dye(cv, n, tone) {
-    const { light, thick } = this.puffs[n % this.puffs.length], a = rgb(tone, 1.16, 6), b = rgb(tone, .86, -1); cv.width = cv.height = PUFF;
-    const g = cv.getContext('2d'), im = g.createImageData(PUFF, PUFF), p = im.data;
-    for (let i = 0; i < light.length; i++) { const l = light[i] / 255; for (let k = 0; k < 3; k++) p[i * 4 + k] = lerp(b[k], a[k], l); p[i * 4 + 3] = thick[i]; }
-    g.putImageData(im, 0, 0); return cv;
+  // One of the clouds in the colours of the moment
+  dye(n, tone, cls = '') {
+    const c = el('canvas', cls), g = c.getContext('2d'), a = rgb(tone, 1.2, 10), b = rgb(tone, .7), q = this.small ? 384 : PUFF, op = (o, f) => { g.globalCompositeOperation = o; f(); }; c.width = c.height = q; n %= 4;
+    const fill = v => { g.fillStyle = css(v); g.fillRect(0, 0, q, q); }; fill(a.map((v, i) => v - b[i])); op('multiply', () => g.drawImage(this.light[n], 0, 0, q, q));
+    op('lighter', () => fill(b)); op('destination-in', () => g.drawImage(this.thick[n], 0, 0, q, q)); return c;
   }
 
   // ---- what each kind looks like. It is given the three colours and how long one round takes
-  cloud([top, mid, low], s) {
-    const R = rng(7), n = this.small ? 7 : 10; while (!this.ready());
+  // one flies through a heap of clouds: they come up from far away and pass on all sides
+  cloud([top, mid, low], s, _, flat = 1) {
+    const R = rng(7), n = this.small ? 8 : 12;
     for (let i = 0; i < n; i++) {
-      const a = i * 2.4 + R(), r = .1 + .2 * R(), x = cos(a) * r, y = sin(a) * r * .7, w = 62 + 26 * R(), c = this.dye(el('canvas'), i, mix(y < 0 ? top : low, mid, .45));
-      Object.assign(c.style, { width: w + 'vmax', height: w + 'vmax', left: `calc(50% + ${x * 100 - w / 2}vmax)`, top: `calc(48% + ${y * 100 - w / 2}vmax)`,
-        transformOrigin: `calc(50% - ${x * 100}vmax) calc(50% - ${y * 100}vmax)`, animationDelay: -i / n * s + 's', transform: `scale(${.6 + i * .22})`, opacity: .8 });
-      this.sky.append(c);
+      const a = i * 2.4 + R(), r = 26 + 46 * R(), y = sin(a) * r * .62 * flat, c = this.dye(i, mix(y < 0 ? top : low, mid, .5), 'puff'), S = c.style, turn = `${R() < .5 ? -1 : 1},${flat < 1 ? .5 : 1}`;
+      for (const [k, v] of [['--x', cos(a) * r + 'vmax'], ['--y', y + 'vmax'], ['--f', turn], ['--o', .82 + .16 * R()]]) S.setProperty(k, v);
+      S.animationDelay = -(i + .5 * R()) / n * s + 's'; this.sky.append(c);
     }
   }
-  // banks of fog that drift across, and a few that come towards the bow
+  // sea fog: it comes slowly, lies low and wide, and long banks of it drift across
   fog(tones, s) {
-    this.cloud(tones, s * 2.6); const R = rng(3), one = el('canvas');
+    this.cloud(tones, s * 3, 0, .5); this.el.style.setProperty('--s', s * 3 + 's'); const R = rng(3), Q = 256;
     for (let i = 0; i < 3; i++) {
-      const c = el('canvas', 'bank'), g = c.getContext('2d'); c.width = 1024; c.height = 256; this.dye(one, i, mix(tones[1], tones[2], i * .25));
-      for (let k = 0; k < 16; k++) { const w = 210 + 130 * R(), x = R() * 512, y = 60 + R() * 90; for (const q of [-512, 0, 512, 1024]) g.drawImage(one, x + q - w / 2, y, w, w * .62); }
-      Object.assign(c.style, { width: '260vmax', height: '65vmax', left: 0, top: `calc(${34 + i * 13}% - 20vmax)`, animationDuration: 60 - i * 14 + 's', animationDelay: -i * 9 + 's', opacity: .55 });
+      const c = el('canvas', 'bank'), g = c.getContext('2d'), one = [2, 3].map(k => this.dye(k, mix(tones[1], tones[2], i * .25))); c.width = 1024; c.height = Q;
+      for (let k = 0; k < 14; k++) { const w = 330 + 150 * R(), x = R() * 512, y = -40 + R() * 70; for (const q of [-512, 0, 512, 1024]) g.drawImage(one[k & 1], x + q - w / 2, y, w, w * .7); }
+      Object.assign(c.style, { width: '260vmax', height: '65vmax', left: 0, top: `calc(${34 + i * 13}% - 20vmax)`, animationDuration: 60 - i * 14 + 's', animationDelay: -i * 9 + 's', opacity: .5 });
       this.sky.append(c);
     }
   }
@@ -125,7 +114,9 @@ export class Veil {
     const tones = this.tones(), s = clamp(150 / max(20, fast), 1.6, 5), [t, m, l] = tones.map(c => css(rgb(c)));
     this.sky.replaceChildren(); this.sky.style.background = `linear-gradient(${t},${m} 48%,${l})`; this.el.dataset.k = kind; this.el.style.setProperty('--s', s + 's');
     const dark = kind === 'cloud' || kind === 'fog' ? smooth(120, 165, tones[1][0] * .3 + tones[1][1] * .59 + tones[1][2] * .11) > .5 : false; this.el.classList.toggle('ink', dark);
-    this[kind](tones, s, kind === 'plain' ? text : o.rail); this.el.classList.remove('out'); this.el.classList.toggle('now', !!o.now); void this.el.offsetWidth; this.el.classList.add('on');
+    const draw = () => this[kind](tones, s, kind === 'plain' ? text : o.rail), turn = this.turn = (this.turn ?? 0) + 1;
+    if (kind === 'cloud' || kind === 'fog') this.ready().then(() => { if (this.on && this.turn === turn && this.got) draw(); }); else draw();
+    this.el.classList.remove('out'); this.el.classList.toggle('now', !!o.now); void this.el.offsetWidth; this.el.classList.add('on');
     return this.shut = new Promise(r => setTimeout(r, o.now ? 60 : 700));
   }
   progress(k, text) { this.k = k = k ? max(this.k, clamp(k)) : 0; this.bar.firstChild.style.transform = `scaleX(${k})`; this.bar.classList.toggle('run', k > 0); if (text !== undefined) this.note.textContent = text; }

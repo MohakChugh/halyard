@@ -2,7 +2,7 @@
 import { svg } from './map.js'; import { AROUND } from '../game/around.js'; import { here } from '../world/here.js'; import { clamp } from '../core/util.js';
 const { hypot, min, max, exp, abs, round } = Math;
 // scales in pixels per metre: the largest one, the one from which on cars at the kerb are shown everywhere, and the one below which there is more than one land on the screen and no vehicles
-const NEAR = 3.2, CARS = 1.5, FAR = .05;
+const NEAR = 3.2, CARS = 1.5;
 // one of each kind, in words
 const ONE = {
   car: 'car', bus: 'bus', tuk: 'rickshaw', metro: 'metro', rail: 'train', boat: 'speedboat', sail: 'sailing boat', ship: 'ship',
@@ -29,7 +29,7 @@ export class BigMap {
     this.keys = new Set(); this.fly = null; this.cars = []; this.busy = this.t = this.turn = 0;
     this.b.forEach((b, i) => { b.onclick = () => { b.blur(); this.act(i); }; });
     q('#bml').onclick = () => { this.blip(); page.classList.toggle('leg'); };
-    this.mouse();
+    this.mouse(); ui.wm.mount(this);
   }
   get w() { return innerWidth; } get tall() { return this.c.clientHeight; }
   blip() { this.G.audio.play('tick', { ui: 1 }); }
@@ -100,6 +100,7 @@ export class BigMap {
   // ---- keys. True: it was meant for the map
   key(e) {
     const c = e.code, plus = '+='.includes(e.key) || c === 'PageUp', minus = e.key === '-' || c === 'PageDown', leg = this.inside;
+    if (this.ui.wm.key(e)) return true; /* 1 to 5 and 0: the cities and the world */
     if (KEYS[c]) { if (leg) this.ui.nav(...KEYS[c]); else { this.keys.add(c); this.point(); } } else if (plus || minus) this.zoom(plus ? .3 : -.3);
     else if (e.repeat) return false; else if (c === 'KeyL') this.look(!leg); else if (leg && (c === 'Escape' || c === 'Backspace')) this.look(false);
     else if (c === 'KeyF') { if (this.sel) this.act(1); else this.go(); } else return false;
@@ -112,7 +113,7 @@ export class BigMap {
   // gamepad: the left stick moves, the right one zooms, X marks, Y goes into the legend and back. True: the legend wants the stick
   pad(dt, g, X, Y) {
     if (Y) this.look(!this.inside); if (this.inside) return true;
-    const { map: { view: v } } = this, [a, b, , z] = g.axes, s = 620 * dt / v.k;
+    this.ui.wm.pad(g); const { map: { view: v } } = this, [a, b, , z] = g.axes, s = 620 * dt / v.k;
     if (hypot(a, b) > .18) { v.x += a * s; v.z += b * s; this.point(); } if (abs(z) > .2) { this.zoom(-z * dt * 2); this.point(); }
     if (X) { if (this.sel) this.act(1); else this.go(); } return false;
   }
@@ -143,6 +144,7 @@ export class BigMap {
     const open = !!s && (T || this.aim || this.held), l = open ? this.acts(s) : [];
     box.classList.toggle('at', !!s && !T); box.classList.toggle('open', open); if (!s || T) box.style.transform = '';
     let h = here.city, t = T ? 'Drag to move, two fingers to zoom. Tap anything to see what it is.' : 'Pick anything to see what it is.', no = '';
+    if (!s && this.ui.wm.far) { h = 'The world'; t = `Five cities on one map. ${T ? 'Tap' : 'Pick'} one to go there.`; }
     if (s?.all) {
       const n = {}; for (const p of s.all) n[p.kind] = (n[p.kind] ?? 0) + 1;
       h = `${s.all.length} to drive`; t = Object.keys(n).map(k => some(n[k], k)).join(', '); no = 'Click to look closer.';
@@ -163,17 +165,18 @@ export class BigMap {
   }
   // ---- every frame while the page is open
   tick(dt) {
-    const { G, ui, c, map: m } = this, v = m.view, [x0, z0, x1, z1, least] = m.lim, h = c.parentElement.clientHeight, W = round(innerWidth * ui.dpr), H = round(h * ui.dpr);
+    const { G, ui, c, map: m } = this, v = m.view, h = c.parentElement.clientHeight; ui.wm.tick(this.w, h, dt); const [x0, z0, x1, z1, least] = m.lim, W = round(innerWidth * ui.dpr), H = round(h * ui.dpr);
     if (c.height !== H || c.width !== W) { c.width = W; c.height = H; m.bg = null; }
     this.glide(dt); G.rides.drift(dt); v.x = clamp(v.x, x0, x1); v.z = clamp(v.z, z0, z1); v.k = max(v.k, least); this.kerbs(); m.aim = this.aim && !this.inside;
-    const L = v.k < FAR ? G.world.pois(true).filter(p => !p.ride) : [...this.cars, ...G.world.pois(true)]; m.big(c, G.S, 0, L, L.find(p => p.id === this.sel?.id), ui.dpr);
+    const L = ui.wm.far ? G.world.pois(true).filter(p => !p.ride) : [...this.cars, ...G.world.pois(true)]; m.big(c, G.S, 0, L, L.find(p => p.id === this.sel?.id), ui.dpr);
     if (m.aim && !this.fly) this.pick(this.w / 2, h / 2, 30); if (this.said > 0 && (this.said -= dt) <= 0) this.card();
-    let s = this.sel, at = s && m.shown.find(q => q[0].id === s.id); if (s && !at) { this.sel = s = null; this.held = false; this.card(); } /* out of the picture, or a handful that has come apart */
+    let s = this.sel, at = s && m.shown.find(q => q[0].id === s.id); if (s && !at && !ui.wm.trip) { this.sel = s = null; this.held = false; this.card(); } /* out of the picture, or a handful that has come apart */
     if (s && (this.t -= dt) < 0) { this.t = .25; this.way(); if (s.ride) put(this.what, s.sub); }
-    if (s && this.box.classList.contains('at')) this.beside(at[1], at[2]);
+    if (at && this.box.classList.contains('at')) this.beside(at[1], at[2]); this.box.style.visibility = s && !at && !G.touch ? 'hidden' : ''; /* on the way: beside nothing */
   }
   // where the picture goes by itself: to a handful of signs, with the arrow keys, and after what the middle points at
   glide(dt) {
+    if (this.ui.wm.trip && !this.keys.size) return; /* on the way to another city */
     const { map: { view: v }, keys, sel: s, fly: f } = this;
     if (f?.at && (f.at[0] !== v.x || f.at[1] !== v.z || f.at[2] !== v.k)) this.fly = null; /* somebody has taken hold of the map */
     else if (f) { const e = 1 - exp(-9 * dt); v.x += (f.x - v.x) * e; v.z += (f.z - v.z) * e; v.k += (f.k - v.k) * e; f.at = [v.x, v.z, v.k]; if (abs(f.k / v.k - 1) < .004) this.fly = null; }
