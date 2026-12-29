@@ -16,7 +16,7 @@ u('uGap', [0, 1, 2].map(() => new THREE.Vector4())); u('uGapK', 0); u('uBow', 0)
 u('tLS', null); u('tGC', null); u('tGN', null); u('uLd', new THREE.Vector4(-7000, -7000, 14000, 1536)); u('uCty', new THREE.Vector4(15000, 19500, 14000, 20)); u('uLA', new THREE.Vector3(.1, .1, .09)); // the country: how high its own shadows reach, how far they come from, height of the ground, share of open sky; its square; where it dissolves, where haze ends, height of the camera; its mean colour
 
 u('uSq', new THREE.Vector4(-7000, -7000, 7000, 7000)); u('uHz', new THREE.Vector3(4e-5, .002, 1)); // the square of the place that is open; haze beyond it: see HAZE
-u('uSand', new THREE.Vector4()); u('uPool', new THREE.Vector4()); u('uPoolC', new THREE.Vector4()); // the country again: middle and width of a sea of dunes; of a pool whose water looks different, and its colour; 0 wide: none
+u('uSand', new THREE.Vector4()); u('uPool', new THREE.Vector4()); u('uPoolC', new THREE.Vector4()); u('uHush', new THREE.Vector4()); // the country again: middle and width of a sea of dunes; of a pool whose water looks different, and its colour; of one that lies as still as a mirror; 0 wide: none
 u('uNite', new THREE.Vector3(1, 0, 0)); // the night map: the share of its height that is the world, the row where the strip under it begins, how wide the picture of moving lights in there is
 u('uBeam', new THREE.Vector4(0, 0, 1, 0)); // moving lights: corner of the square they are drawn in, its width, whether there are any
 u('uLampN', 0); u('uLampP', Array.from({ length: 8 }, () => new THREE.Vector4())); u('uLampC', Array.from({ length: 8 }, () => new THREE.Vector3())); // lanterns, fires and magic close by: place and 1/reach² (negative: a floodlight), colour
@@ -28,7 +28,7 @@ precision highp float; precision highp int; precision highp sampler2D; precision
 #define sat(x) clamp(x,0.0,1.0)
 uniform float uTime,uHour,uFrame,uStill,uNight,uEcl,uLit,uPow,uWet,uRain,uHaze,uGIH,uDt,uExposure,uCloudMix,uLawn; uniform vec3 uCam,uSun,uSunCol,uFog,uHero,uNite; uniform vec4 uBeam; uniform mat4 uVP,uPrevVP,uInvVP,uRep,uView,uProj; uniform vec4 uJit,uRes,uWorld; uniform vec2 uMip,uWind; uniform vec4 uCov,uSand; uniform vec3 uClA,uClB,uSunHi; uniform float uShade; uniform vec4 uBore,uBoreB; uniform vec3 uBoreC; uniform int uLampN; uniform vec4 uLampP[8]; uniform vec3 uLampC[8];
 #ifdef LAND
-uniform sampler2D tLS; uniform vec4 uLd,uCty,uPool,uPoolC; uniform vec3 uLA;
+uniform sampler2D tLS; uniform vec4 uLd,uCty,uPool,uPoolC,uHush; uniform vec3 uLA;
 vec2 ldM(vec2 p){ return 1.0-abs(mod((p-uLd.xy)/uLd.z,2.0)-1.0); } // past its edge the country goes on as in a mirror
 float gnd(vec2 p){ return textureLod(tLS,ldM(p),0.0).b; }
 #endif
