@@ -7,9 +7,10 @@ import { lerp, rng } from '../../core/util.js';
 import { TAU, slab, post, beam, surf, turn, tube, ring, ball, hang, chain, write, ladder, boards } from './craft.js';
 import * as pen from './pens.js';
 import * as K from './ship_parts.js';
+import { wound, cave, den } from './ship_roots.js';
 import * as H from './ship_house.js';
 import * as P from './fair_parts.js';
-import { ivy } from './fort_parts.js';
+import { ivy } from './ivy.js';
 import { armchair, deskLamp } from './fort_rooms.js';
 import { sign, lights } from './meridian_fair.js';
 import { lobsterPot } from './light_parts.js';
@@ -24,10 +25,10 @@ const nest = x => deckY(x) + NEST;
 export const TREES = [[-15.2, -2.6, 'maple', 1], [-14.4, 2.7, 'oak', .8], [-10.8, -.1, 'maple', 1.2], [-7.1, -2.9, 'maple', .9], [-6.8, 3.2, 'pear', .8], [-2.8, -2.9, 'oak', .75], [-3.6, 2.6, 'maple', 1.05], [.1, .2, 'maple', .85]];
 
 export function ship(c) {
-  const s = new Site(c, 'ship', ...AT.ship, { near: 110, mid: 250, far: 9000 }), { b, f, g, R } = s;
+  const s = new Site(c, 'ship', ...AT.ship, { near: 110, mid: 250, far: 9000 }), { b, f, g, R } = s, low = s.low = new Site(c, 'roots', ...AT.ship, { near: 46, far: 46 }); // low: what is in the root room, drawn only for those who are near
   // ---- she herself, upright. set(): one of a row of alike things, leaning with her
   const set = (fn, x, z, a = 0, y = deckY(x)) => s.put(K.lean(fn, a), ...S(x, y, z));
-  K.hull(b, f); K.wound(b, f); K.cave(b, f); K.decks(b, f); const [aft, fore] = HATCH; for (const h of HATCH) K.coaming(b, h.x0, h.x1, h.w, deckY, 1.0); K.well(b, fore, 3.4); const soil = K.bed(b, aft.x0 + .1, aft.x1 - .1, aft.w - .08, BED, 3);
+  K.hull(b, f); wound(b, f); cave(b, low.b); K.decks(b, f); const [aft, fore] = HATCH; for (const h of HATCH) K.coaming(b, h.x0, h.x1, h.w, deckY, 1.0); K.well(b, fore, 3.4); const soil = K.bed(b, aft.x0 + .1, aft.x1 - .1, aft.w - .08, BED, 3);
   K.bulwark(b, 31, 51.9); K.bulwark(b, -51.9, -46.2, .95, 14); H.house(b, f); H.funnel(b, f);
   for (const [i, x] of MASTS.entries()) place(b, q => K.mast(q, q, 19.6, BOOMS[i]), x, deckY(x), 0);
   for (const [x, z, a] of [[3.3, -2.7, PI / 2], [3.3, 2.7, PI / 2], [33.2, 0, PI / 2], [43.4, 0, PI / 2]]) set(K.winch, x, z, a);
@@ -46,7 +47,7 @@ export function ship(c) {
   // life belts on the rails, an oilskin on a hook, pots with herbs on every sill of the second deck
   for (const [x, y, z, a] of [[-26.2, B.y1 + .55, 8.36, 0], [-36.4, A.y1 + .6, 8.14, 0], [-33, B.y1 + .55, -8.36, PI], [18, deckY(18) + .5, -8.3, PI], [-14, D + .5, -8.42, PI], [-14, D + .5, 8.42, 0]]) set(K.belt, x, z, a, y);
   place(b, K.screw, -48.6, .7, 0); pen.rust(b); b.cyl([-48.8, .7, 0], [-46.4, .9, 0], .24, .32, 12, 3); place(b, K.rudder, -50.1, -.05, 0);
-  rails(s); K.tilt(b); K.tilt(f);
+  rails(s); K.tilt(b); K.tilt(f); K.tilt(low.b);
   // ---- the same from afar
   K.hull(g, null, true); H.shipFar(g); g.s(0xb5a78c, .9); for (const [x0, x1] of [[-52, -18], [1.5, 10], [29, 51]]) g.quad([x0, D + .05, half(x0, D)], [x1, deckY(x1), half(x1, D)], [x1, deckY(x1), -half(x1, D)], [x0, D + .05, -half(x0, D)]); g.s(0xb98a4a, .8); for (const h of HATCH) g.box(h.x0, D - .2, -h.w, h.x1, deckY(h.x1) + .9, h.w, 'b'); g.s(0xd9a05a, .6); for (const x of MASTS) { g.cyl([x, D, 0], [x, deckY(x) + 19.6, 0], .42, .3, 6, 1); g.cyl([x, nest(x) - .5, 0], [x, nest(x) + 1, 0], 1, 1.55, 8, 0); } for (const [i, x] of MASTS.entries()) for (const a of BOOMS[i]) g.bar([x, deckY(x) + 1.7, 0], [x + a[0], deckY(x) + a[1], a[2]], .26); K.tilt(g);
   solids(s); trees(s, soil); pond(s); level(s); beach(s); landing(s); crew(s);
@@ -88,6 +89,7 @@ function trees(s, soil) {
   const { b, f, R } = s; for (const [x, z, kind, k] of TREES) { const [X, Y, Z] = S(x, soil(x, z), z); s.tree(X, Z, kind, k, Y - .05); } { const [X, Y, Z] = S(FUN.x - .45, FUN.y1 - .3, 0); s.tree(X, Z, 'maple', .82, Y); }
   // under them: ferns, grass, mushrooms, and leaves that have come down on everything
   for (let i = 0; i < 34; i++) { const x = lerp(-16.8, 1, R()), z = (R() - .5) * 9, [X, Y, Z] = S(x, soil(x, z), z); if (TREES.some(t => hypot(t[0] - x, t[1] - z) < .7) || hypot(x + 9, z) < 2.2 || hypot(x + 5, z + 2.8) < 1.6) continue; s.plant(X, Z, ['fern', 'fern', 'heath', 'shrub'][i & 3], .5 + R() * .5, Y - .03); }
+  for (let i = 0; i < 210; i++) { const x = lerp(-17, 1, R()), z = (R() - .5) * 9.5, [X, Y, Z] = S(x, soil(x, z), z), thin = sin(x * 1.3 + 2) * cos(z * 1.1); if (thin < -.35 || TREES.some(t => hypot(t[0] - x, t[1] - z) < .5)) continue; s.put(K.tuft, X, Y - .01, Z, R() * TAU, { s: .7 + R() * .8 }); }
   const LEAF = [0xc4502a, 0xd9822e, 0xe0a93a, 0x9a3b22, 0xb86a2c]; for (let i = 0; i < 620; i++) { const u = R(), x = u < .62 ? lerp(-17, 1, R()) : lerp(-24, 9.6, R()), z = u < .62 ? (R() - .5) * 9.4 : (R() < .5 ? -1 : 1) * (5.6 + R() * 2.4), y = abs(z) < 5 && x < 1.4 && x > -17.4 ? soil(x, z) : deckY(x) + .02; if (abs(z) < 5 && !(x < 1.4 && x > -17.4)) continue; const p = S(x, y + .015 + R() * .02, z), a = R() * TAU, r = .05 + R() * .06; pen.plain(i % 3 ? f : b, LEAF[i % 5], .85); const q = i % 3 ? f : b, u0 = cos(a) * r, w0 = sin(a) * r; q.quad([p[0] - u0, p[1] + .012, p[2] - w0], [p[0] + w0 * .7, p[1], p[2] - u0 * .7], [p[0] + u0, p[1] + .02, p[2] + w0], [p[0] - w0 * .7, p[1], p[2] + u0 * .7], undefined, [0, 1, 0]); }
   for (const [x, z] of [[-12.4, -3.9], [-5.4, 1.2], [-1.4, 1.6]]) for (let k = 0; k < 5; k++) { const X = x + (R() - .5) * .7, Z = z + (R() - .5) * .7, p = S(X, soil(X, Z), Z), h = .07 + R() * .1, r = .05 + R() * .06; pen.plain(f, 0xefe6d2); f.cyl(p, [p[0], p[1] + h, p[2]], r * .3, r * .22, 7, 0); pen.gloss(f, 0xc2452c); turn(f, [[r, p[1] + h - .01], [r * .8, p[1] + h + r * .45], [0, p[1] + h + r * .7]], 10, p[0], p[2]); }
 }
@@ -110,9 +112,9 @@ function level(s) {
   // flags all over her
   const top = x => S(x, deckY(x) + 19.2, 0), br = S(-31.5, C.y1 + 6.2, 0); for (const q of [b, s.g]) { K.flags(q, top(36), top(6), 2.2, 1.15, 5); K.flags(q, top(6), br, 2.4, 1.15, 9); K.flags(q, S(49.6, deckY(49.6) + 1.2, 1.3), top(36), .8, 1.15, 13); K.flags(q, br, S(-51, deckY(-51) + 1.2, 0), 1.2, 1.15, 17); }
   // ivy that has found her side, and moss roses out of the scuppers
-  for (const [x, w, h, k] of [[-16.6, 2.6, 6.2, 4], [-3.2, 3.2, 5.6, 7], [20, 2.2, 4.4, 9]]) { const q = S(x, .1, -half(x, 1.5) - .05); b.at(q[0], 0, q[2], PI); f.at(q[0], 0, q[2], PI); b.t[5] = f.t[5] = cos(SHIP.roll); b.t[6] = f.t[6] = -sin(SHIP.roll) * -1; ivy(b, w, h, k, 260); ivy(f, w * 1.1, h, k + 1, 200); b.t = f.t = null; }
+  for (const [x, w, h, k, o] of [[-16.6, 2.2, 6.4, 4, -1], [-3.2, 2.6, 5.8, 7, -1], [20, 1.9, 4.8, 9, -1], [-12, 2.4, 5.4, 12, 1], [26, 1.8, 4.2, 15, 1]]) ivy(b, f, w, h, k, { n: 230, on: (u, v, d) => { const X = x + o * u; return S(X, v + .1, o * (half(X, v + .1) + .02 + d)); } });
   // the root room
-  K.den(b, f); { b.at(0, .085, 0); armchair(b, -8.6, -.5, -PI / 2 - .3, 0x3e6b52); b.t = null; } s.put(deskLamp, -10.35, .5, .35, .4); for (const [x, y, z] of [[-10.2, 1.6, .5], [-5, 3.4, -.5], [-14.6, 3.2, 0]]) s.lamp(x, y, z, .55); pen.iron(b); for (const [x, z] of [[-5, -.5], [-14.6, 0]]) { tube(b, [[x, 4.9, z], [x, 3.75, z]], .01, 4); turn(b, [[.12, 3.4], [.13, 3.44], [.12, 3.74], [.03, 3.8]], 10, x, z); pen.lit(b, 0xffd080); ball(b, x, 3.55, z, .09, 9); pen.iron(b); }
+  const q = s.low.b; den(b, q, (x, z) => isleY(...s.w(x, z)) - s.y); { q.at(0, .085, 0); armchair(q, -8.6, -.5, -PI / 2 - .3, 0x3e6b52); q.t = null; } s.put(deskLamp, -10.35, .5, .35, .4); for (const [x, y, z] of [[-10.2, 1.6, .5], [-5, 3.4, -.5], [-14.6, 3.2, 0]]) s.lamp(x, y, z, .55); pen.iron(q); for (const [x, z] of [[-5, -.5], [-14.6, 0]]) { tube(q, [[x, 4.9, z], [x, 3.75, z]], .01, 4); turn(q, [[.12, 3.4], [.13, 3.44], [.12, 3.74], [.03, 3.8]], 10, x, z); pen.lit(q, 0xffd080); ball(q, x, 3.55, z, .09, 9); pen.iron(q); }
   for (const [x, y, z, k] of [[-29.5, B.y1 + 2.2, 0, .5], [-24.2, D + 2.4, 0, .6], [-35, A.y1 + 2.2, 7, .5], [-35, A.y1 + 2.2, -7, .5], [4, D + 4.5, 0, .7], [31, D + 5, 0, .6], [46, D + 4, 0, .5], [-48.5, D + 3, 0, .5]]) s.lamp(...S(x, y, z), k); s.lamp(...S(19.5, D + 2.4, 0), .8, 30);
   // gangway: up from the sand, a landing at the deck
   { const y = S(6, D, -8.4)[1], x0 = 24, x1 = 7.4, z = -10.1; pen.deck(b); s.stairs(b, x0, z, x1, z, 1.3, 0, y - .06, { cut: .012, rise: .19 }); pen.timber(b, 0xb98c5c); for (const e of [-1, 1]) beam(b, [x0 - .1, -.05, z + e * .7], [x1, y - .3, z + e * .7], .08, .34, .012); pen.deck(b); for (let i = 0; i < 11; i++) slab(b, 4.7 + i * .25, y - .11, -10.8, 4.93 + i * .25, y - .04 + (i % 3) * .004, -8.75, .008); s.solid([[4.6, -10.85], [7.5, -10.85], [7.5, -8.8], [4.6, -8.8]], y - .3, y - .04); pen.timber(b, 0xb98c5c); for (const [x, q] of [[4.8, -10.7], [7.3, -10.7], [4.8, -9.1], [7.3, -9.1]]) { post(b, x, 0, q, .18, y - .1, .18, .015); s.box(x, 0, q, .2, y - .2, .2); } for (const [p, q] of [[[4.8, .4, -10.7], [7.3, y - .6, -10.7]], [[7.3, .4, -10.7], [4.8, y - .6, -10.7]]]) beam(b, p, q, .06, .16, .01); for (const x of [11.6, 15.8, 20]) { const h = (24 - x) / 16.6 * y - .4; for (const e of [-.55, .55]) post(b, x, 0, z + e, .13, h, .13, .012); beam(b, [x, .3, z - .55], [x, h - .1, z + .55], .05, .12, .008); }
