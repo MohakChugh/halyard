@@ -43,9 +43,10 @@ const look = ([touch, side, bar]) => {
     const v = seen(e); if (!v) continue; const g = document.createRange(); g.selectNodeContents(t.currentNode); const b = box([...g.getClientRects()]), c = cut(b, v.r), n = say(e, t.currentNode.data); if (!big(b)) continue;
     if (!big(c)) { if (!v.roll) out.push(`cannot be seen: "${n}"`); continue; }
     if (!v.roll && (b[0] < -1 || b[1] < -1 || b[2] > W + 1 || b[3] > H + 1)) out.push(`sticks out: "${n}"`); else if (b[0] < v.r[0] - 2 || b[2] > v.r[2] + 2) out.push(`is cut: "${n}"`);
-    const px = parseFloat(getComputedStyle(e).fontSize) * (e.offsetWidth ? e.getBoundingClientRect().width / e.offsetWidth : 1); if (px < 11.9) out.push(`letters of ${px.toFixed(1)} px: "${n}"`);
+    const s = getComputedStyle(e), wide = e.getBoundingClientRect().width, px = parseFloat(s.fontSize) * (e.offsetWidth && Math.abs(wide - e.offsetWidth) > .6 /* that one is rounded */ ? wide / e.offsetWidth : 1); if (px < 11.9) out.push(`letters of ${px.toFixed(1)} px: "${n}"`);
     if (side && (c[0] < side - 11 || c[2] > W - side + 11)) out.push(`under the notch: "${n}"`); if (bar && !v.roll && c[3] > H - 6) out.push(`on the home bar: "${n}"`);
-    words.push([e, c, n]); }
+    // line by line, and no higher than a line is: the box around large capitals reaches far beyond them
+    for (const r of g.getClientRects()) { const d = max(0, (r.height - (parseFloat(s.lineHeight) || r.height)) / 2), l = cut([r.left, r.top + d, r.right, r.bottom - d], v.r); if (big(l)) words.push([e, l, n]); } }
   for (const e of ui.querySelectorAll('button,a,input,[data-f],[data-t]')) {
     if (e.classList.contains('off') || e.disabled) continue; const v = seen(e); if (!v) continue; const b = box([e.getBoundingClientRect()]), c = cut(b, v.r), w = b[2] - b[0], h = b[3] - b[1], n = say(e); if (!big(b) || !big(c)) continue;
     if (!v.roll && (b[0] < -1 || b[1] < -1 || b[2] > W + 1 || b[3] > H + 1)) out.push(`sticks out: button "${n}"`);
