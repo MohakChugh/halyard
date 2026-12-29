@@ -1,6 +1,6 @@
 // Everything in this city that can be driven: where it is, what it is called, and how to get right next to it. The map shows it, Explore sends people to it.
-import { rng, clamp } from '../core/util.js'; import { SPEC } from '../world/street.js'; import { H } from '../hero/sim.js';
-const { sin, cos, atan2, hypot, abs, min, max, PI } = Math;
+import { rng, clamp } from '../core/util.js'; import { SPEC } from '../world/street.js'; import { SHAPE, model } from '../world/fleet.js'; import { H } from '../hero/sim.js';
+const { sin, cos, atan2, hypot, abs, min, max, floor, ceil, PI } = Math;
 // what the legend of the map calls each kind
 export const KINDS = {
   car: 'Cars', bus: 'Buses', tuk: 'Rickshaws', metro: 'Metros', rail: 'Trains', boat: 'Speedboats', sail: 'Sailing boats', ship: 'Ferries and ships',
@@ -27,7 +27,10 @@ class Ride {
   // what it is and what it is doing, in one line
   get sub() {
     const { it, kind: k, G } = this, here = G.here, at = here.names[here.place(this.x, this.z)], out = this.moves;
-    if (it.t) { const n = G.rides.next(it.t); return `${k === 'metro' ? 'A metro' : 'A train'}${n?.name ? `. Next stop: ${n.name}` : it.t.v < .1 ? ', waiting at its stop' : ', on its way'}. It waits for you there.`; }
+    if (it.t) {
+      const n = G.rides.next(it.t);
+      return `${k === 'metro' ? 'A metro' : 'A train'}${n?.name ? `. Next stop: ${n.name}` : it.t.v < .1 ? ', waiting at its stop' : ', on its way'}. It waits for you there.`;
+    }
     if (k === 'cabin') return 'Back and forth all day, high above everything.';
     if (k === 'bus') return out ? 'On its round. It stops when you come close.' : `Waiting at its stop with the doors open. ${at}.`;
     if (k === 'tuk') return out ? 'Always in a hurry. It stops when you come close.' : `Three wheels and no doors. Free to borrow. ${at}.`;
@@ -38,7 +41,10 @@ class Ride {
   }
 }
 export class Rides {
-  constructor(G) { this.G = G; this.KINDS = KINDS; this.kind = kindOf; this.known = new WeakMap(); this.n = 0; this.R = rng(7117); this.stops = null; this.extra = []; this.p = { x: 0, y: 0, z: 0 }; this.hit = {}; this.o = {}; }
+  constructor(G) {
+    this.G = G; this.KINDS = KINDS; this.kind = kindOf; this.known = new WeakMap(); this.n = 0; this.R = rng(7117);
+    this.stops = null; this.extra = []; this.decks = {}; this.p = { x: 0, y: 0, z: 0 }; this.hit = {}; this.o = {};
+  }
   // the same vehicle is always the same entry
   of(it) { let r = this.known.get(it); if (!r) this.known.set(it, r = new Ride(this.G, it, 'ride' + ++this.n)); return r; }
   // nobody else has it: it is on its own, or somebody left it standing
@@ -63,8 +69,10 @@ export class Rides {
   get off() { return this.G.save.set.hide ?? {}; }
   // cars at the kerb in a piece of the map, one for each square of so many metres: always the same ones, wherever the piece begins
   squares(x0, z0, x1, z1, g) {
-    const o = new Map(), c = (x, z) => hypot((x / g - Math.floor(x / g) - .5), (z / g - Math.floor(z / g) - .5));
-    for (const s of this.cars((x0 + x1) / 2, (z0 + z1) / 2, hypot(x1 - x0, z1 - z0) / 2, 1e9)) { const k = Math.floor(s.x / g) * 4096 + Math.floor(s.z / g), b = o.get(k); if (!b || c(s.x, s.z) < c(b.x, b.z)) o.set(k, s); }
+    const o = new Map(), c = (x, z) => hypot(x / g - floor(x / g) - .5, z / g - floor(z / g) - .5);
+    for (const s of this.cars((x0 + x1) / 2, (z0 + z1) / 2, hypot(x1 - x0, z1 - z0) / 2, 1e9)) {
+      const k = floor(s.x / g) * 4096 + floor(s.z / g), b = o.get(k); if (!b || c(s.x, s.z) < c(b.x, b.z)) o.set(k, s);
+    }
     return [...o.values()].map(s => this.of(s));
   }
   // the marker that goes along with it. Null takes the marker away
@@ -94,7 +102,8 @@ export class Rides {
   kerb(type, x, z, far = 260) {
     const { G } = this, T = G.traffic, { l: L, w: W, h } = SPEC[type]; let b = null, bd = far;
     for (const s of T.segs) {
-      const r = s.r, m = clamp((x - r.ax) * r.ux + (z - r.az) * r.uz, s.a, s.b); if (s.L < 30 || r.w < (type === 'bus' ? 12 : 9) || !s.lanes.length || hypot(r.ax + r.ux * m - x, r.az + r.uz * m - z) > bd + r.w) continue;
+      const r = s.r, m = clamp((x - r.ax) * r.ux + (z - r.az) * r.uz, s.a, s.b);
+      if (s.L < 30 || r.w < (type === 'bus' ? 12 : 9) || !s.lanes.length || hypot(r.ax + r.ux * m - x, r.az + r.uz * m - z) > bd + r.w) continue;
       for (const o of [1, -1]) {
         const e = o * (r.w / 2 - W - .12), f = s.two ? o : s.dir;
         for (let t = s.a + 10 + L; t < s.b - 10 - L; t += 2) {
@@ -134,7 +143,9 @@ export class Rides {
     for (const c of all) {
       const d = hypot(c.x - p.x, c.z - p.z); if (d < 250) this.wake(c);
       // taken away: another one comes when nobody looks
-      if (hypot(c.home.x - c.x, c.home.z - c.z) > 40 && !c.keep && hypot(c.home.x - p.x, c.home.z - p.z) > 160 || c.dead) { const l = this.extra.includes(c) ? this.extra : this.stops, i = l.indexOf(c); c.stand = 0; if (l === this.extra) l.splice(i, 1); else l[i] = { ...c, ...c.home, tint: T.tint(c.type, this.R), y: .012, stand: 1, keep: 0, dead: false, pitch: 0, roll: 0, v: 0, hold: 0 }; }
+      if (!c.dead && (hypot(c.home.x - c.x, c.home.z - c.z) < 40 || c.keep || hypot(c.home.x - p.x, c.home.z - p.z) < 160)) continue;
+      const l = this.extra.includes(c) ? this.extra : this.stops, i = l.indexOf(c); c.stand = 0;
+      if (l === this.extra) l.splice(i, 1); else l[i] = { ...c, ...c.home, tint: T.tint(c.type, this.R), y: .012, stand: 1, keep: 0, dead: false, pitch: 0, roll: 0, v: 0, hold: 0 };
     }
     const w = G.way?.ride; if (w && hypot(w.x - p.x, w.z - p.z) < (w.it.t ? 1e9 : 90)) this.hold(w, 3);
   }
@@ -149,7 +160,10 @@ export class Rides {
     else it.hold = R.time + s;
   }
   // ---- trains: where they stop next. n: how many stops further on
-  halts(t) { const l = [...new Set([t.lo, ...t.stops, t.hi])], d = s => (s - t.s) * t.dir; return [...l.filter(s => d(s) > -3).sort((a, b) => d(a) - d(b)), ...l.filter(s => d(s) <= -3).sort((a, b) => d(b) - d(a))]; }
+  halts(t) {
+    const l = [...new Set([t.lo, ...t.stops, t.hi])], d = s => (s - t.s) * t.dir;
+    return [...l.filter(s => d(s) > -3).sort((a, b) => d(a) - d(b)), ...l.filter(s => d(s) <= -3).sort((a, b) => d(b) - d(a))];
+  }
   next(t) { const s = this.halts(t)[0]; return t.l?.stops.reduce((a, b) => abs(b.s - s) < abs(a.s - s) ? b : a); }
   // another train stands there, or is about to
   taken(t, s) { return this.G.rails.trains.some(o => o !== t && o.l && o.l === t.l && o.dir === t.dir && abs(o.s - s) < o.H + t.H + 25); }
@@ -166,36 +180,81 @@ export class Rides {
   // ---- everything solid around a place, also where the hero is not
   solid(x, z, r) {
     const { G } = this, o = G.solids.near(x, z, r, []), wood = []; G.here.ways?.curbs(x, z, r, o); G.traffic.boxes(x, z, r, o); G.rails.boxes(x, z, r, o);
-    G.flora?.solids(x, z, r, wood); for (const [X, Z, w, top, foot] of wood) o.push({ e: [[1, 0, X + w * .8], [-1, 0, w * .8 - X], [0, 1, Z + w * .8], [0, -1, w * .8 - Z]], y0: foot, y1: top, tree: 1 });
+    G.flora?.solids(x, z, r, wood);
+    for (const [X, Z, w, top, foot] of wood) o.push({ e: [[1, 0, X + w * .8], [-1, 0, w * .8 - X], [0, 1, Z + w * .8], [0, -1, w * .8 - Z]], y0: foot, y1: top, tree: 1 });
     return o;
   }
   // how it lies: middle, direction, half length and width, height, middle of its body along its length
   pose(it) {
-    if (it.e) { const [n, c, l] = it.e[0], w = it.e[2]; return { x: it.x, y: it.y0, z: it.z, yaw: atan2(n, c), L: l - n * it.x - c * it.z, W: w[2] - w[0] * it.x - w[1] * it.z, H: it.y1 - it.y0, m: 0 }; }
+    if (it.e) {
+      const [n, c, l] = it.e[0], w = it.e[2];
+      return { x: it.x, y: it.y0, z: it.z, yaw: atan2(n, c), L: l - n * it.x - c * it.z, W: w[2] - w[0] * it.x - w[1] * it.z, H: it.y1 - it.y0, m: 0 };
+    }
     const s = it.shape?.[0], S = SPEC[it.type]; return { x: it.x, y: it.y, z: it.z, yaw: it.yaw, L: s?.[1] ?? it.L, W: s?.[2] ?? it.W, H: s?.[4] ?? it.H, m: s?.[0] ?? S.m };
   }
-  // places beside it worth a try, the best first: [along it, to its right, how far below and above its own floor the ground may be]
-  places(kind, { L, W, H, m }, moves) {
-    const o = [], both = (a, b, lo, hi) => o.push([a, b, lo, hi], [a, -b, lo, hi]), deck = () => { for (const a of [0, .3, -.3, .55, -.55, .8, -.8, .93]) o.push([m + a * L, 0, .4, H + 1]); };
-    if (kind === 'car' || kind === 'bus' || kind === 'tuk') { for (const b of [.7, 1, 1.35]) for (const a of [.1, .45, -.35, .75, -.7]) both(m + a * L, W + b, -.9, .9); for (const b of [.9, 1.3]) for (const g of [1, -1]) o.push([m + g * (L + b), 0, -.9, .9]); o.push([m, 0, .4, H + .3]); }
-    else if (kind === 'heli') { for (const a of [1, 0, 2.2, -1.5]) for (const b of [2.1, 2.6, 3.3]) both(a, b, -1, 1); o.push([m + L + 1.4, 0, -1, 1]); deck(); }
+  // where one can stand on it: its model, looked at from above, is level with the box one walks on there, and a step around is neither water nor anything tall.
+  // (A bow is narrower than the box, and a load lies on top of it.) The best places first: roomy, free ahead and behind, rather in front, but not
+  // far out, where a long ship goes up and down. Worked out once for each model: [along it, to its right]
+  deck(p) {
+    if (this.decks[p]) return this.decks[p];
+    const { attributes: { position: { array: V } }, index: { array: I } } = this.G.props.g(model(p)), [m, L, W, , T] = SHAPE[p][0];
+    // a grid of 40 cm: how much higher than the box the model is there
+    const g = .4, w = ceil(W / g), l = ceil(L / g), n = 2 * l + 1, up = new Float32Array((2 * w + 1) * n).fill(-9);
+    for (let i = 0; i < I.length; i += 3) {
+      const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, X = V[c] / g, Z = (V[c + 2] - m) / g;
+      const ax = V[a] / g - X, az = (V[a + 2] - m) / g - Z, bx = V[b] / g - X, bz = (V[b + 2] - m) / g - Z, D = ax * bz - az * bx; if (abs(D) < 1e-6) continue;
+      const x0 = max(-w, ceil(X + min(ax, bx, 0))), x1 = min(w, floor(X + max(ax, bx, 0))), z0 = max(-l, ceil(Z + min(az, bz, 0))), z1 = min(l, floor(Z + max(az, bz, 0)));
+      for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) {
+        const u = ((x - X) * bz - (z - Z) * bx) / D, v = ((z - Z) * ax - (x - X) * az) / D, k = (x + w) * n + z + l;
+        if (u >= -1e-6 && v >= -1e-6 && u + v < 1.00001) up[k] = max(up[k], u * V[a + 1] + v * V[b + 1] + (1 - u - v) * V[c + 1] - T);
+      }
+    }
+    const at = (x, z) => abs(x) > w || abs(z) > l ? -9 : up[(x + w) * n + z + l], all = [], best = [];
+    const room = (x, z, r, most) => { let q = 0; for (let a = x - r; a <= x + r; a++) for (let b = z - r; b <= z + r; b++) { const h = at(a, b); if (h > -.3 && h < most) q++; } return q; };
+    for (let x = -w; x <= w; x++) for (let z = -l; z <= l; z++) if (room(x, z, 0, .22) && room(x, z, 1, .6) === 9) {
+      let q = room(x, z, 3, .22) + 4 * z / l - 3 * abs(x) / w - 1.7 * min(1, 11 / L) * abs(z) * g; for (let s = 3; s < 14; s++) q += (at(x, z - s) < 1.2 ? 3 : 0) + (at(x, z + s) < 1.2 ? 2 : 0);
+      all.push([q, m + z * g, -x * g]);
+    }
+    for (const [, a, b] of all.sort((p, q) => q[0] - p[0])) if (best.length < 6 && !best.some(q => hypot(q[0] - a, q[1] - b) < 1.2)) best.push([a, b]);
+    return this.decks[p] = best;
+  }
+  // places beside it worth a try, the best first: [along it, to its right, how far below and above its own floor the ground may be, whether that is on top of it]
+  places(kind, { L, W, H, m }, moves, p) {
+    const o = [], both = (a, b, lo, hi) => o.push([a, b, lo, hi], [a, -b, lo, hi]);
+    // on its own top, not on a quay or another boat that reaches over it; far from the middle it goes up and down
+    const deck = () => { for (const [a, b] of [...this.deck(p), ...[0, .3, -.3, .55, -.55].map(a => [m + a * L, 0])]) o.push([a, b, H - .35 - .06 * abs(a), H + .35 + .06 * abs(a), 1]); };
+    if (kind === 'car' || kind === 'bus' || kind === 'tuk') {
+      for (const b of [.7, 1, 1.35]) for (const a of [.1, .45, -.35, .75, -.7]) both(m + a * L, W + b, -.9, .9);
+      for (const b of [.9, 1.3]) for (const g of [1, -1]) o.push([m + g * (L + b), 0, -.9, .9]);
+      o.push([m, 0, .4, H + .3, 1]);
+    } else if (kind === 'heli') { for (const a of [1, 0, 2.2, -1.5]) for (const b of [2.1, 2.6, 3.3]) both(a, b, -1, 1); o.push([m + L + 1.4, 0, -1, 1]); deck(); }
     else if (kind === 'jet' || kind === 'airliner') { for (const a of [.62, .8, .45, .3, -.7]) for (const b of [1.6, 2.4]) both(a * L, W + b, -1, 1); deck(); }
-    else if (kind === 'metro' || kind === 'rail') { for (let b = .7; b < 2.8; b += .3) for (const a of [0, 3, -3, 6, -6]) both(a, W + b, .2, 1.6); for (let b = .7; b < 2.8; b += .4) for (const a of [0, 5, -5]) both(a, W + b, -2, .2); }
-    else if (kind === 'cabin') { for (const b of [1, 1.6, 2.1]) for (const a of [0, 1.5, -1.5]) both(a, W + b, -1.6, 1.8); deck(); }
-    else { if (!moves) for (let r = .6; r < 3.3; r += .45) for (let i = 0; i < 24; i++) { const a = i / 24 * 2 * PI; o.push([cos(a) * (L + r) * (abs(cos(a)) > .3 ? 1 : .6), sin(a) * (W + r), -.4, 3.3]); } deck(); }
+    else if (kind === 'metro' || kind === 'rail') {
+      for (let b = .7; b < 2.8; b += .3) for (const a of [0, 3, -3, 6, -6]) both(a, W + b, .2, 1.6);
+      for (let b = .7; b < 2.8; b += .4) for (const a of [0, 5, -5]) both(a, W + b, -2, .2);
+    } else if (kind === 'cabin') { for (const b of [1, 1.6, 2.1]) for (const a of [0, 1.5, -1.5]) both(a, W + b, -1.6, 1.8); deck(); }
+    else {
+      if (!moves) for (let r = .6; r < 3.3; r += .45) for (let i = 0; i < 24; i++) { const a = i / 24 * 2 * PI; o.push([cos(a) * (L + r) * (abs(cos(a)) > .3 ? 1 : .6), sin(a) * (W + r), -.4, 3.3]); }
+      deck();
+    }
     return o;
   }
-  // the first of these where one can stand and gets the offer to get in: firm ground, dry feet, nothing in the way, and nothing else closer. Next to a car rather on the pavement than in the road
+  // the first of these where one can stand and gets the offer to get in: firm ground (not the corner of a boat), dry feet, nothing in the way, and nothing else closer.
+  // Next to a car rather on the pavement than in the road
   spot(r) {
-    const { G } = this, { it, kind } = r, { col, S, wheel, world } = G, P = this.pose(it), n = sin(P.yaw), c = cos(P.yaw), near = [], old = col.dyn, was = S.p.clone(), road = kind === 'car' || kind === 'bus' || kind === 'tuk'; let best = null, rank = 9;
-    col.dyn = this.solid(P.x, P.z, P.L + 9); for (const a of world.acts) if (a !== wheel.door && hypot(a.x - P.x, a.z - P.z) < P.L + 14) near.push(a);
-    for (const [a, b, lo, hi] of this.places(kind, P, r.moves)) {
-      const x = P.x + n * a - c * b, z = P.z + c * a + n * b, f = col.floor(x, z, P.y + hi, this.o).y; if (f < P.y + lo || col.water(x, z) > f + .05 || col.floor(x, z, f + 1.9, this.o).y > f + .05) continue;
-      const p = this.p; p.x = x; p.y = f + H; p.z = z; col.push(p, .4, f + .5, this.hit); if (hypot(p.x - x, p.z - z) > .2 || near.some(q => hypot(q.x - x, q.z - z) < min(q.r, 3.1) + .2 && abs(f - q.y) < (q.h ?? 2.6) + 1)) continue;
+    const { G } = this, { it, kind } = r, { col, S, wheel, world } = G, P = this.pose(it), n = sin(P.yaw), c = cos(P.yaw), road = kind === 'car' || kind === 'bus' || kind === 'tuk';
+    const near = [], old = col.dyn, was = S.p.clone(); let best = null, rank = 9;
+    const every = this.solid(P.x, P.z, P.L + 9), land = every.filter(b => !b.car); for (const a of world.acts) if (a !== wheel.door && hypot(a.x - P.x, a.z - P.z) < P.L + 14) near.push(a);
+    for (const [a, b, lo, hi, top] of this.places(kind, P, r.moves, it.p)) {
+      col.dyn = top ? every : land; const x = P.x + n * a - c * b, z = P.z + c * a + n * b, f = col.floor(x, z, P.y + hi, this.o).y; col.dyn = every;
+      if (f < P.y + lo || col.water(x, z) > f + .05 || col.floor(x, z, f + 1.9, this.o).y > f + .05) continue;
+      const p = this.p; p.x = x; p.y = f + H; p.z = z; col.push(p, .4, f + .5, this.hit);
+      if (hypot(p.x - x, p.z - z) > .2 || near.some(q => hypot(q.x - x, q.z - z) < min(q.r, 3.1) + .2 && abs(f - q.y) < (q.h ?? 2.6) + 1)) continue;
       S.p.set(x, f + H, z); const q = wheel.find(); if (!q || q[1] !== it && !(it.t && q[1].t === it.t)) continue;
       const k = !road ? 0 : !b ? abs(a) > P.L ? 2 : 3 : f > P.y + .1 ? 0 : 1; if (k >= rank) continue;
       // looking at it, and a little ahead
-      const dx = P.x - x, dz = P.z - z, d = hypot(dx, dz) || 1, on = f > P.y + .3 && abs(b) < P.W && abs(a - P.m) < P.L; rank = k; best = [x, f + .02, z, on ? P.yaw : atan2(dx / d * .75 + n * .5, dz / d * .75 + c * .5)]; if (!k) break;
+      const dx = P.x - x, dz = P.z - z, d = hypot(dx, dz) || 1, on = f > P.y + .3 && abs(b) < P.W && abs(a - P.m) < P.L; rank = k;
+      best = [x, f + .02, z, on ? P.yaw : atan2(dx / d * .75 + n * .5, dz / d * .75 + c * .5)]; if (!k) break;
     }
     S.p.copy(was); col.dyn = old; return best;
   }
@@ -203,23 +262,35 @@ export class Rides {
   there(r) {
     const { G } = this, { it } = r, t = it.t; if (it.type) this.wake(it);
     if (t) {
-      const was = [t.s, t.v, t.wait, t.last]; for (const s of this.halts(t)) { if (this.taken(t, s)) continue; t.s = t.last = s; t.v = 0; t.wait = 25; G.rails.pull(t); const at = this.spot(r); if (at) return at; }
+      const was = [t.s, t.v, t.wait, t.last];
+      for (const s of this.halts(t)) { if (this.taken(t, s)) continue; t.s = t.last = s; t.v = 0; t.wait = 25; G.rails.pull(t); const at = this.spot(r); if (at) return at; }
       [t.s, t.v, t.wait, t.last] = was; G.rails.pull(t); return null;
     }
-    this.hold(r); if (it.type && !it.out) this.aside(it); else if (r.moves) it.w = 0; return this.spot(r);
+    this.hold(r); if (it.type && !it.out) this.aside(it); else if (r.moves) it.w = 0;
+    const at = this.spot(r), T = G.traffic; if (!at && !it.type) it.hold = 0; /* a boat under a low bridge sails on, and has room a moment later */ if (at || !it.type) return at;
+    // others stand in the way: they are gone before anybody looks
+    T.cars = T.cars.filter(q => q === it || q.keep || q.out || hypot(q.x - it.x, q.z - it.z) > 14); return this.spot(r);
   }
   // a bus or rickshaw on its way draws up in the lane next to the kerb
-  aside(c) { const T = this.G.traffic; if (c.turn) return; const l = c.s.lanes.map((q, i) => [q, i]).filter(([q]) => q.f === c.f).sort((a, b) => b[0].o * c.f - a[0].o * c.f)[0]; if (l[1] !== c.l) { c.l = l[1]; T.place(c); T.cars = T.cars.filter(q => q === c || q.keep || hypot(q.x - c.x, q.z - c.z) > 12); } }
+  aside(c) {
+    const T = this.G.traffic; if (c.turn) return;
+    const l = c.s.lanes.map((q, i) => [q, i]).filter(([q]) => q.f === c.f).sort((a, b) => b[0].o * c.f - a[0].o * c.f)[0]; if (l[1] === c.l) return;
+    c.l = l[1]; T.place(c); T.cars = T.cars.filter(q => q === c || q.keep || hypot(q.x - c.x, q.z - c.z) > 12);
+  }
   // travel there. A story mission has to be finished or left first: then nothing happens, and whoever asked says so
   go(r) {
     const { G } = this, q = G.quests.cur; if (q && !q.def.free) { G.audio.play('back', { ui: 1 }); G.ui.toast('Finish or leave the job first'); return false; }
-    const safe = G.safe; G.ui.tab = 0; G.setMode('play'); G.explore.on({ type: 'map' }); G.warp(() => this.there(r), () => { this.hold(r); if (r.moves && !r.it.t && !r.it.type) G.safe = safe; /* nobody is brought back onto a deck that has sailed on */ });
+    const safe = G.safe; G.ui.tab = 0; G.setMode('play'); G.explore.on({ type: 'map' });
+    const to = () => { const at = this.there(r); if (!at) G.ui.toast('No room beside it right now. Try the next one'); return at; };
+    G.warp(to, () => { this.hold(r); if (r.moves && !r.it.t && !r.it.type) G.safe = safe; /* nobody is brought back onto a deck that has sailed on */ });
     return true;
   }
-  // while somebody looks at the big map the trains, boats and cabins on it move on, unless a job is on or one of them is right beside the hero
+  // while somebody looks at the big map everything on it moves on: the traffic, trains, boats and cabins. Not while a job is on, or beside the hero. Whoever waits for the hero goes on waiting
   drift(dt) {
-    const { G } = this, { S, rails: R } = G, p = S.p; if (G.quests.cur || G.wheel.on || S.on || G.hop || G.over) return;
+    const { G } = this, { S, rails: R, traffic: T, P: { camera: c } } = G, p = S.p; if (G.quests.cur || G.wheel.on || S.on || G.hop || G.over) return;
+    const eye = this.eye ??= { d: S.f.clone() }, { d } = eye; c.getWorldDirection(d); eye.x = c.position.x; eye.y = c.position.y; eye.z = c.position.z; eye.fx = d.x; eye.fz = d.z;
+    for (const o of T.cars) if (o.hold > T.time) o.hold += dt; T.update(dt, p, eye, S.state === 'ground' ? p : null);
     for (const o of R.items) if (o.ride && !o.still && abs(o.x - p.x) < o.L + 16 && abs(o.z - p.z) < o.L + 16) return;
-    R.update(dt, G.P.camera.position, null);
+    R.update(dt, c.position, null);
   }
 }

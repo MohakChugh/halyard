@@ -1,8 +1,8 @@
-// Written by tools/build-maps.mjs, for the giant map. In each land's own measure. box: what assets/map_<place>.webp shows, masts: [id, name, x, z], names: [name, x, z, 1: a place of its own],
+// Written by tools/build-maps.mjs, for the giant map. In each land's own measure. box: what assets/map_<place>.webp shows, at: where somebody arrives, masts: [id, name, x, z], names: [name, x, z, 1: a place of its own],
 // ways: [kind, name, width, points: x, z, x, z ...]
 export const CHART = {
   carillon: {
-    box: [-2190, -1460, 2040, 1510],
+    box: [-2190, -1460, 2040, 1510], at: [49, -34],
     masts: [['weavers', 'Weavers', -1501, -864], ['docks', 'Low Docks', -1371, 973], ['northfold', 'Northfold', 1121, -520], ['ropery', 'The Ropery', 1597, 535], ['minster', 'Minster Hill', 315, 199], ['p0', 'Fellbeck', -1088, -4118], ['p1', 'Stonewater', 2541, -4298], ['p2', 'Gannet Head', 4259, -177], ['p3', 'Lantern Crag', 578, 1996]],
     names: [['Weavers', -1266, -575, 0], ['Northfold', 1136, -623, 0], ['Minster Hill', 149, 1, 0], ['Low Docks', -1223, 781, 0], ['The Ropery', 1224, 575, 0], ['Fellbeck', -1000, -4100, 1], ['Stonewater', 2550, -4300, 1], ['Gannet Head', 4300, -150, 1], ['Lantern Crag', 560, 1990, 1]],
     ways: [
@@ -13,7 +13,7 @@ export const CHART = {
       ['metro', 'Quay Elevated', 9.4, [-451, -1360, -414, 1085]],
     ] },
   valdorne: {
-    box: [-1740, -852, 1660, 1090],
+    box: [-1740, -852, 1660, 1090], at: [-209, -229],
     masts: [['oldwall', 'Old Wall', 530, -185], ['station', 'Station Quarter', -1279, -603], ['southfield', 'Southfield', -773, 577], ['airfield', 'The Airfield', -3768, 622], ['gardens', 'The Gardens', 1199, 536], ['p0', 'Hochfirn', -774, -6541], ['p1', 'Unterau', 2313, 2973], ['p2', 'Flussdorf', -3288, 2692], ['p3', 'Seeblick', 4031, -505], ['p4', 'Dammberg', -416, -2994], ['p5', 'The Observatory', 1790, -1180], ['p6', 'The Great Dam', -306, -3968]],
     names: [['Old Wall', 331, -287, 0], ['Station Quarter', -1137, -337, 0], ['The Gardens', 887, 564, 0], ['Southfield', -645, 529, 0], ['The Airfield', -3935, 618, 0], ['Hochfirn', -760, -6700, 1], ['Unterau', 2300, 3000, 1], ['Flussdorf', -3300, 2700, 1], ['Seeblick', 4000, -400, 1], ['Dammberg', -400, -2960, 1], ['The Observatory', 1790, -1180, 1], ['The Great Dam', -300, -3960, 1]],
     ways: [
@@ -25,13 +25,13 @@ export const CHART = {
       ['cog', 'Hochfirn Line', 5.2, [-1250, -640, -1271, -709, -1296, -756, -1429, -877, -1614, -1132, -1868, -1386, -1919, -1424, -1991, -1461, -2016, -1486, -2123, -1753, -2153, -1875, -2207, -2008, -2214, -2080, -2190, -2157, -2128, -2266, -2009, -2389, -1719, -2570, -1524, -2661, -1344, -2662, -1257, -2684, -1112, -2755, -919, -2870, -763, -2914, -697, -2942, -386, -3122, -346, -3169, -281, -3366, -202, -3474, -199, -3519, -230, -3668, -206, -3724, -151, -3783, -118, -3798, 7, -3799, 138, -3764, 154, -3767, 156, -3776, 89, -3933, 31, -4013, -12, -4044, -114, -4081, -177, -4115, -241, -4164, -295, -4225, -332, -4306, -356, -4484, -383, -4551, -410, -4586, -518, -4667, -575, -4692, -665, -4699, -780, -4684, -807, -4689, -833, -4724, -890, -4856, -899, -4928, -902, -5171, -923, -5304, -895, -5426, -855, -5496, -892, -5585, -877, -5700, -895, -5816, -877, -5931, -882, -6030, -789, -6263, -775, -6442, -721, -6678, -746, -6910, -816, -7142, -825, -7502, -850, -7559, -900, -7600]],
     ] },
   meridian: {
-    box: [-1536, -3072, 2560, 3072],
+    box: [-1536, -3072, 2560, 3072], at: [237, 1788],
     masts: [['foundry', 'Foundry District', 258, 1412], ['midtown', 'The Spires', -43, 120], ['exchange', 'The Exchange', -108, 2175], ['yards', 'Union Yards', -732, 294], ['highgate', 'Highgate', 47, -2200], ['commonswest', 'Commons West', -484, -905], ['eastheights', 'East Heights', 203, -917], ['turtlebay', 'Heron Bay', 652, 120], ['tannery', 'Tannery Row', -512, 1305], ['brackwater', 'Brackwater', 1967, -26], ['ironworks', 'Ironworks', 1612, 1617]],
     names: [['The Spires', -34, 352, 0], ['The Exchange', 26, 2120, 0], ['Union Yards', -795, 273, 0], ['Foundry District', 266, 1364, 0], ['Highgate', -46, -2157, 0], ['Commons West', -654, -1119, 0], ['East Heights', 470, -1162, 0], ['Heron Bay', 776, 353, 0], ['Tannery Row', -677, 1321, 0], ['Brackwater', 2091, -156, 0], ['Ironworks', 1771, 1568, 0], ['Meridian Commons', -160, -1160, 0], ['Sunday Island', -1150, 3560, 1], ['Fort Contrary', 560, 3440, 1], ['Gull Rock', -2450, 1350, 1]],
     ways: [
     ] },
   hanlu: {
-    box: [-1760, -1740, 1600, 1700],
+    box: [-1760, -1740, 1600, 1700], at: [-874, 1198],
     masts: [['terraces', 'Upper Terraces', 707, -788], ['saltmarket', 'Saltmarket', 760, 455], ['cutters', 'Stonecutters', -700, -718], ['lantern', 'Lantern Rows', -1140, 305], ['port', 'Container Port', -2992, 2344], ['airfield', 'The Airfield', -3327, 3668], ['quays', 'The Quays', -829, 1301], ['p0', 'Lantern Peak', 2106, -1543], ['p1', 'Saltwind', 3348, 4872], ['p2', 'Hollow Paddies', -3330, -3533], ['p3', 'Crane Fields', -5271, -2929], ['p4', 'Anchor Cove', 1269, 3422]],
     names: [['The Quays', -579, 1232, 0], ['Upper Terraces', 539, -788, 0], ['Saltmarket', 639, 637, 0], ['Stonecutters', -696, -742, 0], ['Lantern Rows', -909, 387, 0], ['Container Port', -3316, 2669, 0], ['The Airfield', -3334, 3652, 0], ['Lantern Peak', 2140, -1560, 1], ['Saltwind', 3250, 4820, 1], ['Hollow Paddies', -3300, -3500, 1], ['Crane Fields', -5250, -2950, 1], ['Anchor Cove', 1250, 3450, 1]],
     ways: [
@@ -44,7 +44,7 @@ export const CHART = {
       ['road', 'Harbour Bridge', 15, [-1500, 1280, -2597, 2680, -2629, 2684, -2993, 2606, -3538, 2454, -3579, 2460, -3650, 2500]],
     ] },
   ravipura: {
-    box: [-2740, -1400, 3090, 2440],
+    box: [-2740, -1400, 3090, 2440], at: [300, -1022],
     masts: [['riverside', 'Riverside', -25, 83], ['sunfield', 'Sunfield', 1202, 1715], ['bazaar', 'Lamp Bazaar', -1544, 725], ['airfield', 'The Airfield', -4468, 1646], ['dyers', 'Dyers Steps', 1741, -1005], ['oldcity', 'The Old City', -141, -995], ['cantonment', 'Cantonment', -1309, -1180], ['glassworks', 'Glassworks', 1242, 991], ['p0', 'Suryagaon', 112, 4294], ['p1', 'Khetri Wells', -6496, 691], ['p2', 'Banjar', -3457, -4450], ['p3', 'Dhara', 3628, -4804], ['p4', 'Rohini Fort', 154, -2062], ['p5', 'The Sun Fields', 4906, -1392]],
     names: [['The Old City', -61, -989, 0], ['Glassworks', 1213, 788, 0], ['Sunfield', -30, 1765, 0], ['Dyers Steps', 1854, -965, 0], ['Cantonment', -1557, -1034, 0], ['Riverside', -355, 18, 0], ['Lamp Bazaar', -1506, 725, 0], ['The Airfield', -4635, 1642, 0], ['Suryagaon', 100, 4300, 1], ['Khetri Wells', -6500, 700, 1], ['Banjar', -3500, -4400, 1], ['Dhara', 3600, -4850, 1], ['Rohini Fort', 100, -1950, 1], ['The Sun Fields', 4900, -1400, 1]],
     ways: [
