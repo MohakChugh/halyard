@@ -121,7 +121,7 @@ vec3 nightLight(vec3 P,vec3 N,float near){ if(uNight<.01) return vec3(0); GRID(P
 #ifdef LAND
  float h=max(0.0,P.y-gnd(P.xz)-5.0),in1=inWorld(worldUV(P.xz),.05); e*=in1; e+=vec3(.040,.036,.034)*(mix(.24,1.0,uPow)*(in1-1.0)*exp(-h*.024));
 #else
- float h=max(0.0,P.y-5.0);
+ float d=P.x>886.0&&P.x<1550.0?abs(P.z-1480.0)<14.0?26.0:abs(P.z+1560.0)<14.0?30.0:0.0:0.0,h=P.y<d-1.0?99.0:max(0.0,P.y-d-5.0); /* the decks of the two bridges have lamps of their own (street.js), whose light stays up there */
 #endif
  return (e*uPow*exp(-h*.16)+vec3(.040,.036,.034)*mix(.24,1.0,uPow)*exp(-h*.024))*(.65+.35*max(N.y,0.0)+.25*max(-N.y,0.0))*uNight; } vec3 nightLight(vec3 P,vec3 N){ return nightLight(P,N,0.0); }
 // lamplight from sodium (0) over warm white (.5) to daylight (1), equally bright
