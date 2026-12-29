@@ -1,5 +1,16 @@
-// More to see in Carillon and on the moors and cliffs round it. What the four moments mean: ./index.js. The places themselves are in carillon_*.js
-import { rng } from '../../core/util.js'; import './carillon_prefabs.js'; import { boards } from './carillon_boards.js'; import { readWalls, town } from './carillon_town.js';
+// What Carillon has besides its houses: life in the streets and yards (carillon_town.js) and the places worth a trip (one file each). Nothing here draws lots from the old rows, so that masts, finds and missions stay where they are.
+import { rng } from '../../core/util.js';
+import './carillon_prefabs.js';
+import { boards } from './carillon_boards.js';
+import { drawLarge } from './carillon_kit.js';
+import { readWalls, town } from './carillon_town.js';
+import grumble from './carillon_grumble.js';
+const SITES = [grumble];
 export default { boards,
-  build(c) { const { C } = c, R0 = C.R, r0 = c.R; /* own dice: nothing of the old town may move */ C.R = c.R = rng(52977); c.cr = { walls: readWalls(C) }; C.R = R0; c.R = r0; },
-  street(st, c, ground) { town(st, c, ground, c.cr.walls); c.cr.walls = null; } };
+  // one after the other while the land is made: solids and what may not grow or stand there; lamps and people; what is drawn
+  build(c) { const { C } = c, R0 = C.R, r0 = c.R; C.R = c.R = rng(52977); c.cr = { walls: readWalls(C), sites: SITES.map(f => f()), more: [] }; for (const s of c.cr.sites) s.build(c); C.R = R0; c.R = r0; },
+  street(st, c, ground) { town(st, c, ground, c.cr.walls); c.cr.walls = null; for (const s of c.cr.sites) s.street?.(st, c, ground); },
+  dress(props, c) { for (const s of c.cr.sites) s.dress?.(props, c, c.cr.more); },
+  // while one plays: what moves there
+  live(G) { const { sites, more } = G.country.cr, L = sites.map(s => s.live?.(G)).filter(Boolean), see = () => { const p = G.P.camera.position; drawLarge(more, p.x, p.y, p.z); }; see();
+    return { paths: Object.assign({}, ...L.map(l => l.paths)), run: (id, g) => { for (const l of L) { const r = l.run?.(id, g); if (r) return r; } }, on: (id, n) => { for (const l of L) l.on?.(id, n); }, update: dt => { see(); for (const l of L) l.update?.(dt); } }; } };
