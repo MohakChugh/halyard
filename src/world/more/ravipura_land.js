@@ -24,7 +24,7 @@ const sq = (u, v, a, b = a) => max(abs(u) - a, abs(v) - b);
 // ---- all of it
 export function shape(L) { const M = new Mould(L), S = SITE;
   // the palace that goes down: level all around, then a pit. Its stairs and halls stand well clear of this ground
-  { const y = S.well[1], pit = (u, v) => max(abs(u), v, v < -46 ? 12 + (-46 - v) * 1.6 : 0); M.at(S.well, 130, (u, v, o) => { const q = pit(u, v); return lerp(q < 46 ? y - .4 - 5.6 * smooth(46, 30, q) - min(20, max(0, 30 - q) * 1.05) : y - .4, o, smooth(66, 104, max(abs(u), abs(v + 8)))); }); U.uCalm.value.set(S.well[0], S.well[2], 62, 0); M.pool(S.well, 40, y - 17.9, (u, v) => abs(u) < 25 && v < 25 && v > -45); }
+  { const y = S.well[1], pit = (u, v) => max(abs(u), v, v < -46 ? 12 + (-46 - v) * 1.6 : 0); M.at(S.well, 130, (u, v, o) => { const q = pit(u, v); return lerp(q < 46 ? y - .4 - 5.6 * smooth(46, 30, q) - min(20, max(0, 30 - q) * 1.05) : y - .4, o, smooth(66, 104, max(abs(u), abs(v + 8)))); }); U.uHush.value.set(S.well[0], S.well[2], 62, 0); M.pool(S.well, 40, y - 17.9, (u, v) => abs(u) < 25 && v < 25 && v > -45); }
   // dunes, with the hall of the drowned palace lying free in the lee of the highest
   { const [, y] = S.sand, R = 350; M.at(S.sand, R + 30, (u, v, o) => { const w = 1 - smooth(R * .74, R, hypot(u, v)); const h = lerp(o, y + dune(u, v), w), c = hypot(u - 166, v - 219), p = hypot(u - POOL[0], v - POOL[2]); /* a level place for the camp */ return c < 35 ? lerp(y + 3, h, max(smooth(22, 34, c), smooth(34, 26, p))) : h; }); M.pool([S.sand[0] + POOL[0], 0, S.sand[2] + POOL[2]], 30, y + POOL[1], () => 1); L.dunes = U.uSand.value.set(S.sand[0], S.sand[2], R, 1); }
   // the bed of the salt lake lies under its crust, and a low rim all round it hides where the crust ends
