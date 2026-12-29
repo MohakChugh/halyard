@@ -159,5 +159,4 @@ export class Pipeline {
   cars = []; // where cars with their lights on are this frame: x, y, z, yaw, half its length (whole part) and its lights (above .5: braking)
   fxDepth = { value: null }; near = .25;
  far = 27000; air = 0; /* 1: high above open country, where the picture may have more contrast */
-
 }
