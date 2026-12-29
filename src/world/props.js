@@ -78,10 +78,7 @@ ${SAND}#ifdef CAR
 #else
 #define PLATE vec2(.152,.076)
 #endif
-#define M17 false
 CARCODE
-#else
-#define M17 (m==17)
 #endif
 #ifdef SCAN
 SCANCODE#endif
@@ -108,11 +105,11 @@ void main(){ GRID(vP.xz) bool gone=vF<.99&&ign(gl_FragCoord.xy+7.0)>vF;
  else if(m==6){ vec4 g=texture(tLeaf,vU,-1.0); float Lm=max(0.0,log2(max(max(fwidth(vU.x)*1024.0,fwidth(vU.y)*512.0),1.0))),a=g.a*(1.0+.10*Lm); vec4 ln=texture(tNoise,vU*vec2(3.4,1.7)+vC.w*7.3+v); a-=smoothstep(.50,.64,ln.g*.6+ln.b*.4)*.95*smoothstep(.2,1.6,Lm); gone=gone||a<mix(.42,.10+.80*ign(gl_FragCoord.xy+13.0),smoothstep(.6,2.4,Lm)); float h=hash11(v*91.0+vI.z); vec3 au=h<.26?vec3(1.05,.52,.12):h<.50?vec3(1.05,.80,.22):h<.62?vec3(.86,.20,.09):h<.78?vec3(.66,.46,.20):vec3(.50,.66,.26); vec3 gr=mix(vec3(.62,.86,.50),vec3(.98,.94,.46),h); vec3 b=g.rgb*g.rgb; float lb=luma(b); s.alb=vU.x>.5?mix(vec3(lb),b,.55)*au*.62:mix(vec3(lb),b,.80)*gr*.46; s.alb*=mix(.55,1.0,vC.r)*(.35+1.35*ln.r)*(.72+.56*fract(vC.w*37.0)); s.rough=.7; s.trans=.80; s.spec=.006; s.ao=vC.r*vC.r; vec3 fn=normalize(cross(dFdx(vP),dFdy(vP))); if(dot(fn,V)<0.0) fn=-fn; N=normalize(N+fn*.35*smoothstep(120.0,20.0,dist)+(texture(tNoise,vU*vec2(11.0,5.5)+vC.w*3.1,-1.0).rgb-.5)*1.5); s.N=N; s.sh=max(sunShadow(vP+uSun*1.0,uSun),.14*farShadow(vP+vec3(0,3,0)))*mix(.45,1.0,vC.r); }
  else if(m==18){ float k=texture(tNoise,vec2(vU.x*1.6,vU.y*.22+v)).r; s.alb*=.75+1.2*k*k*1.6; s.rough=.95; }
  else if(m==19){ bool hd=vC.b>.5; float on=step(.02,v),x=fract(vU.x*.60)-.5,d=length(vec2(x*1.25,(vU.y-.56)*.80)); if(hd){ float ring=smoothstep(.36,.33,d)-smoothstep(.27,.24,d),drl=smoothstep(.11,.05,abs(vU.y-.13)); s.alb=vec3(.03)+ring*.35+drl*.3; s.metal=.5; s.emi=vec3(1.0,.96,.90)*(drl*on*mix(1.4,4.0,lit)+smoothstep(.24,.08,d)*on*lit*22.0); } else { float b=smoothstep(.34,.22,abs(vU.y-.5)); s.alb=vec3(.26,.010,.008)*(.6+.5*step(.5,fract(vU.x*3.0))); s.emi=vec3(1.0,.028,.012)*(b*on*mix(.25,2.6,lit)); } s.rough=.12; clear=1.0; }
- else if(m==8||M17){ clear=1.0; float ar=9.0,rg=.30;
+ else if(m==8){ clear=1.0; float rg=.30;
 #ifdef CAR
   s.metal*=.55; rg=mix(.42,.34,vK.x);
 #endif
-  if(m==17){ ar=length(vU); gone=gone||ar<1.0; } s.alb*=.92+.12*nz.r; float dirt=smoothstep(.50,.12,vL.y)*.45+nz.g*.10; s.alb=mix(s.alb,vec3(.10,.09,.08),dirt*.6); s.rough=mix(rg,.6,dirt); clear*=1.0-dirt*.7; if(ar<1.05||vK.y<.5&&m==17){ s.alb=vec3(.022); s.rough=.6; clear=.15; } }
+  s.alb*=.92+.12*nz.r; float dirt=smoothstep(.50,.12,vL.y)*.45+nz.g*.10; s.alb=mix(s.alb,vec3(.10,.09,.08),dirt*.6); s.rough=mix(rg,.6,dirt); clear*=1.0-dirt*.7; }
  else if(m==9){ vec2 q=(abs(N.y)>.7?vL.xz:vec2(vL.x+vL.z*.97,vL.y))+v*9.0; vec4 a=texture(tNoise,q*vec2(.35,.22)),b=texture(tNoise,q*vec2(2.3,.8)+.3); float r=smoothstep(.60,.70,a.r*.45+b.g*.50+.09*smoothstep(.7,.0,vL.y)); s.alb*=(.74+.4*a.g)*(.86+.28*b.r); s.alb=mix(s.alb,vec3(.16,.070,.032)*(.5+b.b),r*.55); s.metal*=1.0-r; s.rough=mix(s.rough,.85,r*.7); }
  else if(m==10){ vec2 b=vU/vec2(.225,.075); b.x+=.5*mod(floor(b.y),2.0); vec2 e=min(fract(b),1.0-fract(b))*vec2(.225,.075); float w=fwidth(vU.y); s.alb*=.6+.7*hash12(floor(b)); s.alb=mix(vec3(.30,.28,.25),s.alb,smoothstep(.003,.009+w,min(e.x,e.y)+w*.6)); }
  else if(m==20){ vec3 w=abs(N); vec2 q=w.y>.7?vP.xz:w.x>w.z?vP.zy:vP.xy; vec2 b=q/vec2(1.7,.78); b.x+=.5*mod(floor(b.y),2.0); vec2 e=min(fract(b),1.0-fract(b))*vec2(1.7,.78); float fw=fwidth(q.y); float one=step(.5,vK.z); /* a single slab: no joints of its own */ vec4 mc=texture(tNoise,q*.021); s.alb*=mix(.62+.55*hash12(floor(b)),.95,one)*(.66+.55*mc.r)*(.8+.35*texture(tNoise,q*.4).g); s.alb*=mix(mix(.45,1.0,smoothstep(.012,.05+fw,min(e.x,e.y)+fw*.7)),1.0,one); s.alb*=1.0-.45*smoothstep(.5,.85,texture(tNoise,vec2(q.x*.23,q.y*.018)).b); s.alb=mix(s.alb,vec3(.045,.05,.035),smoothstep(3.0,-1.0,vP.y)*.8); s.rough=.9; }
