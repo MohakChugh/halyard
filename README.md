@@ -126,6 +126,7 @@ Where things are:
 - `src/game/quests.js`, `src/game/jobs.js`, `src/game/tales/`: the stories, side jobs and trials
 - `src/game/foes.js`, `src/game/bosses.js`: the enemies; `src/game/drive.js`: everything with a steering wheel
 - `src/world/city.js`: how New Meridian is built; `src/world/lands/`: the other cities, their country, railways, trees and landmarks
+- `src/main.js`: what there is once, what belongs to the city that is open, and how the next one takes its place while the game runs; `src/world/swap.js` takes all that a city leaves behind out of the memory
 - `src/game/hints.js`, `src/game/cheats.js`: what to say to somebody who is stuck, and the codes
 - `src/game/assist.js`: the orange button; `src/ui/touch.js`: the touch controls; `src/ui/pick.js`: the choice of hero and city
 - `src/render/`: light, sky, water and picture; `src/render/squeeze.js` packs the textures on the graphics chip while the game loads
@@ -144,6 +145,7 @@ node test/app.mjs                     comes back, also without a connection, aft
 node test/play.mjs [group ...]        plays the real game with keys, gamepad and thumbs
 node test/heroes.mjs [hero ...]       moves and fights with the four other heroes
 node test/lands.mjs [city ...]        towns, hills, water, people, traffic and maps of the four other cities
+node test/world.mjs [touch] [hero]    from city to city without a new page, 28 times, with every hero; the memory stays level
 node test/drive.mjs [city ...]        gets into everything that moves, drives it and gets out
 node test/foes.mjs, boss.mjs          every kind of enemy, and the four bosses
 node test/race.mjs                    every race, with a pilot who uses the real controls
