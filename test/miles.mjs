@@ -92,16 +92,17 @@ const look = async L => {
       for (const l of G.here.ways?.list ?? []) if (l.kind === 'road') for (let s = 0; s < l.len; s += 20) { G.here.ways.pos(l, s, 0, q); if (Math.hypot(q.x - x, q.y - y, q.z - z) < r) road += 20; }
       o.fast++; if (near || (m.from ? C.water(m.from[0], m.from[1]) > -90 : road < (m.when === 'fast' ? 600 : m.from ? 0 : 100))) o.folk.push(`${m.id} (${near} people, ${road} m of road)`);
     }
-    // within the map, and with something to stand on inside its circle, not deep in a hill
+    // within the map, and with something to stand on inside its circle (at the end of a jetty that is beside its middle), not deep in a hill
     if (m.at) {
-      const [x, y, z, r] = m.at, g = C.floor(x, z, y + r).y;
+      const [x, y, z, r] = m.at, q = Math.min(r * .7, 2), g = Math.max(...[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => C.floor(x + (i && q * Math.sin(i * .785)), z + (i && q * Math.cos(i * .785)), y + r).y));
       if (x < x0 || x > x1 || z < z0 || z > z1 || g < y - r || C.base(x, z) > y + r) o.out.push(`${m.id} (${f(m.at)}, ground ${g.toFixed(1)})`);
     }
     // what names no spot of its own: the game looks for a free one beside it, and so does this
     const to = m.to ?? (m.when === 'done' ? G.explore.stand([, ...m.at.slice(0, 3), 0, 0]) : null);
     if (!to) { if (m.when === 'done') o.fall.push(m.id + ': nowhere to stand beside it'); continue; }
-    // set down there: a moment later still there, dry, on both feet, with room around, and no wall in front of the nose
-    o.n++; const [x, y, z, a = 0] = to; G.place([x, y, z], a); G.skip(1.6); await wait(4);
+    // set down there: a moment later still there, dry, on both feet, with room around, and no wall in front of the nose.
+    // Railings, trees and cars push only once a picture has looked for those nearby, so a few pictures come first
+    o.n++; const [x, y, z, a = 0] = to; G.place([x, y, z], a); await wait(4); G.skip(1.6); await wait(4);
     const d = Math.hypot(S.p.x - x, S.p.z - z), h = S.feet - y, no = [];
     if (d > 2.5 || Math.abs(h) > 1.2) no.push(`went ${d.toFixed(1)} m away and ${h.toFixed(1)} m up`);
     // what carries somebody can be wider than what is drawn: nobody may stand on air. The legs hide some of the eight points, and a ledge may end beside a foot
