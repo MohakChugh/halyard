@@ -125,9 +125,9 @@ async function boot() {
     try { await fetchAll(want(id, who), (k, b, all) => bar(got = k * (all ? .4 : .1), 'Opening the city')); } catch { G.busy = false; if (how.veil) veil.hide(); else ui.pick.lost(to); return false; }
     try { how.left = how.veil ? G.explore.over() : null; { const s = shut; shut = null; /* nothing may lead back to the old land, or its memory stays taken while the new one is made */ s(); } save.all.who = who; save.all.where = to; save.view(who, to); save.put(); if (asked && !TEST) try { history.replaceState(null, '', ui.pick.bare()); } catch { /* a page out of a file may not */ } await step(0); swap.clear(); swap.shade(!!id); await step(.02);
       const painted = paint(id, pack); painted.catch(() => { });
-      await new Promise((done, no) => open(id, who, pack, painted, { ...how, done }).catch(no)); swap.settle(); if (how.veil) await G.border.arrive(how); G.crossed = performance.now() - t0; /* ms */
+      await new Promise((done, no) => open(id, who, pack, painted, Object.assign(how, { done })).catch(no)); swap.settle(); if (how.veil) await G.border.arrive(how); G.crossed = performance.now() - t0; /* ms */
     } catch (e) { console.error(e.stack || e); return how.veil ? Border.prototype.reload.call({ G }, to, how) : ui.pick.away(); } G.busy = false; return true; };
-  if (came) { await new Promise((done, no) => open(id, who, pack, painted, { ...came.how, anew: 1, done }).catch(no)); await G.border.arrive(came.how); } else await open(id, who, pack, painted);
+  if (came) { await new Promise((done, no) => open(id, who, pack, painted, Object.assign(came.how, { anew: 1, done })).catch(no)); await G.border.arrive(came.how); } else await open(id, who, pack, painted);
   for (const k of ['pointerdown', 'keydown']) addEventListener(k, () => audio.start(), { once: true });
 }
 boot().catch(e => { console.error(e.stack || e); G.ui?.fail('Something broke while loading: ' + e.message); G.ready = true; });
