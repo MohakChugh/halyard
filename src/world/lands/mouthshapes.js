@@ -41,6 +41,9 @@ export const weep = (b, x, y, z, wet) => {
   }
 };
 
+// the stone that lies under the arch beside the way: it closes the ground between the lining, the first kerb and the jamb
+const sill = (b, h, tint) => { b.scan('granite', tint, { wear: .9, moss: .3 }); for (const s of SIDES) { const x = [s * (h + .005), s * (h + WALL)].sort((p, q) => p - q); slab(b, x[0], -.4, -.3, x[1], .1, 1.1, .02, 'b'); } };
+
 // ---- gates of cut stone. P: the pens (a function each), and how the pieces are shaped
 function masonry(b, h, far, P) {
   const w = h + WALL, a = w - .12, k = h > 3 ? 1 : .82, X = w + 5.2, Z = .5, S = steps(h), R = rng(round(h * 10) + 7), top = 7.55, pier = w + 2.9 * k;
@@ -52,6 +55,7 @@ function masonry(b, h, far, P) {
   const n = h > 3 ? 21 : 15, T = even(a, n), mid = n >> 1;
   for (let i = 0; i < n; i++) { const key = i === mid, d = key ? P.deep + .42 : P.long(i, R); P.ring(b, i, R()); wedge(b, a, T[i], T[i + 1], 0, d, -.25, Z + (key ? .30 : P.proud), P.cut); if (P.inner) P.inner(b, a, T[i], T[i + 1], i, n); }
   for (const s of SIDES) { const m = 7, y = SPRING / m; for (let i = 0; i < m; i++) { P.ring(b, i + 40, R()); const d = i ? P.long(i, R) : P.deep + .22; stone(b, [[s * a, i * y], [s * (a + d), i * y], [s * (a + d), (i + 1) * y], [s * a, (i + 1) * y]], -.25, Z + (i ? P.proud : .24), P.cut); } P.ring(b, 60, .5); stone(b, [[s * a, -1.6], [s * (a + P.deep + .22), -1.6], [s * (a + P.deep + .22), 0], [s * a, 0]], -.25, Z + .24, .02); }
+  sill(b, h, 0xa8a69f);
   // piers that carry the cornice, on a plinth
   for (const s of SIDES) { const x = s * pier, f = Z + .36; P.trim(b, 2); slab(b, x - .72, -2.5, .2, x + .72, .55, f + .14, .03, 'kb'); for (let i = 0, y = .55; y < top - .05; i++) { const e = min(top, y + (i & 1 ? .42 : .62)), g = i & 1 ? .03 : 0; slab(b, x - .56 + g, y + .004, .2, x + .56 - g, e - .004, f - g, P.cut, 'kbt'); y = e; } }
   P.trim(b, 3); for (const s of SIDES) { row(b, ...[s * (a + P.deep + .3), s * (pier - .74)].sort((p, q) => p - q), 1.3, -2.5, .5, .2, Z + .1, .03, 'kb'); row(b, ...[s * (pier + .74), s * X].sort((p, q) => p - q), 1.3, -2.5, .5, .2, Z + .1, .03, 'kb'); }
@@ -107,7 +111,8 @@ function cast(b, h, far) {
   C(0xaeb0ac, { wear: .8, moss: .15 }); for (const s of SIDES) { for (const x of [w + 1.6, w + 4.9]) slab(b, s * x - .14, -2.5, .2, s * x + .14, 8.1, Z + .42, .03, 'kbt'); for (const [x0, , y] of S.slice(1)) slab(b, s * x0 - .13, -2.5, .1, s * x0 + .13, y, .62, .03, 'kbt'); }
   for (const s of SIDES) { const x = s * (w + 3.25); b.scan('paintedMetal', 0x5d666a, { wear: .7 }); for (const [y0, y1] of [[4.9, 6.9]]) { slab(b, x - 1.1, y0, Z - .02, x + 1.1, y0 + .09, Z + .12, .01, 'k'); slab(b, x - 1.1, y1 - .09, Z - .02, x + 1.1, y1, Z + .12, .01, 'k'); for (const e of SIDES) slab(b, x + e * 1.055 - .045, y0, Z - .02, x + e * 1.055 + .045, y1, Z + .12, .01, 'k'); for (let y = y0 + .16; y < y1 - .12; y += .13) b.quad([x - 1.02, y, Z + .1], [x + 1.02, y, Z + .1], [x + 1.02, y + .1, Z + .02], [x - 1.02, y + .1, Z + .02], undefined, [0, .6, .8]); b.s(0x07090a, 1); b.quad([x - 1.05, y0, Z + .008], [x + 1.05, y0, Z + .008], [x + 1.05, y1, Z + .008], [x - 1.05, y1, Z + .008], undefined, [0, 0, 1]); } }
   { const x = w + 3.25; b.scan('paintedMetal', 0x2f5a57, { wear: .8 }); slab(b, x - .52, .02, Z - .02, x + .52, 2.16, Z + .05, .012, 'k'); b.s(0x24282a, .5, .6, M.metal); for (const e of SIDES) slab(b, x + e * .57 - .05, 0, Z - .02, x + e * .57 + .05, 2.26, Z + .09, .01, 'k'); slab(b, x - .62, 2.16, Z - .02, x + .62, 2.27, Z + .09, .01, 'k'); tube(b, [[x - .36, 1.02, Z + .05], [x - .36, 1.02, Z + .13], [x - .22, 1.02, Z + .13]], .012, 6); for (const y of [.35, 1.08, 1.85]) slab(b, x + .46, y - .06, Z + .04, x + .53, y + .06, Z + .075, .006, 'k'); b.s(0xc9ccc8, .5); b.quad([x - .2, 1.42, Z + .056], [x + .2, 1.42, Z + .056], [x + .2, 1.7, Z + .056], [x - .2, 1.7, Z + .056], undefined, [0, 0, 1]); }
-  b.s(0xe6fbff, .3, 0, M.neon); for (let i = foot.length; i < foot.length + n; i++) { const p = way[i], q = way[i + 1], [u, v] = nor(i), z = (lip(p[1]) + .1) * .8, e = (o, c) => [o[0] + u * -.012, o[1] + v * -.012, z + c]; b.quad(e(p, -.05), e(p, .05), e(q, .05), e(q, -.05), undefined, [-u, -v, 0]); }
+  b.s(0xe6fbff, .3, 0, M.neon); for (let i = foot.length; i < foot.length + n; i++) { const p = way[i], q = way[i + 1], [u, v] = nor(i), e = (o, c) => [o[0] + u * -.012, o[1] + v * -.012, (lip(o[1]) + .1) * .8 + c]; b.quad(e(p, -.05), e(p, .05), e(q, .05), e(q, -.05), undefined, [-u, -v, 0]); }
+  sill(b, h, 0xa6a8a4);
   // yellow and black where a lorry would touch it
   for (const s of SIDES) for (let i = 0; i < 9; i++) { b.scan('paintedMetal', i & 1 ? 0xd9a21a : 0x1b1c1e, { wear: .9 }); const y = .1 + i * .26, p = (d, h) => [s * (a + d), h, lip(h) + .006]; b.quad(p(.17, y), p(.43, y), p(.43, y + .26), p(.17, y + .26), undefined, [0, 0, 1]); }
   // the panel that carries the name, on the front of the trough

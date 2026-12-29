@@ -45,6 +45,7 @@ float billow(vec2 q){ return uFog.z*((vnoise(q*.0062+uTime*.012)-.5)*3.4+(vnoise
 #else
  D=min(D,5200.0);
 #endif
+ /* no daylight falls on the dust in a tunnel: of the way to a point in there only the part before the mouth counts */ if(uBoreB.y>0.0&&z<1.0){ vec2 e=uCam.xz+d.xz*D-uBore.xy; float a=-dot(e,uBore.zw),a0=-dot(uCam.xz-uBore.xy,uBore.zw); if(a>0.0&&a<uBoreB.w+3.0&&uCam.y+d.y*D<uBoreB.x+7.0&&abs(dot(e,vec2(uBore.w,-uBore.z)))<uBoreB.y+a*.25) D*=a0>0.0?0.0:a0/(a0-a); }
  float c=dot(d,uSun),ph=mix(hg(c,.76),hg(c,.22),.52); vec3 up=irr(vec3(0,1,0))/PI; vec3 hz=skyGas(normalize(vec3(d.x,max(d.y,.03)+.02,d.z))); float T=1.0; vec3 L=vec3(0); float j=ign(gl_FragCoord.xy); float b=.000105*uHaze+uRain*.0005,cs=1.0,lo=1.4; float t0=0.0;
 #ifdef LAND
  b+=.000105*(uAer.x-1.0); lo=.9; /* the air over the open country is clearer than that over a city */

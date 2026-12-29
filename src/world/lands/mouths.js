@@ -95,11 +95,11 @@ function sheet(id, mouths, name) {
 export function signs(id, all, name) {
   const pos = [], uv = [], nor = [], n = all.length, plate = (m, y, z, w, h, u0, v0, u1, v1) => { const P = (a, b) => [m.x + m.tz * a + m.tx * z, m.y + b, m.z - m.tx * a + m.tz * z], c = [P(-w / 2, y - h / 2), P(w / 2, y - h / 2), P(w / 2, y + h / 2), P(-w / 2, y + h / 2)], t = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]; for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(...c[i]); uv.push(...t[i]); nor.push(m.tx, 0, m.tz); } };
   return {
-    board: (i, m) => plate(m, 3.05, .075, 4.2, 1.6, 0, 1 - (i + 1) / n, BOARD / W, 1 - i / n), plaque: (i, m, y, z, w = 3.6) => plate(m, y, z, w, w / 3, BOARD / W, 1 - (i + 125 / ROW) / n, 1, 1 - (i + 8 / ROW) / n),
+    board: (i, m) => plate(m, 3.05, .09, 4.2, 1.6, 0, 1 - (i + 1) / n, BOARD / W, 1 - i / n), plaque: (i, m, y, z, w = 3.6) => plate(m, y, z, w, w / 3, BOARD / W, 1 - (i + 125 / ROW) / n, 1, 1 - (i + 8 / ROW) / n),
     done(P) {
       const geo = new THREE.BufferGeometry(); for (const [k, a, q] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2]]) geo.setAttribute(k, new THREE.BufferAttribute(new Float32Array(a), q)); geo.computeBoundingSphere();
       const neon = id === 'hanlu', s = surface({ uniforms: { tSign: { value: sheet(id, all, name) } }, defines: { INK: neon ? 'vec3(.86)' : 'vec3(.05,.045,.04)', GLOW: neon ? 'vec3(.62,.72,.74)' : 'vec3(0)' }, vs: 'in vec3 position,normal; in vec2 uv; out vec3 vP,vN; out vec2 vT; vec3 place(){ vP=position; vN=normal; vT=uv; return vP; }', fs: SIGNFS });
-      for (const [scene, mat] of [[P.scene, s.main], [P.env, s.env]]) { const o = new THREE.Mesh(geo, mat); o.renderOrder = 6; scene.add(o); }
+      for (const [scene, mat] of [[P.scene, s.main], [P.env, s.env]]) { Object.assign(mat, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }); /* it lies close in front of a panel */ const o = new THREE.Mesh(geo, mat); o.renderOrder = 6; scene.add(o); }
     },
   };
 }
@@ -125,7 +125,7 @@ export function gates(P, country, st, name) {
     // the board: on the right of those who go in, with a lamp of its own
     if (m.to) { const b = put('mouthsign', m, road ? 74 : 62, h + 3.1, 0, { free: 1 }); S.board(row, b); own(b.x + b.tx * 1.1, b.y + 4.1, b.z + b.tz * 1.1, .35, 9); }
     // the banks are green again
-    for (let i = 0; i < 46; i++) { const s = R() < .5 ? -1 : 1, u = 1.5 + 70 * R() ** 1.4, t = s * (h + 5.5 + 13 * R()); front(ways, m, u, t, q); if (land.water(q.x, q.z) > -90 || ways.at(q.x, q.z, 1e9, 1.5)) continue; st.shrubs.push([q.x, land.h(q.x, q.z), q.z, R() < .16 ? 'rock' : B[floor(R() * 4)], .5 + .7 * R()]); }
+    for (let i = 0; i < 46; i++) { const s = R() < .5 ? -1 : 1, u = 1.5 + 70 * R() ** 1.4, t = s * (h + 5.5 + 13 * R()); front(ways, m, u, t, q); if (land.water(q.x, q.z) > -90 || ways.at(q.x, q.z, 1e9, 1.5)) continue; st.shrubs.push([q.x, land.h(q.x, q.z), q.z, R() < .16 ? 'rock' + floor(R() * 7) : B[floor(R() * 4)], .5 + .7 * R()]); }
   });
   S.done(P);
   return all.filter(m => m.to);

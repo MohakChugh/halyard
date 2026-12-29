@@ -25,3 +25,11 @@ test('roads and railways into other lands start and end where the chart says', a
 test('whichever way one leaves a land, another one lies ahead', () => {
   for (const id in PLACE) { const e = EDGE[id]; for (let a = 0; a < 6.28; a += .1) { const n = beyond(id, (e[0] + e[2]) / 2 + Math.cos(a) * 6900, (e[1] + e[3]) / 2 + Math.sin(a) * 6900, Math.cos(a), Math.sin(a)); assert.ok(n.to in PLACE && n.to !== id, id); const t = EDGE[n.to]; assert.ok(n.x > t[0] && n.x < t[2] && n.z > t[1] && n.z < t[3], `${id} to ${n.to}`); } }
 });
+test('The Tube of New Meridian: all of it can be drawn and is solid, and its road goes from the last avenue to where the crossing begins', async () => {
+  const { theTube, tubeWay } = await import('../src/world/more/meridian_tube.js'), { TUBE } = await import('../src/world/atlas.js'), { PREFABS } = await import('../src/world/prefabs.js'), { GB } = await import('../src/world/ground.js');
+  const prisms = [], city = { perch: [], props: [], prism(poly, y0, y1, o = {}) { assert.ok(y1 > y0 && poly.flat().every(Number.isFinite)); const p = { poly, y0, y1, ...o }; prisms.push(p); return p; }, prop(...a) { this.props.push(a); } }; theTube({ city });
+  let n = 0; for (const s of city.plots) for (const k of ['b', 'f', 'g']) { assert.ok(s[k].P.every(Number.isFinite), s.id + ' ' + k); n += s[k].I.length / 3; } assert.ok(n > 20000 && n < 70000, n + ' triangles'); assert.ok(prisms.length > 150); for (const [name] of city.props) assert.ok(PREFABS[name], name);
+  // nothing solid stands in the lanes, from the avenue to where one is over
+  for (let u = 20; u > -90; u -= 2) for (const t of [-3, 0, 3]) { const x = TUBE.x + TUBE.tx * u, z = TUBE.z + t; assert.ok(!prisms.some(({ poly, y0, y1 }) => y0 < 3.5 && y1 > .5 && poly.reduce((i, [ax, az], k) => { const [bx, bz] = poly[(k + 1) % poly.length]; return (az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax ? !i : i; }, false)), `${u} m before the mouth`); }
+  const g = new GB(); tubeWay(g); const xs = g.p.filter((_, i) => i % 3 === 0); assert.ok(xs.every(Number.isFinite) && Math.max(...xs) > TUBE.x + 140 && Math.min(...xs) < 2540);
+});

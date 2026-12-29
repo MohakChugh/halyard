@@ -38,7 +38,7 @@ export const port = (id, x, z, dx, dz) => { const l = Math.hypot(dx, dz) || 1, [
 export const LINKS = [
   [['hanlu', 'Pass Road', 6481, -666], ['ravipura', 'Field Road', -6258, -4478]],
   [['hanlu', 'Coast Road', 4576, 5752], ['carillon', 'North Road', 1578, -8101]],
-  [['hanlu', 'Valley Road', -5939, -1601], ['meridian', 'The Tube', 2560, 300]],
+  [['hanlu', 'Valley Road', -5939, -1601], ['meridian', 'The Tube', 2562, 504]],
   [['valdorne', 'River Road', -6384, 558], ['carillon', 'Cliff Road', 5595, -8066]],
   [['valdorne', 'South Road', 6706, 1374], ['ravipura', 'Tower Road', 5527, -1000]],
   [['valdorne', 'Lake Road', 5762, -815], ['ravipura', 'Hill Road', 4837, -1897]],
@@ -46,3 +46,5 @@ export const LINKS = [
 ];
 // where a way of a land leads to: the land, the way there, and how many metres lie between the two mouths
 export const link = (id, way) => { for (const l of LINKS) for (const k of [0, 1]) { const [a, w, x, z] = l[k], [b, on, u, v] = l[1 - k]; if (a === id && w === way) return { to: b, on, far: apart(a, x, z, b, u, v), at: [u, v] }; } return null; };
+// New Meridian has no roads into the country (lands/ways.js); its only one goes under the sea, through a tunnel that has everything the mouths in there have: the middle of the road where it begins (x, y, z), out of it (t), across it (n, d), half the road (h), how far in it goes (deep), and where it leads
+export const TUBE = { way: 'The Tube', x: 2562, y: .012, z: 504, tx: -1, tz: 0, nx: 0, nz: -1, d: 1, s: 0, h: 4.5, deep: 148, ...link('meridian', 'The Tube') };

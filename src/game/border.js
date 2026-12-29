@@ -38,7 +38,7 @@ export class Border {
     const near = free && d < far, reach = clamp(sp * 7, 240, 1100), goal = free ? .999 * smooth(reach, 0, max(0, d)) : 0;
     if (near && (this.t -= dt) <= 0) { this.t = .5; this.next = this.to(o.x + hx * max(0, d), o.z + hz * max(0, d), hx, hz, kind); }
     if (!near) this.t = 0; else if (!this.on) { G.veil.ready(); G.ahead?.(this.next.to); }
-    if (g && here.open) this.tell(g.to, max(0, this.left) + g.far); else this.tell(near && this.next ? this.next.to : null, near && this.next ? d + this.next.far : 0);
+    if (g && here.open) { this.next = g; /* main.js makes ready what lies behind it */ this.tell(g.to, max(0, this.left) + g.far); } else this.tell(near && this.next ? this.next.to : null, near && this.next ? d + this.next.far : 0);
     this.fog(goal, dt, kind); this.bank.update(dt, near, o.y, kind === 'air' || !!AIR[kind]);
     if (free && this.next && d < sp * .35) this.go(this.next, kind, sp);
   }
