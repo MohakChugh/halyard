@@ -51,7 +51,7 @@ export class Site {
   rails(a, c, h) { const [ax, ay, az] = this.spot(...a), [bx, , bz] = this.spot(...c); (this.c.city.fences ??= []).push([(ax + bx) / 2, (az + bz) / 2, hypot(bx - ax, bz - az) / 2, .06, h, atan2(-(bz - az), bx - ax), 'rail', ay]); }
   // ---- when the props exist
   draw(props) {
-    const { b, f, g, x, y, z, yaw } = this, k = props.P.lod, fix = (q, near, far) => props.fixed(q, x, y, z, 0, 0, 0, near, far, yaw); this.near *= k; this.mid = g.n ? this.mid * k : this.far;
+    const { b, f, g, x, y, z, yaw } = this, k = props.P.lod, fix = (q, near, far) => props.fixed(q, x, y, z, 0, 0, 0, { yaw, near, far }); this.near *= k; this.mid = g.n ? this.mid * k : this.far;
     if (b.n) this.B = fix(b, 0, this.mid); if (f.n) this.F = fix(f, 0, this.near); if (g.n) this.G = fix(g, this.mid, this.far); this.b = this.f = this.g = null;
   }
 }
