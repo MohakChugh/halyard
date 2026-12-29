@@ -213,11 +213,11 @@ const map = ({ p, G, ok }) => ({
   // a story mission has to be finished or left first
   shut: async ({ pic, until, key }, touch) => { await until(`G.mode==='play' && !G.hop`, 3000, 'playing'); await G(`(()=>{ G.save.d.done={first:1}; G.quests.start('runaway'); })()`); await until(`G.quests.cur && !G.quests.cur.def.free`, 3000, 'a mission runs'); await p.waitForTimeout(400); await G(`G.setMode('pause')`); await p.waitForTimeout(250); await map({ p, G, ok }).show(`r.kind==='bus'`); const q = await map({ p, G, ok }).at(); for (let i = 0; i < 2; i++) { if (touch) await p.touchscreen.tap(...q); else await p.mouse.click(...q); await p.waitForTimeout(120); } ok(/Finish or leave the job first/.test(await p.innerText('#bmi')) && await G(`G.mode==='pause'`), 'nobody leaves a mission by the map, and the card says so'); await pic(touch ? 'ridest_busy' : 'rides_busy'); } });
 
-// hands for the giant map: arrived somewhere; the picture stands still; what the card says; where the sign of something is that q fulfils; something put u metres before the tunnel of a road, facing it
+// hands for the giant map: arrived somewhere; the picture stands still; what the card says; where the sign of something is that q fulfils; something put u metres before the tunnel of a road, facing its lane sixty metres further in
 const world = ({ p, G, until }) => ({
   there: (id, t) => until(`G.here.id==='${id}' && G.mode==='play' && !G.busy && !G.border.going`, 60000, t), still: `!G.ui.wm.trip`, card: async () => (await p.innerText('#bmi')).replace(/\n+/g, ' | '),
   spot: f => G(`(()=>{ const r=G.ui.bc.getBoundingClientRect(), s=G.ui.map.shown.find(([q,x,y])=>(${f}) && document.elementFromPoint(x+r.left,y+r.top)===G.ui.bc); return [s[1]+r.left,s[2]+r.top]; })()`),
-  at: (way, u, f) => `(()=>{ const g=G.here.gates.find(g=>g.way==='${way}'), o=G.here.ways.pose(g.l,g.s+g.d*${u},1.4,-g.d*g.h*.5,-g.d,{}); ${f} G.cam.yaw=o.yaw; })()`,
+  at: (way, u, f) => `(()=>{ const g=G.here.gates.find(g=>g.way==='${way}'), [o,q]=[${u},-60].map(u=>G.here.ways.pose(g.l,g.s+g.d*u,1.4,-g.d*g.h*.5,-g.d,{})); o.yaw=Math.atan2(q.x-o.x,q.z-o.z); ${f} G.cam.yaw=o.yaw; })()`,
 });
 
 const run = async (name, dpr = 1, w = 960, h = 540) => { const t0 = Date.now(), thumbs = ['touch', 'phone', 'thumbs', 'castt', 'doingst', 'exploret', 'ridest', 'worldt'].includes(name),

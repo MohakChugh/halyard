@@ -199,7 +199,7 @@ export class WorldMap {
       const own = l.id === 'meridian' ? all.mast : all.lands?.[l.id]?.mast; list.push(this.entry(l));
       for (const [id, n, x, z] of l.masts) {
         const on = G.roam || own?.[id], p = { id: `${l.id}_${id}`, icon: 'mast', x: x + l.dx, z: z + l.dz, y: 0, dim: on, name: `${n} mast`, sub: `${l.name}. ${on ? 'You can go there.' : 'Not synced yet.'}` };
-        if (on) p.jump = () => this.go(l, id); list.push(p);
+        p.jump = on ? () => this.go(l, id) : null; list.push(p);
       }
     }
   }
@@ -217,10 +217,11 @@ export class WorldMap {
     b.onclick = e => { const q = e.target.closest('button'); if (q) { q.blur(); this.show(+q.dataset.i); } };
   }
   lit() { for (const q of this.box.children) q.classList.toggle('on', +q.dataset.i === this.at); }
-  show(i) {
+  // keyed: somebody plays with keys or a gamepad, so the card says which one goes there
+  show(i, keyed) {
     const { chart: c } = this.G.ui, { lim } = this.map, l = this.all[i]; if (!this.w) this.tick(c.w, c.page.clientHeight, 0); /* a key came before the first picture */ this.at = l ? i : -1; this.lit(); if (l) this.G.ahead?.(l.id, 1); c.blip(); c.fly = null; c.aim = false;
-    c.sel = l && !l.home ? this.entry(l) : null; c.held = !!c.sel; c.said = 0; c.card(); if (!l) return this.fly(this.o[0] + W / 2, this.o[1] + H / 2, lim[4]);
-    const [x0, z0, x1, z1] = l.box; this.fly(l.cx, l.cz, min((this.w - 60) / (x1 - x0), (this.h - 90) / (z1 - z0)) * .92);
+    c.sel = l && !l.home ? this.entry(l) : null; c.held = c.sel ? keyed ? 2 : 1 : 0; c.said = 0; c.card(); if (!l) return this.fly(this.o[0] + W / 2, this.o[1] + H / 2, lim[4]);
+    const [x0, z0, x1, z1] = l.box; this.fly(l.cx, l.cz, max(1.1 * this.FAR /* the longest city in a small window */, min((this.w - 60) / (x1 - x0), (this.h - 90) / (z1 - z0)) * .92));
   }
   // The way there: out until both places are in the picture, across, and in again. The path is the one of van Wijk and Nuij, "Smooth and efficient zooming and panning"
   fly(x, z, k) {
@@ -236,7 +237,7 @@ export class WorldMap {
     t.t += dt / t.T; [v.x, v.z, v.k] = t.at(smooth(0, 1, t.t)); if (t.t >= 1) this.trip = null;
   }
   // all five one after the other, then the world, then from the start
-  step(d) { this.show((this.at + 1 + d + 6) % 6 - 1); }
-  key(e) { const n = !e.repeat && /^(Digit|Numpad)([0-5])$/.exec(e.code); if (n) this.show(+n[2] - 1); return !!n; }
+  step(d) { this.show((this.at + 1 + d + 6) % 6 - 1, true); }
+  key(e) { const n = !e.repeat && /^(Digit|Numpad)([0-5])$/.exec(e.code); if (n) this.show(+n[2] - 1, true); return !!n; }
   pad({ buttons: b }) { const d = b[15]?.pressed || b[13]?.pressed ? 1 : b[14]?.pressed || b[12]?.pressed ? -1 : 0; if (d && d !== this.hat) this.step(d); this.hat = d; }
 }

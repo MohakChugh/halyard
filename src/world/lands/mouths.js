@@ -4,7 +4,7 @@ import { EDGE, LINKS, link } from '../atlas.js';
 import { hypot } from '../../core/exact.js';
 import * as THREE from 'three';
 import { surface } from '../../render/mats.js';
-import { rng } from '../../core/util.js';
+import { rng, shed } from '../../core/util.js';
 import { atan2 } from '../../core/exact.js';
 import { SPAN, NH as N } from './geo.js';
 import { gate } from './mouthshapes.js';
@@ -88,7 +88,7 @@ function sheet(id, mouths, name) {
     g.globalAlpha = 1; g.fillStyle = '#000'; g.textAlign = 'center'; const x = (BOARD + W) / 2; say(m.to ? name(m.to) : m.l.name, x, 44, W - BOARD - 24, 60); say(m.to ? m.way : `${round(m.long)} m`, x, 98, W - BOARD - 70, 34); g.fillRect(x - 150, 97, 22, 3); g.fillRect(x + 128, 97, 22, 3);
     g.restore();
   });
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.onUpdate = shed; return t;
 }
 
 // the signs of a land: board() hangs the picture of a row on what carries it (mouthsign), plaque() puts the name over an arch, both in front of a place with a direction
