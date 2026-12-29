@@ -41,7 +41,7 @@ const visit = async (o, { line, home, app, js } = {}) => {
   if (home !== undefined) await c.addInitScript(v => { Object.defineProperty(Navigator.prototype, 'standalone', { get: () => v }); }, home);
   if (app) await c.addInitScript(() => { const m = matchMedia.bind(window); window.matchMedia = q => /standalone/.test(q) ? { matches: true, addEventListener() { } } : m(q); });
   if (js) await c.addInitScript(js);
-  p.on('pageerror', e => ok(false, 'error on the page: ' + e.message)); p.on('console', m => { if (loud(m) && !/Failed to load resource|due to access control|net::|ServiceWorker|service worker/i.test(m.text())) ok(false, 'said: ' + m.text().slice(0, 300)); });
+  p.on('pageerror', e => ok(false, 'error on the page: ' + e.message)); p.on('console', m => { if (loud(m) && !/Failed to load resource|due to access control|net::|ServiceWorker|service worker|reading the Blob argument/i.test(m.text()) /* the last: Safari's word for a page that is left while pictures are still being unpacked */) ok(false, 'said: ' + m.text().slice(0, 300)); });
   const G = s => p.evaluate(`(()=>{ const G=window.__game; return (${s}); })()`), until = (s, ms = 90000) => p.waitForFunction(`(()=>{ const G=window.__game; return !!(${s}); })()`, null, { timeout: ms, polling: 60 });
   const press = s => o.hasTouch ? p.tap(s) : p.click(s), shot = n => p.screenshot({ path: `shots/app_${kind}_${n}.jpg`, type: 'jpeg', quality: 85 }), says = () => G(`G.ui.stock.el?.querySelector('.txt').innerText.replace(/\\n+/g,' | ')`);
   const me = { c, p, G, until, press, shot, says,
@@ -61,7 +61,8 @@ const parts = {
     await p.goto(url); await until(`G?.ui?.m==='pick'`, 20000); await nap(700); ok(/Fetching everything, once: \d+ of \d+ MB/.test(await G(`document.querySelector('#pick .got')?.textContent`)), 'it begins to arrive while a hero is chosen');
     await pick(); await until(`G.ui.stock.up`, 9000).catch(() => { }); await nap(900); const t = await says(); ok(/NEW MERIDIAN.*\d+ of \d+ MB.*Only once/i.test(t ?? ''), `the page says how far it is: ${t?.split(' | ').slice(1, 4).join(' | ')}`); await shot('page');
     await title('first visit'); ok(!(await short()).length || await G('G.ui.stock.up'), 'before the game begins every city and hero is here'); const n = files().filter(f => !/clips/.test(f));
-    ok(!twice(n).length && !n.some(f => site.has(f.replace('.webp', '2.webp')) && !/\/(grass|bark|dirt|gravel)_/.test(f)), `${n.length} files, ${mb(n).toFixed(0)} MB, each once, the large pictures only ${twice(n).join(' ')}`);
+    const odd = [...twice(n), ...n.filter(f => /\.webp$/.test(f) && site.has(f.replace('.webp', '2.webp')) && !/\/(grass|bark|dirt|gravel)_/.test(f))];
+    ok(!odd.length, `${n.length} files, ${mb(n).toFixed(0)} MB, each once, the large pictures only ${odd.join(' ')}`);
     net.rate = 0; const z = await whole(); ok(z > 100 && !twice(files()).length, `then the films arrive: ${await G('G.ui.app.note')}`);
     net.log = []; await p.reload(); await title('second visit'); await nap(1500); ok(!files().length && !net.log.includes('/game.js'), 'nothing is downloaded again, only ' + [...new Set(net.log)].join(' '));
     cut(); await p.reload(); await title('without a connection'); ok(await G('G.ui.app.size') > 100e6, 'and it knows that it can'); await p.keyboard.press('Enter'); await until(`G.mode==='play' && !G.busy`); ok(true, 'it plays');
