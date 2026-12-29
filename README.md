@@ -42,6 +42,8 @@ There are two ways to play, side by side on the first page: the story, and **Exp
 
 Walk up and press F: cars, taxis, vans, trucks and buses, the auto-rickshaws of Ravipura, metros and mountain trains, speedboats, ferries, tugs and sailing boats, helicopters, jets, an airliner. The cable car takes you along. Trains can be ridden or driven. Press F again to get out, also in the air.
 
+The map shows where they are (Tab or M; on a phone, tap the small one). Pick a sign to go right up to it or to put the marker on it; the marker goes along when it moves. The legend switches kinds off and on.
+
 ## What you need
 
 - A computer with a keyboard and mouse or a gamepad, or a phone or tablet: there the touch controls come up by themselves.

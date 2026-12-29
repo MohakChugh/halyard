@@ -36,7 +36,7 @@ const LACE = `out vec4 o; float web(vec2 p,float n,float s){ vec2 q=p*n,i=floor(
 void main(){ vec2 p=vUv+vec2(sin(vUv.y*12.566+1.0)+.5*sin(vUv.y*31.416),sin(vUv.x*12.566)+.5*sin(vUv.x*25.133+2.0))*.018; o=vec4((1.0-smoothstep(.0,.42,web(p,6.0,1.0)))*.52+(1.0-smoothstep(.0,.45,web(p,14.0,2.0)))*.34+(1.0-smoothstep(.0,.55,web(p,37.0,3.0)))*.22); }`;
 const WAKE = `uniform sampler2D tS; uniform ivec2 uOff; uniform vec4 uB[${SHIPS}],uC[${SHIPS}]; uniform float uK,uFade; out vec4 o; vec4 T(ivec2 p){ return texelFetch(tS,clamp(p,ivec2(0),textureSize(tS,0)-1),0); }
 void main(){ ivec2 p=ivec2(gl_FragCoord.xy)+uOff; vec2 s=vec2(textureSize(tS,0)),z=min(gl_FragCoord.xy,s-gl_FragCoord.xy); vec4 c=T(p),a=T(p+ivec2(1,0))+T(p-ivec2(1,0))+T(p+ivec2(0,1))+T(p-ivec2(0,1)),b=T(p+ivec2(1,1))+T(p-ivec2(1,1))+T(p+ivec2(1,-1))+T(p-ivec2(1,-1));
- float h=c.r+(c.r-c.g)*.992+uK*(a.r*4.0+b.r-20.0*c.r)/6.0,f=mix(c.b,a.b*.25,.10)*uFade;
+ float h=c.r+(c.r-c.g)*.992+uK*(a.r*4.0+b.r-20.0*c.r)/6.0+.02*(a.r*.25-c.r),f=mix(c.b,a.b*.25,.10)*uFade;
  for(int i=0;i<${SHIPS};i++){ vec2 v=gl_FragCoord.xy-uB[i].xy,e=uB[i].zw; float t=clamp(dot(v,e)/max(dot(e,e),.01),-1.0,1.0),q=length(v-e*t)/max(uC[i].x,.01); q=max(0.0,1.0-q*q); h=mix(h,-uC[i].y*(t<-.5?.55:1.0),min(1.0,q*1.6)); f=max(f,min(1.0,q*2.0)*(uC[i].z*step(t,-.7)+uC[i].w)); }
  float m=smoothstep(1.0,24.0,min(z.x,z.y)); o=vec4(h*m,c.r*m,f*m,0); }`;
 const ZOOM = 'uniform sampler2D tS; uniform vec3 uZ; out vec4 o; void main(){ vec2 u=vUv*uZ.z+uZ.xy,m=abs(u-.5); o=max(m.x,m.y)<.5?textureLod(tS,u,0.0):vec4(0); }'; /* from high up the picture is four times as wide */

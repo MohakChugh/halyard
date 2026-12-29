@@ -227,7 +227,7 @@ export class Rides {
   places(kind, { L, W, H, m }, moves, p) {
     const o = [], both = (a, b, lo, hi) => o.push([a, b, lo, hi], [a, -b, lo, hi]);
     // on its own top, not on a quay or another boat that reaches over it; far from the middle it goes up and down
-    const deck = () => { for (const [a, b] of [...this.deck(p), ...[0, .3, -.3, .55, -.55].map(a => [m + a * L, 0])]) o.push([a, b, H - .35 - .06 * abs(a), H + .35 + .06 * abs(a), 1]); };
+    const deck = () => { const d = this.deck(p); for (const [a, b] of d.length ? d : [0, .3, -.3, .55, -.55].map(a => [m + a * L, 0])) o.push([a, b, H - .35 - .06 * abs(a), H + .35 + .06 * abs(a), 1]); };
     if (kind === 'car' || kind === 'bus' || kind === 'tuk') {
       for (const b of [.7, 1, 1.35]) for (const a of [.1, .45, -.35, .75, -.7]) both(m + a * L, W + b, -.9, .9);
       for (const b of [.9, 1.3]) for (const g of [1, -1]) o.push([m + g * (L + b), 0, -.9, .9]);
@@ -272,7 +272,10 @@ export class Rides {
       [t.s, t.v, t.wait, t.last] = was; G.rails.pull(t); return null;
     }
     this.hold(r); if (it.type && !it.out) this.aside(it); else if (r.moves) it.w = 0;
-    const at = this.spot(r), T = G.traffic; if (!at && !it.type) it.hold = 0; /* a boat under a low bridge sails on, and has room a moment later */ if (at || !it.type) return at;
+    // under a low bridge there is no room on its deck, and another ship would run it down: then it sails on, in the dark, until it has the water to itself
+    const free = () => !(r.moves && !it.type && G.rails.items.some(o => o !== it && o.ride === 'boat' && !o.still && hypot(o.x - it.x, o.z - it.z) < it.L + o.L + 8)) && this.spot(r), T = G.traffic; let at = free();
+    if (!at && r.moves && !it.type) { it.hold = 0; for (let i = 0; i < 40 && !at; i++) { for (let k = 0; k < 10; k++) G.rails.update(.1, G.P.camera.position, null); at = free(); } at ||= this.spot(r); if (at) { this.hold(r); it.w = 0; } }
+    if (at || !it.type) return at || null;
     // others stand in the way: they are gone before anybody looks
     T.cars = T.cars.filter(q => q === it || q.keep || q.out || hypot(q.x - it.x, q.z - it.z) > 14); return this.spot(r);
   }
