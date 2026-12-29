@@ -57,10 +57,10 @@ const NOTE = {
   gong: { v: .36, len: 7, a: .012, slow: 1, p: [[1, .8, 1], [1.007, .5, .9], [1.48, .42, .85], [1.97, .4, .7], [2.61, .36, .6], [3.43, .3, .5], [4.32, .22, .4], [5.63, .14, .3], [7.1, .08, .22]], n: [.16, .3, 'bandpass', 700] },
   drum: { v: .75, len: .9, bend: [1.9, .07], p: [[1, 1, 1], [1.59, .35, .5], [2.3, .16, .3]], n: [.5, .07, 'lowpass', 900] },
   chime: { v: .26, len: 4, p: [[1, .7, 1], [2.76, .34, .5], [5.4, .16, .22], [8.93, .06, .1]], n: [.1, .02, 'highpass', 5000] },
-  horn: { v: .17, len: 1.5, a: .09, hold: .22, wave: 'sawtooth', cut: 4.5, p: [[1, .7, 1], [1, .7, 1, 9], [.5, .4, 1, -6]] },
+  horn: { v: .32, len: 1.5, a: .09, hold: .22, wave: 'sawtooth', cut: 7, p: [[1, .7, 1], [1, .7, 1, 9], [.5, .4, 1, -6]] },
   pipe: { v: .3, len: 1.1, a: .05, hold: .2, p: [[1, .8, 1], [2, .22, 1, 3], [3, .1, .96], [4, .05, .9]], n: [.035, 1, 'bandpass', 2400] },
   string: { v: .34, len: 2.4, p: [[1, .7, 1], [2, .42, .72, 1], [3, .3, .55, 2], [4, .2, .42, 3], [5, .13, .33, 5], [6, .09, .26, 7], [8, .05, .16, 10]], n: [.16, .015, 'bandpass', 3000] },
-  boing: { v: .3, len: .7, wob: 1, a: .01, p: [[1, .8, 1], [2, .3, .7], [3, .12, .4]] } };
+  boing: { v: .42, len: .7, wob: 1, a: .01, p: [[1, .8, 1], [2, .3, .7], [3, .12, .4]] } };
 export class Audio {
   constructor(set) { this.set = set; this.ready = false; this.mode = 'calm'; this.I = .15; this.steps = 0; this.last = {}; this.loops = {}; }
   async start() { if (this.ctx) { this.ctx.resume(); return; } const C = this.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }), sr = C.sampleRate; const g = (v, to) => { const n = C.createGain(); n.gain.value = v; n.connect(to); return n; }; const lim = C.createDynamicsCompressor(); lim.threshold.value = -12; lim.knee.value = 8; lim.ratio.value = 12; lim.attack.value = .002; lim.release.value = .18; lim.connect(C.destination); this.main = g(0, lim); this.sfx = g(1, this.main); this.amb = g(1, this.main); this.mus = g(1, this.main); this.uiG = g(1, this.main);

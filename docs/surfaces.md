@@ -30,7 +30,7 @@ All cities have 29 surfaces: brickRed, brickMix, brickPale, brickOrange, ashlar,
 
 | City | |
 |---|---|
-| New Meridian | oldplanks, seasand, cliff, shipsteel, verdigris, whitetile |
+| New Meridian | oldplanks, seasand, crack, shipsteel, verdigris, whitetile |
 | Hanlu Bay | mosaic, lacquer, bamboo, crackle, mossStone, mat |
 | Carillon | drystone, flagstone, verdigris, tarred, oldoak, hedge |
 | Valdorne | larch, snow, ice, alpstone, copper, fresco |
