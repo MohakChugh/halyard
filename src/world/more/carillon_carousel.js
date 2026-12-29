@@ -171,7 +171,7 @@ const lerpR = k => 2.05 + (EAVE - 2.2) * k;
 const WIND = ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE'], POST = 11.6;
 shape('cr_compass', (b, q) => {
   const at = (r, a, y) => [cos(a) * r, y, sin(a) * r];
-  for (const [r, y, n] of [[9.75, .15, 44], [9.2, .3, 40]]) { slab(b, 0xb3ada0, { moss: .1 }); round3(b, [[r, -.05], [r, y - .025], [r - .025, y], [y > .2 ? 8.36 : 9.15, y]], q ? 88 : 20); if (q) for (let i = 0; i < n; i++) { const a = i / n * T; b.s(0x4f4c44, .95); plank(b, at(r - .56, a, y - .006), at(r + .001, a, y - .006), .012, .014); } }
+  for (const [r, y, n] of [[9.75, .15, 44], [9.2, .3, 40]]) { slab(b, 0xb3ada0, { moss: .1 }); round3(b, [[r, -.05], [r, y - .025], [r - .025, y], [y > .2 ? 8.36 : 9.15, y]], q ? 88 : 20); if (q) for (let i = 0; i < n; i++) { const a = i / n * T; b.s(0x4f4c44, .95); plank(b, at(r - .56, a, y - .003), at(r + .003, a, y - .003), .012, .014); } }
   b.s(0x1a1a1a, 1); round3(b, [[8.38, .3], [8.38, .05], [8.2, .05]], q ? 48 : 12);
   if (q) { // the rose: eight rays, one half dark, one light, brass round it
     for (let i = 0; i < 8; i++) { const a = i / 8 * T, L = i & 1 ? 12.0 : 13.4, w = i & 1 ? .1 : .13, y = .022; flags(b, 0x59656b, { wear: 1 }); b.tri(at(9.72, a, y), at(L, a, y), at(9.72, a - w, y), [0, 1, 0]); flags(b, 0xf2e6c8, { wear: 1 }); b.tri(at(9.72, a, y), at(9.72, a + w, y), at(L, a, y), [0, 1, 0]); gold(b); const o = at(L + .5, a, .02), n = [cos(a), 0, sin(a)], t = [-n[2], 0, n[0]]; text(b, WIND[i], .42, .07, .012, (x, h, k) => add(add(add(o, t, x), n, .21 - h), [0, 1, 0], k)); }
@@ -194,7 +194,7 @@ shape('cr_booth', (b, q) => {
   paint(b, 0x274c5c); for (let i = 0; i < S; i++) { const p = P(i, 2.36, 1.14), e = P(i + 1, 2.36, 1.14); b.quad(e, p, [p[0], 2.62, p[2]], [e[0], 2.62, e[2]]); }
   green(b, 0xffffff, { moss: 0 }); b.lathe([[1.16, 2.6], [1.24, 2.66], [1.1, 2.86], [.72, 3.08], [.44, 3.42], [.2, 3.66], [.05, 4.0]], q ? 18 : 6); gold(b); b.lathe([[0, 3.94], [.09, 4.0], [.09, 4.1], [0, 4.18]], q ? 12 : 5);
   if (!q) return;
-  { const a = PI / 2, z = 1.14 * cos(PI / 6) + .012; void a; paint(b, 0xe9dcc0, { wear: .5 }); b.box(-.52, 2.4, z - .02, .52, 2.6, z + .012); b.s(0x7a2a24, .6); text(b, 'TICKETS', .12, .018, .006, (x, y, k) => [x, y + 2.44, z + .012 + k]); paint(b, 0xe9dcc0, { wear: .5 }); b.box(-.4, .36, .885, .4, .78, .9); b.s(0x2d3f46, .7); text(b, 'ONE SMILE', .085, .013, .005, (x, y, k) => [x, y + .62, .9 + k]); text(b, 'PER ANIMAL', .075, .012, .005, (x, y, k) => [x, y + .45, .9 + k]); }
+  { const a = PI / 2, z = 1.14 * cos(PI / 6) + .012; paint(b, 0xe9dcc0, { wear: .5 }); b.box(-.52, 2.4, z - .02, .52, 2.6, z + .012); b.s(0x7a2a24, .6); text(b, 'TICKETS', .12, .018, .006, (x, y, k) => [x, y + 2.44, z + .012 + k]); paint(b, 0xe9dcc0, { wear: .5 }); b.box(-.4, .36, .885, .4, .78, .9); b.s(0x2d3f46, .7); text(b, 'ONE SMILE', .085, .013, .005, (x, y, k) => [x, y + .62, .9 + k]); text(b, 'PER ANIMAL', .075, .012, .005, (x, y, k) => [x, y + .45, .9 + k]); }
   lantern(b, [0, 2.0, 0], .3, 0xffd9a0, 6);
 });
 
@@ -219,8 +219,8 @@ const SADDLE = [0x8f2f2b, 0x2f5f78, 0xc08a2e, 0x3f6a4a, 0x7a3f5f, 0xa8482c, 0x2c
 export default () => ({ id: 'carousel',
   build(c) {
     (c.C.keep ??= []).push([X, Z, 15.4]);
-    const h = this.h = c.land.h(X, Z); void h;
-    for (const [k, a] of [[0, .4], [1, 1.95], [2, 3.5], [3, 5.05]]) { c.prop('bench', X + cos(a) * 14.9, 0, Z + sin(a) * 14.9, -PI / 2 - a); void k; }
+    const h = this.h = c.land.h(X, Z);
+    for (const [k, a] of [[0, .4], [1, 1.95], [2, 3.5], [3, 5.05]]) { c.prop('bench', X + cos(a) * 14.9, 0, Z + sin(a) * 14.9, -PI / 2 - a); }
   },
   street(st, c) {
     const { C } = c, circ = (r, n) => Array.from({ length: n }, (_, i) => [X + cos(i / n * T) * r, Z + sin(i / n * T) * r]);
