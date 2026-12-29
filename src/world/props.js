@@ -1,6 +1,6 @@
 // Instanced prop renderer: one shader, per-type instance lists sorted into 64 m cells and refilled around the camera every frame.
 import * as THREE from 'three'; import { surface } from '../render/mats.js'; import { U } from '../render/glsl.js'; import { buildPrefab, PB, CARS } from './prefabs.js';
-import { hypot, sin, cos } from '../core/exact.js'; import { CARV, CARF, CARM } from './carshade.js'; import { SCANF } from './surfaces.js'; import { RIGV, RIGF, PANE } from './craft/shade.js'; import { artSheet } from './craft/art.js';
+import { hypot, sin, cos } from '../core/exact.js'; import { CARV, CARF, CARM } from './carshade.js'; import { SCANF } from './surfaces.js'; import { SAND } from '../render/sand.js'; import { RIGV, RIGF, PANE } from './craft/shade.js'; import { artSheet } from './craft/art.js';
 const WHEELED = /^(car_|bus|v_(metro|express|saloon|coach|cog|gondola)$)/; // these get the shader that draws what is on and in a vehicle
 const RIGGED = /^(v_|longboat|matboat|rowboat|dragonboat|lorry|handcart)/; // and these the one for ships, trains and aircraft: craft/shade.js
 const under = n => { const k = CARS[n.replace?.(/^car_/, '')]; return k ? [k.L / 2 - .12, k.W / 2 - .07] : n === 'bus' ? [5.9, 1.2] : null; }; // the ground it stands over
@@ -68,7 +68,7 @@ export const PFS = /* glsl */`in vec3 vP,vN,vL; in vec2 vU; flat in vec4 vC,vK; 
 in vec4 vC0,vC1;
 #endif
 vec4 tri(vec3 p,vec3 w){ return texture(tNoise,p.zy)*w.x+texture(tNoise,p.xz)*w.y+texture(tNoise,p.xy)*w.z; } // the same grain whichever way a face looks
-#ifdef CAR
+${SAND}#ifdef CAR
 #ifdef LAND
 #define PLATE vec2(.26,.056)
 #else
@@ -92,7 +92,7 @@ void main(){ GRID(vP.xz) bool gone=vF<.99&&ign(gl_FragCoord.xy+7.0)>vF;
  Surf s=surf(vP,N,V); s.alb=vC.rgb*vC.rgb*mix(vec3(1),tint,m==12?0.0:vK.y); s.rough=vC.w; s.metal=vK.x; float v=vI.y,lit=uLit; vec4 nz=texture(tNoise,vL.xz*.31+vL.y*vec2(.23,.41)+v*7.0),nf=texture(tNoise,vL.xy*1.7+vL.z*.9); float clear=0.0,lens=0.0;
  if(m==0){ if(s.alb.r<1.2e-4) s.spec=0.0; /* foil that keeps all of it */ s.alb*=.78+.4*nz.r; }
  else if(m==1){ float g=vU.x/.145; float id=floor(g); float e=abs(fract(g)-.5); s.alb*=(.62+.6*hash11(id+v*13.0))*(.75+.5*texture(tNoise,vec2(vU.x*3.0,vU.y*.22)).g)*mix(.45,1.0,smoothstep(.5,.44,e)); }
- else if(m==2){ s.alb=vec3(.008); s.rough=.05; clear=1.0; }
+ else if(m==2){ s.alb=vec3(.008); s.rough=.05; clear=1.0; s.room=vK.z; clear*=1.0-vK.z; }
  else if(m==3) s.emi=s.alb*vK.z*mix(.10,5.5,lit);
  else if(m==4){ vec3 c=texture(tBoard,cell(fract(v+vK.y),vec2(4),vU),uMip.x).rgb; s.alb=c*.75; s.emi=c*mix(.05,1.9,lit)*vK.z; }
  else if(m==5){ vec4 g=texture(tSign,cell(v,vec2(4,16),vec2(1.0-vU.y,vU.x)),uMip.x); s.alb=mix(vec3(.02),g.rgb,.35); s.emi=(tint*g.a*3.0+g.rgb*.05)*mix(.22,1.0,lit)*uPow; }
@@ -111,10 +111,14 @@ void main(){ GRID(vP.xz) bool gone=vF<.99&&ign(gl_FragCoord.xy+7.0)>vF;
  else if(m==23){ vec3 fn=normalize(cross(dFdx(vL),dFdy(vL))),w=pow(abs(fn),vec3(5)),q=vL+v*37.0; w/=w.x+w.y+w.z; vec4 A=tri(q*.045,w),B=tri(q*.19+.3,w),C=tri(q*.83+.7,w),D=tri(q*3.7,w); float seam=smoothstep(.10,.0,abs(B.r*.7+C.g*.3-.5)),h=A.r*.9+B.g*.34+C.r*.13+D.r*.045-seam*.16; N=bump(vP,N,h*.85); s.alb*=(.50+.85*A.g)*(.62+.62*C.b)*(.80+.40*D.g)*(1.0-.62*seam); s.alb=mix(s.alb,s.alb*vec3(1.35,1.08,.74),smoothstep(.45,.75,B.b)*.7); float lich=smoothstep(.60,.70,B.r*.55+C.b*.45)*smoothstep(-.3,.4,N.y); s.alb=mix(s.alb,vec3(.33,.33,.20)*(.6+.6*D.r),lich*.55); float moss=smoothstep(.35,.85,N.y+(A.b-.5)*1.1+(C.r-.5)*.5); s.alb=mix(s.alb,vec3(.060,.075,.022)*(.55+.9*D.b),moss*.75); s.rough=mix(.94,.55,smoothstep(.55,.8,A.b)*(1.0-moss)*.6); s.N=N; s.ao=.55+.45*smoothstep(-.6,.5,N.y)-.25*seam; }
 
  else if(m==41){ /* sandstone cut to size: courses of blocks that begin at the corner of each piece (U in metres), grain, weather. emi over .5: one smooth piece */ vec3 w=pow(abs(N),vec3(4)); w/=w.x+w.y+w.z; vec2 b=vU/vec2(.96,.40),r=fract(vec2(floor(b.y)*.5)); b.x+=.5*mod(floor(b.y),2.0); vec2 e=min(fract(b),1.0-fract(b))*vec2(.96,.40); float fw=fwidth(vU.x)+fwidth(vU.y),far=smoothstep(.02,.16,fw),jt=vK.z>.5?1.0:mix(smoothstep(.003,.016+fw,min(e.x,e.y)),.90,far),tone=vK.z>.5?1.0:mix(.86+.28*hash12(floor(b)+vC.r*7.0),1.0,far); vec4 A=tri(vP*.043,w),B=tri(vP*.31+.3,w),D=tri(vP*2.9,w);
-  s.alb*=tone*(.70+.52*A.r)*(.84+.32*B.g)*(1.0-.10*far+.20*(D.g-.5)*(1.0-far)); s.alb*=mix(.52,1.0,jt); s.alb=mix(s.alb,s.alb*vec3(1.16,.92,.72),smoothstep(.45,.75,A.b)*.55); s.alb*=1.0-.30*smoothstep(.55,.82,texture(tNoise,vec2((vP.x+vP.z)*.27,vP.y*.024)).b)*(1.0-w.y); s.rough=.88; if(far<1.0) N=s.N=bump(vP,N,(jt*.010+D.g*.0035+B.r*.006)*(1.0-far)); }
- else if(m==42){ /* woven strips, over and under each other (U in metres) */ vec2 q=vU/.016,c=floor(q),f=abs(fract(q)-.5)*2.0; float fw=fwidth(vU.x)+fwidth(vU.y),far=smoothstep(.004,.02,fw),ov=mod(c.x+c.y,2.0),h=ov>.5?(1.0-f.x*f.x)*(1.0-.55*f.y*f.y*f.y*f.y):(1.0-f.y*f.y)*(1.0-.55*f.x*f.x*f.x*f.x); s.alb*=mix((.35+.85*h)*(.78+.44*hash12(c*vec2(ov,1.0-ov)+c.yx*vec2(.13)+vC.r*9.0)),.80,far)*(.75+.5*nz.r); s.rough=.85; if(far<1.0) N=s.N=bump(vP,N,h*.0035*(1.0-far)); }
- else if(m==43){ /* sand, as it lies in the dunes outside */ vec2 u=vec2(.94,.34); float a=dot(vP.xz,u),b=dot(vP.xz,vec2(-u.y,u.x)); vec4 ns=texture(tNoise,vP.xz/430.0); a+=.55*sin(b*.31)+.35*sin(b*.83+a*.21)+12.8*(ns.g-.5); float k=smoothstep(.10,.03,fwidth(a))*smoothstep(.35,.8,N.y); s.alb*=(.86+.28*ns.b)*(.92+.16*nf.g)*(1.0+.09*k*sin(a*38.0+2.0*sin(b*2.1))); s.rough=.93; N=s.N=normalize(N-vec3(u.x,0,u.y)*(cos(a*38.0+2.0*sin(b*2.1))*.30*k)); }
+  s.alb*=tone*(.70+.52*A.r)*(.84+.32*B.g)*(1.0-.10*far+.20*(D.g-.5)*(1.0-far)); s.alb*=mix(.52,1.0,jt); s.alb=mix(s.alb,s.alb*vec3(1.16,.92,.72),smoothstep(.45,.75,A.b)*.55); s.alb*=1.0-.30*smoothstep(.55,.82,texture(tNoise,vec2((vP.x+vP.z)*.27,vP.y*.024)).b)*(1.0-w.y); s.rough=min(vC.w,.9); s.room=vK.z>.5?max(0.0,vK.z*2.0-1.01):vK.z*2.0; if(far<1.0) N=s.N=bump(vP,N,(jt*.010+D.g*.0035+B.r*.006)*(1.0-far)); }
+ else if(m==42){ /* woven strips, over and under each other (U in metres) */ vec2 q=vU/.016,c=floor(q),f=abs(fract(q)-.5)*2.0; float fw=fwidth(vU.x)+fwidth(vU.y),far=smoothstep(.004,.02,fw),ov=mod(c.x+c.y,2.0),h=ov>.5?(1.0-f.x*f.x)*(1.0-.55*f.y*f.y*f.y*f.y):(1.0-f.y*f.y)*(1.0-.55*f.x*f.x*f.x*f.x); s.alb*=mix((.35+.85*h)*(.78+.44*hash12(c*vec2(ov,1.0-ov)+c.yx*vec2(.13)+vC.r*9.0)),.80,far)*(.75+.5*nz.r); s.rough=.85; s.room=vK.z; if(far<1.0) N=s.N=bump(vP,N,h*.0035*(1.0-far)); }
+ else if(m==43){ /* sand, the same as the ground of the dunes */ if(vK.x>.5){ /* and where it trickles down */ float g=texture(tNoise,vec2(vL.x*5.0+vL.z*7.0,vP.y*.55+uTime*1.7)).r; gone=gone||g<.40; s.alb*=.55+.9*g; } else { if(vK.x>.2) gone=gone||vU.x*1.3+(nz.g-.5)*.9+(nf.r-.5)*.7<.25+.6*ign(gl_FragCoord.xy+11.0); /* it thins out: U says how thick it lies */ vec3 n=N; s.alb=sandy(vP.xz,sqrt(length(dFdx(vP.xz))*length(dFdy(vP.xz))),0.0,n,s.rough); N=s.N=n; } s.metal=0.0; s.spec=.025; s.room=vK.z; }
+
  else if(m==61||m==62){ /* cloth; the sun shines through it. Woven, a little dirty, a seam every 1.2 m where aU tells how it lies */ vec3 w=pow(abs(N),vec3(4)); w/=w.x+w.y+w.z; float fw=length(fwidth(vP)),wv=1.0-smoothstep(.0015,.006,fw); vec3 q=vL*1050.0; float th=(sin(q.x)*sin(q.y)*w.z+sin(q.z)*sin(q.y)*w.x+sin(q.x)*sin(q.z)*w.y)*wv; vec4 dA=tri(vL*.42+v,w),dB=tri(vL*vec3(1.3,.35,1.3)+.4,w); s.alb*=(.80+.24*nz.r)*(.90+.16*th)*(1.0-.26*smoothstep(.50,.85,dA.g)-.16*smoothstep(.55,.9,dB.r)); s.rough=.95; s.trans=m==62?.62:.45; s.spec=.02; if(dot(N,uSun)<0.0) s.sh=sunShadow(vP+uSun*.30,uSun); }
+
+ else if(m==44){ /* a crystal with light in it: brightest where one looks along its edges */ float f=1.0-max(dot(N,V),0.0); s.emi=s.alb*vK.z*(.30+1.5*f*f)*(.55+.9*nf.r); s.rough=.09; s.ao=.5; clear=.8; }
+
  else if(m==11) s.emi=s.alb*7.0*smoothstep(.55,.75,sin(uTime*4.2+v*6.28+vL.x*9.0));
  else if(m==12){ float ph=fract(uTime/26.0+v),on=ph<.42?2.0:ph<.5?1.0:0.0; float id=floor(vK.y*255.0/102.0+.5); s.emi=s.alb*(abs(id-on)<.5?mix(3.5,7.0,lit):.03); s.alb*=.2; }
  else if(m==13){ bool hd=vC.r<vC.b*1.5; s.emi=s.alb*(hd?mix(.25,9.0,lit)*step(.02,v):mix(.12,1.6,lit)); s.alb*=.4; clear=.6; s.rough=.1; }
@@ -122,8 +126,9 @@ void main(){ GRID(vP.xz) bool gone=vF<.99&&ign(gl_FragCoord.xy+7.0)>vF;
  else if(m==15){ if(abs(vK.z-.5)<.1){ float e=max(dot(N,V),0.0); s.emi=tint*mix(vec3(.55,.30,.13),vec3(2.1,2.2,2.5),e*e*e*(.86+.28*nf.r))*mix(.8,5.0,lit); s.alb=vec3(.01); } else s.emi=tint*(mix(.8,5.0,lit)*mix(1.0,mix(.004,1.0,uPow),vK.z)); } // emi .5: light in a jar, white in the middle and amber at its edge
  else if(m==22){ s.emi=tint*mix(26.0,3.0,lit); if(vK.z>.5){ s.emi*=.09+.91*vU.x*vU.x*vU.x*vU.x; s.alb=vec3(.006); s.rough=.06; clear=1.0; lens=1.0; } } // hotter than the day is bright
  else if(m==16){ s.alb*=.25; s.rough=.06; clear=1.0; s.emi=(vC.r>.35?vC.rgb*vC.rgb:vec3(1.0,.72,.38)*mix(.62,1.2,vU.y))*vK.z*lit*.7*step(.45,hash11(v*31.0)); } // a light colour is a curtain with the lamp behind it
+ if(m<2&&vK.z>.2) s.room=vK.z; /* painted things and wood inside a room */
 #ifdef SCAN
- else if(m>=64) scan(m,tint,nz,nf,N,s);
+ if(m>=64){ scan(m,tint,nz,nf,N,s); s.room=float(int(vK.z*255.0+.5)>>6)*.31; } /* the two bits above wear and moss: inside a room */
 #endif
 #ifdef RIG
  else if(m>39&&m<64) gear(m,tint,v,lit,nz,nf,N,s,clear,gone);

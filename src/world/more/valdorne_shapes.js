@@ -1,6 +1,6 @@
 // Round and soft shapes for the extra places of Valdorne, on top of the box and rod builder PB (prefabs.js).
 // Every function takes the builder b first; colours and materials are set with b.s(...) before.
-import { sin, cos, hypot } from '../../core/exact.js';
+import { sin, cos, hypot, atan2 } from '../../core/exact.js';
 import { clamp, lerp, smooth } from '../../core/util.js';
 export const TAU = Math.PI * 2;
 export const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -122,4 +122,4 @@ export function cabin(b, w, d, h, rise, o) {
   return b;
 }
 // draws f at a place of its own inside the place b.at() has set
-export function under(b, T, x, y, z, turn, f) { const [c, s] = T ? [T[3], T[4]] : [1, 0], o = T ?? [0, 0, 0]; b.at(o[0] + x * c + z * s, o[1] + y, o[2] - x * s + z * c, (T ? Math.atan2(s, c) : 0) + turn); f(b); b.t = T; return b; }
+export function under(b, T, x, y, z, turn, f) { const [c, s] = T ? [T[3], T[4]] : [1, 0], o = T ?? [0, 0, 0]; b.at(o[0] + x * c + z * s, o[1] + y, o[2] - x * s + z * c, (T ? atan2(s, c) : 0) + turn); f(b); b.t = T; return b; }

@@ -1,14 +1,16 @@
 // Things to do in the cities beyond the missions: bells to ring, wheels to ride, heights to jump from, and places nobody tells you about.
 // What there is stands in extra/<city>.js (DOINGS, SECRETS); docs/doings.md explains every field with an example. Each kind is one entry of KIND.
-import { Quaternion, Euler } from 'three';
-import { clamp, damp, lerp, smooth, angDiff } from '../core/util.js';
+import { Quaternion, Euler, Vector3 } from 'three';
+import { clamp, damp, lerp, smooth, angDiff, lin, packRGB } from '../core/util.js';
 import { U } from '../render/glsl.js';
 import { H } from '../hero/sim.js';
 import { here } from '../world/here.js';
 import { EXTRA } from './extra/index.js';
-import { LET, release } from './letgo.js';
+import { LET, release, scatter, flock } from './letgo.js';
+import { Airy, turned } from '../render/airy.js';
 const { sin, cos, atan2, hypot, min, max, abs, sqrt, exp, round, floor, PI } = Math, TAU = PI * 2, FALL = 23;
 const UP = { x: 0, y: 1, z: 0 }, P0 = { x: 0, y: 0, z: 0 }, P1 = { x: 0, y: 0, z: 0 };
+const LEAF = [0xb5561c, 0xc98a25, 0x6f7a24, 0x8c3a1a].map(h => packRGB(lin(h)));
 const far = d => d > 995 ? (d / 1000).toFixed(1) + ' km' : max(5, round(d / 5) * 5) + ' m';
 
 // a smooth way through points, measured in metres. at(s, q) fills q with the place s metres along it and with the heading there
@@ -35,7 +37,7 @@ const KIND = {
   bell: { ask: o => SOUND[o.snd?.k] ?? SOUND.bell, start(D, o) {
     const { G } = D, { k = 'bell', f = 220, len } = o.snd ?? {}, l = o.notes, i = o.press++, w = clamp(300 / f, .4, 1.6);
     G.audio.note(k, l ? l[i % l.length] : f, len, { at: o }); o.amp = min(1, o.amp * exp((o.t0 - D.t) * .5) + .6); o.t0 = D.t; D.reach(o, .5);
-    G.fx.ring({ x: o.x, y: o.y + 1.3, z: o.z }, [.34, .30, .2], .3, 3 * w, .5); G.input.rumble(.25, .1, 120); G.more?.on?.(o.id, i + 1); D.did(o); } },
+    G.input.rumble(.25, .1, 120); if (w > .85 && (k === 'bell' || k === 'gong') && D.t - o.birds > 25 && U.uNight.value < .7) { o.birds = D.t; flock(D, o); } G.more?.on?.(o.id, i + 1); D.did(o); } },
 
   // sits or stands on something that moves, for as long as they like
   ride: { ask: 'Get on', may: (D, o) => !!D.path(o), start(D, o) {
@@ -48,6 +50,7 @@ const KIND = {
     move(D, c, dt) { const { o, q, way } = c, { G } = D, I = G.input, v = o.v ?? 10; way.at(c.s, q);
       c.sp = damp(c.sp, v * (1 + .4 * clamp(I.my, -1, 1)) * lerp(.75, 1.25, smooth(0, .7, -q.dy)), 1.1, dt); c.top = max(c.top, c.sp); c.s += c.sp * dt; way.at(c.s, q); const yaw = atan2(q.dx, q.dz), turn = dt > 0 ? angDiff(c.last ?? yaw, yaw) / dt : 0; c.last = yaw;
       c.lean = damp(c.lean, clamp(-turn * c.sp * .03, -.5, .5) + I.mx * .16, 6, dt); D.put(c, q.x, q.y, q.z, yaw, -Math.asin(clamp(q.dy, -1, 1)) * (o.pose === 'hang' ? .25 : 1), c.lean, dt); c.vx = q.dx * c.sp; c.vy = q.dy * c.sp; c.vz = q.dz * c.sp; G.S.v.set(c.vx, c.vy, c.vz);
+      if (o.pose === 'hang') { const w = c.wheel ??= { x: 0, y: -99, z: 0, px: 0, py: 0, pz: 0, q: [0, 0, 0, 1], a: .5, tint: 0xffffff }, y = q.y + 2.1, n = w.y < -90; w.px = n ? q.x : w.x; w.py = n ? y : w.y; w.pz = n ? q.z : w.z; w.x = q.x; w.y = y; w.z = q.z; turned(w.q, yaw, -Math.asin(clamp(q.dy, -1, 1)), 0); D.air.put('trolley', w); }
       if ((c.dust = (c.dust ?? 0) - dt) < 0 && c.sp > 5) { c.dust = .06; G.fx.puff({ x: q.x, y: q.y + (o.pose === 'hang' ? 2.1 : .08), z: q.z }, 1, .6, .14); }
       if (c.s >= way.L) { D.did(o); const k = round(c.top * 3.6); D.leave('run'); D.score(o, k, `${k} km/h`); } } },
 
@@ -74,7 +77,7 @@ const KIND = {
     const k = smooth(o.h, o.h * .7, h) * smooth(r, r * .75, near), dy = up * k * dt; if (S.state === 'air') S.v.y = damp(S.v.y, up * k, 1.8, dt); else { S.p.y += dy; S.prev.y += dy; } if (!o.got) G.audio.play('whoosh', { v: .8, r: .6 }); o.got = (o.got || 0) + dt; if (o.got > 1.6) D.did(o); } },
 
   // lets something go
-  free: { ask: o => LET[o.what]?.ask ?? 'Let it go', start(D, o) { const { G } = D; D.reach(null, .7); release(D, o); G.more?.on?.(o.id, 1); D.did(o); } },
+  free: { ask: o => LET[o.what]?.ask ?? 'Let it go', may: D => !D.held, start(D, o) { release(D, o); D.G.more?.on?.(o.id, 1); D.did(o); } },
 
   // a telescope. to: what it points at. Whatever has a name says it when the view rests on it
   look: { ask: 'Look through', start(D, o) { const c = D.take(o, 'idle', { d: 4, h: 1, k: 0, p: 0 }), [x, y, z] = o.to, a = atan2(x - o.x, z - o.z); Object.assign(c, { ex: o.x + sin(a) * .9, ey: o.y + (o.eye ?? 1.6), ez: o.z + cos(a) * .9, a, fov: 40, want: 15, rest: 0, on: null }); c.b = atan2(y - c.ey, hypot(x - c.ex, z - c.ez)); D.G.view.m.setVisible(false); D.glass(1); },
@@ -96,15 +99,17 @@ const KIND = {
 const NO = ['', ''], PAD = { dive: [['trick', 'Trick'], NO, NO], look: [['attack', 'Zoom'], NO, NO], sit: [NO, NO, NO], ride: [NO, ['jump', 'Leap'], NO] };
 
 export class Doings {
-  constructor(G) { this.G = G; this.list = []; this.secrets = []; this.loose = []; this.dyn = {}; this.cur = this.mine = null; this.t = this.k = this.flips = this.tr = 0; this.q4 = new Quaternion(); this.e = new Euler(0, 0, 0, 'YXZ'); const x = EXTRA[here.id]; for (const d of x?.DOINGS ?? []) this.add(d); for (const s of x?.SECRETS ?? []) this.hide(s); }
+  constructor(G) { this.G = G; this.list = []; this.secrets = []; this.loose = []; this.bits = []; this.wash = []; this.late = []; this.air = new Airy(G.P); this.most = G.P.lean ? 70 : 220; this.pl = new Vector3(); this.pr = new Vector3(); this.peg = { q: [0, 0, 0, 1], a: .5, tint: 0xffffff }; this.cur = this.mine = null; this.t = this.k = this.flips = this.tr = 0; this.q4 = new Quaternion(); this.e = new Euler(0, 0, 0, 'YXZ'); const x = EXTRA[here.id]; for (const d of x?.DOINGS ?? []) this.add(d); for (const s of x?.SECRETS ?? []) this.hide(s); }
   // one more thing to do. What changes lives in this copy: the data of the city stays as it is
-  add(d) { const K = KIND[d.k]; if (!K) return null; const [x, y, z] = d.at, o = { r: 2.6, ...d, x, y, z, press: 0, amp: 0, t0: -99, row: 0, last: -99, K }; this.list.push(o); this.G.world.dirty = true;
+  add(d) { const K = KIND[d.k]; if (!K) return null; const [x, y, z] = d.at, o = { r: 2.6, ...d, x, y, z, press: 0, amp: 0, t0: -99, row: 0, last: -99, birds: -99, K }; this.list.push(o); this.G.world.dirty = true;
     if (K.start) o.un = this.G.world.act({ x, y, z, r: o.r, text: o.ask ?? (typeof K.ask === 'function' ? K.ask(o) : K.ask), when: () => this.may(o), fn: () => K.start(this, o) }); return o; }
   // a place nobody tells you about
   hide(s) { this.secrets.push({ ...s, x: s.at[0], y: s.at[1], z: s.at[2] }); }
   // a story mission and a race have the hero for themselves
   may(o) { const { G } = this, c = G.quests.cur; return !this.cur && !G.wheel.on && !G.hop && (!c || c.def.free && c.id !== 'trial') && (!o?.K.may || o.K.may(this, o)); }
   get on() { return !!this.cur; }
+  // something is still in the hands of the hero
+  get held() { return this.loose.some(i => i.hold); }
   // how loud it rubs: only slides do
   get rub() { const c = this.cur; return c?.way ? smooth(2, 14, c.sp) * (c.o.pose === 'hang' ? .7 : 1.2) : 0; }
   // the hero stands on it (or a little above)
@@ -146,13 +151,29 @@ export class Doings {
   // ---- into the water, under it, and out again onto the edge
   splash(c) { const { G } = this, { o } = c, [px, py, pz, r] = o.pool, d = hypot(c.x - px, c.z - pz), clean = !c.turn, pts = clamp(round((4 + 2 * (1 - d / r) + min(3, c.flips) + (clean ? 1 : -1)) * 2) / 2, 0, 10); c.out = 1; c.w = 0; c.pts = pts; c.y = py; c.spot = this.edge(c); this.G.S.cam.k = 0; this.soaked(o, c, clean ? 14 : 26); this.did(o);
     this.score(o, pts, `${pts} of 10 points. ${round(c.h)} m, ${c.flips ? `${c.flips} flip${c.flips > 1 ? 's' : ''}` : 'no flips'}${clean ? '' : ', and a loud landing'}`); }
-  soaked(o, p, n) { const { G } = this, at = { x: p.x, y: o.pool[1] + .1, z: p.z }; if (o.hay) { G.audio.play('whump'); for (let i = 0; i < 26; i++) { const a = G.R() * TAU, v = 1 + G.R() * 4; G.fx.add(3.25, at.x + cos(a) * .5, at.y + .3, at.z + sin(a) * .5, cos(a) * v, 2 + G.R() * 5, sin(a) * v, .03 + G.R() * .04, 1.4 + G.R(), [.62, .45, .16], 1, { g: 6, dr: 1.4, sp: 6 }); } } else { G.audio.play('splash'); G.fx.splash(at, n); } G.cam.shake(.3); G.input.rumble(.6, .4, 220); }
+  // somebody goes into the water at p, as fast as v: drops and foam, a crown around the hole, and the column that shoots up when it closes
+  plunge(p, v) { const { G } = this, R = G.R; G.fx.splash(p, v); if (v < 4) return; const s = clamp(.45 + v * .036, .5, 1.6), q = () => { const a = R() * PI; return [0, sin(a / 2), 0, cos(a / 2)]; }, one = (k, t, T, s) => this.wash.push({ k, x: p.x, y: p.y, z: p.z, px: p.x, py: p.y, pz: p.z, q: q(), a: R(), tint: 0xffffff, t: -t, T, s }); one('crown', 0, .55 + s * .22, s); if (v > 8) { one('crown', .05, .45 + s * .2, s * .62); one('jet', .24, .62 + s * .25, s); this.late.push([.30, () => { for (let i = 0; i < 40; i++) { const a = R() * TAU, h = R(); G.fx.add(2, p.x + cos(a) * .12, p.y + h * s, p.z + sin(a) * .12, cos(a) * R() * 1.3, (3 + 5 * h) * s, sin(a) * R() * 1.3, .008 + R() ** 3 * .035, 1.1, [.80, .86, .88], .8, { g: 13, dr: .3 }); } G.P.waves?.press(p.x, p.z, 0, 0, .7 * s, .5, 0, .8); }]); } }
+  wash_(dt) { const l = this.wash; for (let n = l.length - 1; n >= 0; n--) { const i = l[n]; i.t += dt; if (i.t > i.T) l.splice(n, 1); else if (i.t > 0) { const f = i.t / i.T; this.air.put(i.k, i, i.s, f, f); } } const e = this.late; for (let n = e.length - 1; n >= 0; n--) if ((e[n][0] -= dt) < 0) e.splice(n, 1)[0][1](); }
+  soaked(o, p, n) { const { G } = this, at = { x: p.x, y: o.pool[1] + .1, z: p.z }; if (o.hay) { G.audio.play('whump'); for (let i = 0; i < (G.P.lean ? 40 : 100); i++) { const a = G.R() * TAU, v = .5 + G.R() * 3.6, r = G.R() * .8; scatter(this, i % 5 < 2 ? 'tuft' : 'straw', at.x + cos(a) * r, at.y + .2, at.z + sin(a) * r, cos(a) * v, 1.5 + G.R() * 5.5, sin(a) * v, 12); } G.fx.puff(at, 16, 2.2, .5, [.52, .44, .30], .20, 1.3, 1.4); } else { G.audio.play('splash'); this.plunge(at, n); } G.cam.shake(.3); G.input.rumble(.6, .4, 220); }
   soak(c, dt) { const { o } = c, [, py] = o.pool, S = this.G.S, s = c.spot, deep = o.hay ? .5 : 1.9, U = .8; c.w += dt; const t = c.w; if (t < U) { S.seat.clip = 'tuck'; this.put(c, c.x, py - .4 - deep * sin(PI * min(1, t / U)), c.z, c.to, 0, 0, dt, 1); if (!o.hay && this.G.R() < dt * 30) this.G.fx.add(6, c.x + this.G.R() - .5, py + .06, c.z + this.G.R() - .5, 0, .2, 0, .1, .6, [.9, .95, 1], .5, {}); c.fx = c.x; c.fz = c.z; return; }
-    if (!c.up2) { c.up2 = 1; if (!o.hay) this.G.fx.splash({ x: c.x, y: py + .1, z: c.z }, 7); this.G.audio.play('jump', { v: .6 }); } const k = min(1, (t - U) / .85); S.seat.clip = k < .75 ? 'tuck' : 'land'; this.put(c, lerp(c.fx, s[0], k), lerp(py - .4, s[1], k) + sin(PI * k) * 1.9, lerp(c.fz, s[2], k), atan2(s[0] - c.fx, s[2] - c.fz), (k < .7 ? k / .7 : 1) * TAU, 0, dt, 1);
+    if (!c.up2) { c.up2 = 1; if (!o.hay) this.plunge({ x: c.x, y: py + .1, z: c.z }, 7); this.G.audio.play('jump', { v: .6 }); } const k = min(1, (t - U) / .85); S.seat.clip = k < .75 ? 'tuck' : 'land'; this.put(c, lerp(c.fx, s[0], k), lerp(py - .4, s[1], k) + sin(PI * k) * 1.9, lerp(c.fz, s[2], k), atan2(s[0] - c.fx, s[2] - c.fz), (k < .7 ? k / .7 : 1) * TAU, 0, dt, 1);
     if (k >= 1) { this.leave('step'); this.G.audio.play('land', { v: .4 }); } }
-  // rising air can be seen: long streaks that climb, and a leaf now and then
-  draught(o, near, up, dt) { const { G } = this, n = near < 90 ? 24 : 12, a = smooth(260, 160, near) * lerp(1.7, .24, U.uNight.value); for (let i = 0; i < n; i++) { const u = (i * .618) % 1, l = 5 + u * 6, h = (this.t * up * (.8 + u * .5) + i * 37.7) % (o.h + l), b = i * 2.4 + this.t * .22, d = o.r * (.25 + .7 * ((i * .382) % 1)), y0 = max(0, h - l), y1 = min(o.h, h); if (y1 - y0 < .3) continue; const w = b + (y1 - y0) * .02; P0.x = o.x + cos(b) * d; P0.y = o.y + y0; P0.z = o.z + sin(b) * d; P1.x = o.x + cos(w) * d; P1.y = o.y + y1; P1.z = o.z + sin(w) * d; G.fx.ray(P0, P1, .09, [.75, .85, .95], 3, a); }
-    if (near < 70 && G.R() < dt * 4) { const b = G.R() * TAU, d = o.r * sqrt(G.R()); G.fx.add(3, o.x + cos(b) * d, o.y + G.R() * o.h * .3, o.z + sin(b) * d, -sin(b) * 2, up * .8, cos(b) * 2, .04 + G.R() * .04, 3 + G.R() * 2, [[.6, .30, .08], [.55, .42, .12], [.32, .38, .12]][G.R() * 3 | 0], 1, { g: 0, dr: .05, sp: 5 }); } }
+  // rising air can be seen: leaves and dust go round in it, birds let themselves be carried up, and there is a faint shimmer
+  draught(o, near, up, dt) {
+    const { G } = this, { t } = this, small = G.P.lean, dark = U.uNight.value, l = o.sky ??= [...Array(small ? 20 : 46)].map((_, i) => ({ k: i < 5 ? 'dove' : 'leaf', x: 0, y: -99, z: 0, px: 0, py: 0, pz: 0, q: [0, 0, 0, 1], a: (i * .618) % 1, b: (i * .382) % 1, tint: LEAF[i % LEAF.length], beat: 0 }));
+    for (const i of l) {
+      const bird = i.k === 'dove'; if (!bird && near > 110) continue; const { a, b } = i, H = min(o.h * .9, 45), y = bird ? o.h * (.35 + a * .55) + sin(t * .3 + a * 9) * 3 : (t * (up * .32 + .8) * (.7 + .6 * a) + a * 997) % H;
+      const r = o.r * (bird ? .55 + .5 * b : .2 + .7 * b), w = b * 40 + t * (bird ? 8.5 / r : 1.9 - .8 * b), x = o.x + cos(w) * r, z = o.z + sin(w) * r, Y = o.y + y, new_ = Y < i.y - 1 || i.y < -90 || dt === 0; i.px = new_ ? x : i.x; i.py = new_ ? Y : i.y; i.pz = new_ ? z : i.z; i.x = x; i.y = Y; i.z = z;
+      if (bird) { const go = smooth(.55, .9, sin(t * .5 + a * 20)), step = dt * TAU * 4.6; i.beat = (i.beat + step) % TAU; turned(i.q, -w, -.05 - .15 * go, .42 - .1 * go); this.air.put('dove', i, 1.9, .05 + .7 * go, step, i.beat); }
+      else { turned(i.q, t * 2.1 + a * 9, t * (2 + a) + a * 50, t * 1.7 + a * 30); this.air.put('leaf', i, (1.5 + b * 1.3) * smooth(0, 3, y) * smooth(H, H - 6, y)); }
+    }
+    if (near < 160 && G.R() < dt * (small ? 4 : 8)) { const w = G.R() * TAU, d = o.r * (.15 + .7 * G.R()); G.fx.add(0, o.x + cos(w) * d, o.y + .3 + G.R() * 6, o.z + sin(w) * d, -sin(w) * 2.4, up * .30, cos(w) * 2.4, .7 + G.R() * .9, 2.6 + G.R() * 1.6, [.80, .80, .78], .085, { g: -1.6, dr: .35, gr: .9 }); }
+    if (near > 150) return; const n = small ? 6 : 12, k = smooth(150, 70, near) * lerp(1.3, .24, dark); /* the shimmer */
+    for (let i = 0; i < n; i++) {
+      const u = (i * .618) % 1, L = 4 + u * 6, h = (t * up * (.8 + u * .5) + i * 37.7) % (o.h + L), y0 = max(0, h - L), y1 = min(o.h, h); if (y1 - y0 < .3) continue; const b = i * 2.4 + t * .22, d = o.r * (.25 + .7 * ((i * .382) % 1)), w = b + (y1 - y0) * .02;
+      P0.x = o.x + cos(b) * d; P0.y = o.y + y0; P0.z = o.z + sin(b) * d; P1.x = o.x + cos(w) * d; P1.y = o.y + y1; P1.z = o.z + sin(w) * d; G.fx.ray(P0, P1, .07, [.75, .85, .95], 3, k);
+    }
+  }
   // dry ground round a pool, on the side they came from first
   edge(c) { const { col } = this.G, [px, py, pz, r] = c.o.pool, a0 = atan2(c.z0 - pz, c.x0 - px); for (let i = 0; i < 24; i++) { const a = a0 + (i & 1 ? -1 : 1) * (i + 1 >> 1) * TAU / 24; for (let d = r + .8; d < r + 7; d += .8) { const x = px + cos(a) * d, z = pz + sin(a) * d, y = col.floor(x, z, py + 2.4).y; if (y > py - .3 && col.deep({ x, y: y + H, z }, y) === null && col.clear(x, y, z)) return [x, y, z]; } } return c.o.to ?? [c.x0, c.y0, c.z0]; }
   // somebody who jumped into a pool without asking: true, and no lecture about cold water
@@ -185,6 +206,6 @@ export class Doings {
   update(dt) { const { G } = this, S = G.S, busy = G.cineOn || G.over || G.hop || G.mode !== 'play'; this.t += dt; if (S.state !== 'air') this.flips = 0; else if (G.n.trick > this.tr) this.flips += G.view.flip?.turns ?? 1; this.tr = G.n.trick;
     if (!busy) for (const o of this.list) o.K.tick?.(this, o, dt); const m = this.mine; if (m && m.r.update(dt)) { this.mine = null; this.did(m.o); }
     if (!busy && ++this.k % 8 === 0) { const p = S.p; for (const s of this.secrets) if (!G.save.d.seen['s_' + s.id] && hypot(p.x - s.x, p.z - s.z) < (s.r ?? 5) && abs(S.feet - s.y) < max(3.5, s.r ?? 5)) { this.find(s); break; } for (const o of this.list) if (hypot(p.x - o.x, p.z - o.z) < 30 && abs(S.feet - o.y) < 14) this.know(o, 1); }
-    LET.update(this, dt); }
+    this.wash_(dt); LET.update(this, dt); }
   dispose() { this.el?.remove(); for (const o of this.list) o.un?.(); }
 }
