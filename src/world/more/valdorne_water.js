@@ -4,13 +4,13 @@ import * as THREE from 'three';
 const GLOW = 8, glows = l => ({ value: Array.from({ length: GLOW }, (_, i) => new THREE.Vector4(...(l[i] ?? [0, 0, 0, 0]))) });
 // light of lanterns that hang behind or in it
 const LAMPS = `uniform vec4 uGlow[${GLOW}]; vec3 lamps(vec3 p,float k){ vec3 g=vec3(0); for(int i=0;i<${GLOW};i++){ if(uGlow[i].w<=0.0) continue; vec3 q=uGlow[i].xyz-p; g+=uGlow[i].w*vec3(1.55,.92,.40)/(1.0+dot(q,q)*k); } return g*(.04+uNight); }\n`;
-// A sheet of falling water. net(u, v): [x, y, z in the country, seconds it has been falling, half its breadth there, how torn it is from 0 to 1], u from -1 to 1 across, v from 0 to 1 down.
+// A sheet of falling water. net(u, v): [x, y, z in the country, seconds it has been falling, half its breadth there, how torn it is from 0 to 1], u from -1 to 1 across, v from 0 to 1 down; or a list of such, for many small falls in one mesh.
 // Its pattern runs along the time it falls, so it stretches by itself the faster the water gets. o: { glows, seed, k: how strong, sway: [x, z] which way it blows, far }
 export function sheet(G, net, n, m, { glows: gl = [], seed = 0, k = 1, sway = [0, 0], far = 4000 } = {}) {
   const P = [], A = [], I = [];
-  for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) {
-    const u = i / n * 2 - 1, q = net(u, j / m); P.push(q[0], q[1], q[2]); A.push(u, q[3], q[4], q[5]);
-    if (i && j) { const a = j * (n + 1) + i; I.push(a, a - 1, a - n - 1, a - 1, a - n - 2, a - n - 1); }
+  for (const f of [net].flat()) for (let j = 0, o = P.length / 3; j <= m; j++) for (let i = 0; i <= n; i++) {
+    const u = i / n * 2 - 1, q = f(u, j / m); P.push(q[0], q[1], q[2]); A.push(u, q[3], q[4], q[5]);
+    if (i && j) { const a = o + j * (n + 1) + i; I.push(a, a - 1, a - n - 1, a - 1, a - n - 2, a - n - 1); }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aU', new THREE.Float32BufferAttribute(A, 4)); g.setIndex(I);
   return G.fx.mk(g, `in vec3 position; in vec4 aU; uniform vec4 uS; uniform vec2 uSway; out vec3 vP; out vec4 vU; out float vW; void main(){ vU=aU; float t=aU.y,w=t-uTime; vP=position; float s=(.30*sin(w*2.1+aU.x*3.0+uS.x)+.16*sin(w*4.7+aU.x*8.0))*min(t*.6,1.6); vP.xz+=uSway*s; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1); vW=gl_Position.w; }`,
