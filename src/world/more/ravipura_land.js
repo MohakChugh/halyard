@@ -1,8 +1,7 @@
 // The ground of the new places around Ravipura: pits, terraces, dunes. Works on the measured heights before anything is built or planted.
-import { smooth, lerp, clamp } from '../../core/util.js'; import { SPAN, NH as N, NW } from '../lands/geo.js'; import { U } from '../../render/glsl.js'; import { sin, cos, hypot, atan2 } from '../../core/exact.js';
+import { SITE } from './ravipura_spots.js'; import { smooth, lerp, clamp } from '../../core/util.js'; import { SPAN, NH as N, NW } from '../lands/geo.js'; import { U } from '../../render/glsl.js'; import { sin, cos, hypot, atan2 } from '../../core/exact.js';
 const CELL = SPAN / N, WET = SPAN / NW, { max, min, abs, floor } = Math;
-// where they lie: the middle, and the height everything there is measured from
-export const SITE = { well: [-1010, 60.5, -5090], sand: [-3650, 30, -8330], mirror: [5680, .15, 1440], hours: [4850, 37.2, -4450], fair: [-70, -1.8, 2900], banyan: [-2850, 1.3, -1700], winds: [776, 631.5, -6884], quarry: [2486, 15, -2420], mitti: [-4950, 0, -600], herd: [1980, 214, -5230], camel: [-5560, 6.8, -5650] };
+export { SITE };
 // ---- the tool. at: every measured point within r of the middle gets the height f(east, south, old height). pool: still water in the squares whose middle f says yes to
 export class Mould { constructor(L) { this.L = L; this.box = []; }
   at([x, , z], r, f) { const { H, x0, z0 } = this.L, i0 = max(0, floor((x - r - x0) / CELL)), i1 = min(N - 1, floor((x + r - x0) / CELL)), j0 = max(0, floor((z - r - z0) / CELL)), j1 = min(N - 1, floor((z + r - z0) / CELL)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const u = x0 + (i + .5) * CELL - x, v = z0 + (j + .5) * CELL - z; if (hypot(u, v) < r) H[j * N + i] = f(u, v, H[j * N + i]); } this.box.push([i0, i1, j0, j1]); }
@@ -25,7 +24,7 @@ const sq = (u, v, a, b = a) => max(abs(u) - a, abs(v) - b);
 // ---- all of it
 export function shape(L) { const M = new Mould(L), S = SITE;
   // the palace that goes down: level all around, then a pit. Its stairs and halls stand well clear of this ground
-  { const y = S.well[1], pit = (u, v) => max(abs(u), v, v < -46 ? 12 + (-46 - v) * 1.6 : 0); M.at(S.well, 130, (u, v, o) => { const q = pit(u, v); return lerp(q < 46 ? y - .4 - 5.6 * smooth(46, 30, q) - min(20, max(0, 30 - q) * 1.05) : y - .4, o, smooth(66, 104, max(abs(u), abs(v + 8)))); }); M.pool(S.well, 40, y - 17.9, (u, v) => abs(u) < 25 && v < 25 && v > -45); }
+  { const y = S.well[1], pit = (u, v) => max(abs(u), v, v < -46 ? 12 + (-46 - v) * 1.6 : 0); M.at(S.well, 130, (u, v, o) => { const q = pit(u, v); return lerp(q < 46 ? y - .4 - 5.6 * smooth(46, 30, q) - min(20, max(0, 30 - q) * 1.05) : y - .4, o, smooth(66, 104, max(abs(u), abs(v + 8)))); }); U.uCalm.value.set(S.well[0], S.well[2], 62, 0); M.pool(S.well, 40, y - 17.9, (u, v) => abs(u) < 25 && v < 25 && v > -45); }
   // dunes, with the hall of the drowned palace lying free in the lee of the highest
   { const [, y] = S.sand, R = 350; M.at(S.sand, R + 30, (u, v, o) => { const w = 1 - smooth(R * .74, R, hypot(u, v)); const h = lerp(o, y + dune(u, v), w), c = hypot(u - 166, v - 219), p = hypot(u - POOL[0], v - POOL[2]); /* a level place for the camp */ return c < 35 ? lerp(y + 3, h, max(smooth(22, 34, c), smooth(34, 26, p))) : h; }); M.pool([S.sand[0] + POOL[0], 0, S.sand[2] + POOL[2]], 30, y + POOL[1], () => 1); L.dunes = U.uSand.value.set(S.sand[0], S.sand[2], R, 1); }
   // the bed of the salt lake lies under its crust, and a low rim all round it hides where the crust ends
