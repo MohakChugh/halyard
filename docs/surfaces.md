@@ -15,14 +15,16 @@ The tint: white shows the picture as it is. On stone, wood, plaster and painted 
 | Option | | |
 |---|---|---|
 | `wear` | 0 to 1, usually .5 | dirt at the foot and in the joints, streaks of rain, rubbed edges |
-| `moss` | 0 to 1, usually 0 | green on what looks up |
+| `moss` | 0 to 1, usually 0 | green on what looks up; .1 is a trace, .3 a little, .6 a lot. `damp(.3)` for what stands in all cities: none in the desert |
 | `size` | usually 1 | 2: the pattern twice as large as in life |
 | `rough` | 0 to 1 | how rough on average; left out: as in the picture |
 | `metal` | 0 to 1 | how much it shines like metal |
 | `seed` | any number | another part of the picture |
-| `run` | `'up'`, `'level'` | which way boards run; left out: along the longer side |
+| `run` | `'up'`, `'level'` | which way boards run; left out: along the longer side, upright in a gable |
 | `inst` | 0 to 1 | how much of the colour comes from the single thing |
 | `room` | 0 to 1 | how much of the sky's light does not get in here: 0 outside, 1 a cellar |
+
+For the usual things there are ready pens, `PEN` in `src/world/prefabs.js`: `PEN.iron(b, 0x23282a, { wear: .8 })`, and `wood`, `old`, `sheet`, `paint`, `bronze`, `wall`, `clay`, `concrete`, `stone`, `brick`. Without a colour each single thing brings its own. Cloth stays computed: `b.s(0xb8432a, .92, 0, M.canvas)`.
 
 No coordinates are needed: the builder lays the picture on `box`, `quad`, `tri`, `bar`, `cyl` and `lathe` so that courses stay level, a narrow piece shows a single board, and a pole has no seam. Shapes made with `b.v()` get it from the side they look at. The edges of boxes, bars and cylinders are round and catch the light; `b.bev(x0, y0, z0, x1, y1, z1, r)` is a box whose edges are really cut off, for what is looked at from very close by. In the rain everything gets wet by itself.
 
