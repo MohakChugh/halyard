@@ -1,4 +1,5 @@
 // The Giant's Breakfast: a table thirty metres high on the flat mountain in the west, laid for somebody nobody has met. Everything on it is there to climb, jump on or fall into.
+import { hypot } from '../../core/exact.js';
 import { M } from '../prefabs.js';
 import { Spot } from './valdorne_kit.js';
 import { AT } from './valdorne_at.js';
@@ -109,5 +110,5 @@ export function build(c) {
 // steam, a flame that moves, and somebody small who looks up when one comes in
 export function live(G) {
   const s = new Spot({ land: G.col.land }, ...AT.breakfast), fx = G.fx, k = s.pos(KET[0], 7.6, KET[1]), sp = s.pos(KET[0] - 8, 7.5, KET[1]), cup = s.pos(BOWL[0], T + 3.9, BOWL[1]), fl = s.pos(0, T + 11.7, -11); let t = 0;
-  return { update(dt) { const c = G.P.camera.position, d = Math.hypot(c.x - s.x, c.z - s.z); if (d > 420 || (t -= dt) > 0) return; t = .09; const R = G.R; fx.add(KIND.DUST, sp[0], sp[1], sp[2], -.8 + R() * .4, 2.6 + R(), R() - .5, .5, 2.4, [.95, .96, 1], .32, { gr: .9, dr: .4 }); if (R() < .5) fx.add(KIND.DUST, k[0] + R() * 2 - 1, k[1], k[2] + R() * 2 - 1, 0, 3 + R() * 2, 0, .8, 3, [.95, .96, 1], .2, { gr: .9, dr: .2 }); if (R() < .4) fx.add(KIND.DUST, cup[0] + R() * 4 - 2, cup[1], cup[2] + R() * 4 - 2, .1, .8 + R() * .6, 0, .6, 3.2, [.98, .95, .9], .16, { gr: .7, dr: .3 }); if (d < 260) fx.glow({ x: fl[0], y: fl[1] + R() * .2, z: fl[2] }, [1, .62, .22], 2.6 + R() * .5, .16); } };
+  return { update(dt) { const c = G.P.camera.position, d = hypot(c.x - s.x, c.z - s.z); if (d > 420 || (t -= dt) > 0) return; t = .09; const R = G.R; fx.add(KIND.DUST, sp[0], sp[1], sp[2], -.8 + R() * .4, 2.6 + R(), R() - .5, .5, 2.4, [.95, .96, 1], .32, { gr: .9, dr: .4 }); if (R() < .5) fx.add(KIND.DUST, k[0] + R() * 2 - 1, k[1], k[2] + R() * 2 - 1, 0, 3 + R() * 2, 0, .8, 3, [.95, .96, 1], .2, { gr: .9, dr: .2 }); if (R() < .4) fx.add(KIND.DUST, cup[0] + R() * 4 - 2, cup[1], cup[2] + R() * 4 - 2, .1, .8 + R() * .6, 0, .6, 3.2, [.98, .95, .9], .16, { gr: .7, dr: .3 }); if (d < 260) fx.glow({ x: fl[0], y: fl[1] + R() * .2, z: fl[2] }, [1, .62, .22], 2.6 + R() * .5, .16); } };
 }

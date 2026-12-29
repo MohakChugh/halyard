@@ -1,20 +1,23 @@
 // The joiner's bench for everything that is built by hand in New Meridian's sea: boards with broken edges, pipes and ropes that bend, turned posts, hulls, cloth, letters.
 // All of it draws into a prefab builder (PB, prefabs.js) with the pen that is set there. Metres, y is up.
+import { M } from '../prefabs.js';
 import { sin, cos } from '../../core/exact.js';
 const { sqrt, abs, max, min, PI } = Math;
 export const TAU = PI * 2;
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const unit = a => { const l = sqrt(dot(a, a)) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+// with a scanned pen (b.scan) every corner is told how the picture lies, in pictures: what is round is wrapped, what is bent is laid out flat
+const scans = b => b.k[3] >= M.scan;
 export const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 
 // a flat piece with four or three corners that looks along n, whichever way round they are given
-function face(b, p, n) { if (dot(cross(sub(p[1], p[0]), sub(p[2], p[0])), n) < 0) p = [...p].reverse(); if (p.length < 4) return b.tri(...p, n); const l = q => sqrt(dot(q, q)); return b.quad(...p, [0, 0, l(sub(p[1], p[0])), l(sub(p[3], p[0]))], n); }
+function face(b, p, n, rim = false) { if (dot(cross(sub(p[1], p[0]), sub(p[2], p[0])), n) < 0) p = [...p].reverse(); if (p.length < 4) return b.tri(...p, n); const l = q => sqrt(dot(q, q)); return b.quad(...p, [0, 0, l(sub(p[1], p[0])), l(sub(p[3], p[0]))], n, rim); }
 // a box whose edges are cut by c, in the frame o + x s + y t + z d. skip: letters of faces to leave out (l r b t k f), with their edges
 function block(b, o, s, t, d, x0, y0, z0, x1, y1, z1, c, skip) {
   const P = (x, y, z) => [o[0] + s[0] * x + t[0] * y + d[0] * z, o[1] + s[1] * x + t[1] * y + d[1] * z, o[2] + s[2] * x + t[2] * y + d[2] * z], N = (x, y, z) => unit([s[0] * x + t[0] * y + d[0] * z, s[1] * x + t[1] * y + d[1] * z, s[2] * x + t[2] * y + d[2] * z]);
   const X = [x0, x1], Y = [y0, y1], Z = [z0, z1], A = [x0 + c, x1 - c], B = [y0 + c, y1 - c], C = [z0 + c, z1 - c], S = [-1, 1], no = k => skip.includes(k);
   const px = (i, j, k) => P(X[i], B[j], C[k]), py = (i, j, k) => P(A[i], Y[j], C[k]), pz = (i, j, k) => P(A[i], B[j], Z[k]), nx = [no('l'), no('r')], ny = [no('b'), no('t')], nz = [no('k'), no('f')];
-  for (const i of [0, 1]) { if (!nx[i]) face(b, [px(i, 0, 0), px(i, 1, 0), px(i, 1, 1), px(i, 0, 1)], N(S[i], 0, 0)); if (!ny[i]) face(b, [py(0, i, 0), py(1, i, 0), py(1, i, 1), py(0, i, 1)], N(0, S[i], 0)); if (!nz[i]) face(b, [pz(0, 0, i), pz(1, 0, i), pz(1, 1, i), pz(0, 1, i)], N(0, 0, S[i])); }
+  for (const i of [0, 1]) { if (!nx[i]) face(b, [px(i, 0, 0), px(i, 1, 0), px(i, 1, 1), px(i, 0, 1)], N(S[i], 0, 0), true); if (!ny[i]) face(b, [py(0, i, 0), py(1, i, 0), py(1, i, 1), py(0, i, 1)], N(0, S[i], 0), true); if (!nz[i]) face(b, [pz(0, 0, i), pz(1, 0, i), pz(1, 1, i), pz(0, 1, i)], N(0, 0, S[i]), true); }
   if (c <= 0) return b;
   for (const i of [0, 1]) for (const j of [0, 1]) {
     if (!nx[i] && !nz[j]) face(b, [px(i, 0, j), px(i, 1, j), pz(i, 1, j), pz(i, 0, j)], N(S[i], 0, S[j]));
@@ -35,15 +38,18 @@ export function beam(b, p, q, w, h = w, c = .01, skip = '', roll = 0) {
 }
 // any smooth surface: f(u, v) gives points for u and v from 0 to 1, nu x nv pieces. It looks to where v goes when turned left out of u; flip: to the other side. sharp: rows of v at which it has an edge
 export function surf(b, f, nu, nv, { flip = false, sharp = [], uv = 1 } = {}) {
-  const e = 1e-3, V = []; for (let j = 0; j <= nv; j++) { V.push([j / nv, 0]); if (sharp.includes(j)) V.splice(-1, 1, [j / nv, -1], [j / nv, 1]); }
-  const row = nu + 1, o = b.n; for (const [v, side] of V) for (let i = 0; i <= nu; i++) { const u = i / nu, p = f(u, v), a = f(max(0, u - e), v), c = f(min(1, u + e), v), g = f(u, side > 0 ? v : max(0, v - e)), h = f(u, side < 0 ? v : min(1, v + e)); let n = cross(sub(c, a), sub(h, g)); if (dot(n, n) < 1e-16) { const w = v < .5 ? .02 : -.02; n = cross(sub(f(min(1, u + e), v + w), f(max(0, u - e), v + w)), sub(f(u, v + max(w, 0)), f(u, v + min(w, 0)))); } n = unit(n); if (flip) n = n.map(q => -q); b.v(p, n, u * uv, v * uv); }
+  const e = 1e-3, V = [], sc = scans(b); let at = (u, v) => [u * uv, v * uv];
+  if (sc) { const L = g => { let l = 0, a = g(0); const y = a[1]; for (let i = 1; i <= 6; i++) { const c = g(i / 6), d = sub(c, a); l += sqrt(dot(d, d)); a = c; } return [l / b.q.m, a[1] - y]; }, [lu, yu] = L(t => f(t, .5)), [lv, yv] = L(t => f(.5, t)), z = b.n * .618 % 1; at = abs(yv) > abs(yu) ? (u, v) => [u * lu + z, (yv < 0 ? -v : v) * lv] : (u, v) => [v * lv + z, (yu < 0 ? -u : u) * lu]; }
+  for (let j = 0; j <= nv; j++) { V.push([j / nv, 0]); if (sharp.includes(j)) V.splice(-1, 1, [j / nv, -1], [j / nv, 1]); }
+  const row = nu + 1, o = b.n; for (const [v, side] of V) for (let i = 0; i <= nu; i++) { const u = i / nu, p = f(u, v), a = f(max(0, u - e), v), c = f(min(1, u + e), v), g = f(u, side > 0 ? v : max(0, v - e)), h = f(u, side < 0 ? v : min(1, v + e)); let n = cross(sub(c, a), sub(h, g)); if (dot(n, n) < 1e-16) { const w = v < .5 ? .02 : -.02; n = cross(sub(f(min(1, u + e), v + w), f(max(0, u - e), v + w)), sub(f(u, v + max(w, 0)), f(u, v + min(w, 0)))); } n = unit(n); if (flip) n = n.map(q => -q); b.on = sc; b.v(p, n, ...at(u, v)); } b.on = false;
   for (let j = 0; j < V.length - 1; j++) { if (V[j][1] < 0) continue; for (let i = 0; i < nu; i++) { const a = o + j * row + i, c = a + row; flip ? b.I.push(a, c, a + 1, a + 1, c, c + 1) : b.I.push(a, a + 1, c, a + 1, c + 1, c); } }
   return b;
 }
 // a round thing about the upright through x, z: profile [[radius, height] ...] from below upwards. A point given twice is an edge. a0, a1: only a part of the round
 export function turn(b, pr, n = 16, x = 0, z = 0, a0 = 0, a1 = TAU, inner = false) {
   const m = pr.length, o = b.n, nr = pr.map((p, j) => { let a = pr[max(0, j - 1)], c = pr[min(m - 1, j + 1)]; const same = q => q[0] === p[0] && q[1] === p[1]; if (j && same(pr[j - 1])) a = p; else if (j < m - 1 && same(pr[j + 1])) c = p; const q = unit([c[1] - a[1], a[0] - c[0], 0]); return inner ? [-q[0], -q[1]] : q; });
-  for (let j = 0; j < m; j++) for (let k = 0; k <= n; k++) { const g = a0 + (a1 - a0) * k / n, c = cos(g), s = sin(g); b.v([x + pr[j][0] * c, pr[j][1], z + pr[j][0] * s], [nr[j][0] * c, nr[j][1], nr[j][0] * s], k / n, j / (m - 1)); }
+  const sc = b.on = scans(b), ro = sc && b.roll(max(...pr.map(p => p[0]))); let l = 0;
+  for (let j = 0; j < m; j++) { if (j) { const h = sub([...pr[j], 0], [...pr[j - 1], 0]); l += sqrt(dot(h, h)); } for (let k = 0; k <= n; k++) { const g = a0 + (a1 - a0) * k / n, c = cos(g), s = sin(g); b.v([x + pr[j][0] * c, pr[j][1], z + pr[j][0] * s], [nr[j][0] * c, nr[j][1], nr[j][0] * s], ...sc ? ro(g / TAU, l) : [k / n, j / (m - 1)]); } } b.on = false;
   for (let j = 0; j < m - 1; j++) { if (pr[j][0] === pr[j + 1][0] && pr[j][1] === pr[j + 1][1]) continue; for (let k = 0; k < n; k++) { const a = o + j * (n + 1) + k, c = a + n + 1; inner ? b.I.push(a, a + 1, c, a + 1, c + 1, c) : b.I.push(a, c, a + 1, a + 1, c, c + 1); } }
   return b;
 }
@@ -51,7 +57,7 @@ export function turn(b, pr, n = 16, x = 0, z = 0, a0 = 0, a1 = TAU, inner = fals
 export function tube(b, p, r, n = 6, closed = false, cap = true) {
   const m = p.length, o = b.n, R = i => r.length ? r[i] : r; let s = null; const T = p.map((q, i) => unit(sub(closed ? p[(i + 1) % m] : p[min(m - 1, i + 1)], closed ? p[(i + m - 1) % m] : p[max(0, i - 1)]))), S = [];
   for (let i = 0; i < m; i++) { const d = T[i]; if (!s) s = unit(cross(abs(d[1]) > .9 ? [1, 0, 0] : [0, 1, 0], d)); else { const k = dot(s, d); s = unit(s.map((v, j) => v - d[j] * k)); } S.push(s); }
-  const last = closed ? m : m - 1; for (let i = 0; i <= last; i++) { const q = p[i % m], a = S[i % m], c = cross(T[i % m], a); for (let k = 0; k <= n; k++) { const g = k / n * TAU, e = cos(g), f = sin(g), v = [a[0] * e + c[0] * f, a[1] * e + c[1] * f, a[2] * e + c[2] * f], w = R(i % m); b.v([q[0] + v[0] * w, q[1] + v[1] * w, q[2] + v[2] * w], v, k / n, i * .3); } }
+  const last = closed ? m : m - 1, sc = b.on = scans(b), ro = sc && b.roll(max(R(0), R(m >> 1))); let l = 0; for (let i = 0; i <= last; i++) { const q = p[i % m], a = S[i % m], c = cross(T[i % m], a); if (i && sc) { const h = sub(q, p[i - 1]); l += sqrt(dot(h, h)); } for (let k = 0; k <= n; k++) { const g = k / n * TAU, e = cos(g), f = sin(g), v = [a[0] * e + c[0] * f, a[1] * e + c[1] * f, a[2] * e + c[2] * f], w = R(i % m); b.v([q[0] + v[0] * w, q[1] + v[1] * w, q[2] + v[2] * w], v, ...sc ? ro(k / n, l) : [k / n, i * .3]); } } b.on = false;
   for (let i = 0; i < last; i++) for (let k = 0; k < n; k++) { const a = o + i * (n + 1) + k, c = a + n + 1; b.I.push(a, a + 1, c, a + 1, c + 1, c); }
   if (cap && !closed) for (const [i, g] of [[0, -1], [m - 1, 1]]) { if (R(i) < .015) continue; const e = T[i].map(v => v * g), c = b.v(p[i], e), f = b.n; for (let k = 0; k <= n; k++) { const h = k / n * TAU, a = S[i], t = cross(T[i], a); b.v([0, 1, 2].map(j => p[i][j] + (a[j] * cos(h) + t[j] * sin(h)) * R(i)), e); } for (let k = 0; k < n; k++) g > 0 ? b.I.push(c, f + k, f + k + 1) : b.I.push(c, f + k + 1, f + k); }
   return b;

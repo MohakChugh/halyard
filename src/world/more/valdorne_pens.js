@@ -8,22 +8,22 @@ export const fresh = (b, t = 0xd6b486, o) => scan(b, 'planks', t, { wear: .2, ..
 export const dark = (b, t = 0x5d4634, o) => scan(b, 'planks', t, { wear: .6, ...o }, [t, .85, 0, M.bark]);
 export const planed = (b, t = 0xb98a5a, o) => scan(b, 'planks', t, { wear: .3, rough: .6, ...o }, [t, .6, 0, M.bark]);
 export const painted = (b, t = 0xb8322a, o) => scan(b, 'planks', t, { wear: .5, rough: .55, ...o }, [t, .55, 0, M.bark]);
-export const barked = (b, t = 0x6b5a4a, o) => scan(b, 'bark', t, { wear: .3, moss: .2, ...o }, [t, .95, 0, M.bark]);
-export const shake = (b, t = 0x8a8378, o) => scan(b, 'shingle', t, { wear: .5, moss: .15, ...o }, [t, .92, 0, M.bark]);
+export const barked = (b, t = 0x9a8570, o) => scan(b, 'bark', t, { wear: .2, own: true, ...o }, [t, .95, 0, M.bark]);
+export const shake = (b, t = 0xa39c90, o) => scan(b, 'planks', t, { wear: .15, size: 1.5, ...o }, [t, .92, 0, M.bark]);
 export const endgrain = (b, t = 0xd9bb8c) => b.s(t, .9);
 // ---- stone
-export const granite = (b, t = 0xa7a49c, o) => scan(b, 'rock', t, { wear: .4, moss: .15, ...o }, [t, .9, 0, M.rock]);
-export const masonry = (b, t = 0xb4aa98, o) => scan(b, 'stoneRough', t, { wear: .6, moss: .2, ...o }, [t, .92, 0, M.stone]);
-export const dressed = (b, t = 0xc4b8a4, o) => scan(b, 'granite', t, { wear: .5, ...o }, [t, .85, 0, M.stone, 0, 1]);
-export const slate = (b, t = 0x5a6068, o) => scan(b, 'slate', t, { wear: .4, moss: .1, ...o }, [t, .75, 0, M.bark]);
+export const granite = (b, t = 0xa7a49c, o) => scan(b, 'rock', t, { wear: .1, own: true, ...o }, [t, .9, 0, M.rock]);
+export const masonry = (b, t = 0xb4aa98, o) => scan(b, 'stoneRough', t, { wear: .4, moss: .1, ...o }, [t, .92, 0, M.stone]);
+export const dressed = (b, t = 0xc4b8a4, o) => scan(b, 'stucco', t, { wear: .3, ...o }, [t, .85, 0, M.stone, 0, 1]);
+export const slate = (b, t = 0xffffff, o) => scan(b, 'slate', t, { wear: .3, ...o }, [t, .75, 0, M.bark]);
 export const plaster = (b, t = 0xe9dfc8, o) => scan(b, 'stucco', t, { wear: .5, ...o }, [t, .9]);
-export const gravel = (b, t = 0xa89f8f, o) => scan(b, 'gravel', t, o, [t, .95, 0, M.rock]);
-export const soil = (b, t = 0x5a4836, o) => scan(b, 'dirt', t, o, [t, .98, 0, M.rock]);
+export const gravel = (b, t = 0xf0e8d8, o) => scan(b, 'gravel', t, { wear: 0, ...o }, [t, .95, 0, M.rock]);
+export const soil = (b, t = 0xe8dccb, o) => scan(b, 'dirt', t, { wear: 0, ...o }, [t, .98, 0, M.rock]);
 // ---- snow: a little blue where it lies deep
 export const snowy = (b, t = 0xf1f5f9) => b.s(t, .82);
 // ---- metal
-export const iron = (b, t = 0x34383c, o) => scan(b, 'paintedMetal', t, { wear: .5, ...o }, [t, .55, .7]);
-export const rusty = (b, t = 0x7a4a30, o) => scan(b, 'rust', t, o, [t, .85, .3, M.metal]);
+export const iron = (b, t = 0x34383c, o) => scan(b, 'paintedMetal', t, { wear: .2, metal: .4, ...o }, [t, .55, .7]);
+export const rusty = (b, t = 0x7a4a30, o) => scan(b, 'rust', t, { wear: 0, own: true, ...o }, [t, .85, .3, M.metal]);
 export const steel = (b, t = 0xb9bec2) => b.s(t, .32, 1);
 export const brass = (b, t = 0xd9ab4c) => b.s(t, .27, 1);
 export const bronze = (b, t = 0x9a7440) => b.s(t, .4, 1);

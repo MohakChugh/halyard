@@ -1,6 +1,7 @@
 // The rides and small things of Sunday Island, each drawn by one function into a prefab builder b, in metres from its own middle on the ground.
 import { sin, cos, exp } from '../../core/exact.js';
 import { TAU, slab, post, beam, surf, turn, tube, ring, hang, ball, bulb, rivets, girder, ladder, cloth, write, wide, mix } from './craft.js';
+import { M } from '../prefabs.js';
 import * as pen from './pens.js';
 import { CORK, cork } from './spots.js';
 import { RED, CREAM, BLUE, GREEN, GOLD, TEAL } from './pens.js';
@@ -11,20 +12,19 @@ const loop = (r, z, n) => Array.from({ length: n }, (_, i) => up(r, i / n * TAU,
 // ---- the big wheel, called the Slow Giant. Its axle lies along z
 export const WHEEL = { R: 27, hub: 30.6, n: 20, w: 1.55, drop: 2.35 };
 export function wheel(b, far = false) {
-  const { R, n, w } = WHEEL, q = R - 1.75, m = far ? 60 : 120, k = far ? 3 : 6, lace = (p, c) => beam(b, p, c, .055, .055, 0, 'kf');
-  pen.steel(b, 0xe9e5da);
+  const { R, n, w } = WHEEL, q = R - 1.75, m = far ? 60 : 120, k = far ? 4 : 7, th = far ? .17 : .075, lace = (p, c) => beam(b, p, c, th, th, 0, 'kf'), red = 0xa8392c;
   for (const z of [-w, w]) {
-    tube(b, loop(R, z, m), .085, k, true); tube(b, loop(q, z, m), .07, k, true);
+    pen.steel(b, red); tube(b, loop(R, z, m), far ? .24 : .14, k, true); tube(b, loop(q, z, m), far ? .18 : .11, k, true); pen.steel(b, 0xe9e5da);
     const N = n * (far ? 2 : 4); for (let i = 0; i < N; i++) { const a = i / N * TAU, c = (i + .5) / N * TAU, e = (i + 1) / N * TAU; lace(up(q, c, z), up(R, a, z)); lace(up(q, c, z), up(R, e, z)); }
-    if (!far) { tube(b, loop(14, z * .97, 72), .045, 5, true); tube(b, loop(7, z * .8, 40), .04, 5, true); }
+    if (!far) { tube(b, loop(14, z * .97, 72), .07, 6, true); tube(b, loop(7, z * .8, 40), .06, 6, true); }
   }
-  for (let i = 0; i < n; i++) { const a = i / n * TAU, c = (i + .5) / n * TAU; tube(b, [up(R, a, -w - .2), up(R, a, w + .2)], .07, k); beam(b, up(q, a, -w), up(q, a, w), .09, .09, 0, 'kf'); if (!far) { lace(up(q, a, -w), up(q, c, w)); lace(up(q, c, w), up(q, c, -w)); lace(up(R, c, -w), up(R, c, w)); }
-    for (const z of [-1, 1]) { const p = up(1.5, a, z * .95), e = up(q, a, z * w); far ? beam(b, p, e, .1, .1, 0, 'kf') : tube(b, [p, e], .055, 5, false, false); } }
+  for (let i = 0; i < n; i++) { const a = i / n * TAU, c = (i + .5) / n * TAU; if (!far || i % 2) tube(b, [up(R, a, -w - .2), up(R, a, w + .2)], .09, far ? 4 : 7); if (!far) { beam(b, up(q, a, -w), up(q, a, w), .09, .09, 0, 'kf'); lace(up(q, a, -w), up(q, c, w)); lace(up(q, c, w), up(q, c, -w)); lace(up(R, c, -w), up(R, c, w)); }
+    for (const z of [-1, 1]) { const p = up(1.5, a, z * .95), e = up(q, a, z * w); far ? beam(b, p, e, .2, .2, 0, 'kf') : tube(b, [p, e], .075, 6, false, false); } }
   // the hub, turned out of one block, with two rings of bolts
   b.at(0, 0, 0, 0, PI / 2); pen.gloss(b, RED); turn(b, [[.5, -1.55], [.5, -1.2], [.5, -1.2], [.98, -1.12], [1.75, -1.04], [1.75, -1.04], [1.75, -.88], [1.75, -.88], [1.15, -.8], [1.05, 0], [1.15, .8], [1.75, .88], [1.75, .88], [1.75, 1.04], [1.75, 1.04], [.98, 1.12], [.5, 1.2], [.5, 1.2], [.5, 1.55]], far ? 14 : 36);
   if (!far) { pen.zinc(b); for (const z of [-1, 1]) rivets(b, Array.from({ length: 24 }, (_, i) => flat(1.6, i / 24 * TAU, z * 1.04)), .05, [0, z, 0], 6); pen.brass(b); for (const z of [-1, 1]) turn(b, z > 0 ? [[.5, 1.55], [.42, 1.68], [.2, 1.76], [0, 1.78]] : [[0, -1.78], [.2, -1.76], [.42, -1.68], [.5, -1.55]], 24); } b.t = null;
   // lights on both faces: white round the rim, the spokes in four colours
-  const M = far ? 80 : 180, S = far ? 6 : 13; for (const z of [-1, 1]) { pen.lit(b); for (let i = 0; i < M; i++) bulb(b, up(R - .85, i / M * TAU, z * (w + .05)), far ? .13 : .085, [0, 0, z]); for (let i = 0; i < n; i++) { pen.lit(b, LIGHTS[i & 3]); for (let j = 1; j <= S; j++) { const u = j / (S + 1); bulb(b, up(1.5 + (q - 1.5) * u, i / n * TAU, z * (.95 + (w - .95) * u + .07)), far ? .13 : .085, [0, 0, z]); } } }
+  const M = far ? 80 : 180, S = far ? 6 : 13; for (const z of [-1, 1]) { pen.lit(b); for (let i = 0; i < M; i++) bulb(b, up(R - .85, i / M * TAU, z * (w + .05)), far ? .34 : .085, [0, 0, z]); for (let i = 0; i < n; i++) { pen.lit(b, LIGHTS[i & 3]); for (let j = 1; j <= S; j++) { const u = j / (S + 1); bulb(b, up(1.5 + (q - 1.5) * u, i / n * TAU, z * (.95 + (w - .95) * u + .07)), far ? .24 : .085, [0, 0, z]); } } }
   return b;
 }
 export const wheelFar = b => wheel(b, true);
@@ -66,7 +66,7 @@ export function derby(b, far = false) {
   const { R, seats } = DERBY, n = 16, y1 = 3.75; const N = far ? 16 : 48;
   pen.deck(b); turn(b, [[R, 0], [1.4, 0]], N); pen.gloss(b, RED); turn(b, [[R - .1, -.34], [R + .06, -.32], [R + .06, -.32], [R + .06, -.07], [R + .06, -.07], [R, 0]], N); if (!far) { pen.brass(b); tube(b, ring(R + .06, -.06, N), .025, 5, true); tube(b, ring(R + .06, -.31, N), .025, 5, true); }
   // the roof: sixteen fields of cloth that sag between their ribs, boards with looking glasses round its edge, a light on every joint
-  for (let i = 0; i < n; i++) { const a = i / n * TAU, g = TAU / n, P = (u, v) => { const s = sin(v * PI); return flat(.9 + u * (R + .2 - .9), a + v * g, 5.75 - 1.3 * u - .38 * sin(u * PI) * .9 - .06 * s); }; pen.canvas(b, i & 1 ? CREAM : RED); surf(b, P, far ? 2 : 7, far ? 1 : 3, { flip: true }); if (!far) { pen.canvas(b, 0xd8ceb4); surf(b, (u, v) => { const p = P(u, v); return [p[0], p[1] - .03, p[2]]; }, 5, 2); }
+  for (let i = 0; i < n; i++) { const a = i / n * TAU, g = TAU / n, P = (u, v) => { const s = sin(v * PI); return flat(.9 + u * (R + .2 - .9), a + v * g, 5.75 - 1.3 * u - .38 * sin(u * PI) * .9 - .06 * s); }; pen.canvas(b, i & 1 ? CREAM : RED); surf(b, P, far ? 2 : 7, far ? 1 : 3, { flip: true });
     const m = a + g / 2, r = (R + .2) * cos(g / 2), w = 2 * (R + .2) * sin(g / 2); b.at(cos(m) * r, 0, sin(m) * r, PI / 2 - m);
     pen.gloss(b, i & 1 ? TEAL : CREAM); if (far) { b.cb(0, y1, 0, w, .85, .06); b.t = null; continue; }
     slab(b, -w / 2, y1 - .05, -.03, w / 2, y1 + .62, .03, .01); surf(b, (u, v) => [(v - .5) * w, y1 + .6 + u * .42 * sin(v * PI) ** .7, .025], 3, 10); surf(b, (u, v) => [(v - .5) * w, y1 + .6 + u * .42 * sin(v * PI) ** .7, -.025], 3, 10, { flip: true });
@@ -179,3 +179,65 @@ export function beachHut(b, far = false) {
 }
 beachHut.far = b => beachHut(b, true); beachHut.near = 60; beachHut.max = 900;
 void ladder; void hang; void wide;
+
+// ---- the hammer and the bell: how high it goes depends on nothing at all. y = 0 is the ground, the front looks along +z
+export const STRIKER = { x0: 1.05, x1: 6.15, z: .16 };
+export function striker(b, f) {
+  pen.deck(b); slab(b, -1.0, -.2, -.55, 1.0, .14, 1.5, .02); pen.gloss(b, BLUE); slab(b, -.36, .14, -.1, .36, 6.3, .08, .02); pen.gloss(b, GOLD); for (const x of [-.4, .4]) beam(b, [x, .14, 0], [x, 6.35, 0], .1, .22, .02); post(b, 0, 6.3, 0, 1.15, .14, .42, .03);
+  for (const s of [-1, 1]) { pen.timber(b); beam(b, [s * .3, 4.2, -.1], [s * .75, -.15, -1.5], .1, .1, .015); } pen.iron(b, 0x3a3f42); slab(b, -.05, .3, .08, .05, 6.0, .115, .006);
+  pen.brass(b); b.at(0, 6.92, .02, 0); turn(b, [[.02, .34], [.1, .32], [.15, .24], [.2, .02], [.3, -.16], [.34, -.2], [.34, -.2], [.3, -.2], [.18, -.0], [.1, .2]], 20); b.t = null; tube(b, [[-.44, 6.4, .02], [-.44, 7.3, .02], [.44, 7.3, .02], [.44, 6.4, .02]], .035, 7);
+  pen.iron(b, 0x2d3236); turn(b, [[.17, .14], [.17, .3], [.15, .34], [.15, .34], [0, .34]], 16, 0, 1.0); pen.gloss(f, RED); turn(f, [[.145, .345], [.145, .36], [0, .36]], 16, 0, 1.0); pen.iron(f); beam(f, [0, .24, .85], [0, .24, .1], .08, .05, .01);
+  // how strong one is
+  [['KITTEN', 1.7, 0x7fb0b8], ['POSTMAN', 2.75, 0xe8dcc0], ['AN OX', 3.8, 0xe0a63c], ['TWO OXEN', 4.85, 0xd9682e], ['THE GIANT', 5.75, 0xf4ecd0]].forEach(([t, y, c]) => { pen.plain(f, c, .7); write(f, t, .0, y, .09, .1); slab(f, -.33, y - .1, .08, -.08, y - .085, .09, .002); slab(f, .08, y - .1, .08, .33, y - .085, .09, .002); });
+  pen.lit(f); for (const s of [-1, 1]) for (let i = 0; i < 17; i++) bulb(f, [s * .4, .5 + i * .34, .115], .034, [0, 0, 1]);
+  // the hammer leans where the last guest has left it
+  b.at(.8, .14, .75, .5, -.28); f.at(.8, .14, .75, .5, -.28); pen.timber(b, 0xd8b890); tube(b, [[0, .16, 0], [0, 1.05, 0]], .021, 7); pen.timber(b, 0xa98a66); b.t = null; f.t = null; b.at(.8, .3, .75, .5, PI / 2); turn(b, [[0, -.17], [.1, -.17], [.115, -.14], [.115, .14], [.1, .17], [0, .17]], 14); b.t = null;
+}
+export function puck(b) { pen.gloss(b, 0xd9402e); slab(b, -.13, -.07, 0, .13, .07, .06, .015); pen.brass(b); slab(b, -.05, -.04, .06, .05, .04, .075, .008); }
+
+// ---- the balloon cart. The balloons stand in the wind, and no two of them have the same height
+export function balloonCart(b, f, R) {
+  pen.gloss(b, TEAL); slab(b, -.75, .5, -.42, .75, .95, .42, .03); pen.gloss(b, GOLD); for (const y of [.5, .95]) for (const z of [-.42, .42]) beam(b, [-.76, y, z], [.76, y, z], .05, .05, .01); pen.timber(b); beam(b, [.7, .85, -.3], [1.35, .95, -.3], .05, .05, .01); beam(b, [.7, .85, .3], [1.35, .95, .3], .05, .05, .01); tube(b, [[1.33, .95, -.32], [1.33, .95, .32]], .028, 7);
+  for (const z of [-.5, .5]) { b.at(-.2, .43, z, 0, PI / 2); pen.gloss(b, RED); tube(b, ring(.4, 0, 28), .03, 6, true); for (let i = 0; i < 6; i++) beam(b, [0, 0, 0], [cos(i / 6 * TAU) * .39, 0, sin(i / 6 * TAU) * .39], .035, .03, .006); turn(b, [[0, -.05], [.07, -.05], [.07, .05], [0, .05]], 12); b.t = null; } pen.iron(b); tube(b, [[-.2, .43, -.5], [-.2, .43, .5]], .02, 6); beam(b, [.55, 0, 0], [.55, .5, 0], .05, .05, .01);
+  pen.painted(b, CREAM); tube(b, [[0, .95, 0], [0, 2.1, 0]], .025, 7); pen.plain(f, CREAM, .6); f.at(0, .72, .425); write(f, 'TAKE ONE. LET IT GO.', 0, .02, .01, .085); f.t = null;
+  const col = [0xd9402e, 0xf0b93a, 0x3b8783, 0x2f6f9c, 0xe9e2d2, 0xd9826a, 0x7d5a86]; for (let i = 0; i < 23; i++) { const a = i * 2.4, r = .12 + sqrt(i) * .17, x = cos(a) * r, z = sin(a) * r, y = 3.0 + R() * .9 - r * .35; pen.gloss(b, col[i % 7]); turn(b, [[.012, y - .245], [.03, y - .22], [.12, y - .12], [.175, y + .02], [.165, y + .12], [.1, y + .195], [0, y + .22]], 12, x, z); pen.rope(f, 0xf2ead8); tube(f, hang([0, 1.95 + (i % 5) * .03, 0], [x, y - .24, z], .04, 4), .004, 3, false, false); }
+}
+// ---- the circus: a tent of sixteen fields, R wide, its door along +z. Inside: a ring, benches, and a table under one lamp
+export const TENT = { R: 9, h: 3.1, top: 8.4, door: .34 };
+export function circus(b, f) {
+  const { R, h, top, door } = TENT, n = 16, g0 = PI / 2, cols = [RED, CREAM], G = TAU / n;
+  const roof = (u, a, s) => { const r = .28 + u * (R + .55 - .28), sag = .5 * sin(u * PI), y = top + (h + .15 - top) * u - sag - .10 * s * sin(u * PI * .9); return [cos(a) * r * (1 - .02 * s * u), y, sin(a) * r * (1 - .02 * s * u)]; };
+  for (let i = 0; i < n; i++) { const a = g0 + (i - .5) * G, P = (u, v) => roof(u, a + v * G, sin(v * PI)); pen.canvas(b, cols[i & 1]); surf(b, P, 12, 4, { flip: true });
+    pen.flying(b, cols[i + 1 & 1]); surf(b, (u, v) => { const p = P(1, v); return [p[0], p[1] - u * (.24 + .16 * abs(sin(v * TAU))), p[2]]; }, 2, 12);
+    // the wall: cloth that bulges a little between its poles. The way in is where two halves are tied back
+    const m = a + G / 2, open = abs(((m - g0 + PI * 3) % TAU) - PI) < door, W = (u, v) => { const r = R + .12 * sin(v * PI) * sin(u * PI), t = a + v * G; return [cos(t) * r, .02 + (h - .02) * u, sin(t) * r]; };
+    if (!open) { pen.canvas(b, cols[i & 1]); surf(b, W, 4, 4); }
+    pen.painted(b, CREAM); const c = [cos(a) * R, 0, sin(a) * R]; if (!open || i % 2) tube(b, [c, [c[0], h + .1, c[2]]], .06, 8); pen.gloss(b, GOLD); ball(b, c[0] * 1.06, h + .3, c[2] * 1.06, .1, 8);
+    const e = [cos(a) * (R + 3.6), .05, sin(a) * (R + 3.6)]; pen.rope(b); if (abs(((a - g0 + PI * 3) % TAU) - PI) > .3) { tube(b, [[c[0] * 1.05, h + .1, c[2] * 1.05], e], .016, 4, false, false); pen.timber(f); tube(f, [[e[0], .35, e[2]], [e[0] * .985, -.3, e[2] * .985]], .04, 6); } }
+  for (const s of [-1, 1]) { const w = u => u < .42 ? .5 - u * .85 : .143 + 1.6 * ((u - .42) / .58) ** 2; pen.canvas(b, RED); surf(b, (u, v) => [-s * (1.756 - v * w(u)), .05 + (h - .1) * u, R * .981 + .07 + .05 * sin(v * 16) * (1.1 - u)], 10, 10); pen.brass(b); tube(b, [[-s * 1.8, .05 + (h - .1) * .42, R], [-s * 1.58, .02 + (h - .1) * .42, R + .02]], .035, 6); }
+  pen.gloss(b, GOLD); turn(b, [[.34, top - .1], [.36, top + .1], [.2, top + .3], [.09, top + .45], [.07, top + 2.3], [0, top + 2.3]], 12); pen.flying(b, GOLD); cloth(b, [.07, top + 2.2, 0], [.07, top + 1.5, 0], [1.5, -.1, .1], 8, 3); pen.painted(b, BLUE); for (const x of [-2.1, 2.1]) for (const z of [-2.1, 2.1]) tube(b, [[x, 0, z], [x * .16, top - .9, z * .16]], .055, 8);
+  // sawdust, the ring of blocks, two rows of benches
+  pen.plain(b, 0xb08b5a, .97); turn(b, [[R - .05, .03], [0, .05]], 32); for (let i = 0; i < 20; i++) { const a = (i + .5) / 20 * TAU; if (abs(((a - g0 + PI * 3) % TAU) - PI) < .2) continue; b.at(cos(a) * 3.3, .03, sin(a) * 3.3, PI / 2 - a); pen.painted(b, i & 1 ? CREAM : RED); slab(b, -.48, 0, -.16, .48, .34, .16, .03); b.t = null; }
+  for (const [r, y] of [[5.2, .42], [6.7, .72]]) for (let i = 0; i < 9; i++) { const a = g0 + .62 + (i + .5) / 9 * (TAU - 1.24); b.at(cos(a) * r, 0, sin(a) * r, PI / 2 - a); pen.deck(b); const w = r * (TAU - 1.24) / 18 - .1; slab(b, -w, y - .05, -.17, w, y, .17, .012); pen.timber(b); for (const x of [-w * .8, w * .8]) slab(b, x - .04, .02, -.13, x + .04, y - .05, .13, .01); b.t = null; }
+  // the smallest circus on earth: a table, a rope as thick as a thread, a ladder of matches, a glass to see it all
+  pen.gloss(b, RED); turn(b, [[.5, .03], [.42, .1], [.1, .2], [.08, .8], [.2, .88]], 16); pen.timber(b, 0xd8b890); turn(b, [[.2, .88], [.66, .88], [.7, .9], [.7, .93], [.66, .95], [0, .95]], 28); pen.brass(f); tube(f, [[-.3, .95, 0], [-.3, 1.17, 0]], .006, 6); tube(f, [[.3, .95, 0], [.3, 1.17, 0]], .006, 6); pen.rope(f, 0xf4ecd8); tube(f, hang([-.3, 1.16, 0], [.3, 1.16, 0], .006, 6), .0022, 4, false, false); pen.timber(f, 0xffdca8); for (const z of [-.008, .008]) tube(f, [[-.38, .95, z * 2], [-.3, 1.17, z]], .002, 4); for (let i = 0; i < 9; i++) tube(f, [[-.375 + i * .008, .965 + i * .022, -.014], [-.375 + i * .008, .965 + i * .022, .014]], .0014, 3);
+  pen.plain(f, 0x3a2418); ball(f, .05, 1.166, 0, .006, 6); pen.gloss(f, RED); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; slab(f, cos(a) * .2 - .012, .95, sin(a) * .2 - .012 + .02, cos(a) * .2 + .012, .966, sin(a) * .2 + .012 + .02, .003); } pen.brass(f); f.at(.18, 1.32, .3, .3, 1.1); tube(f, ring(.11, 0, 24), .01, 6, true); f.t = null; tube(f, [[.29, 1.3, .32], [.42, 1.18, .34], [.46, .95, .34]], .008, 6); pen.iron(f); tube(f, [[0, h + 3.2, 0], [0, 2.35, 0]], .008, 4); pen.gloss(f, GREEN); turn(f, [[.26, 2.2], [.2, 2.3], [.05, 2.42], [.03, 2.46]], 16); turn(f, [[.255, 2.2], [.19, 2.29], [.05, 2.4]], 16, 0, 0, 0, TAU, true); pen.lit(f, 0xffdca0); ball(f, 0, 2.24, 0, .07, 8);
+  pen.lit(b); for (let i = 0; i < 48; i++) { const a = i / 48 * TAU; bulb(b, [cos(a) * (R + .57), h + .26, sin(a) * (R + .57)], .05, [cos(a), 0, sin(a)]); }
+}
+// ---- a round bed of flowers with a stone kerb, r wide
+export function flowerBed(r) {
+  const fn = b => { pen.dressed(b); turn(b, [[r + .16, -.2], [r + .16, .2], [r + .13, .24], [r - .02, .24], [r - .04, .2], [r - .04, .1]], 28); b.scan('dirt', 0x8a7458, { wear: 0 }); turn(b, [[r, .12], [r * .5, .2], [0, .24]], 20); let k = 7; const R = () => (k = k * 16807 % 2147483647) / 2147483647, N = 60 + r * r * 90 | 0;
+    for (let i = 0; i < N; i++) { const q = sqrt(R()) * (r - .1), a = R() * TAU, x = cos(a) * q, z = sin(a) * q, h = .16 + R() * .2, w = floorOf(q / r * 3), c = [0xf2d24a, 0xd9402e, 0xf4efe2, 0xb0568e][w], y = .2 - .1 * q / r; b.s(0x3f6a2c, .8, 0, M.plain); const t = R() * TAU, lx = cos(t) * .05, lz = sin(t) * .05; b.tri([x - lx, y, z - lz], [x + lx, y, z + lz], [x + lz * 2.4, y + h * .8, z - lx * 2.4]); b.tri([x + lx, y, z + lz], [x - lx, y, z - lz], [x - lz * 2.4, y + h * .7, z + lx * 2.4]); b.s(c, .7, 0, M.plain); const o = b.v([x, y + h, z], [0, 1, 0]); for (let j = 0; j <= 5; j++) { const e = j / 5 * TAU + t; b.v([x + cos(e) * .055, y + h + .022, z + sin(e) * .055], [cos(e) * .3, .95, sin(e) * .3]); if (j) b.I.push(o, o + j + 1, o + j); } } };
+  fn.far = b => { pen.concrete(b); turn(b, [[r + .16, 0], [r + .16, .22], [r, .22]], 12); for (let i = 0; i < 4; i++) { b.s([0xf2d24a, 0xd9402e, 0xf4efe2, 0xb0568e][i], .9, 0, M.plain); turn(b, [[r * (i + 1) / 4, .34 - i * .02], [r * i / 4, .38 - i * .02]], 12); } }; fn.near = 60; fn.max = 420; return fn;
+}
+// a long bed of flowers between boards, l by w metres, along z
+export function flowerBorder(l, w) {
+  const fn = b => { pen.timber(b, 0xb8a890); for (const s of [-1, 1]) { slab(b, s * w / 2 - .025, -.15, -l / 2, s * w / 2 + .025, .17, l / 2, .008); slab(b, -w / 2, -.15, s * l / 2 - .025, w / 2, .17, s * l / 2 + .025, .008); } b.scan('dirt', 0x8a7458, { wear: 0 }); surf(b, (u, v) => [(v - .5) * w * .96, .1 + .1 * sin(v * PI), (u - .5) * l * .99], 6, 4); let k = 11; const R = () => (k = k * 16807 % 2147483647) / 2147483647, N = l * w * 34 | 0;
+    for (let i = 0; i < N; i++) { const x = (R() - .5) * w * .86, z = (R() - .5) * l * .96, tall = R() < .3, h = tall ? .42 + R() * .3 : .14 + R() * .16, y = .12, t = R() * TAU, lx = cos(t) * .05, lz = sin(t) * .05, c = tall ? [0x7a5aa8, 0xd0607a, 0xe8d8b0][R() * 3 | 0] : [0xf2c84a, 0xf4efe2, 0xe0703a, 0xc23c58][floorOf((z / l + .5) * 7.99) & 3]; b.s(tall ? 0x4c7a34 : 0x3f6a2c, .8, 0, M.plain); b.tri([x - lx, y, z - lz], [x + lx, y, z + lz], [x + lz * 2.4, y + h * .7, z - lx * 2.4]); b.tri([x + lx, y, z + lz], [x - lx, y, z - lz], [x - lz * 2.4, y + h * .6, z + lx * 2.4]); b.s(c, .7, 0, M.plain);
+      if (tall) for (let j = 0; j < 4; j++) { const e = y + h * (.5 + j * .15), r = .05 - j * .009; b.tri([x - r, e, z], [x + r, e, z], [x, e + .09, z]); b.tri([x, e, z - r], [x, e, z + r], [x, e + .09, z]); } else { const o = b.v([x, y + h, z], [0, 1, 0]); for (let j = 0; j <= 5; j++) { const e = j / 5 * TAU + t; b.v([x + cos(e) * .055, y + h + .022, z + sin(e) * .055], [cos(e) * .3, .95, sin(e) * .3]); if (j) b.I.push(o, o + j + 1, o + j); } } } };
+  fn.far = b => { b.s(0x54703a, .9, 0, M.plain); b.box(-w / 2, 0, -l / 2, w / 2, .3, l / 2, 'b'); for (let i = 0; i < 8; i++) { b.s([0xf2c84a, 0xf4efe2, 0xe0703a, 0xc23c58][i & 3], .9, 0, M.plain); b.box(-w * .4, .3, (i / 8 - .5) * l, w * .4, .38, ((i + .7) / 8 - .5) * l, 'b'); } }; fn.near = 55; fn.max = 420; return fn;
+}
+const floorOf = Math.floor;
+// ---- a table with two benches, all of one piece
+export function picnic(b, far = false) { const W = .95; pen.deck(b); const top = (x0, x1, y, z0, z1, n) => { if (far) return b.box(x0, y - .045, z0, x1, y, z1); for (let i = 0; i < n; i++) { const w = (z1 - z0) / n; slab(b, x0, y - .045, z0 + i * w + .006, x1, y, z0 + (i + 1) * w - .006, .008); } }; top(-W, W, .76, -.38, .38, 5); for (const s of [-1, 1]) top(-W, W, .45, s * .76 - .14, s * .76 + .14, 2); pen.timber(b); for (const x of [-.7, .7]) { for (const s of [-1, 1]) far ? b.bar([x, .72, s * .2], [x, 0, s * .72], .07) : beam(b, [x, .72, s * .2], [x, 0, s * .72], .045, .09, .008); far ? b.bar([x, .4, -.85], [x, .4, .85], .06) : beam(b, [x, .385, -.88], [x, .385, .88], .045, .09, .008); } }
+picnic.far = b => picnic(b, true); picnic.near = 60; picnic.max = 350;

@@ -1,4 +1,5 @@
 // By the lakes: the carousel on its island, the tree with houses in it, and the church tower that stayed when the reservoir was filled.
+import { exp } from '../../core/exact.js';
 import { M, tree } from '../prefabs.js';
 import { rng } from '../../core/util.js';
 import { Spot } from './valdorne_kit.js';
@@ -134,7 +135,7 @@ export function live(G) {
       for (const [i, q] of beasts.entries()) { if (d < 280) for (const k of [i * 2, (i * 2 + 9) % 16]) { const [x, h, z, a] = seat(k), p = A.pos(x, h, z); q.push([...p, A.yaw + a], [...p, A.yaw + a], 0xffffff, .5, false); } q.flush(); }
       wheel.pitch = (wheel.pitch ?? 0) + dt * 2.2; tb.pitch = G.doings.sway('towerbell', 2.4);
       if (ride && d < 90 && (note -= dt) < 0) { note = .32; const n = Math.floor(t / .32) % 16; if (n % 4 !== 3) G.audio.note('pipe', hz(tune[n]), .5, { at: { x: A.x, y: A.y + 8, z: A.z }, ref: 40, v: .55 }); if (n % 4 === 0) G.audio.note('pipe', hz(tune[n] - 12), .9, { at: { x: A.x, y: A.y + 8, z: A.z }, ref: 40, v: .4 }); }
-      const a = push ? Math.min(1.02, .16 + (push += dt) * .075) : .07; amp += (a - amp) * (1 - Math.exp(-dt * .9)); ph += dt * TAU / 6.4; sw.pitch = amp * sin(ph);
+      const a = push ? Math.min(1.02, .16 + (push += dt) * .075) : .07; amp += (a - amp) * (1 - exp(-dt * .9)); ph += dt * TAU / 6.4; sw.pitch = amp * sin(ph);
     },
     paths: {
       carousel() { const [x, h, z, a] = seat(4), p = A.pos(x, h + .62, z); return [p[0], p[1], p[2], A.yaw + a]; },
