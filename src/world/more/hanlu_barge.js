@@ -55,5 +55,6 @@ export function bargeFar(b) {
   pen(b, 'lacquer', 0x86291c); b.box(-11.2, 5.3, -3.5, 11.2, 8.5, 3.5, 'b'); glow(b, 0xf0c070, .3); for (const s of [1, -1]) for (let i = 0; i < 9; i++) pane(b, s, s * 3.5, -10.7 + i * 2.45, 5.95, -8.9 + i * 2.45, 7.85, .05); eaves(b, 0, 8.42, 0, 25.4, 10, 2.7, { lift: 1.1, ridge: 15, step: 1.2, rows: 3 });
   pen(b, 'lacquer', RED); b.cyl([0, 9.6, 0], [0, 12.6, 0], 2.2, 2.4, 8, 0); glow(b, 0xd8321f, .8); b.lathe(Array.from({ length: 9 }, (_, i) => { const t = i / 8 * 2 - 1; return [1.6 + 2.5 * sqrt(max(0, 1 - t * t * .97)), 16.3 + t * 3.7]; }), 14); pen(b, 'gild', GOLD); b.lathe([[2.0, 20], [1.6, 20.45], [.5, 20.95], [.3, 21.5], [.03, 23]], 10);
 }
-add('gongH', 260, b => { pen(b, 'brass', 0xa8803a); b.at(0, 0, 0, PI / 2, PI / 2); b.lathe([[0, .12], [.16, .1], [.2, .03], [.5, .015], [.72, 0], [.78, -.06], [.76, -.12]], 36); b.at(); pen(b, 'rope', 0x3a2a1a); for (const s of [-.35, .35]) b.bar([0, .66, s], [0, 1.05, s], .025); }, { flat: 1 });
+// the gong of the barge hangs by itself: (0, 0, 0) is where its ropes are tied, it swings about x and looks along z
+add('gongDisc', 260, b => { pen(b, 'brass', 0xa8803a, { rough: .28 }); b.at(0, -1.05, 0, 0, PI / 2); b.lathe([[0, .12], [.16, .1], [.2, .03], [.5, .015], [.72, 0], [.78, -.06], [.76, -.12]], 36); b.lathe([[.74, -.11], [.70, -.03], [.2, .0], [.15, .07], [0, .09]], 30); b.at(); pen(b, 'rope', 0x7a3a2a); for (const s of [-.35, .35]) tube(b, [[s, -.40, 0], [s * .97, -.2, .01], [s, 0, 0]], .022, 6); }, { flat: 1 });
 void blend; void hypot;

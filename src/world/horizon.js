@@ -176,7 +176,7 @@ void main(){ vec3 V=uCam-vP,dx=dFdx(vP),dy=dFdy(vP); float d=length(V); V/=d; ve
     bool on=max(e.x,e.y)<.5114?texelFetch(tLM,ivec2(ldM(fd.mid)*${NM}.0),0).a>.5:textureLod(tWM,(fd.mid+uWO.xy)/uWO.zw,0.0).g<.34;
     if(on){ fw=(1.0-smoothstep(.38,.55,mk.r))*(1.0-rock)*smoothstep(900.0,600.0,out_); f*=1.0-fw; } }
 #endif
-   float scrub=over*smoothstep(.93,.80,N.y+.1*(nt.b-.5))*(1.0-f)*(1.0-rock),open=(1.0-f)*(1.0-rock)*(1.0-scrub)*(1.0-.75*fw)*(1.0-sn),gw=smoothstep(.35,.65,green+.5*(nt.b-.5));
+   float scrub=over*smoothstep(.93,.80,N.y+.1*(nt.b-.5))*(1.0-f)*(1.0-rock),open=(1.0-f)*(1.0-rock)*(1.0-scrub)*(1.0-.75*fw)*(1.0-sn),gw=smoothstep(.43,.57,green+.5*(nt.b-.5));
    G b; b.r=b.o=b.n=vec3(0); b.ro=b.w=0.0; hexFlat(b,open*gw,9,p,px,pz,uAir.x); hexFlat(b,open*(1.0-gw),13,p,px,pz,uAir.x*.95); hexFlat(b,scrub,10,p,px,pz,46.0);
    if(rock>.02){ if(t.y>0.0) hexFlat(b,rock*t.y,6,p,px,pz,uAir.y); hexRock(b,rock*(1.0-.6*sn),5,vP,dx,dy,vec3(t.x,0,t.z),uAir.y*.62); }
    if(b.w>1e-4){ float iw=1.0/b.w,all=min(1.0,open+rock+scrub)*z; vec3 r=b.r*iw; r=mix(r,vec3(luma(r)),.55); al*=mix(vec3(1),r,all*(1.0-.6*sn)); n+=b.n*iw*all*1.15; }

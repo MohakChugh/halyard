@@ -14,12 +14,13 @@ const KINDS = ['car', 'bus', 'tuk', 'metro', 'rail', 'boat', 'sail', 'ship', 'lo
 // Explore says what there is, never which button to press
 const CONTROLS = /\b(press|tap|click|buttons?|joystick|thumb|swipe|keyboard|mouse|trigger|gamepad|wasd|space ?bar|controls?)\b/i;
 // Small children play this. What would be dangerous for anybody else is told as something only this hero can do (ONLY), never as what somebody ordinary did for fun (KIN):
-// these conditions, these heights, and every jump into the water from more than 5 m
+// these conditions, these heights, every jump into the water from more than 5 m, whatever throws somebody up at more than 20 m/s, a wind that lifts them, a rope to hang on
 const DARING = /^(roof|fast|leap|drop|low|fall|wall|swing|trick|launch|ledge|still|sail|coat|swoop)$/, HIGH = /^(m_top|m_dawn|m_night|m_cross|h_summit|c_top|v_summit|r_line|s_axle|._find)$/;
 const ONLY = /\b(nobody (else|but|can|could|may|rides)|only (you|your|one)|exactly one|everybody (else|except|but)|except you|other people)\b/i;
 const KIN = /\b(cousins?|nephews?|nieces?|uncles?|aunts?|brothers?|sisters?|gran|grand\w+|child|children|kids?|boys?|girls?|friends?)\b/i;
-const deep = new Set(LANDS.flatMap(l => (EXTRA[l]?.DOINGS ?? []).filter(o => o.k === 'dive' && o.at[1] - o.pool[1] > 5).map(o => 'd_' + o.id)));
-const daring = m => DARING.test(m.when ?? '') || HIGH.test(m.id) || deep.has(m.id);
+const risky = o => ({ dive: () => o.at[1] - o.pool[1] > 5, spring: () => o.up > 20, lift: () => o.h > 20, slide: () => o.pose === 'hang' })[o.k]?.();
+const deeds = new Set(LANDS.flatMap(l => (EXTRA[l]?.DOINGS ?? []).filter(risky).map(o => 'd_' + o.id)));
+const daring = m => DARING.test(m.when ?? '') || HIGH.test(m.id) || deeds.has(m.id);
 const list = (a, ...n) => Array.isArray(a) && n.includes(a.length) && a.every(Number.isFinite), kinds = k => [k].flat().every(q => KINDS.includes(q));
 // what is wrong with one entry
 const wrong = m => {
@@ -30,6 +31,8 @@ const wrong = m => {
   say(!CONTROLS.test([m.n, m.call, m.say, m.hide].join(' ')), 'speaks of controls'); say(!/\p{Extended_Pictographic}/u.test(JSON.stringify(m)), 'a picture in its words');
   say(m.ride || at || m.when, 'counts nothing');
   say(!m.ride || !at && !m.when && kinds(m.ride) && m.for > 0 !== m.air > 0, 'ride'); say(!m.near || kinds(m.near), 'near');
+  say(m.run === undefined || m.near === 'car' && at && Math.abs(m.run) >= 40 && Math.abs(m.run) <= 1000, 'run');
+  say(m.from === undefined || m.near === 'car' && at && !m.run && list(m.from, 3), 'from');
   say(!m.when || NAMES.has(m.when), 'condition ' + m.when); say(!at || list(at, 4) && at[3] > 0, 'at'); say(!to || list(to, 4, 5), 'to');
   // whoever is taken to a place has to be there, and every place can be reached that way. A thing to do is where it is, a hidden spot is found by oneself
   const d = at && to ? Math.hypot(to[0] - at[0], to[1] - at[1], to[2] - at[2]) : 0;
@@ -75,6 +78,11 @@ const look = async L => {
     u.d.value = seen.depthTexture; u.at.value.set(v.x / 2 + .5, v.y / 2 + .5); r.setRenderTarget(dot); r.render(sheet, c); r.readRenderTargetPixels(dot, 0, 0, 1, 1, px); r.setRenderTarget(null);
     v.z = px[0] * 2 - 1; return y - v.unproject(c).y; };
   for (const k of new Set(L.flatMap(m => m.ride ?? m.near ?? []))) { o.kinds++; if (!G.rides.near(k, S.p.x, S.p.z)) o.rides.push(k); }
+  // before every empty road a car waits, or on open ground, dry and clear of everything
+  for (const m of L) if (m.near === 'car' && m.at) {
+    const c = m.from ? G.rides.field(...m.from) : G.rides.verge(m.at[0], m.at[2], m.run ?? 240);
+    if (!c || C.water(c.x, c.z) > c.y || !C.clear(c.x, c.y + .3, c.z, .9)) o.rides.push('a car for ' + m.id);
+  }
   // where people are on foot: along every block, and whoever has a place of their own
   const folk = [...G.walkers.spotsIn?.values() ?? []].flat().map(q => [q.x, q.z]);
   for (const b of G.walkers.blocks) b.poly.forEach(([x, z], i, l) => { const [u, v] = l[(i + 1) % l.length]; folk.push([x, z], [(x + u) / 2, (z + v) / 2]); });
@@ -82,7 +90,7 @@ const look = async L => {
     if (m.when === 'fast' || m.when === 'leap') {
       const [x, y, z, r] = m.at, q = {}, near = folk.filter(([a, b]) => Math.hypot(a - x, b - z) < r).length; let road = 0;
       for (const l of G.here.ways?.list ?? []) if (l.kind === 'road') for (let s = 0; s < l.len; s += 20) { G.here.ways.pos(l, s, 0, q); if (Math.hypot(q.x - x, q.y - y, q.z - z) < r) road += 20; }
-      o.fast++; if (near || road < (m.when === 'fast' ? 600 : 100)) o.folk.push(`${m.id} (${near} people, ${road} m of road)`);
+      o.fast++; if (near || (m.from ? C.water(m.from[0], m.from[1]) > -90 : road < (m.when === 'fast' ? 600 : m.from ? 0 : 100))) o.folk.push(`${m.id} (${near} people, ${road} m of road)`);
     }
     // within the map, and with something to stand on inside its circle, not deep in a hill
     if (m.at) {
