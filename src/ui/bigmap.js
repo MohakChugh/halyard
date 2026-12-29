@@ -47,7 +47,8 @@ export class BigMap {
     c.addEventListener('mousedown', e => { d = [...at(e), 0]; });
     addEventListener('mousemove', e => {
       if (ui.m !== 'pause' || ui.tab || G.input.mode === 'touch') return;
-      const [x, y] = at(e); if (e.movementX || e.movementY) this.aim = false; if (e.target === c && this.inside) document.activeElement.blur();
+      const [x, y] = at(e); if (this.aim && (e.movementX || e.movementY)) { this.aim = false; this.sel = null; this.card(); }
+      if (e.target === c && this.inside) { document.activeElement.blur(); this.page.classList.remove('leg'); }
       if (d) { v.x -= (x - d[0]) / v.k; v.z -= (y - d[1]) / v.k; d = [x, y, d[2] + abs(x - d[0]) + abs(y - d[1])]; } else if (e.target === c && !this.held) this.pick(x, y);
     }, o);
     addEventListener('mouseup', e => { if (d && d[2] < 6 && e.target === c) this.click(...at(e)); d = null; }, o);
@@ -59,9 +60,10 @@ export class BigMap {
     const { map: m, w, tall: h } = this, v = m.view, [x, z] = m.toWorld(px, py, w, h); v.k = clamp(v.k * exp(d), m.lim[4], NEAR);
     const [a, b] = m.toWorld(px, py, w, h); v.x += x - a; v.z += z - b;
   }
-  // the nearest sign within r pixels: what is drawn is what can be picked
+  // the nearest sign within r pixels: what is drawn is what can be picked. The middle keeps hold of what it points at when something else passes by
   pick(px, py, r = 20) {
-    let b = null, bd = r; for (const [p, x, y] of this.map.shown ?? []) { const d = hypot(x - px, y - py); if (d < bd) { bd = d; b = p; } }
+    const id = this.aim && this.sel?.id; let b = null, bd = r;
+    for (const [p, x, y] of this.map.shown ?? []) { const d = hypot(x - px, y - py) - (p.id === id ? 12 : 0); if (d < bd) { bd = d; b = p; } }
     if (b?.id !== this.sel?.id) { this.sel = b; this.held = false; this.said = 0; this.card(); }
   }
   // a click: a vehicle opens its card, and a second click goes there. The rest happens at once: a mast is travelled to, a place gets the marker
@@ -71,7 +73,7 @@ export class BigMap {
   }
   // a finger cannot hover: the first tap shows what is there, a second one (or the button) goes for it. A tap on nothing in particular sets the marker
   tap(px, py) {
-    const was = this.sel?.id; this.aim = this.held = false; this.pick(px, py, 30); const s = this.sel;
+    const was = this.sel?.id; this.aim = this.held = false; this.page.classList.remove('leg'); this.pick(px, py, 30); const s = this.sel;
     if (!s) this.mark(null, px, py); else if (s.all || s.id === was) this.act(0); else { this.blip(); this.card(); }
   }
   // ---- what can be done with it. The first one also by a second tap, Enter or A, the second one by F or X
@@ -99,7 +101,7 @@ export class BigMap {
   }
   // ---- keys. True: it was meant for the map
   key(e) {
-    const c = e.code, plus = '+='.includes(e.key) || c === 'PageUp', minus = e.key === '-' || c === 'PageDown', leg = this.inside;
+    const c = e.code, plus = e.key === '+' || e.key === '=' || c === 'PageUp', minus = e.key === '-' || c === 'PageDown', leg = this.inside;
     if (KEYS[c]) { if (leg) this.ui.nav(...KEYS[c]); else { this.keys.add(c); this.point(); } } else if (plus || minus) this.zoom(plus ? .3 : -.3);
     else if (e.repeat) return false; else if (c === 'KeyL') this.look(!leg); else if (leg && (c === 'Escape' || c === 'Backspace')) this.look(false);
     else if (c === 'KeyF') { if (this.sel) this.act(1); else this.go(); } else return false;
@@ -129,7 +131,8 @@ export class BigMap {
   flip(k) {
     const { G } = this, off = { ...G.rides.off }, l = k === 'all' ? this.kinds : [k], dark = l.every(k => off[k]); for (const k of l) if (dark) delete off[k]; else off[k] = 1;
     G.save.set.hide = off; G.save.opt(); G.audio.play(dark ? 'ok' : 'back', { ui: 1 }); this.sel = null; this.held = false; this.cell = null;
-    G.world.build(); this.legend(); this.card(); this.leg.querySelector(`[data-kind=${k}]`).focus({ preventScroll: true });
+    // keys and gamepad stay in it, the mouse needs no focus
+    G.world.build(); this.legend(); this.card(); if (this.page.classList.contains('leg')) this.leg.querySelector(`[data-kind=${k}]`).focus({ preventScroll: true });
   }
   // keys and gamepad go into the legend, and come out of it again
   get inside() { return this.leg.contains(document.activeElement); }
@@ -156,10 +159,11 @@ export class BigMap {
   }
   // how far it is
   way() { const { sel: s, G: { S: { p } } } = this; put(this.far, s && !s.all ? metres(hypot(s.x - p.x, s.y - p.y, s.z - p.z)) : ''); }
-  // beside its sign, but inside the picture
+  // beside its sign, but inside the picture and not on the legend
   beside(x, y) {
-    const { box: b, w, tall: h } = this, W = b.offsetWidth, H = b.offsetHeight, X = x + 26 + W < w - 10 ? x + 26 : x - 26 - W;
-    b.style.transform = `translate(${round(clamp(X, 10, max(10, w - W - 10)))}px,${round(clamp(y - 30, 10, max(10, h - H - 10)))}px)`;
+    const { box: b, leg: l, w, tall: h } = this, W = b.offsetWidth, H = b.offsetHeight, Y = clamp(y - 30, 10, max(10, h - H - 10));
+    const end = (l.offsetHeight && Y + H > l.offsetTop - 10 ? l.offsetLeft : w) - 10, X = x + 26 + W < end ? x + 26 : min(x - 26, end) - W;
+    b.style.transform = `translate(${round(max(10, X))}px,${round(Y)}px)`;
   }
   // ---- every frame while the page is open
   tick(dt) {
@@ -179,7 +183,9 @@ export class BigMap {
     else if (f) { const e = 1 - exp(-9 * dt); v.x += (f.x - v.x) * e; v.z += (f.z - v.z) * e; v.k += (f.k - v.k) * e; f.at = [v.x, v.z, v.k]; if (abs(f.k / v.k - 1) < .004) this.fly = null; }
     let x = 0, z = 0; for (const k of keys) { x += KEYS[k][0]; z += KEYS[k][1]; }
     if (x || z) { const q = 620 * dt / v.k / hypot(x, z); v.x += x * q; v.z += z * q; this.busy = .15; }
-    if ((this.busy -= dt) < 0 && this.aim && !this.fly && s && !s.all) { const e = 1 - exp(-10 * dt); v.x += (s.x - v.x) * e; v.z += (s.z - v.z) * e; }
+    if ((this.busy -= dt) < 0 && this.aim && !this.fly && s && !s.all) {
+      const q = this.map.shown.find(q => q[0].id === s.id), e = (1 - exp(-10 * dt)) / v.k; if (q) { v.x += (q[1] - this.w / 2) * e; v.z += (q[2] - this.tall / 2) * e; }
+    }
   }
   // close up, one car in every few houses stands on the map
   kerbs() {
