@@ -5,7 +5,7 @@ import * as G from '../poly.js';
 import { rng, lerp, angDiff } from '../../core/util.js';
 import { sin, cos, hypot, atan2 } from '../../core/exact.js';
 import { slab, beam } from './craft.js';
-const { max, min, round, abs, PI } = Math;
+const { max, min, round, ceil, abs, PI } = Math;
 
 export class Site {
   // c: what the hooks of more/index.js get; id: seed of its own random row; y: the ground; near: how far f is seen, far: how far the rest
@@ -53,7 +53,16 @@ export class Site {
       beam(b, at(0, h), at(1, h), pw * 1.35, pw * .6, .012); thin?.(b); for (const y of lines) beam(b, at(0, y), at(1, y), pw * .42, pw * .42, .005);
       if (solid) this.rails(at(0, 0), at(1, 0), h); }
   }
-  rails(a, c, h) { const [ax, ay, az] = this.spot(...a), [bx, , bz] = this.spot(...c); (this.c.city.fences ??= []).push([(ax + bx) / 2, (az + bz) / 2, hypot(bx - ax, bz - az) / 2, .06, h, atan2(-(bz - az), bx - ax), 'rail', ay]); }
+  // only the solid part: thin walls in pieces of at most 6 m that go up with a slope, because Solids finds a box by its middle
+  // and looks no farther than 8 m for it. The long side of a box points to (sin, cos) of its angle
+  rails(a, c, h) {
+    const A = this.spot(...a), B = this.spot(...c), n = max(1, ceil(hypot(B[0] - A[0], B[2] - A[2]) / 6), ceil(abs(B[1] - A[1]) * 2));
+    const at = i => [0, 1, 2].map(k => lerp(A[k], B[k], i / n)), out = this.c.city.fences ??= [];
+    for (let i = 0; i < n; i++) {
+      const p = at(i), q = at(i + 1), x = q[0] - p[0], z = q[2] - p[2];
+      out.push([p[0] + x / 2, p[2] + z / 2, hypot(x, z) / 2, .06, h + abs(q[1] - p[1]), atan2(x, z), 'rail', min(p[1], q[1])]);
+    }
+  }
   // ---- when the props exist
   draw(props) {
     const { b, f, g, x, y, z, yaw } = this, k = props.P.lod, fix = (q, near, far) => props.fixed(q, x, y, z, 0, 0, 0, { yaw, near, far }); this.near *= k; this.mid = g.n ? this.mid * k : this.far;
