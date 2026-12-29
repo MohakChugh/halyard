@@ -2,7 +2,6 @@
 // Everything finds its place from what the town already is: the walls are read back from the meshes, and whatever stands somewhere is left alone.
 import * as G from '../poly.js';
 import { rng } from '../../core/util.js';
-import { readWalls } from './carillon_town.js';
 import { sin, cos, atan2, hypot, min, max, abs, floor, ceil, PI, TAU } from './hanlu_kit.js';
 import './hanlu_shops.js';
 import './hanlu_yard.js';
@@ -13,23 +12,25 @@ const hash12 = (x, y) => { let a = fr(fround(x * .1031)), b = fr(fround(y * .103
 const GOODS = ['spTea', 'spNoodle', 'spHard', 'spPlants', 'spDry', 'spFish', 'spDry', 'spNoodle', 'spNoodle', 'spToys', 'spBox', 'spPlants', 'spCloth', 'spPlants', 'spBook', 'spFlower', 'spFlower', 'lionHead', 'spNoodle', 'spHard', 'spBarber', 'spCages', 'spUmb', 'spToys', 'spFruit', 'spNoodle', 'spCloth', 'spTea', 'spCaps', 'spPlants', 'spFruit', 'spFish'];
 const LIT = { spFruit: .55, spFish: .5, spTea: .5, spFlower: .5, spDry: .55 }, DEEP = { spNoodle: 1.45, spBarber: .74, spCaps: .5, lionHead: .5 }, OTHER = ['spFruit', 'spBox', 'spCages', 'spPlants', 'spFruit', 'spFlower'];
 
-export function town(k, st, c) {
-  const { C, plan } = c, R = rng(71523), keep = st.keep ?? [], kept = (x, z) => keep.some(q => hypot(q[0] - x, q[1] - z) < q[2] + .6);
-  const put = (t, x, y, z, yaw, o) => k.put(t, x, y, z, yaw, { v: R(), ...o }), solid = (x, z, hz, hx, h, yaw, y = Y) => st.solids.push([x, z, hz, hx, h, yaw, 'furn', y]), who = (x, y, z, yaw, clip) => st.spots.push([x, y, z, yaw, clip, /^sit/.test(clip) ? 'sit' : 'stand']);
-  // ---- what is taken already, in cells of four metres: on the ground, and up on the roofs
+// what is there already: low, high: places taken on the ground and up on the roofs, in cells of four metres; roof(x, z): how high the houses stand there; each(walls, f): goes along the walls, which hanlu.js has read before their points were given to the graphics chip
+export function survey(st, c) {
+  const { C, plan } = c, keep = st.keep ?? [], kept = (x, z) => keep.some(q => hypot(q[0] - x, q[1] - z) < q[2] + .6);
   const key = (i, j) => i * 8192 + j, books = () => { const m = new Map(); return { hold(x, z, r) { const q = key(floor(x / 4), floor(z / 4)), l = m.get(q); l ? l.push(x, z, r) : m.set(q, [x, z, r]); }, clash(x, z, r) { const i = floor(x / 4), j = floor(z / 4); for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) { const l = m.get(key(a, b)); if (l) for (let n = 0; n < l.length; n += 3) if (hypot(l[n] - x, l[n + 1] - z) < l[n + 2] + r) return true; } return false; } }; }, low = books(), high = books();
   const SIZE = { cafe: 1.5, kiosk: 1.9, shelter: 2.2, stall: 1.7, crates: 1.4, bench: 1.1, rack: 1.1, fountain: 5, clothesline: 2.2, stair: 2.7, hvacBig: 3, tankR: 1.7, roofDeck: 3, coop: 2, parasol: 1.4, crane: 5, skylight: 1.6, duct: 2, helipad: 9, billboard: 4, playset: 3.4 };
-  for (const [t, a] of [...st.lists, ...C.props]) if (!/^(car_|balcony|awning|blade|fence|hoop)/.test(t)) for (let i = 0; i < a.length; i += 9) (a[i + 1] < 1 ? a[i + 1] > -.5 ? low : null : high)?.hold(a[i], a[i + 2], (SIZE[t] ?? .6) * max(1, a[i + 4] * .8)); for (const t of st.trees) low.hold(t[0], t[2], .7);
+  for (const [t, a] of [...st.lists, ...C.props]) if (!/^(car_|balcony|awning|blade|fence|hoop)/.test(t)) for (let i = 0; i < a.length; i += 9) (a[i + 1] < 1 || !plan.district(a[i], a[i + 2]) ? low : high).hold(a[i], a[i + 2], (SIZE[t] ?? .6) * max(1, a[i + 4] * .8)); for (const t of st.trees) low.hold(t[0], t[2], .7);
   // how high the houses are at a place; m: with a rim of so many metres
   const CELL = 16, tops = new Map(); for (const p of C.prisms) { if (p.soft) continue; const [a, b, d, e] = p.bb; for (let i = floor(a / CELL); i <= floor(d / CELL); i++) for (let j = floor(b / CELL); j <= floor(e / CELL); j++) { const q = key(i, j), l = tops.get(q); l ? l.push(p) : tops.set(q, [p]); } }
   const roof = (x, z, m = 0) => { let h = 0; for (const p of tops.get(key(floor(x / CELL), floor(z / CELL))) ?? []) { const y = p.slope ? p.roof : p.y1; if (y > h && G.inside(p.poly, x, z, m)) h = y; } return h; };
-  const wide = {}; for (const b of plan.blocks) wide[b.D] ??= b.sw;
   const each = (l, f) => { for (let i = 0; i < l.length; i += N) { const x0 = l[i], z0 = l[i + 1], L = hypot(l[i + 2] - x0, l[i + 3] - z0), tx = (l[i + 2] - x0) / L, tz = (l[i + 3] - z0) / L, nx = l[i + 6], nz = l[i + 7]; f({ L, y0: l[i + 4], y1: l[i + 5], nx, nz, n: l[i + 8], bw: l[i + 9], r: C.recs[l[i + 12]], yaw: atan2(nx, nz), D: plan.district((x0 + l[i + 2]) / 2, (z0 + l[i + 3]) / 2), at: (t, o = 0) => [x0 + tx * t + nx * o, z0 + tz * t + nz * o] }); } };
-  const walls = readWalls(C);
+  return { low, high, roof, each, walls: c.walls, kept };
+}
 
+export function town(k, st, c, { low, high, roof, each, walls, kept }) {
+  const { C, plan } = c, R = rng(71523), wide = {}; for (const b of plan.blocks) wide[b.D] ??= b.sw;
+  const put = (t, x, y, z, yaw, o) => k.put(t, x, y, z, yaw, { v: R(), ...o }), solid = (x, z, hz, hx, h, yaw, y = Y) => st.solids.push([x, z, hz, hx, h, yaw, 'furn', y]), who = (x, y, z, yaw, clip) => st.spots.push([x, y, z, yaw, clip, /^sit/.test(clip) ? 'sit' : 'stand']);
   // ---- shops: beside the door stands what they sell, at every third door a shrine
   each(walls.shop, w => {
-    const roomy = wide[w.D] ?? 3, seed = w.r[3], n0 = w.r[31] + floor(seed * 40); if (w.y0 > 1) return;
+    const roomy = wide[w.D] ?? 3, seed = w.r[3], n0 = w.r[31] + floor(seed * 40); if (w.y0 > 1 || !w.D) return;
     for (let b = 0; b < w.n; b++) {
       const dz = w.bw * (.2 + .5 * hash12(b, fround(seed * 7))), t0 = b * w.bw, right = dz < w.bw / 2, room = (right ? w.bw - dz : dz) - 1.0, t = t0 + (right ? dz + .68 + room / 2 : dz - .68 - room / 2), down = hash12(b, fround(seed * 91)) >= .88, q = R();
       if (q < .34) { const [x, z] = w.at(t0 + dz + (right ? -.86 : .86), .01), [u, v] = w.at(t0 + dz + (right ? -.86 : .86), .3); if (t0 + dz + (right ? -.86 : .86) > .35 && !low.clash(u, v, .3) && !kept(u, v)) { put('hmShrine', x, Y, z, w.yaw); low.hold(u, v, .3); } }
@@ -41,7 +42,7 @@ export function town(k, st, c) {
     }
   });
   // ---- front doors: every third bay has one. Shoes, letters, pots
-  each(walls.home, w => { for (let b = 1; b < w.n; b += 3) for (const s of [-1, 1]) { const g = s < 0 ? R.pick(['hmShrine', 'hmShoes', 'hmShrine', 'hmMail']) : R.pick(['hmPots', 'hmMail', 'hmPots', 'hmShoes']), t = (b + .5) * w.bw + s * (g === 'hmShrine' ? .95 : 1.4), [x, z] = w.at(t, .02), [u, v] = w.at(t, .3); if (t < .7 || t > w.L - .7 || R() > .8 || kept(u, v) || low.clash(u, v, .7) || roof(u, v) > 1) continue; put(g, x, Y, z, w.yaw); low.hold(u, v, .7); if (g === 'hmPots') solid(u, v, .3, .7, .5, w.yaw); } });
+  each(walls.home, w => { if (w.D) for (let b = 1; b < w.n; b += 3) for (const s of [-1, 1]) { const g = s < 0 ? R.pick(['hmShrine', 'hmShoes', 'hmShrine', 'hmMail']) : R.pick(['hmPots', 'hmMail', 'hmPots', 'hmShoes']), t = (b + .5) * w.bw + s * (g === 'hmShrine' ? .95 : 1.4), [x, z] = w.at(t, .02), [u, v] = w.at(t, .3); if (t < .7 || t > w.L - .7 || R() > .8 || kept(u, v) || low.clash(u, v, .7) || roof(u, v) > 1) continue; put(g, x, Y, z, w.yaw); low.hold(u, v, .7); if (g === 'hmPots') solid(u, v, .3, .7, .5, w.yaw); } });
 
   // ---- the squares: every third stall of the market is a kitchen, others sell fruit and fish; a table with stools before each kitchen
   { const l = st.lists.get('stall') ?? []; let m = 0; for (let i = 0; i < l.length; i += 9) {
