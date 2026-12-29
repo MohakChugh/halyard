@@ -17,7 +17,7 @@ export function sheet(G, net, n, m, { glows: gl = [], seed = 0, k = 1, sway = [0
     `in vec3 vP; in vec4 vU; in float vW; uniform vec4 uS; uniform sampler2D tNoise; ${LAMPS} void main(){
      float d=distance(uCam,vP),x=vU.x*vU.z+uS.x*7.3,T=vU.y-uTime,torn=vU.w; if(d>uS.z) discard;
      float a=texture(tNoise,vec2(x*.027+.13*uS.x,T*.115+uS.x*.31)).r,b=texture(tNoise,vec2(x*.105+a*.05,T*.33+uS.x*.7)).g,c=texture(tNoise,vec2(x*.41+b*.07,T*.86)).r,e=texture(tNoise,vec2(x*1.63,T*1.9+a)).g; float near=smoothstep(70.0,10.0,d);
-     float n=a*.32+b*.36+c*.32+(e-.5)*.22*near,lo=mix(.27,.52,torn),w=smoothstep(lo-.04,lo+.25,n),edge=smoothstep(1.0,.74,abs(vU.x)+(b-.5)*.55)*smoothstep(0.0,.10,vU.y+.02);
+     float n=a*.32+b*.36+c*.32+(e-.5)*.22*near,lo=mix(.27,.52,torn),w=smoothstep(lo-.04,lo+.25,n),edge=smoothstep(1.0,.62,abs(vU.x)+(b-.5)*.55+(c-.5)*.45*near)*smoothstep(0.0,.10,vU.y+.02);
      float al=(.13*(1.0-torn)+w*.84)*edge*uS.y*soft(vW,.4)*smoothstep(.5,2.4,vW);
      vec3 V=(vP-uCam)/max(d,.01); float back=pow(sat(dot(V,uSun)),5.0); /* with the sun behind it the water lights up */
      vec3 l=uSunL*(vec3(.80,.88,.93)*(.42+.55*w+.35*c*near)+vec3(1.0,.96,.86)*back*1.5*w)+lamps(vP,.050)*(.35+.65*w);

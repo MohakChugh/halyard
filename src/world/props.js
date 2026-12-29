@@ -1,8 +1,8 @@
 // Instanced prop renderer: one shader, per-type instance lists sorted into 64 m cells and refilled around the camera every frame.
 import * as THREE from 'three'; import { surface } from '../render/mats.js'; import { U } from '../render/glsl.js'; import { PREFABS, buildPrefab, PB, CARS } from './prefabs.js';
 import { hypot, sin, cos } from '../core/exact.js'; import { CARV, CARF, CARM } from './carshade.js'; import { SCANF } from './surfaces.js'; import { SAND } from '../render/sand.js'; import { RIGV, RIGF, PANE } from './craft/shade.js'; import { artSheet } from './craft/art.js';
-const WHEELED = /^(car_|bus|v_gondola$)/; // these get the shader that draws what is on and in a vehicle
-const RIGGED = /^(v_|longboat|matboat|rowboat|dragonboat|lorry|handcart|bus|car_(?!tuk))/; // and these the one for ships, trains and aircraft: craft/shade.js
+const WHEELED = /^(car_|bus)/; // these get the shader that draws what is on and in a vehicle
+const RIGGED = /^(v_|longboat|matboat|rowboat|dragonboat|lorry|handcart|bus|car_)/; // and these the one for ships, trains and aircraft: craft/shade.js
 const under = n => { const k = CARS[n.replace?.(/^car_/, '')]; return k ? [k.L / 2 - .12, k.W / 2 - .07] : n === 'bus' ? [5.9, 1.2] : null; }; // the ground it stands over
 const CS = 64; let X0 = -1728, Z0 = -3456, CW = 70, CH = 108, Y0 = -3, Y1 = 420; // the grid covers New Meridian; the four lands ask for a wider one before the first Props is made
 export const propGrid = (x = -1728, z = -3456, w = 70, h = 108, y0 = -3, y1 = 420) => { X0 = x; Z0 = z; CW = w; CH = h; Y0 = y0; Y1 = y1; };
@@ -50,7 +50,7 @@ vec3 place(){ vec3 p=(int(aK.w*255.0+.5)==24?hand(position):position)*iB; if(int
  if(part>15&&part<24){ /* wheels. aU: where the axle is, how high it lies. 16 rolls, 17 rolls and steers, 18 only steers, 19 stands still, 20 and 21 what one sees of the spokes when they fly, 22 and 23 the spokes themselves */
   float r=max(aU.y,.1),t=odo/r,o=dz/r; if(part>19&&(part<22)==(abs(o)<.30)) p=was=vec3(p.x,aU.yx);
   if(part<18||part>21){ vec2 q=was.yz,k=nn.yz; spin(q,k,aU.yx,t-o); was.yz=q; q=p.yz; k=nn.yz; spin(q,k,aU.yx,t); p.yz=q; nn.yz=k; }
-  if(part==17||part==18||part==21||part==23){ vec2 c=vec2(sign(position.x)*(aU.y>.41?.98:.78),aU.x); p.xz-=c; was.xz-=c; E.xz-=c; p=rot(p,st); was=rot(was,st); E=rot(E,-st); nn=rot(nn,st); p.xz+=c; was.xz+=c; E.xz+=c; } }
+  if(part==17||part==18||part==21||part==23){ vec2 c=vec2(sign(position.x)*(aU.y>.41?.98:aU.y<.26?0.0:.78),aU.x); p.xz-=c; was.xz-=c; E.xz-=c; p=rot(p,st); was=rot(was,st); E=rot(E,-st); nn=rot(nn,st); p.xz+=c; was.xz+=c; E.xz+=c; } }
  else { p=swing(p,ln); was=swing(was,ln); nn=swing(nn,ln); E=unswing(E,ln); }
 #else
  if(aN.w*aN.w>.001){ if(abs(aN.w)>.5){ /* a front wheel turns about its own upright */ vec2 c=vec2(abs(aN.w)<.53?0.0:sign(aN.w)*((abs(aN.w)-.55)/.45*.6+.6),aU.x); p.xz-=c; E.xz-=c; p=rot(p,st); E=rot(E,-st); nn=rot(nn,st); p.xz+=c; E.xz+=c; } } else { p=swing(p,ln); nn=swing(nn,ln); E=unswing(E,ln); }
@@ -78,10 +78,7 @@ ${SAND}#ifdef CAR
 #else
 #define PLATE vec2(.152,.076)
 #endif
-#define M17 false
 CARCODE
-#else
-#define M17 (m==17)
 #endif
 #ifdef SCAN
 SCANCODE#endif
@@ -95,7 +92,7 @@ RIGCODE#endif
 vec2 cell(float v,vec2 g,vec2 q){ float n=floor(v*g.x*g.y); return (vec2(mod(n,g.x),g.y-1.0-floor(n/g.x))+clamp(q,.004,.996))/g; }
 void main(){ GRID(vP.xz) bool gone=vF<.99&&ign(gl_FragCoord.xy+7.0)>vF;
 #ifdef MAINPASS
- { vec3 a=uHero-uCam,q=vP-uCam,n=normalize(vN); float e=dot(a,a),k=dot(q,a)/e,r=clamp(.13*sqrt(e),.5,1.4); gone=gone||k>0.0&&k<.9&&!(n.y>.8&&q.y-a.y*k<-.2&&abs(dot(a,n))<.45*length(a))&&ign(gl_FragCoord.xy+3.0)>smoothstep(r,r+.2,length(q-a*k)); } // posts and branches between the camera and the hero turn see-through; a floor one looks along, below that line, hides nobody
+ { vec3 a=uHero-uCam,q=vP-uCam,n=normalize(vN); float e=dot(a,a),k=dot(q,a)/e,r=clamp(.13*sqrt(e),.5,1.4); gone=gone||k>0.0&&k<.9&&!(n.y>.8&&(q.y-a.y*k<-.2&&abs(dot(a,n))<.45*length(a)||int(vK.w*255.0+.5)==2))&&ign(gl_FragCoord.xy+3.0)>smoothstep(r,r+.2,length(q-a*k)); } // posts and branches between the camera and the hero turn see-through; a floor one looks along, below that line, hides nobody, and whoever dives into a pond is under water
 #endif
  int m=int(vK.w*255.0+.5); vec3 N=normalize(vN),V=cameraPosition-vP; float dist=length(V); V/=dist; vec3 tint=unpackRGB(vI.x); if(m!=6&&!gl_FrontFacing) N=-N;
  Surf s=surf(vP,N,V); s.alb=vC.rgb*vC.rgb*mix(vec3(1),tint,m==12?0.0:vK.y); s.rough=vC.w; s.metal=vK.x; float v=vI.y,lit=uLit; vec4 nz=texture(tNoise,vL.xz*.31+vL.y*vec2(.23,.41)+v*7.0),nf=texture(tNoise,vL.xy*1.7+vL.z*.9); float clear=0.0,lens=0.0;
@@ -108,11 +105,11 @@ void main(){ GRID(vP.xz) bool gone=vF<.99&&ign(gl_FragCoord.xy+7.0)>vF;
  else if(m==6){ vec4 g=texture(tLeaf,vU,-1.0); float Lm=max(0.0,log2(max(max(fwidth(vU.x)*1024.0,fwidth(vU.y)*512.0),1.0))),a=g.a*(1.0+.10*Lm); vec4 ln=texture(tNoise,vU*vec2(3.4,1.7)+vC.w*7.3+v); a-=smoothstep(.50,.64,ln.g*.6+ln.b*.4)*.95*smoothstep(.2,1.6,Lm); gone=gone||a<mix(.42,.10+.80*ign(gl_FragCoord.xy+13.0),smoothstep(.6,2.4,Lm)); float h=hash11(v*91.0+vI.z); vec3 au=h<.26?vec3(1.05,.52,.12):h<.50?vec3(1.05,.80,.22):h<.62?vec3(.86,.20,.09):h<.78?vec3(.66,.46,.20):vec3(.50,.66,.26); vec3 gr=mix(vec3(.62,.86,.50),vec3(.98,.94,.46),h); vec3 b=g.rgb*g.rgb; float lb=luma(b); s.alb=vU.x>.5?mix(vec3(lb),b,.55)*au*.62:mix(vec3(lb),b,.80)*gr*.46; s.alb*=mix(.55,1.0,vC.r)*(.35+1.35*ln.r)*(.72+.56*fract(vC.w*37.0)); s.rough=.7; s.trans=.80; s.spec=.006; s.ao=vC.r*vC.r; vec3 fn=normalize(cross(dFdx(vP),dFdy(vP))); if(dot(fn,V)<0.0) fn=-fn; N=normalize(N+fn*.35*smoothstep(120.0,20.0,dist)+(texture(tNoise,vU*vec2(11.0,5.5)+vC.w*3.1,-1.0).rgb-.5)*1.5); s.N=N; s.sh=max(sunShadow(vP+uSun*1.0,uSun),.14*farShadow(vP+vec3(0,3,0)))*mix(.45,1.0,vC.r); }
  else if(m==18){ float k=texture(tNoise,vec2(vU.x*1.6,vU.y*.22+v)).r; s.alb*=.75+1.2*k*k*1.6; s.rough=.95; }
  else if(m==19){ bool hd=vC.b>.5; float on=step(.02,v),x=fract(vU.x*.60)-.5,d=length(vec2(x*1.25,(vU.y-.56)*.80)); if(hd){ float ring=smoothstep(.36,.33,d)-smoothstep(.27,.24,d),drl=smoothstep(.11,.05,abs(vU.y-.13)); s.alb=vec3(.03)+ring*.35+drl*.3; s.metal=.5; s.emi=vec3(1.0,.96,.90)*(drl*on*mix(1.4,4.0,lit)+smoothstep(.24,.08,d)*on*lit*22.0); } else { float b=smoothstep(.34,.22,abs(vU.y-.5)); s.alb=vec3(.26,.010,.008)*(.6+.5*step(.5,fract(vU.x*3.0))); s.emi=vec3(1.0,.028,.012)*(b*on*mix(.25,2.6,lit)); } s.rough=.12; clear=1.0; }
- else if(m==8||M17){ clear=1.0; float ar=9.0,rg=.30;
+ else if(m==8){ clear=1.0; float rg=.30;
 #ifdef CAR
   s.metal*=.55; rg=mix(.42,.34,vK.x);
 #endif
-  if(m==17){ ar=length(vU); gone=gone||ar<1.0; } s.alb*=.92+.12*nz.r; float dirt=smoothstep(.50,.12,vL.y)*.45+nz.g*.10; s.alb=mix(s.alb,vec3(.10,.09,.08),dirt*.6); s.rough=mix(rg,.6,dirt); clear*=1.0-dirt*.7; if(ar<1.05||vK.y<.5&&m==17){ s.alb=vec3(.022); s.rough=.6; clear=.15; } }
+  s.alb*=.92+.12*nz.r; float dirt=smoothstep(.50,.12,vL.y)*.45+nz.g*.10; s.alb=mix(s.alb,vec3(.10,.09,.08),dirt*.6); s.rough=mix(rg,.6,dirt); clear*=1.0-dirt*.7; }
  else if(m==9){ vec2 q=(abs(N.y)>.7?vL.xz:vec2(vL.x+vL.z*.97,vL.y))+v*9.0; vec4 a=texture(tNoise,q*vec2(.35,.22)),b=texture(tNoise,q*vec2(2.3,.8)+.3); float r=smoothstep(.60,.70,a.r*.45+b.g*.50+.09*smoothstep(.7,.0,vL.y)); s.alb*=(.74+.4*a.g)*(.86+.28*b.r); s.alb=mix(s.alb,vec3(.16,.070,.032)*(.5+b.b),r*.55); s.metal*=1.0-r; s.rough=mix(s.rough,.85,r*.7); }
  else if(m==10){ vec2 b=vU/vec2(.225,.075); b.x+=.5*mod(floor(b.y),2.0); vec2 e=min(fract(b),1.0-fract(b))*vec2(.225,.075); float w=fwidth(vU.y); s.alb*=.6+.7*hash12(floor(b)); s.alb=mix(vec3(.30,.28,.25),s.alb,smoothstep(.003,.009+w,min(e.x,e.y)+w*.6)); }
  else if(m==20){ vec3 w=abs(N); vec2 q=w.y>.7?vP.xz:w.x>w.z?vP.zy:vP.xy; vec2 b=q/vec2(1.7,.78); b.x+=.5*mod(floor(b.y),2.0); vec2 e=min(fract(b),1.0-fract(b))*vec2(1.7,.78); float fw=fwidth(q.y); float one=step(.5,vK.z); /* a single slab: no joints of its own */ vec4 mc=texture(tNoise,q*.021); s.alb*=mix(.62+.55*hash12(floor(b)),.95,one)*(.66+.55*mc.r)*(.8+.35*texture(tNoise,q*.4).g); s.alb*=mix(mix(.45,1.0,smoothstep(.012,.05+fw,min(e.x,e.y)+fw*.7)),1.0,one); s.alb*=1.0-.45*smoothstep(.5,.85,texture(tNoise,vec2(q.x*.23,q.y*.018)).b); s.alb=mix(s.alb,vec3(.045,.05,.035),smoothstep(3.0,-1.0,vP.y)*.8); s.rough=.9; }
@@ -147,7 +144,8 @@ void main(){ GRID(vP.xz) bool gone=vF<.99&&ign(gl_FragCoord.xy+7.0)>vF;
  if(m>=64){ scan(m,tint,nz,nf,N,s); s.room=float(int(vK.z*255.0+.5)>>6)*.31; } /* the two bits above wear and moss: inside a room */
 #endif
 #ifdef RIG
- else if(m==40||m>44&&m<60) gear(m,tint,v,lit,nz,nf,N,s,clear,gone); /* the others in this row are cloth, sand, fruit: they have had their turn */
+
+ else if(m==39||m==40||m==63||m>44&&m<60) gear(m,tint,v,lit,nz,nf,N,s,clear,gone); /* the others in this row are cloth, sand, fruit: they have had their turn */
 #endif
 #ifdef CAR
 CARMAIN#endif
@@ -166,7 +164,7 @@ const share = g => { const o = new THREE.InstancedBufferGeometry(); for (const k
 const stream = (g, n) => { const b = new THREE.InstancedInterleavedBuffer(new Float32Array(n * 9), 9, 1); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iA', new THREE.InterleavedBufferAttribute(b, 4, 0)); g.setAttribute('iB', new THREE.InterleavedBufferAttribute(b, 3, 4)); g.setAttribute('iC', new THREE.InterleavedBufferAttribute(b, 2, 7)); return b; };
 export class Props {
   constructor(P, tex, lists) { this.P = P; this.rank = new Int32Array(CW * CH).fill(-1); this.cells = 0; /* the cells that hold something, numbered as they fill: an empty sea takes neither room nor time */ this.un = { tBoard: { value: tex.boards }, tSign: { value: tex.signs }, tLeaf: { value: tex.leaf }, tArt: { value: null }, tFx: P.fxDepth }; this.types = []; this.geo = {}; this.made = new Map(); let n = 0; for (const [name, a] of lists) { n += a.length / 9; this.add(name, a); } this.count = n; this.box = new THREE.Box3(); this.fr = new THREE.Frustum(); this.m4 = new THREE.Matrix4(); this.vis = []; this.sp = new THREE.Vector3(1e9, 0, 0); this.ss = new THREE.Vector3(0, 1, 0); P.onShadowPass = (i) => this.cascade(i); this.extra = []; }
-  mat(near, far, dyn, name, scan, pane) { const car = WHEELED.test(name), rig = RIGGED.test(name); if (rig) this.un.tArt.value ??= artSheet(this.P.lean); const un = { ...this.un, uFar: { value: new THREE.Vector2(near, far) } }; return surface({ vs: PVS, fs: (car ? PFS.replace('CARCODE', CARF.replaceAll('CABN', this.P.lean ? 8 : 14).replaceAll('SALN', this.P.lean ? 9 : 16)).replace('CARMAIN', CARM) : PFS.replace(/#ifdef CAR\nCARMAIN#endif\n/, '').replace('CARCODE', '')).replace('SCANCODE', scan ? SCANF : '').replace('RIGCODE', rig ? RIGF : ''), uniforms: un, defines: { ...dyn && { DYN: 1 }, ...scan && { SCAN: 1 }, ...rig && { RIG: 1 }, ...car && { CAR: 1 } }, side: THREE.DoubleSide, shadowFs: SFS, fxFs: pane ? PANE : null }); }
+  mat(near, far, dyn, name, scan, pane) { const car = WHEELED.test(name), rig = RIGGED.test(name); if (rig) this.un.tArt.value ??= this.P.art ??= artSheet(this.P.lean); const un = { ...this.un, uFar: { value: new THREE.Vector2(near, far) } }; return surface({ vs: PVS, fs: (car ? PFS.replace('CARCODE', CARF.replaceAll('CABN', this.P.lean ? 8 : 14).replaceAll('SALN', this.P.lean ? 9 : 16)).replace('CARMAIN', CARM) : PFS.replace(/#ifdef CAR\nCARMAIN#endif\n/, '').replace('CARCODE', '')).replace('SCANCODE', scan ? SCANF : '').replace('RIGCODE', rig ? RIGF : ''), uniforms: un, defines: { ...dyn && { DYN: 1 }, ...scan && { SCAN: 1 }, ...rig && { RIG: 1 }, ...car && { CAR: 1 } }, side: THREE.DoubleSide, shadowFs: SFS, fxFs: pane ? PANE : null }); }
   // the true glass of a thing: drawn over the finished picture, with the same places as the thing itself
   panes(g, m) { if (!m.fx) return null; const p = share(g); p.setIndex(g.userData.pane); for (const k of ['iA', 'iB', 'iC', 'iP', 'iT', 'iS']) if (g.attributes[k]) p.setAttribute(k, g.attributes[k]); const o = new THREE.Mesh(p, m.fx); o.frustumCulled = false; o.renderOrder = -1; this.P.fx.add(o); return o; }
   // the shape of a prop by its name, or made by a function. Functions are told apart by who they are, not by their text: four colours of one shop front are the same words
