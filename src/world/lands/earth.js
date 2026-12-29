@@ -161,13 +161,15 @@ void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; if(d<3000.0){ bool gone=fa
  if(mk.r>.05&&d>uTree*.5){ float k=smoothstep(uTree*.55,uTree*.95,d); vec3 c,e; hexT(10.0,p/uAir.w,px/uAir.w,pz/uAir.w,c,e); float cov=smoothstep(.03,.12,mk.r)*thick(p,smoothstep(.06,.5,mk.r))*(1.0-.9*rock),h=e.z*1.75,T=1.0-cov; k*=smoothstep(T-.10,T+.10,mix(h,.5,smoothstep(2.0,7.0,fp))+.02);
   vec3 wc=mix(uWd[0],uWd[1],smoothstep(.35,.7,vng((p+vec2(900,-400))/210.0).x*.6+ns.b*.4)); wc=mix(wc,ph*luma(wc)/max(lum,.004),.30)*(.82+.36*nt.b); al=mix(al,wc*c/uMean[10]*.52,k); /* half: the mean counts the dark gaps, too */ Ns=normalize(mix(Ns,normalize(N+vec3(e.x,0,-e.y)*1.25),k)); f=max(f,k); }
  if(sn>.01){ G c; c.r=c.o=c.n=vec3(0); c.ro=c.w=0.0; if(d<900.0) flatTap(c,1.0,7,p,px,pz,3.4); float iw=1.0/max(c.w,1e-4); al=mix(al,vec3(.80,.83,.88)*mix(1.0,.9+.1*c.r.r*iw,step(d,900.0)),sn); Ns=normalize(mix(Ns,normalize(N+c.n*iw*.5),sn)); ro=mix(ro,.62,sn); }
+
  float wet=.75*uWet*uWet*(1.0-sn);
  if(up<3.0&&sd<.5){ // the beach: where the last wave has been a film of water lies on it and dries from the edges, above that it stays damp; at the upper end lies what the sea has left
   vec3 sw=swash(p,wl); float g=up-.10*(nt.g-.5)-.05*(texture(tNoise,p/6.7).r-.5),film=smoothstep(sw.y*.95,sw.y*.45,g+sw.y*.5*sw.z)*step(-.05,up),damp=smoothstep(sw.y*1.6+.30,sw.y*.9,g); wet=max(wet,damp);
   float top=sw.y*1.5+.16+.22*(ns.a-.5),b=abs(g-top)/(.05+.12*nt.b),wr=smoothstep(1.0,.2,b)*smoothstep(.42,.62,texture(tNoise,p/2.9).g*.55+texture(tNoise,p/.61).r*.45)*loose*smoothstep(150.0,50.0,d)*step(.02,sw.y); // the wrack line
   al=mix(al,mix(vec3(.035,.030,.012),vec3(.11,.085,.05),smoothstep(.4,.7,texture(tNoise,p/.37).b)),wr*.92); n+=vec3(.8,0,.8)*wr*(texture(tNoise,p/.5).rgb-.5); ro=mix(ro,.55,wr);
   ro=mix(ro,.07+.10*sw.z,film*(1.0-wr)); sp=mix(sp,.055,film); Ns=normalize(mix(Ns,N,film*.92)); al*=1.0-.25*film; }
- wet=sat(max(wet,damp*.9)); al*=mix(1.0,.52,wet*(1.0-damp)); ro=min(ro,mix(ro,.36,wet*.8)); al=min(al,vec3(.86));
+ wet=sat(max(wet,damp*.9)); al*=mix(1.0,.52,wet*(1.0-damp)); ro=min(ro,mix(ro,
+.36,wet*.8)); al=min(al,vec3(.86));
  if(up<0.0&&d>1500.0){ float k=smoothstep(1500.0,1750.0,d),sh=farShadow(vec3(vP.x,wl,vP.z)); vec3 n=vec3(0,1,0); float nv=max(V.y,.02),fr=.02+.72*pow(1.0-nv,5.0); vec3 R=reflect(-V,n); R.y=R.y*.9+.07; vec3 c=mix(al*exp(-uEat*(-up)*2.6),uBack,1.0-exp(-uEat*(-up)*2.6)); vec3 H=normalize(uSun+V);
   c=tone(c,sh)*(1.0-fr)+envSample(normalize(R),.1)*fr+uSunCol*sh*min(D_GGX(max(H.y,0.0),.035)*.25/max(nv,.10),60.0)*.05; Surf s=surf(vP,n,V); if(k>=1.0){ emit(vec4(c,.3),n,.2,vec2(0),0.0); return; } }
  Surf s=surf(vP,Ns,V); s.alb=al; s.rough=clamp(ro,.12,1.0); s.ao=mix(1.0,sat(q.w*1.5+.1),.55*(1.0-.8*sd)); s.spec=mix(sp,.04,wet); s.trans=.16*turf*green+.30*f*smoothstep(uTree*.6,uTree,d); emit(shade(s,N),Ns,s.rough,vec2(0),0.0);
