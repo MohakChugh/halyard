@@ -1,12 +1,13 @@
 // What the ground of a land looks like. Close up it is a scan of whatever lies there; seen from the air it is a scan that was itself taken from the air, 80 m of it in one picture;
 // on level ground lie the parcels of farmers; and where trees are too far away to be drawn one by one, the ground wears the woods as they look from above (tools/build-canopy.mjs).
-import { hash2, clamp } from '../../core/util.js'; import { SPAN, NM, NW } from './geo.js'; import { SAND } from '../../render/sand.js';
+import { hash2, clamp } from '../../core/util.js'; import { SPAN, NM, NW } from './geo.js'; import { SAND } from '../../render/sand.js'; import { FACE } from '../../render/waves.js';
 
 // the pictures, the same places in the row for every land: 0 grass, 1 floor of the woods, 2 dry grass, 3 sand, 4 loose stones, 5 rock close up, 6 steep ground from the air, 7 snow, 8 bark,
 // 9 open ground from the air where it is green, 10 woods from the air, 11 soil, 12 pebbles, 13 open ground where it is dry
 const ROW = (floor, rock, steep, dry, id) => ['grass', floor, 'straw', 'sand', 'scree', rock, steep, 'snow', 'bark', 'down', 'crowns_' + id, 'dirt', 'gravel', dry];
 export const GROUND = { hanlu: ROW('mould', 'crack', 'fell', 'fell', 'hanlu'), carillon: ROW('moss', 'crack', 'fell', 'fell', 'carillon'), valdorne: ROW('needles', 'cliff', 'crag', 'fell', 'valdorne'),
-  ravipura: ROW('litter', 'crack', 'slabs', 'stony', 'ravipura') };
+  ravipura: ROW('litter', 'crack', 'slabs', 'stony', 'ravipura'),
+  meridian: [, , , , , 'cliff', 'crag', , , 'down', 'crowns_hanlu', , , 'fell'] }; // only what the hills on the horizon need (horizon.js)
 
 // how it is laid out. air: metres in the picture of open ground, of steep ground, how much of a slope is overgrown, metres in the picture of the woods
 // aer: how thick the haze is on a clear day (a city: 1), how blue the distance
@@ -80,7 +81,7 @@ export function farm(land, D, photo) {
 
 // ---- the ground itself
 export const EARTH = WATER + 'uniform vec3 uSea;' + SWASH + VNG + PLOT + /* glsl */`
-in vec3 vP,vN; uniform sampler2D tLN,tLM,tNoise; uniform sampler2DArray tLC,tGC,tGN; uniform vec4 uLoose,uSnow,uTurf,uAir,uCrop[8]; uniform float uTree,uGk,uCap,uMoss; uniform vec3 uWd[3],uMean[14]; uniform vec4 uHole[8];${SAND}
+in vec3 vP,vN; uniform sampler2D tLN,tLM,tNoise; uniform sampler2DArray tLC,tGC,tGN; uniform vec4 uLoose,uSnow,uTurf,uAir,uCrop[8]; uniform float uTree,uGk,uCap,uMoss; uniform vec3 uWd[3],uMean[14]; uniform vec4 uHole[8];${SAND}${FACE}
 // what has been laid so far: share of light against the picture's mean, its own colour, tilt, roughness, weight. Where two things meet, what sticks out of each covers the other
 struct G{ vec3 r,o,n; float ro,w; };
 void put(inout G g,float w,int l,vec3 c,vec3 n,vec3 U1,vec3 V1){ vec3 m=uMean[l]; float h=luma(c)/luma(m); w*=.05+h*h; g.r+=w*c/m; g.o+=w*c; g.n+=w*(n.x*U1-n.y*V1); g.ro+=w*n.z; g.w+=w; }
@@ -98,6 +99,10 @@ void hexRock(inout G g,float w,int l,vec3 p,vec3 a,vec3 b,vec3 t,float s){ if(w<
  if(t.y>.0){ hexT(float(l),p.xz/s,a.xz/s,b.xz/s,c,n); put(g,w*t.y,l,c,n,vec3(1,0,0),vec3(0,0,1)); } if(t.z>.0){ hexT(float(l),p.xy*k/s,a.xy*k/s,b.xy*k/s,c,n); put(g,w*t.z,l,c,n,vec3(1,0,0),vec3(0,-1,0)); } }
 
 // a parcel and what grows on it: rows, swaths, the wheels of whoever works there, a margin of grass, the track round the region. fp: metres of ground in a pixel, fv: the same across the rows
+
+/* wind lies in patches on far water, kilometres wide: how strong the ripples are there */
+float wind(vec2 p,float d){ float g=smoothstep(.30,.70,texture(tNoise,p/7100.0).g*.5+texture(tNoise,vec2(p.x+p.y*.4,p.y*3.0-p.x*.7)/2300.0).r*.3+texture(tNoise,p.yx/900.0).b*.2); return mix(1.0,.55+.9*g,smoothstep(1500.0,4000.0,d)*smoothstep(14000.0,5000.0,d)); }
+
 void crop(inout vec3 al,inout vec3 n,inout float ro,inout float sp,Plot f,float w,float fp,float fv,float d,vec4 nt,vec4 ns,float lum,vec3 nr){ vec4 c=uCrop[int(f.id*7.999)]; float k=c.a,v=f.u.y,by=fract(f.id*97.31); vec2 b=vec2(-f.a.y,f.a.x); vec3 soil=uMean[11]*(.85+.3*by);
  vec4 K=k<.5?vec4(0,0,4.6,.13):k<1.5?vec4(.76,.75,0,0):k<2.5?vec4(.62,.42,5.2,.07):k<3.5?vec4(.24,.30,6.4,.14):k<4.5?vec4(.32,.55,0,0):vec4(.17,.16,0,0); // width and strength of the rows, of the swaths
  vec3 col=c.rgb*(.80+.40*by)*(.86+.28*nt.g)*mix(1.0,clamp(lum/luma(uLA),.80,1.7),.35)*(.88+.24*smoothstep(.3,.7,ns.r)); // nr: the grain of the soil close up
@@ -176,8 +181,8 @@ void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; if(d<3000.0){ bool gone=fa
   ro=mix(ro,.07+.10*sw.z,film*(1.0-wr)); sp=mix(sp,.055,film); Ns=normalize(mix(Ns,N,film*.92)); al*=1.0-.25*film; }
  wet=sat(max(wet,damp*.9)); al*=mix(1.0,.52,wet*(1.0-damp)); ro=min(ro,mix(ro,
 .36,wet*.8)); al=min(al,vec3(.86));
- if(up<0.0&&d>1500.0){ float k=smoothstep(1500.0,1750.0,d),sh=farShadow(vec3(vP.x,wl,vP.z)); vec3 n=vec3(0,1,0); float nv=max(V.y,.02),fr=.02+.72*pow(1.0-nv,5.0); vec3 R=reflect(-V,n); R.y=R.y*.9+.07; vec3 c=mix(al*exp(-uEat*(-up)*2.6),uBack,1.0-exp(-uEat*(-up)*2.6)); vec3 H=normalize(uSun+V);
-  c=tone(c,sh)*(1.0-fr)+envSample(normalize(R),.1)*fr+uSunCol*sh*min(D_GGX(max(H.y,0.0),.035)*.25/max(nv,.10),60.0)*.05; Surf s=surf(vP,n,V); if(k>=1.0){ emit(vec4(c,.3),n,.2,vec2(0),0.0); return; } }
+ if(up<0.0&&d>1750.0){ vec3 P=vec3(vP.x,wl,vP.z); float sh=farShadow(P); vec3 c=mix(al*exp(uEat*up*2.6),uBack*(.5+texture(tNoise,p/2300.0).g),1.0-exp(uEat*up*2.6)); // no waves out here, and none of their pictures
+  emit(vec4(seen(rough(p,uSea.x*mix(1.0,3.0,smoothstep(5.0,22.0,-up)),uSea.y*wind(p,d)),P,V,tone(c,sh),sh),.3),vec3(0,1,0),.2,vec2(0),0.0); return; }
  Surf s=surf(vP,Ns,V); s.alb=al; s.rough=clamp(ro,.12,1.0); s.ao=mix(1.0,sat(q.w*1.5+.1),.55*(1.0-.8*sd))*(1.0-.62*can); s.spec=mix(sp,.04,wet); s.trans=.16*turf*green+.30*f*smoothstep(uTree*.6,uTree,d);
  if(sn>.4&&d<60.0){ float w=exp2(ceil(log2(max(fp*1.4,.006)))); ivec2 c=ivec2(floor(p/w)); float a=ih(c),b=ih(c+71); // crystals that lie at the right angle flash in the sun
   s.emi=uSunCol*farShadow(vP)*smoothstep(.994,1.0,dot(normalize(Ns+1.6*(vec3(a,b,fract(a*57.3+b*13.7))-.5)),normalize(uSun+V)))*(sn-.4)*1.6*smoothstep(60.0,15.0,d); }
