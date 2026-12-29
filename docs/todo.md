@@ -1,6 +1,64 @@
-# To do: five heroes, five cities
+# To do: Explore mode, one world, richer cities
 
-One branch (`feature/heroes`), one pull request. `[x]` done, `[~]` started, `[ ]` open.
+Worked through from top to bottom; each part is a branch and a pull request of its own. `[x]` done, `[~]` started, `[ ]` open.
+
+## A Explore mode (`feature/explore`)
+- [ ] "Story" or "Explore" on the start page, on the hero page and in the settings; can be changed at any time, story progress stays as it is
+- [ ] Any hero in any city, all skills, all suits, the whole map open, travel to everywhere
+- [ ] No missions, nobody offering work, no street crimes, no races, no enemies; neither in the city nor on the map nor in the menu
+- [ ] A clean screen: no control hints, no guide, no key names, no health bar
+- [ ] Milestones for each city and each hero: everything to drive and fly, places, nature, powers, small things. Ticked off by doing them, also during the story
+- [ ] A friend calls now and then: "Have you driven a train yet?" Show me, take me there, or not now. How often is a setting, also never
+- [ ] Every call and every notice goes away with an X (key X on a laptop, D-pad down on a gamepad) or a swipe; three in a row and the calls stop
+- [ ] Menu page with all milestones, "Show me" for each, and how far the other cities are
+- [x] The map shows everything there is to drive: boats, buses, trains, cable cars, helicopters, planes. Pick one to mark it or to travel right next to it, in both modes
+- [ ] Laptop, gamepad, phone; tests for all of it
+- [x] Pull request #6 (merged): tapping the map works again on phones; a car that touches a wall slides along it
+
+## B One world (`feature/world`)
+- [ ] Where the five cities lie on one map, and what connects them: roads, railways, sea, air, passes and tunnels
+- [ ] A city can be exchanged for the next one while the game runs, without loading a new page; memory stays level however often that happens
+- [ ] Flying, sailing, driving, riding or walking over a border leads into the neighbouring country, with the same vehicle, speed, hour and weather
+- [ ] The neighbour is fetched and prepared before the border is reached; what is left of the wait hides in cloud, sea fog or a tunnel
+- [ ] The neighbouring country and its city can be seen on the horizon
+- [ ] One map of the whole world in the menu; travel to any place in any city from there
+- [ ] Change of hero without a new page
+- [ ] Ships, trains and airliners that cross from one city to another
+- [ ] Story, saves, installed app, single file and phones go on working
+
+## C Richer cities (`feature/cities`)
+- [ ] Street level side by side with New Meridian: what is missing in the four newer cities
+- [ ] Every city: more streets and quarters, bigger outskirts, more villages and roads between them
+- [ ] Every city: finer houses, shops, squares, signs, street furniture, planting; more models and photographed surfaces
+- [ ] Hanlu Bay: new places, hidden places, things to do
+- [ ] Carillon: new places, hidden places, things to do
+- [ ] Valdorne: new places, hidden places, things to do
+- [ ] Ravipura: new places, hidden places, things to do
+- [ ] New Meridian: hidden places and things to do, the city itself unchanged
+- [ ] Hidden places are riddles in the milestones until somebody finds them
+- [ ] 60 frames a second on a laptop, phones keep their quality ladder
+
+## D True to life, and everything on the device
+- [ ] Whatever is built with the prefab builder shows photographed surfaces with dirt, wear and moss instead of plain colours, in every city
+- [ ] Up to six surfaces of its own for each city, exchanged when the city changes
+- [ ] The streets of the four newer cities as fine as New Meridian's centre: windows, doors, shutters, gutters, shop fronts, roofs, road surfaces
+- [ ] The open country close up: grass, flowers, stones, cliffs, shores, snow; and from the air without repeating patterns
+- [ ] Cars, buses, trains, boats, helicopters and planes that pass for photographs, from outside and from the seat
+- [ ] The first visit downloads everything for all heroes and cities before the game begins, shows how far it is, and offers to play as soon as the chosen city is there
+- [ ] It stays on the device, also in a browser tab; the game starts without a connection; an update fetches only what changed
+- [ ] What is computed at the start is kept as well; shaders and pictures are ready before the picture opens; no stutter in the first minute
+- [ ] After that: lighter versions for phones
+
+## E Bugs and polish
+- [ ] A test that plays at random with every hero in every city and watches for errors, falls through the ground and dead ends
+- [ ] Driving with gamepad and thumbs in every city, all browsers
+- [ ] Known blemishes: rings through the hood of the rickshaw, a driver in empty cars, squares too dark at night, slate roofs coarse from close up, tunnel mouths, trees that smear in front of the camera, blocky shore on the map when zoomed in
+- [ ] Every screen at laptop size and at five phone sizes
+- [ ] README, licences, pictures
+
+---
+
+# Done before: five heroes, five cities
 
 ## 1 Ground rules
 - [x] Copy of the source kept before the first change
@@ -95,7 +153,7 @@ For each: body, suit, gear, cloth, movement, camera, attacks, powers, finishers,
 ## 11 Tests
 - [x] Unit tests: old city unchanged, saves. In the browser: streets alive, roads connect, hills, cliffs, roofs and water carry, nothing to find is walled in (`test/lands.mjs`); that missions stand on free ground is shown by playing them (`test/story.mjs`)
 - [x] Every hero, every power, every vehicle on keyboard, gamepad and touch (`test/heroes.mjs`, `test/drive.mjs`)
-- [ ] Every mission from start to end by the test pilot
+- [x] Every mission from start to end by the test pilot
 - [x] Frame times at laptop and phone size, memory in Safari's engine with the limit of a phone
-- [ ] Offline, single file, Chrome, Firefox, Safari engine
-- [ ] README, credits, secret scan, one pull request
+- [x] Offline, single file, Chrome, Firefox, Safari engine
+- [x] README, credits, secret scan, one pull request

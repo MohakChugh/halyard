@@ -1,12 +1,14 @@
 // Opens the browser for all the tests here: BROWSER=firefox or webkit (Safari's engine), Chrome otherwise. GL=metal, d3d11 or gl picks the driver Chrome draws with.
 // Chrome is the installed one; the other two come with: npx playwright install firefox webkit
-import * as pw from 'playwright'; import { spawn } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; export const kind = process.env.BROWSER || 'chrome'; const gl = process.env.GL || { darwin: 'metal', win32: 'd3d11' }[process.platform] || 'gl';
+import * as pw from 'playwright'; import { spawn } from 'node:child_process'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import net from 'node:net'; export const kind = process.env.BROWSER || 'chrome'; const gl = process.env.GL || { darwin: 'metal', win32: 'd3d11' }[process.platform] || 'gl';
 // free: as many frames as the machine can draw; sound: music may start before the first key press
 export const open = ({ free, sound } = {}) => kind === 'chrome' ? pw.chromium.launch({ channel: 'chrome', headless: true, args: [`--use-angle=${gl}`, '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', ...(free ? ['--disable-gpu-vsync', '--disable-frame-rate-limit'] : []), ...(sound ? ['--autoplay-policy=no-user-gesture-required'] : [])] }) : pw[kind].launch({ headless: true, firefoxUserPrefs: { 'webgl.force-enabled': true, 'media.volume_scale': '0.0', ...(free && { 'layout.frame_rate': 0 }), ...(sound && { 'media.autoplay.default': 0 }) } });
 // a visitor of their own, whose browser remembers. Safari's engine keeps nothing that a page stores unless it has a folder for it
 export const visitor = async (b, o) => { if (kind !== 'webkit') return b.newContext(o); const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'halyard-')), c = await pw.webkit.launchPersistentContext(dir, { headless: true, ...o }); c.on('close', () => fs.rmSync(dir, { recursive: true, force: true })); return c; };
 // what a page must never say: an error, or that the graphics driver was asked for something it refused, which browsers call a warning
 export const loud = m => m.type() === 'error' || /INVALID_(OPERATION|ENUM|VALUE|FRAMEBUFFER)|WebGL warning: (?!\w+: (Drawing without|Tex image .* lazy))/.test(m.text());
+// a port nobody uses: several tests may run at the same time
+export const port = await new Promise(r => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
 // serves this folder to this computer until the test is over, however it ends. With '--dev' the game is built again on every page load
 export const serve = async (port, ...how) => { const s = spawn('node', ['tools/serve.mjs', ...how], { env: { ...process.env, PORT: port }, stdio: ['ignore', 'pipe', 'inherit'] }); process.on('exit', () => s.kill()); await new Promise(r => s.stdout.once('data', r)); return s; };
 // The same test by other hands: pad is a made-up gamepad, touch are thumbs on the glass. Gives [press, let go], both take the name of a key; nothing for the keyboard

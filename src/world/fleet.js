@@ -6,10 +6,12 @@ export const SHAPE = { train: [[0, 7.6, 1.34, -.5, 3.75]], gondola: [[0, 3, 1.6,
   metro: [[0, 8.5, 1.46, 0, 3.8]], express: [[-1, 9.4, 1.46, 0, 3.77]], saloon: [[0, 10.4, 1.46, 0, 3.78]], coach: [[0, 10.75, 1.46, 0, 3.84]], mail: [[0, 10.75, 1.46, 0, 3.84]], mailopen: [[0, 10.75, 1.46, 0, 3.84]], steam: [[-.75, 8.85, 1.4, 0, 3.4]], cog: [[0, 6.4, 1.4, 0, 3.78]],
   heli: [[.5, 3.7, 1.14, .3, 3.3], [-5.2, 2.4, .25, 1.9, 2.8]], jet: [[.6, 7, 1.1, .9, 2.5], [-2, 3.2, 4.4, 1.5, 1.86]], airliner: [[0, 17.5, 1.95, 2, 5.96], [.6, 3.4, 17, 3, 3.95]], boat: [[0, 4.2, 1.4, -.5, .94]], cargo: [[0, 74, 12.4, -6, 9.6], [-51, 5, 11, 9, 29], [12, 53, 10.4, 9, 17.8]] };
 const MODEL = { train: TRAIN, ...VESSELS, longboat: 'longboat', matboat: 'matboat', lorry: 'lorry' }, FAR = { cargo: 7000, airliner: 6500, heli: 3600, jet: 3600 };
+// the name of its model, or the function that builds it
+export const model = p => MODEL[p] ?? 'v_' + p;
 export class Fleet {
   constructor(props) { this.props = props; this.items = []; this.trains = []; this.dyn = {}; this.time = 0; }
   // o: {k: what kind, p: its model when that is something else, x, y, z, yaw, ...}. ride: what the player can do with it
-  add(o, cap = 24) { const p = o.p ??= o.k, car = SPEC[p]; o.shape = car ? [[car.m, car.l, car.w, 0, car.h]] : SHAPE[p]; o.L = o.shape[0][1]; o.far ??= FAR[p] ?? (car ? 900 : 3000); this.dyn[p] ??= car ? this.props.dynamic(...(p === 'bus' ? ['bus', 'busFar'] : ['car_' + p, 'car_' + p + 'Far']), 96) : this.props.dynamic(MODEL[p] ?? 'v_' + p, null, cap); this.items.push(o); return o; }
+  add(o, cap = 24) { const p = o.p ??= o.k, car = SPEC[p]; o.shape = car ? [[car.m, car.l, car.w, 0, car.h]] : SHAPE[p]; o.L = o.shape[0][1]; o.far ??= FAR[p] ?? (car ? 900 : 3000); this.dyn[p] ??= car ? this.props.dynamic(...(p === 'bus' ? ['bus', 'busFar'] : ['car_' + p, 'car_' + p + 'Far']), 96) : this.props.dynamic(model(p), null, cap); this.items.push(o); return o; }
   // parked, until somebody takes it
   moor(o) { return this.add({ ...o, still: true, home: [o.x, o.y, o.z, o.yaw] }); }
   // rotors turn above every helicopter, and slowly come to rest on a parked one
@@ -37,9 +39,10 @@ export class Rails extends Fleet {
   pull(t) { for (const c of t.cars) { c.z = EL.z0 + t.s + c.at; c.lamp = t.v < .3 ? .62 : .3; } }
   update(dt, cam) { this.time += dt; const T = this.time; for (const t of this.trains) { this.run(t, dt); this.pull(t); }
     for (const it of this.items) { if (it.ext || it.k === 'train') { this.show(it, dt, cam); continue; } let x, y, z, yaw;
-      if (it.k === 'gondola') { const n = it.seg.length, P = n * 30, u = (T / P + it.ph) % 1, d = (u < .5 ? u * 2 : 2 - u * 2) * n, i = min(n - 1, Math.floor(d)), t = smooth(0, 1, d - i) * .35 + (d - i) * .65, [A, B, sag] = it.seg[i]; x = lerp(A[0], B[0], t); y = lerp(A[1], B[1], t) - sag * 4 * t * (1 - t) - 5.4; z = lerp(A[2], B[2], t); yaw = Math.atan2(B[0] - A[0], B[2] - A[2]); it.yw = it.yw === undefined ? yaw : it.yw + angDiff(it.yw, yaw) * min(1, dt * .8); yaw = it.yw; }
+      const wait = it.hold > T; /* somebody is about to get in, see game/rides.js */
+      if (it.k === 'gondola') { const n = it.seg.length, P = n * 30; if (wait) it.ph -= dt / P; const u = (T / P + it.ph) % 1, d = (u < .5 ? u * 2 : 2 - u * 2) * n, i = min(n - 1, Math.floor(d)), t = smooth(0, 1, d - i) * .35 + (d - i) * .65, [A, B, sag] = it.seg[i]; x = lerp(A[0], B[0], t); y = lerp(A[1], B[1], t) - sag * 4 * t * (1 - t) - 5.4; z = lerp(A[2], B[2], t); yaw = Math.atan2(B[0] - A[0], B[2] - A[2]); it.yw = it.yw === undefined ? yaw : it.yw + angDiff(it.yw, yaw) * min(1, dt * .8); yaw = it.yw; }
       else if (it.o) { const o = it.o, a = o.x0 + 20, L = o.x1 - o.x0 - 40, u = (T * it.v / L * .95 + it.ph) % 1; x = it.s > 0 ? a + u * L : a + L - u * L; y = o.y + .02; z = o.z + it.s * it.lane; yaw = it.s > 0 ? PI / 2 : -PI / 2; }
-      else if (it.river) { const L = 5200, u = (T * it.v / L + it.ph) % 1, A = q => it.river === 'W' ? shoreW(q) - 190 - it.off * 520 : lerp(shoreE(q) + 60, shore2(q) - 60, .25 + .5 * it.off); z = it.s > 0 ? -2600 + u * L : 2600 - u * L; x = A(z); yaw = Math.atan2(A(z + it.s * 8) - x, it.s * 8); this.swim(it, 24); y = -1.6 + it.lift; it.pitch = it.nod; it.roll = it.heel; }
+      else if (it.river) { const L = 5200; if (wait) it.ph -= dt * it.v / L; const u = (T * it.v / L + it.ph) % 1, A = q => it.river === 'W' ? shoreW(q) - 190 - it.off * 520 : lerp(shoreE(q) + 60, shore2(q) - 60, .25 + .5 * it.off); z = it.s > 0 ? -2600 + u * L : 2600 - u * L; x = A(z); yaw = Math.atan2(A(z + it.s * 8) - x, it.s * 8); this.swim(it, 24); y = -1.6 + it.lift; it.pitch = it.nod; it.roll = it.heel; }
       else { this.show(it, dt, cam); continue; }
       it.x = x; it.y = y; it.z = z; it.yaw = yaw; this.show(it, dt, cam); } this.flush(); }
 }
