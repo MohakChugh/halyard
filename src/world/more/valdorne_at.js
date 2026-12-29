@@ -7,6 +7,9 @@ export const AT = {
   breakfast: [-6050, 68.8, -3850, .6], // the flat mountain in the far west
   veil: [-243, 524, -4571, -Math.PI / 2], // a terrace in the cliff above the reservoir
   ice: [-3020, 1117, -6690, 0], summit: [-3005, 2126.3, -7618, .376], // the highest point of the country
+  raft: [-520, 293, -4190, 2.527], // where the wire from the falls ends; 0 is the water of the reservoir
+  meadow: [-1700, 14.6, 2900, 0], // where the balloons stand, south west of the town
+  basins: [2396, 676, -6690, 0], // a slope in the north east where a warm spring comes out
   isle: [5740, 34.2, -1470, -1.37], // an island in the eastern lake
   tree: [3900, 49.6, 300, Math.PI], // meadows between the lakes
   tower: [-560, 293, -6350, 0] // in the reservoir; 0 is the water
@@ -19,5 +22,25 @@ export const SLIDE = t => {
   const a = .3 - t * Math.PI * 2.12, r = lerp(3.1, 9.6, smooth(0, .34, t)) - 1.2 * smooth(.8, 1, t), c = smooth(0, .3, t);
   return [lerp(HOLE[0], 0, c) + cos(a) * r, lerp(17.9, 2, 1 - (1 - t) ** 1.15), lerp(HOLE[1], -8.6, c) + sin(a) * r * .94];
 };
+// The wire from the gallery behind the falls to the raft: where the feet of somebody are who hangs on it, in the axes of the falls. The rope is 2.1 m higher
+export const WIRE = t => [lerp(.8, 381, t), lerp(6.8, -230.3, t) - 118 * t * (1 - t), lerp(14.35, 277, t)];
+// The balloon that takes people up: where it is s seconds after it was let go, from its place on the meadow [x, y, z]; T: how long it is away
+export const ROUND = { T: 152, at: s => { const a = smooth(12, 142, s) * Math.PI * 2, r = 128, h = smooth(2, 64, s) * (1 - smooth(98, 149, s)); return [sin(a) * r, 92 * h, (cos(a) - 1) * r]; } };
 // a path of the axes of a place as points of the country
 export const line = (k, f, n = 40) => Array.from({ length: n + 1 }, (_, i) => at(k, ...f(i / n)));
+// The nine basins from top to bottom, in their own axes: x and z of the middle, half as wide and half as deep, height of the water
+export const NINE = [[7, -109, 6.5, 5, 67.9], [6, -97.9, 7, 5.6, 59.1], [4, -85.8, 8.5, 6, 51.7], [1, -73.5, 8, 5.8, 45.9], [-3, -60.8, 9.5, 6.4, 38], [-6, -48.3, 8.5, 5.6, 26], [-7, -36.4, 9, 5.8, 16.9], [-7, -24.9, 8, 5.2, 10], [-4, -12.8, 10, 6.4, 4.4]];
+// where the water leaves basin i and where it arrives in the next: [x, z, x, z]
+export const SPILL = NINE.slice(0, 8).map(([x, z, a, b], i) => { const d = NINE[i + 1][0] - x, X = x + d * .5, Z = z + b * Math.sqrt(1 - (d * .5 / a) ** 2) + .15; return [X, Z, X + d * .2, Z + 3.1]; });
+// The way down through all of them, sitting: a line of points from the rim of the first to the last
+export const NINEDOWN = () => {
+  const l = [[11.6, NINE[0][4] + .2, -108.6]];
+  NINE.forEach(([x, z, , , y], i) => {
+    const [ex, ez] = i ? SPILL[i - 1].slice(2) : [9.4, -108]; for (let k = 0; k <= 5; k++) { const t = k / 5, [X, Z] = SPILL[i] ?? [-4, -10.5]; l.push([lerp(ex, X, t), y + .03 + (SPILL[i] ? .22 * smooth(.75, 1, t) : 0), lerp(ez, Z, t)]); }
+    if (SPILL[i]) { const [X, Z, u, w] = SPILL[i], n = NINE[i + 1][4]; for (let k = 1; k < 9; k++) { const t = k / 9; l.push([lerp(X, u, t), lerp(y + .25, n + .05, smooth(0, 1, t)), lerp(Z, w, t)]); } }
+  });
+  return l;
+};
+// The stairs beside them: [x, height, z] of its corners from the bathing deck up to the spring
+export const STAIR = [[7.4, 1.5, -.4], [8.4, 4.7, -12.8], [3.6, 10.3, -24.9], [4.4, 18.3, -36.4], [5.2, 26.4, -48.3], [12.6, 33.2, -53],
+  [9.2, 38.3, -60.8], [11.6, 46.2, -73.5], [15.2, 52, -85.8], [15.6, 60.4, -97.9], [15.6, 68.2, -108.6]];

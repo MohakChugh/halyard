@@ -32,9 +32,9 @@ Around each of the four newer cities lie 14 by 14 kilometres of open land with m
 
 ## Explore
 
-There are two ways to play, side by side on the first page: the story, and **Explore**. In Explore nobody waits for you. No missions, no crimes, no races, no level to reach, nobody who hits you, and no words on the screen that tell you which button to press. Any hero, any city, all skills and suits from the start, and all the time in the world.
+There are two ways to play, side by side on the first page: the story, and **Explore**. In Explore nobody waits for you. No missions, no crimes, no races, no level to reach, nobody who hits you, and no hints on the screen about how anything works. Any hero, any city, all skills and suits from the start, and all the time in the world.
 
-- **What there is.** The Explore page of the menu lists everything a city and a hero have to offer, 43 to 50 things each and more to come: every kind of vehicle, the famous places, a sunrise, the city above the fog, what this hero can do, and some secrets that are only hinted at. Whatever you have done is ticked off. *Take me there* sets you down right beside it, *Show me the way* puts a marker on it.
+- **What there is.** The Explore page of the menu lists everything a city and a hero have to offer, dozens of things each: every kind of vehicle, the famous places, what there is to do in them (slides, bells, telescopes, one letter cannon), a sunrise, the city above the fog, what this hero can do, and hidden places that go by nothing but a riddle. Whatever you have done is ticked off. *Take me there* sets you down right beside it, *Show me the way* puts a marker on it.
 - **A voice.** Now and then somebody from the city calls: have you seen this, shall I show you? Every card goes away by itself, or at once: X on the keyboard, down on the D-pad, a tap on its cross or a swipe on a phone. Put three calls away in a row and the calls stop. The settings bring them back, or make them come more often.
 - **Back and forth.** *Mode* in the settings changes from one to the other at any time, also in the middle of the street. The story goes on where it was left, and what you have discovered stays ticked off.
 
@@ -126,6 +126,7 @@ Where things are:
 - `src/game/quests.js`, `src/game/jobs.js`, `src/game/tales/`: the stories, side jobs and trials
 - `src/game/foes.js`, `src/game/bosses.js`: the enemies; `src/game/drive.js`: everything with a steering wheel
 - `src/world/city.js`: how New Meridian is built; `src/world/lands/`: the other cities, their country, railways, trees and landmarks
+- `src/main.js`: what there is once, what belongs to the city that is open, and how the next one takes its place while the game runs; `src/world/swap.js` takes all that a city leaves behind out of the memory
 - `src/game/hints.js`, `src/game/cheats.js`: what to say to somebody who is stuck, and the codes
 - `src/game/assist.js`: the orange button; `src/ui/touch.js`: the touch controls; `src/ui/pick.js`: the choice of hero and city
 - `src/render/`: light, sky, water and picture; `src/render/squeeze.js` packs the textures on the graphics chip while the game loads
@@ -145,6 +146,7 @@ node test/onefile.mjs                 dist/halyard.html from the disk without an
 node test/play.mjs [group ...]        plays the real game with keys, gamepad and thumbs
 node test/heroes.mjs [hero ...]       moves and fights with the four other heroes
 node test/lands.mjs [city ...]        towns, hills, water, people, traffic and maps of the four other cities
+node test/world.mjs [touch] [hero]    from city to city without a new page, 28 times, with every hero; the memory stays level
 node test/drive.mjs [city ...]        gets into everything that moves, drives it and gets out
 node test/foes.mjs, boss.mjs          every kind of enemy, and the four bosses
 node test/race.mjs                    every race, with a pilot who uses the real controls

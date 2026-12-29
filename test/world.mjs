@@ -1,5 +1,5 @@
 // node test/world.mjs [touch] [hero ...]   from place to place on one page (G.cross in main.js): every hero through all five of them, a few seconds of play in each.
-// No error, no page loaded anew, and at the end everything the graphics chip and the page hold is where it was at the beginning (compiled shaders: where it was before the last three). BROWSER=webkit for Safari's engine, SLOW=1 with the times of every step
+// No error, no page loaded anew, no land in memory but the one that is open (alive; Safari tidies up when it likes), and at the end everything the graphics chip and the page hold is where it was at the beginning (compiled shaders: where it was before the last three). BROWSER=webkit for Safari's engine, SLOW=1 with the times of every step
 import { open, serve, loud, port, kind } from './browser.mjs';
 const LANDS = ['meridian', 'hanlu', 'carillon', 'valdorne', 'ravipura'], HEROES = ['halyard', 'isobar', 'curfew', 'orrery', 'noontide'], VEILS = ['cloud', 'fog', 'tunnel', 'plain'];
 const args = process.argv.slice(2), touch = args.includes('touch'), who = HEROES.filter(h => args.includes(h)), team = who.length ? who : HEROES, srv = await serve(port, '--dev'), b = await open({});
@@ -30,12 +30,12 @@ const go = async (land, hero, veil) => p.evaluate(async ([land, hero, veil]) => 
 await p.goto(`http://127.0.0.1:${port}/?test=1&ui${touch ? '&touch' : ''}`); await p.waitForFunction(() => window.__game?.ready, null, { timeout: 120000 }); await G(`window.been=[new WeakRef(window.__game.city)]; void 0`);
 const tour = team.flatMap(h => { const i = HEROES.indexOf(h); return LANDS.map((_, k) => [LANDS[(i + 1 + k * 2) % 5], h]); }), first = tour.slice(0, 3), seen = [], times = []; let n = 0;
 for (const [land, hero] of [...tour, ...first]) {
-  const veil = n % LANDS.length || n >= tour.length ? VEILS[n % VEILS.length] : null, was = err.length, r = await go(land, hero, veil), here = await G('[__game.here.id,__game.who,__game.mode,__game.busy,__game.veil.on].join()'), fine = await play(), c = await count(); n++; seen.push(c); times.push(r.ms);
-  ok(`${n} ${hero} in ${land}${veil ? ', ' + veil : ''}`, r.did === true && here === `${land},${hero},play,false,false` && fine && err.length === was, `${r.ms} ms, longest stop ${r.hang}  ${JSON.stringify(c)}${here === `${land},${hero},play,false,false` ? '' : '  ' + here}${err.length > was ? '  ' + err.slice(was).join(' | ') : ''}`);
+  const i = n % tour.length, veil = i % LANDS.length ? VEILS[i % VEILS.length] : null, was = err.length, r = await go(land, hero, veil), here = await G('[__game.here.id,__game.who,__game.mode,__game.busy,__game.veil.on].join()'), c = (await wait(800), await count()) /* before anybody moves: trees and bushes grow around whoever walks */, fine = await play(); n++; seen.push(c); times.push(r.ms);
+  ok(`${n} ${hero} in ${land}${veil ? ', ' + veil : ''}`, r.did === true && here === `${land},${hero},play,false,false` && fine && err.length === was && (c.alive === 1 || !cdp), `${r.ms} ms, longest stop ${r.hang}  ${JSON.stringify(c)}${here === `${land},${hero},play,false,false` ? '' : '  ' + here}${err.length > was ? '  ' + err.slice(was).join(' | ') : ''}`);
 }
 for (let i = 0; i < first.length; i++) {
-  const a = seen[i], z = seen[tour.length + i], more = k => z[k] - a[k];
-  ok(`memory of ${first[i].join(' with ')} after ${tour.length} changes`, more('geo') <= 8 && more('tex') <= 4 && z.prog - seen[tour.length - 1].prog <= 3 /* compiled shaders stay, so where somebody has been before nothing new comes */ && z.alive <= 2 && more('page') <= 40 && !(more('heap') > 12), JSON.stringify({ first: a, last: z }));
+  const all = [...tour, ...first].flatMap(([l], n) => l === first[i][0] ? [seen[n]] : []), long = all.length > 2, a = all[long ? 1 : 0] /* the second visit: by then the browser has made ready the code of all five places, some 15 MB, and keeps it */, z = seen[tour.length + i], more = k => z[k] - a[k];
+  ok(`memory of ${first[i].join(' with ')} after ${tour.length} changes`, more('geo') <= 8 && more('tex') <= 4 && z.prog - seen[tour.length - 1].prog <= 3 /* compiled shaders stay, so where somebody has been before nothing new comes */ && z.alive <= 2 && more('page') <= 40 && !(more('heap') > (long ? 8 : 26)), JSON.stringify({ before: a, last: z }));
 }
 ok('one page all the time', loads === 1, `loaded ${loads} times`); console.log(`    a change takes ${Math.round(times.reduce((s, t) => s + t, 0) / times.length)} ms, at most ${Math.max(...times)}`);
 await b.close(); srv.kill(); console.log(bad ? bad + ' problems' : 'no problems'); process.exit(bad ? 1 : 0);
