@@ -117,7 +117,7 @@ void main(){ GRID(vP.xz) bool gone=vF<.99&&ign(gl_FragCoord.xy+7.0)>vF;
 
  else if(m==61||m==62){ /* cloth; the sun shines through it. Woven, a little dirty, a seam every 1.2 m where aU tells how it lies */ vec3 w=pow(abs(N),vec3(4)); w/=w.x+w.y+w.z; float fw=length(fwidth(vP)),wv=1.0-smoothstep(.0015,.006,fw); vec3 q=vL*1050.0; float th=(sin(q.x)*sin(q.y)*w.z+sin(q.z)*sin(q.y)*w.x+sin(q.x)*sin(q.z)*w.y)*wv; vec4 dA=tri(vL*.42+v,w),dB=tri(vL*vec3(1.3,.35,1.3)+.4,w); s.alb*=(.80+.24*nz.r)*(.90+.16*th)*(1.0-.26*smoothstep(.50,.85,dA.g)-.16*smoothstep(.55,.9,dB.r)); s.rough=.95; s.trans=m==62?.62:.45; s.spec=.02; if(dot(N,uSun)<0.0) s.sh=sunShadow(vP+uSun*.30,uSun); }
 
- else if(m==44){ /* a crystal with light in it: brightest where one looks along its edges */ float f=1.0-max(dot(N,V),0.0); s.emi=s.alb*vK.z*(.30+1.5*f*f)*(.55+.9*nf.r); s.rough=.09; s.ao=.5; clear=.8; }
+ else if(m==44){ /* a crystal: one looks into it, on clouds and cracks that move against each other; deep in it the colour is strong, along its edges it is nearly white */ float f=1.0-max(dot(N,V),0.0); vec3 r=refract(-V,N,.66),p=vP+r*.05,q=vP+r*.20; float a=texture(tNoise,p.xy*1.9+p.zz*1.3).g,b=texture(tNoise,q.zy*.9+q.xx*.7).r,c=texture(tNoise,p.xz*vec2(4.7,1.1)+p.yy*2.9).b,veil=smoothstep(.46,.72,a*.55+b*.5)+.6*smoothstep(.60,.70,c); s.emi=mix(s.alb*s.alb*1.3,mix(s.alb,vec3(1),.55),clamp(.12+.9*f*f+.5*veil,0.0,1.0))*vK.z*(.42+.75*f*f+.45*veil); s.alb*=.45; s.rough=.07; s.ao=.6; clear=.9; }
 
  else if(m==11) s.emi=s.alb*7.0*smoothstep(.55,.75,sin(uTime*4.2+v*6.28+vL.x*9.0));
  else if(m==12){ float ph=fract(uTime/26.0+v),on=ph<.42?2.0:ph<.5?1.0:0.0; float id=floor(vK.y*255.0/102.0+.5); s.emi=s.alb*(abs(id-on)<.5?mix(3.5,7.0,lit):.03); s.alb*=.2; }
