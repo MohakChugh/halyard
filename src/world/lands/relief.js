@@ -6,7 +6,7 @@ export const LOOKS = ['', 'tong', 'works', 'brick', 'ware', 'stone', 'plaster', 
 export const RELIEF = /* glsl */`
 uniform int uCity; // 0 Hanlu Bay, 1 Carillon, 2 Valdorne, 3 Ravipura
 #define WALLS 14
-vec4 bR[12],cW,hR,hW; vec2 bH[12],cS; /* the last two boxes are only shadows: of the rain pipe and of the washing, which hangs in hW */ float lk,bd,nW,nF,cV,cQ,cG,cA,rE,rl,hT,hI; vec3 hN; vec2 gS; /* gS: how much finer a pixel lies on what stands out sideways, up or down than on the wall */
+vec4 bR[12],cW,hR,hW; vec2 bH[12],cS; /* the last two boxes are only shadows: of the rain pipe and of the washing, which hangs in hW */ float lk,bd,nW,nF,cV,cQ,cG,cA,rE,rl,hT,hI; bool nr=true; vec3 hN; vec2 gS; /* nr: near enough for what is thinner than a hand */ /* gS: how much finer a pixel lies on what stands out sideways, up or down than on the wall */
 // one row for each kind of house. How deep its relief is; sills: how far they reach past the window, high, out; hoods: past, gap, high, out; the band around a window: wide, out; plinth: high, out
 const float DEEP[WALLS]=float[WALLS](.12,.32,.32,.115,.115,.125,.22,.22,.12,.125,.32,.32,.32,.13);
 const vec3 SILL[WALLS]=vec3[WALLS](vec3(.05,.07,.05),vec3(.05,.06,.07),vec3(.04,.08,.06),vec3(.08,.10,.065),vec3(.07,.13,.075),vec3(.19,.11,.09),vec3(.13,.055,.085),vec3(.19,.09,.10),vec3(.10,.08,.07),
@@ -33,10 +33,10 @@ void boxes(vec2 c,int kind){
 #else
  none(); int L=int(lk); vec2 o=vec2(c.x*cS.x,kind==3?-cS.y:c.y*cS.y); float x1=o.x+cS.x; if(c.x<0.0||x1>nW+.01||kind==0&&(c.y<0.0||c.y>=nF)) return;
  float h=hash12(c+cQ*17.0),g=fract(h*7.3),a=hash11(cQ*71.0),b=hash11(cQ*37.0+3.0);
- if(nW>4.0){ float m=a<.5?.17:nW-.17; put(10,vec4(m-.05,-99.0,m+.05,999.0),.12,0.0); }
+ if(nr&&nW>4.0){ float m=a<.5?.17:nW-.17; put(10,vec4(m-.05,-99.0,m+.05,999.0),.12,0.0); }
  if((bd==1.0&&L!=13)||L==4&&a<.5) { if(kind==3||c.y==0.0) put(9,vec4(o.x,0.0,x1,.17),.075,1.0); }
- else if((L==1||L>9&&L<13)&&b>.45&&kind==0) put(9,vec4(o.x,o.y,x1,o.y+.11),.035,4.0);
- if(kind==3){ vec2 p=PLIN[L]; float y=.16-cG+p.x;
+ else if(nr&&(L==1||L>9&&L<13)&&b>.45&&kind==0) put(9,vec4(o.x,o.y,x1,o.y+.11),.035,4.0);
+ if(kind==3){ if(!nr) return; vec2 p=PLIN[L]; float y=.16-cG+p.x;
   if(isDoor(c,kind)){ vec4 d=doorway()+o.xyxy; float j=uCity==0?0.0:uCity==3?.20:.16,t=uCity==2?.035:.07;
    put(2,vec4(o.x,-cG-1.0,d.x-j,y),p.y,6.0); put(3,vec4(d.z+j,-cG-1.0,x1,y),p.y,6.0);
    if(j>0.0){ put(4,vec4(d.x-j,-cG,d.x,d.w),t,1.0); put(5,vec4(d.z,-cG,d.z+j,d.w),t,1.0); put(1,vec4(d.x-j,d.w,d.z+j,d.w+.20),t,1.0); put(6,vec4(d.x-j-.07,d.w+.20,d.z+j+.07,d.w+.28),.105,1.0); }
@@ -46,10 +46,10 @@ void boxes(vec2 c,int kind){
    return; }
   put(8,vec4(o.x,-cG-1.0,x1,y),p.y,6.0); }
  vec4 w=win(c.x)+o.xyxy; float hw=(w.z-w.x)*.5; vec3 s=SILL[L]; vec2 f=BAND[L]; vec4 u=HOOD[L];
- put(0,vec4(w.x-s.x,w.y-s.y,w.z+s.x,w.y),s.z,1.0);
+ if(nr){ put(0,vec4(w.x-s.x,w.y-s.y,w.z+s.x,w.y),s.z,1.0);
  if(L==3&&a<.6&&cA<.5) put(1,vec4(w.x-.14,w.w,w.z+.14,w.w+.21),.018,1.0);
  if(f.x>0.0){ float t=cA>.5?w.w-hw:w.w; put(4,vec4(w.x-f.x,w.y,w.x,t),f.y,1.0); put(5,vec4(w.z,w.y,w.z+f.x,t),f.y,1.0); if(cA<.5) put(1,vec4(w.x-f.x,w.w,w.z+f.x,w.w+f.x),f.y,1.0); }
- if(u.w>0.0&&cA<.5) put(6,vec4(w.x-u.x,w.w+u.y,w.z+u.x,w.w+u.y+u.z),u.w,1.0);
+ if(u.w>0.0&&cA<.5) put(6,vec4(w.x-u.x,w.w+u.y,w.z+u.x,w.w+u.y+u.z),u.w,1.0); }
  if(bd==3.0){ float k=hw*.98; if(h<.14&&cA<.5){ put(2,vec4(w.x,w.y,w.x+hw-.006,w.w),.04,2.0); put(3,vec4(w.x+hw+.006,w.y,w.z,w.w),.04,2.0); }
   else { put(2,vec4(w.x-k-.03,w.y-.01,w.x-.03,w.w+.01),.05,2.0); put(3,vec4(w.z+.03,w.y-.01,w.z+.03+k,w.w+.01),.05,2.0); if(g>.52&&kind==0) put(7,vec4(w.x-.04,w.y-s.y-.20,w.z+.04,w.y-s.y),.19,8.0); } }
  if(bd>3.5&&kind==0){ float q=rE-.012,k=fract(h*13.7); bool cage=L==1&&b<.55&&k<.34&&q>.2,wash=q>.26&&c.y>.5&&!cage&&fract(h*3.9)<(uCity==0?.22:.16);
@@ -60,12 +60,12 @@ void boxes(vec2 c,int kind){
 }
 #endif
 // the nearest of them along the ray that enters at P and moves by -s for every metre it goes in
-void hits(vec2 P,vec2 s,vec2 is){ for(int i=0;i<10;i++){ vec2 u=(P-bR[i].xy)*is,w=(P-bR[i].zw)*is,a=min(u,w),b=max(u,w); float f=rE-bH[i].x,n=max(max(a.x,a.y),f);
- if(bH[i].x>0.0&&n<=min(min(b.x,b.y),rE)&&n<hT){ hT=n; hI=bH[i].y; hR=bR[i]; hN=n<=f?vec3(0,0,1):a.x>a.y?vec3(sign(s.x),0,0):vec3(0,sign(s.y),0); } } }
+void hits(vec2 P,vec2 s,vec2 is){ for(int i=0;i<10;i++){ if(bH[i].x>0.0){ vec2 u=(P-bR[i].xy)*is,w=(P-bR[i].zw)*is,a=min(u,w),b=max(u,w); float f=rE-bH[i].x,n=max(max(a.x,a.y),f);
+ if(n<=min(min(b.x,b.y),rE)&&n<hT){ hT=n; hI=bH[i].y; hR=bR[i]; hN=n<=f?vec3(0,0,1):a.x>a.y?vec3(sign(s.x),0,0):vec3(0,sign(s.y),0); } } } }
 // how much sun (x) and sky (y) reaches F, z above the face, between all that stands out near it. j: how far the sunlight moves along the wall for every metre
-vec2 among(vec2 F,float z,vec2 j){ vec2 ij=1.0/(j+vec2(1e-5)); float k=0.0,o=1.0,q=length(j)/.02;
- for(int i=0;i<12;i++){ float L=bH[i].x-z; vec2 u=(bR[i].xy-F)*ij,w=(bR[i].zw-F)*ij,a=min(u,w),b=max(u,w),d=max(max(bR[i].xy-F,F-bR[i].zw),0.0); float n=max(max(a.x,a.y),0.0),f=min(min(b.x,b.y),L);
-  if(L>.004){ k=max(k,sat((f-n)*q)); o*=1.0-.46*exp(-dot(d,d)/(L*L*.8+.0004)); } }
+vec2 among(vec2 F,float z,vec2 j,bool lit){ vec2 ij=1.0/(j+vec2(1e-5)); float k=0.0,o=1.0,q=length(j)/.02;
+ for(int i=0;i<12;i++){ float L=bH[i].x-z; if(L>.004){ vec2 u=bR[i].xy-F,w=bR[i].zw-F,d=max(max(u,-w),0.0); o*=1.0-.46*exp(-dot(d,d)/(L*L*.8+.0004));
+  if(lit){ u*=ij; w*=ij; vec2 a=min(u,w),b=max(u,w); k=max(k,sat((min(min(b.x,b.y),L)-max(max(a.x,a.y),0.0))*q)); } } }
  return vec2(1.0-k,o); }
 // posts, rails and braces of a timber frame: more than 0 is wood
 float timber(vec2 P){ vec2 c=floor(P/cS),f=P-c*cS; vec4 w=win(c.x); float e=min(f.x,cS.x-f.x),d=min(e,min(f.y,cS.y-f.y)),up=mod(c.x+c.y,2.0)*2.0-1.0; bool mid=f.x>w.x-.14&&f.x<w.z+.14;
@@ -73,7 +73,7 @@ float timber(vec2 P){ vec2 c=floor(P/cS),f=P-c*cS; vec4 w=win(c.x); float e=min(
 // thin bars, x: upright every .115 m, y: level every .37 m; w: what a pixel covers
 float bars(vec2 q,float w){ vec2 a=abs(fract(q/vec2(.115,.37))-.5)*vec2(.115,.37),r=vec2(.0065,.010),k=sat((r-a)/w+.5)*min(vec2(1),2.0*r/w); return max(k.x,k.y); }
 // from the wall that was built to where the ray ends: P moves along, hT is the way it went, hI what it met (0: the face of the wall)
-void stand(inout vec2 P,vec2 sl,int kind,float px){ vec2 lim=.95*cS/rE,s=clamp(sl*rl,-lim,lim),is=1.0/(s+vec2(1e-5)),F=P-s*rE; hT=rE+1e-4; hI=0.0; hN=vec3(0,0,1); bool here=kind==1||(kind==0||kind==3)&&ign(gl_FragCoord.xy)>smoothstep(.20,.42,px); /* the parts of a shop front stay, however far away it is */
+void stand(inout vec2 P,vec2 sl,int kind,float px){ vec2 lim=.95*cS/rE,s=clamp(sl*rl,-lim,lim),is=1.0/(s+vec2(1e-5)),F=P-s*rE; hT=rE+1e-4; hI=0.0; hN=vec3(0,0,1); bool here=kind==1||(kind==0||kind==3)&&ign(gl_FragCoord.xy)>smoothstep(.20,.42,px); /* the parts of a shop front stay, however far away it is */ nr=kind==1||ign(gl_FragCoord.xy+vec2(31.0,7.0))>smoothstep(.07,.13,px);
 #if PART==1
  cX=P.x;
 #endif
@@ -81,10 +81,10 @@ void stand(inout vec2 P,vec2 sl,int kind,float px){ vec2 lim=.95*cS/rE,s=clamp(s
  #define KC(c) (kind==3&&(c).y>-.5?0:kind)
  vec2 c1=CELL(F); if(!here) none(); else {
 #ifndef LEAN
-  vec2 c0=CELL(P); if(c0!=c1&&px<.09){ boxes(c0,KC(c0)); hits(P,s,is); }
+  vec2 c0=CELL(P); if(c0!=c1&&px<.06){ boxes(c0,KC(c0)); hits(P,s,is); }
 #endif
   boxes(c1,KC(c1)); hits(P,s,is); float a=hash11(cQ*71.0);
-  if(nW>4.0){ /* rain pipes near the end of the house, with a collar every two metres */ float r=uCity==0?.042:.048,cx=a<.5?.17:nW-.17; for(int i=0;i<2;i++){ float x0=P.x-cx-(i==1?(uCity!=0||a<.3?1e3:a<.5?.13:-.13):0.0),R=mod(P.y-s.y*(rE-.06)+1.7,2.1)<.075?r*1.28:r,tc=rE-r-.028,b=s.x*x0+tc,q=s.x*s.x+1.0,d=b*b-q*(x0*x0+tc*tc-R*R);
+  if(nW>4.0&&nr){ /* rain pipes near the end of the house, with a collar every two metres */ float r=uCity==0?.042:.048,cx=a<.5?.17:nW-.17; for(int i=0;i<2;i++){ float x0=P.x-cx-(i==1?(uCity!=0||a<.3?1e3:a<.5?.13:-.13):0.0),R=mod(P.y-s.y*(rE-.06)+1.7,2.1)<.075?r*1.28:r,tc=rE-r-.028,b=s.x*x0+tc,q=s.x*s.x+1.0,d=b*b-q*(x0*x0+tc*tc-R*R);
     if(d>0.0){ float t=(b-sqrt(d))/q; if(t>0.0&&t<hT){ hT=t; hI=5.0; hN=vec3((x0-s.x*t)/R,0,(tc-t)/R); hR=vec4(P.x-x0-R,-99.0,P.x-x0+R,R>r?1.0:0.0); } } } }
 #if PART==0
   if(bd==2.0&&KC(c1)==0&&hT>rE-.03){ float t=rE-.028; if((P-s*t).y>0.0&&timber(P-s*t)>0.0){ hT=t; hI=7.0; hN=vec3(0,0,1); } else if(timber(F)>0.0){ hT=rE; hI=7.0; hN=vec3(sign(s.x)*.9,0,.4); } }

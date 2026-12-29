@@ -111,9 +111,9 @@ const look = async L => {
     let air = bare(); for (let i = 0; i < 6 && air > 3; i++) { await wait(20); air = bare(); }
     if (air > 3) no.push(`hardly anything drawn under the feet (nothing at ${air} of 8 points)`);
     if (S.water) no.push('in the water'); if (!S.grounded) no.push('not on the ground');
-    // at a bell or a telescope one may touch it, as long as there is room to step away
+    // whoever is about to ring a bell or to slide may touch it, as long as nothing pushes them away and there is a way out
     const room = eight((u, w) => C.clear(S.p.x + u * .7, S.feet, S.p.z + w * .7, .35));
-    if (!C.clear(S.p.x, S.feet, S.p.z, .35) && (m.when !== 'done' || room < 3)) no.push('in a wall');
+    if (!C.clear(S.p.x, S.feet, S.p.z, .35) && (m.when !== 'done' || !room || d > .5)) no.push(`in a wall (${room} of 8 ways out, pushed ${d.toFixed(1)} m)`);
     const w = m.to && m.when !== 'done' && C.ray(x, y + 1.5, z, Math.sin(a), 0, Math.cos(a), 3, {}); if (w && w.p >= 0) no.push(`a wall ${w.t.toFixed(1)} m in front`);
     if (m.at && m.when !== 'done' && Math.hypot(S.p.x - m.at[0], S.feet - m.at[1], S.p.z - m.at[2]) >= m.at[3]) no.push('not in its circle');
     if (no.length) o.fall.push(`${m.id} (${f(to)}): ${no.join(', ')}`);
