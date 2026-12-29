@@ -50,8 +50,13 @@ export class Spot {
   body(x, y, z, turn = 0, clip = 'idle', m = 'stand') { const [X, Z] = this.at(x, z); this.c.spots.push([X, this.y + y, Z, this.yaw + turn, clip, m]); }
   tree(x, z, kind, s = 1) { const [X, Z] = this.at(x, z); this.c.more.trees.push([X, this.c.land.h(X, Z) - .1, Z, kind, s]); }
   bush(x, z, kind = 'bush', s = 1) { const [X, Z] = this.at(x, z); this.c.more.shrubs.push([X, this.c.land.h(X, Z) - .05, Z, kind, s]); }
-  // nothing grows here and nothing else is built here
-  free(x, z, r) { this.c.take(...this.at(x, z), r); }
+  // nothing else is built within r metres of here, and nothing grows within plant metres
+  free(x, z, r, plant = r) { this.c.take(...this.at(x, z), r, plant); }
+  // a way people have walked (lands/paths.js), w metres wide; k: 0 trodden earth, 1 gravel, 2 sand, 3 two ruts. A single point: a round place. Trees stay off
+  path(pts, w, k = 0) {
+    const { c } = this, l = pts.map(p => this.at(...p)); (c.paths ??= []).push({ p: l, w, k });
+    l.forEach((p, i) => { const q = l[i + 1] ?? p, n = Math.ceil(hypot(q[0] - p[0], q[1] - p[1]) / 5) || 1; for (let j = 0; j < n; j++) c.plots.push([p[0] + (q[0] - p[0]) * j / n, p[1] + (q[1] - p[1]) * j / n, w / 2 + 2.4, 1]); });
+  }
 }
 // a drawing in several steps that share one row of random numbers: [f(b, R), ...]
 export const steps = (seed, l) => { let R; return l.map((f, i) => b => { if (!i) R = rng(seed); f(b, R); }); };
