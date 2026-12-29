@@ -45,7 +45,7 @@ function carousel(c) {
   for (const [r, a, d] of [[12.9, 6.9, 7.3], [11, 7.3, 8], [9, 8, 8.8], [7, 8.8, 10], [5, 10, 11.3], [3, 11.3, 12.6], [1.6, 12.6, 14]]) s.disc(0, 0, r, P + a, P + d, 12);
   s.draw(pavilion, pavilionFar, 52, { split: 280 }); s.lamp(0, P + 5.6, 10, 1.2, 26); s.lamp(9, P + 5.6, -5, 1, 24); s.lamp(-9, P + 5.6, -5, 1, 24); s.lamp(0, 2.4, -8, .7, 9);
   for (const [x, z, w] of [[-7.5, 17.5, .4], [7.5, 17.5, -.4]]) s.set('bench', x, z, w, { up: -.16 }); for (const [x, z] of [[-4.6, 22], [4.6, 22]]) s.set('lampOld', x, z, 0); s.body(-5.4, s.ground(-5.4, 23), 23, 3, 'point'); s.body(4.4, s.ground(4.4, 24.4), 24.4, 3.3, 'look'); s.body(1, P, 12.8, 3, 'idle');
-  for (const [x, z, k, w] of [[-19, 6, 'birch', 1], [20, 2, 'birch', 1.1], [16, -15, 'fir', 1], [-15, -18, 'fir', 1.1], [-22, -6, 'broad', .8], [6, -25, 'birch', .9]]) s.tree(x, z, k, w); { const p = s.pos(3.6, -3.4, 46); c.berths.push([p[0], c.land.water(p[0], p[2]) > -90 ? c.land.water(p[0], p[2]) : p[1], p[2], s.yaw]); }
+  for (const [x, z, k, w] of [[-19, 6, 'broad', 1], [20, 2, 'broad', 1.1], [16, -15, 'fir', 1], [-15, -18, 'fir', 1.1], [-22, -6, 'broad', .8], [6, -25, 'broad', .9]]) s.tree(x, z, k, w); { const p = s.pos(3.6, -3.4, 46); c.berths.push([p[0], c.land.water(p[0], p[2]) > -90 ? c.land.water(p[0], p[2]) : p[1], p[2], s.yaw]); }
 }
 
 // ---------------------------------------------------------------- the tree with houses in it
