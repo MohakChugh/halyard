@@ -1,5 +1,6 @@
 // Carts, a boat full of flowers, lamps that float, a barber under a parasol, a swing for two, a stove of clay, a spinning wheel, and the cows and monkeys of Ravipura. +z is the front, y = 0 the ground (boats and floating lamps: the water).
 import { PREFABS } from '../prefabs.js';
+import '../craft/boats.js';
 import { M, TAU, known, turn, ball, skin, tube, rope, brass, wood, glow } from './ravipura_kit.js';
 import { RICH, plank, metal, clay, jute, cloth, table, sack, bowl, jar, garland, wheel, kettle } from './ravipura_goods.js';
 import { leaves, brolly } from './ravipura_wares.js';
