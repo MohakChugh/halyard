@@ -14,7 +14,7 @@ const dpad = a => `<svg viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h
 export const shut = m => m === 'touch' ? ICON.x : `<kbd>${m === 'pad' ? dpad('x') : KEY.x}</kbd>`;
 export class Notes {
   constructor(ui) {
-    this.G = ui.G; this.l = []; this.m = ''; this.gone = 0; const e = this.el = put('div'); e.id = 'notes'; ui.hud.after(e); let d = null;
+    this.G = ui.G; this.l = []; this.m = ''; this.gone = 0; const e = this.el = put('div'); e.id = 'notes'; e.setAttribute('aria-live', 'polite'); ui.hud.after(e); let d = null;
     const on = (t, f) => e.addEventListener(t, f), slide = (c, x, y) => { c.e.style.transform = x || y ? `translate(${x}px,${y}px)` : ''; c.e.style.opacity = x || y ? 1 - clamp(Math.hypot(x, y) / 320, 0, .7) : ''; };
     on('pointerdown', q => {
       const c = this.l.find(c => c.e.contains(q.target)); if (!c || d) return; q.preventDefault(); d = { c, b: q.target.closest('[data-n]'), x: q.clientX, y: q.clientY, t: q.timeStamp, id: q.pointerId, dx: 0, dy: 0 };
