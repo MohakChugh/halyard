@@ -1,6 +1,6 @@
 // Instanced prop renderer: one shader, per-type instance lists sorted into 64 m cells and refilled around the camera every frame.
 import * as THREE from 'three'; import { surface } from '../render/mats.js'; import { U } from '../render/glsl.js'; import { buildPrefab, PB, CARS } from './prefabs.js';
-import { hypot, sin, cos } from '../core/exact.js'; import { CARV, CARF, CARM } from './carshade.js'; import { SCANF } from './surfaces.js'; import { RIGV, RIGF, PANE } from './craft/shade.js'; import { artSheet } from './craft/art.js';
+import { hypot, sin, cos } from '../core/exact.js'; import { CARV, CARF, CARM } from './carshade.js'; import { SCANF } from './surfaces.js'; import { SAND } from '../render/sand.js'; import { RIGV, RIGF, PANE } from './craft/shade.js'; import { artSheet } from './craft/art.js';
 const WHEELED = /^(car_|bus|v_(metro|express|saloon|coach|cog|gondola)$)/; // these get the shader that draws what is on and in a vehicle
 const RIGGED = /^(v_|longboat|matboat|rowboat|dragonboat|lorry|handcart)/; // and these the one for ships, trains and aircraft: craft/shade.js
 const under = n => { const k = CARS[n.replace?.(/^car_/, '')]; return k ? [k.L / 2 - .12, k.W / 2 - .07] : n === 'bus' ? [5.9, 1.2] : null; }; // the ground it stands over
@@ -68,7 +68,7 @@ export const PFS = /* glsl */`in vec3 vP,vN,vL; in vec2 vU; flat in vec4 vC,vK; 
 in vec4 vC0,vC1;
 #endif
 vec4 tri(vec3 p,vec3 w){ return texture(tNoise,p.zy)*w.x+texture(tNoise,p.xz)*w.y+texture(tNoise,p.xy)*w.z; } // the same grain whichever way a face looks
-#ifdef CAR
+${SAND}#ifdef CAR
 #ifdef LAND
 #define PLATE vec2(.26,.056)
 #else
@@ -113,7 +113,7 @@ void main(){ GRID(vP.xz) bool gone=vF<.99&&ign(gl_FragCoord.xy+7.0)>vF;
  else if(m==41){ /* sandstone cut to size: courses of blocks that begin at the corner of each piece (U in metres), grain, weather. emi over .5: one smooth piece */ vec3 w=pow(abs(N),vec3(4)); w/=w.x+w.y+w.z; vec2 b=vU/vec2(.96,.40),r=fract(vec2(floor(b.y)*.5)); b.x+=.5*mod(floor(b.y),2.0); vec2 e=min(fract(b),1.0-fract(b))*vec2(.96,.40); float fw=fwidth(vU.x)+fwidth(vU.y),far=smoothstep(.02,.16,fw),jt=vK.z>.5?1.0:mix(smoothstep(.003,.016+fw,min(e.x,e.y)),.90,far),tone=vK.z>.5?1.0:mix(.86+.28*hash12(floor(b)+vC.r*7.0),1.0,far); vec4 A=tri(vP*.043,w),B=tri(vP*.31+.3,w),D=tri(vP*2.9,w);
   s.alb*=tone*(.70+.52*A.r)*(.84+.32*B.g)*(1.0-.10*far+.20*(D.g-.5)*(1.0-far)); s.alb*=mix(.52,1.0,jt); s.alb=mix(s.alb,s.alb*vec3(1.16,.92,.72),smoothstep(.45,.75,A.b)*.55); s.alb*=1.0-.30*smoothstep(.55,.82,texture(tNoise,vec2((vP.x+vP.z)*.27,vP.y*.024)).b)*(1.0-w.y); s.rough=min(vC.w,.9); s.room=vK.z>.5?max(0.0,vK.z*2.0-1.01):vK.z*2.0; if(far<1.0) N=s.N=bump(vP,N,(jt*.010+D.g*.0035+B.r*.006)*(1.0-far)); }
  else if(m==42){ /* woven strips, over and under each other (U in metres) */ vec2 q=vU/.016,c=floor(q),f=abs(fract(q)-.5)*2.0; float fw=fwidth(vU.x)+fwidth(vU.y),far=smoothstep(.004,.02,fw),ov=mod(c.x+c.y,2.0),h=ov>.5?(1.0-f.x*f.x)*(1.0-.55*f.y*f.y*f.y*f.y):(1.0-f.y*f.y)*(1.0-.55*f.x*f.x*f.x*f.x); s.alb*=mix((.35+.85*h)*(.78+.44*hash12(c*vec2(ov,1.0-ov)+c.yx*vec2(.13)+vC.r*9.0)),.80,far)*(.75+.5*nz.r); s.rough=.85; s.room=vK.z; if(far<1.0) N=s.N=bump(vP,N,h*.0035*(1.0-far)); }
- else if(m==43){ /* sand, as it lies in the dunes outside */ if(vK.x>.5){ /* and where it trickles down */ float g=texture(tNoise,vec2(vL.x*5.0+vL.z*7.0,vP.y*.55+uTime*1.7)).r; gone=gone||g<.40; s.alb*=.55+.9*g; s.metal=0.0; } else if(vK.x>.2){ /* a thin veil of it on a floor: U says how much */ gone=gone||vU.x*1.3+(nz.g-.5)*.9+(nf.r-.5)*.7<.25+.6*ign(gl_FragCoord.xy+11.0); s.metal=0.0; } vec2 u=vec2(.94,.34); float a=dot(vP.xz,u),b=dot(vP.xz,vec2(-u.y,u.x)); vec4 ns=texture(tNoise,vP.xz/430.0); a+=.55*sin(b*.31)+.35*sin(b*.83+a*.21)+12.8*(ns.g-.5); float k=smoothstep(.10,.03,fwidth(a))*smoothstep(.35,.8,N.y); s.alb*=(.86+.28*ns.b)*(.92+.16*nf.g)*(1.0+.09*k*sin(a*38.0+2.0*sin(b*2.1))); s.rough=.93; s.room=vK.z; N=s.N=normalize(N-vec3(u.x,0,u.y)*(cos(a*38.0+2.0*sin(b*2.1))*.30*k)); }
+ else if(m==43){ /* sand, the same as the ground of the dunes */ if(vK.x>.5){ /* and where it trickles down */ float g=texture(tNoise,vec2(vL.x*5.0+vL.z*7.0,vP.y*.55+uTime*1.7)).r; gone=gone||g<.40; s.alb*=.55+.9*g; } else { if(vK.x>.2) gone=gone||vU.x*1.3+(nz.g-.5)*.9+(nf.r-.5)*.7<.25+.6*ign(gl_FragCoord.xy+11.0); /* it thins out: U says how thick it lies */ vec3 n=N; s.alb=sandy(vP.xz,sqrt(length(dFdx(vP.xz))*length(dFdy(vP.xz))),0.0,n,s.rough); N=s.N=n; } s.metal=0.0; s.spec=.025; s.room=vK.z; }
 
  else if(m==61||m==62){ /* cloth; the sun shines through it. Woven, a little dirty, a seam every 1.2 m where aU tells how it lies */ vec3 w=pow(abs(N),vec3(4)); w/=w.x+w.y+w.z; float fw=length(fwidth(vP)),wv=1.0-smoothstep(.0015,.006,fw); vec3 q=vL*1050.0; float th=(sin(q.x)*sin(q.y)*w.z+sin(q.z)*sin(q.y)*w.x+sin(q.x)*sin(q.z)*w.y)*wv; vec4 dA=tri(vL*.42+v,w),dB=tri(vL*vec3(1.3,.35,1.3)+.4,w); s.alb*=(.80+.24*nz.r)*(.90+.16*th)*(1.0-.26*smoothstep(.50,.85,dA.g)-.16*smoothstep(.55,.9,dB.r)); s.rough=.95; s.trans=m==62?.62:.45; s.spec=.02; if(dot(N,uSun)<0.0) s.sh=sunShadow(vP+uSun*.30,uSun); }
 
