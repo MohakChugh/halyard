@@ -10,7 +10,7 @@ const ok = (w, c, x = '') => { if (!c) bad++; console.log(`${c ? 'ok  ' : 'FAIL'
 
 // ---- the words alone. The names of the conditions stand in the comment on top of milestones.js
 const NAMES = new Set([...src('milestones.js').split('\nimport ')[0].matchAll(/^\/\/ {3}(\w+) +/gm)].map(m => m[1]));
-const KINDS = ['car', 'bus', 'tuk', 'metro', 'rail', 'boat', 'sail', 'ship', 'longboat', 'matboat', 'heli', 'jet', 'airliner', 'cabin'];
+const KINDS = ['car', 'bus', 'tuk', 'metro', 'rail', 'boat', 'sail', 'ship', 'longboat', 'matboat', 'dragonboat', 'heli', 'jet', 'airliner', 'cabin'];
 // Explore says what there is, never which button to press
 const CONTROLS = /\b(press|tap|click|buttons?|joystick|thumb|swipe|keyboard|mouse|trigger|gamepad|wasd|space ?bar|controls?)\b/i;
 // Small children play this. What would be dangerous for anybody else is told as something only this hero can do (ONLY), never as what somebody ordinary did for fun (KIN):
