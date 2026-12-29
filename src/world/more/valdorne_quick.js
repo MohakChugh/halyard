@@ -12,7 +12,7 @@ export class Quick extends PB {
     if (t) { const y1 = y * t[5] - z * t[6], z1 = y * t[6] + z * t[5], b1 = b * t[5] - c * t[6], c1 = b * t[6] + c * t[5], a1 = a; y = y1 + t[1]; z = -x * t[4] + z1 * t[3] + t[2]; x = x * t[3] + z1 * t[4] + t[0]; a = a1 * t[3] + c1 * t[4]; b = b1; c = -a1 * t[4] + c1 * t[3]; }
     this.P[i * 3] = x; this.P[i * 3 + 1] = y; this.P[i * 3 + 2] = z; this.N[j] = a * 127; this.N[j + 1] = b * 127; this.N[j + 2] = c * 127;
     for (let q = 0; q < 4; q++) { const g = C[q]; this.C[j + q] = g < 0 ? 0 : g > 255 ? 255 : g + .5; }
-    let kind = k[3]; if (kind >= M.scan) { this.scans = true; if (!this.on) { kind += 64; u = 1 / this.q.m; w = this.q.seed * .37; } }
+    let kind = k[3]; if (kind >= M.scan) { this.scans = true; if (!this.on) { kind += 64; u = 1 / this.q.m; w = this.q.seed * .37; } if (this.q.soft) e = null; }
     this.K[j] = k[0] + .5; this.K[j + 1] = k[1] + .5; this.K[j + 2] = k[2] + .5; this.K[j + 3] = kind; this.U[i * 2] = u; this.U[i * 2 + 1] = w;
     if (e) { this.E[j] = e[0] * 127; this.E[j + 1] = e[1] * 127; this.E[j + 2] = pack(e[2]); this.E[j + 3] = pack(e[3]); } else this.E[j + 2] = this.E[j + 3] = 127;
     return this.n++;
