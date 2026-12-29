@@ -24,7 +24,7 @@ export class HeroView {
     if (st === 'zip') { copyPose(o, P.zip[0]); return ['zip', .08]; } if (st === 'launch') { if (S.t < .12) copyPose(o, P.arch[0]); else copyPose(o, P.zip[0]); return ['launch' + (S.t < .12 ? 0 : 1), .10]; }
     if (st === 'sail' || st === 'coat') { copyPose(o, P[st === 'sail' ? 'glide' : 'coat'][0]); return ['sail', .28]; }
     if (st === 'wall') { const v = S.v, sp = v.length(); if (this.wallRun) { const c = 'sprint', d = this.clips.get(c).dur; this.phase = (this.phase + dt * sp / (4.23 * d * 1.6)) % 1; this.clips.sample(c, (this.phase + this.offs.sprint) * d, o); return ['wrun', .14]; } this.crawl += dt * sp * .62; const w = .5 + .5 * Math.sin(this.crawl * Math.PI * 2 * .5); blend(o, P.wall[0], P.wall[1], ease(w)); return ['wall', .16]; }
-    if (st === 'drive') { const c = S.seat?.clip ?? 'idle'; if (P[c]) copyPose(o, P[c][0]); else this.clips.sample(c, this.time, o); return ['seat', .2]; }
+    if (st === 'drive') { const c = S.seat?.clip ?? 'idle'; if (P[c]) copyPose(o, P[c][0]); else this.clips.sample(c, this.time, o); return ['seat' + c, .2]; }
     // free flight
     const vy = S.v.y; if (S.diving) { copyPose(o, P.dive[0]); return ['dive', .26]; } const m = this.style & 1; const k1 = smooth(9, 1, vy), k2 = smooth(-3, -17, vy); blend(o, P.rise[m], P.float[m], k1); blend(o, o, P.fall[m], k2); const t = this.time; for (const n of ['uarmL', 'uarmR', 'thighL', 'thighR']) { const j = B[n] * 4, g = Math.sin(t * 5.2 + n.length * j) * .045 * smooth(8, 30, S.speed); o.q[j] += g; } return ['air' + m, S.jumped && S.airT < .3 ? .16 : .26]; }
   // ---- per frame
