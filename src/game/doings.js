@@ -152,7 +152,7 @@ const NO = ['', ''], PAD = { dive: [['trick', 'Trick'], NO, NO], look: [['attack
 
 export class Doings {
   constructor(G) {
-    this.G = G; this.list = []; this.secrets = []; this.cur = this.mine = null; this.t = this.k = this.flips = this.tr = 0; this.q4 = new Quaternion(); this.e = new Euler(0, 0, 0, 'YXZ');
+    this.G = G; this.list = []; this.secrets = []; this.cur = this.mine = null; this.t = this.k = this.flips = this.tr = this.damp = 0; this.q4 = new Quaternion(); this.e = new Euler(0, 0, 0, 'YXZ');
     // what flies about: things let go, small bits, thrown water, what comes a moment later; and where the hands are
     this.loose = []; this.bits = []; this.wash = []; this.late = []; this.air = new Airy(G.P); this.most = G.P.lean ? 70 : 220;
     this.pl = new Vector3(); this.pr = new Vector3(); this.peg = { q: [0, 0, 0, 1], a: .5, tint: 0xffffff };
@@ -172,7 +172,9 @@ export class Doings {
   // something is still in the hands of the hero
   get held() { return this.loose.some(i => i.hold); }
   // how loud it rubs: only slides do
-  get rub() { const c = this.cur; return c?.way ? smooth(2, 14, c.sp) * (c.hang ? .7 : 1.2) : 0; }
+  get rub() { const c = this.cur; return c?.way ? smooth(2, 14, c.sp) * (c.hang ? .3 : 1.2) : 0; }
+  // how the wheels sing on the rope
+  get whirr() { const c = this.cur; return c?.hang ? smooth(1, 16, c.sp) : 0; }
   // the hero stands on it (or a little above)
   over(o, up) { const S = this.G.S, h = S.feet - o.y; return h > -.8 && h < up && hypot(S.p.x - o.x, S.p.z - o.z) < o.r; }
   // a hand goes out to it
@@ -294,7 +296,12 @@ export class Doings {
     if (!c.up2) { c.up2 = 1; if (!o.hay) this.plunge({ x: c.x, y: py + .1, z: c.z }, 7); G.audio.play('jump', { v: .6 }); }
     const k = min(1, (t - dive) / .85); S.seat.clip = k < .75 ? 'tuck' : 'land';
     this.put(c, lerp(c.fx, s[0], k), lerp(py - .4, s[1], k) + sin(PI * k) * 1.9, lerp(c.fz, s[2], k), atan2(s[0] - c.fx, s[2] - c.fz), min(1, k / .7) * TAU, 0, dt, 1);
-    if (k >= 1) { this.leave('step'); G.audio.play('land', { v: .4 }); }
+    if (k >= 1) { this.leave('step'); G.audio.play('land', { v: .4 }); if (!o.hay) this.damp = 6; }
+  }
+  // water runs off whoever has been in it, less and less
+  drip(dt) {
+    const { G } = this, R = G.R, { p, v, feet } = G.S; this.damp -= dt; if (R() > dt * 11 * this.damp) return; const a = R() * TAU, h = R();
+    G.fx.add(2, p.x + cos(a) * (.12 + .16 * h), feet + .2 + h * 1.25, p.z + sin(a) * (.12 + .16 * h), v.x * .7, -.4, v.z * .7, .005 + R() * .006, .5, FOAM, .75, { g: 12, dr: .2 });
   }
   // dry ground round a pool, on the side they came from first
   edge(c) {
@@ -418,6 +425,6 @@ export class Doings {
       for (const s of this.secrets) if (!G.save.d.seen['s_' + s.id] && hypot(p.x - s.x, p.z - s.z) < (s.r ?? 5) && abs(S.feet - s.y) < max(3.5, s.r ?? 5)) { this.find(s); break; }
       for (const o of this.list) if (hypot(p.x - o.x, p.z - o.z) < 30 && abs(S.feet - o.y) < 14) this.know(o, 1);
     }
-    this.spray(dt); LET.update(this, dt);
+    if (this.damp > 0) this.drip(dt); this.spray(dt); LET.update(this, dt);
   }
 }
