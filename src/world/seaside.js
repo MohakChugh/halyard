@@ -22,10 +22,10 @@ export function isleGround(P, ground) {
 // which of the two meshes of every island is shown
 export function isleLook(ground, cam, lod = 1) { for (const { I, r, near, far } of ground.nets) { const n = Math.hypot(cam.x - I.x, cam.y, cam.z - I.z) - r < 380 * lod; for (const o of near) o.visible = n; for (const o of far) o.visible = !n; } }
 
-// how shallow the water is all over the square: 0 where it is 8 metres deep or more, 255 where there is none
+// how shallow the water is all over the square: 0 where it is 8 metres deep or more, 255 where there is none; it fades out at the rim of an island's rectangle, which nobody shall see from above
 export function shoals(ground, N = 2048) {
   const d = new Uint8Array(N * N), s = WATERS.w / N;
-  for (const I of ISLES) for (let j = ceil((I.z0 - WATERS.z0) / s); j < (I.z1 - WATERS.z0) / s - 1; j++) for (let i = ceil((I.x0 - WATERS.x0) / s); i < (I.x1 - WATERS.x0) / s - 1; i++) { const x = WATERS.x0 + (i + .5) * s, z = WATERS.z0 + (j + .5) * s; if (x < I.x1 && z < I.z1) d[j * N + i] = clamp(1 - (SEA - I.at(x, z)) / 8, 0, 1) * 255; }
+  for (const I of ISLES) for (let j = ceil((I.z0 - WATERS.z0) / s); j < (I.z1 - WATERS.z0) / s - 1; j++) for (let i = ceil((I.x0 - WATERS.x0) / s); i < (I.x1 - WATERS.x0) / s - 1; i++) { const x = WATERS.x0 + (i + .5) * s, z = WATERS.z0 + (j + .5) * s; if (x < I.x1 && z < I.z1) d[j * N + i] = clamp(1 - (SEA - I.at(x, z)) / 8, 0, 1) * 255 * smooth(4, 26, min(x - I.x0, I.x1 - x, z - I.z0, I.z1 - z)); }
   const t = new THREE.DataTexture(d, N, N, THREE.RedFormat, THREE.UnsignedByteType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; ground.sea.tShoal.value = t; ground.sea.uShoal.value.set(WATERS.x0, WATERS.z0, WATERS.w);
 }
 

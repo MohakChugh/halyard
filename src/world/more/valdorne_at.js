@@ -34,7 +34,7 @@ export const NINE = [[7, -109, 6.5, 5, 67.9], [6, -97.9, 7, 5.6, 59.1], [4, -85.
 export const SPILL = NINE.slice(0, 8).map(([x, z, a, b], i) => { const d = NINE[i + 1][0] - x, X = x + d * .5, Z = z + b * Math.sqrt(1 - (d * .5 / a) ** 2) + .15; return [X, Z, X + d * .2, Z + 3.1]; });
 // The way down through all of them, sitting: a line of points from the rim of the first to the last
 export const NINEDOWN = () => {
-  const l = [[11.6, NINE[0][4] + .2, -108.6]];
+  const l = [[13.3, NINE[0][4] + .28, -108.6], [12.2, NINE[0][4] + .1, -108.4]];
   NINE.forEach(([x, z, , , y], i) => {
     const [ex, ez] = i ? SPILL[i - 1].slice(2) : [9.4, -108]; for (let k = 0; k <= 5; k++) { const t = k / 5, [X, Z] = SPILL[i] ?? [-4, -10.5]; l.push([lerp(ex, X, t), y + .03 + (SPILL[i] ? .22 * smooth(.75, 1, t) : 0), lerp(ez, Z, t)]); }
     if (SPILL[i]) { const [X, Z, u, w] = SPILL[i], n = NINE[i + 1][4]; for (let k = 1; k < 9; k++) { const t = k / 9; l.push([lerp(X, u, t), lerp(y + .25, n + .05, smooth(0, 1, t)), lerp(Z, w, t)]); } }

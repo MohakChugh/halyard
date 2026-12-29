@@ -7,6 +7,7 @@ import { Kites } from './hanlu_kites.js';
 import { Hills } from './hanlu_moon.js';
 import { Lake } from './hanlu_lake.js';
 import { Springs } from './hanlu_springs.js';
+import { Rolling } from './hanlu_landing.js';
 const WHITE = packRGB(lin('#ffffff')), CELL = 80;
 
 export class Alive {
@@ -14,7 +15,7 @@ export class Alive {
     Object.assign(this, { G, k: G.country.more, t: 0, paths: {}, acts: {}, calls: {}, hard: [] });
     this.calm(); const { rails } = G, old = rails.boxes; // what moves and carries somebody is asked for together with the boats and trains
     rails.boxes = (x, z, r, out) => { old.call(rails, x, z, r, out); for (const o of this.hard) if (hypot(o.x - x, o.z - z) < r + o.r) out.push(o); return out; };
-    this.parts = [Turtle, Kites, Ferries, Hills, Lake, Springs, Bells, Steam].map(P => new P(G, this));
+    this.parts = [Turtle, Kites, Ferries, Hills, Lake, Springs, Rolling, Bells, Steam].map(P => new P(G, this));
   }
   // the boats of the bay keep out of the new places; whoever has started in one of them starts further out
   calm() {
@@ -57,7 +58,7 @@ class Turtle {
 }
 
 // ---- two long boats with a lantern that take people over to the turtle and back. Each waits at its own pier and goes home by itself
-const OVER = [[-396.4, 1756], [-396.2, 1772], [-392, 1800], [-380, 1880], [-345, 2150], [-300, 2500], [-262, 2800], [-252, 2960], [-256.5, 3018], [-259, 3040], [-259.1, 3050]], HOME = [[-264.5, 3054.95], [-254, 3055], [-240, 3047], [-231, 3012], [-234, 2950], [-250, 2700], [-310, 2350], [-352, 2100], [-372, 1880], [-381, 1800], [-388, 1760], [-394, 1738], [-396.4, 1723]];
+const OVER = [[-396.4, 1756], [-396.2, 1772], [-392, 1800], [-380, 1880], [-345, 2150], [-300, 2500], [-262, 2800], [-252, 2960], [-256.5, 3018], [-259, 3040], [-259.1, 3050]], HOME = [[-264.5, 3054.95], [-254, 3055], [-240, 3047], [-231, 3012], [-234, 2950], [-250, 2700], [-310, 2350], [-352, 2100], [-372, 1880], [-380, 1800], [-386, 1762], [-391.5, 1743], [-396, 1731], [-397.3, 1722]];
 class Ferries {
   constructor(G, A) {
     this.G = G; this.d = G.props.dynamic('boFerry', null, 2); this.b = [OVER, HOME].map((l, i) => { const w = new Track(l.map(([x, z]) => [x, SEA, z])), q = [0, 0, 0, 0]; w.at(0, q); const o = { w, s: 0, v: 0, yaw: q[3], q, p: q.slice(), T: w.L / 15, on: -9, wait: 0, i, man: G.crowd.add({ type: i ? 2 : 0, seed: .3 + i * .4 }), res: [0, 0, 0, 0, 0, 0] }; G.crowd.play(o.man, 'idle', .01); A.paths[i ? 'ferry2' : 'ferry'] = t => this.go(o, t); return o; });
