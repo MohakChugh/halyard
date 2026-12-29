@@ -2,12 +2,15 @@
 // The five squares come from the lands' own files. What lies between and around them is the real country around the measured places, faded into one another, with a coast
 // where COAST wants one; New Meridian's banks are made from pieces of Carillon's hills. The country around the lands is fetched once, with the numbers of raw/land/<id>/from.json:
 //   node tools/fetch-land.mjs <id>_wide <lat> <lon> 32 <turn> 13 13     (RAW=<folder>: where the raw material is, if not in raw/)
-// -> assets/world.webp   the chart for the giant map, in the colours of the lands' charts (LandMap)
+// -> assets/world.webp                  the chart for the giant map, in the colours of the lands' charts (LandMap)
+//    assets/world_c.webp, world_cs.webp what the ground looks like from far away, squeezed into a square; the small one is for phones
+//    assets/world_m.webp                woods, rock and rough ground against towns, lights at night (red, green, blue)
+//    assets/world.bin                   heights, water, and the buildings of the five cities as boxes: what src/world/horizon.js shows beyond the present land
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 import sharp from 'sharp';
 import { PLACE, SIDE, W, H, toLand } from '../src/world/atlas.js';
-import { GEO, NH, NC, NM, NW, SEA } from '../src/world/lands/geo.js';
+import { GEO, NH, NW, SEA } from '../src/world/lands/geo.js';
 import { makePlan, onLand, terrain, PARK, LAKE } from '../src/world/plan.js';
 
 const R = 15.625, NX = W / R, NZ = H / R, N = NX * NZ, RAW = process.env.RAW ?? 'raw'; // metres per point, and how many points
@@ -63,7 +66,8 @@ async function readLand(id) {
   let o = lo + NH * NH; const w = new Float32Array(NW * NW);
   for (let k = 0; k < NW * NW; k++, o += 2) { const v = b.readInt16LE(o); w[k] = v === -32768 ? -1e4 : v / 10; }
   const ways = head.ways.map(q => { const p = []; for (let i = 0; i < q.n; i++, o += 16) p.push([b.readFloatLE(o), b.readFloatLE(o + 8), b.readFloatLE(o + 12)]); return { ...q, p }; });
-  return { id, h, w, ways };
+  const homes = []; for (let i = 0; i < head.homes; i++, o += 4) homes.push([b.readInt16LE(o) / 4, b.readInt16LE(o + 2) * 1.25 / 4]);
+  return { id, h, w, ways, homes };
 }
 
 // ---- the photograph of the country around a land shows it in its own light and season: it is freed from its sun like the land's own (build-land.mjs), and then translated,
@@ -108,20 +112,22 @@ async function around(L) {
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) h[j * n + i] = bi(D, WH, (i + .5) * q - .5, (j + .5) * q - .5) - G.base;
   const F = unlit(P, h), B = new Float32Array(n * n * 5), use = new Uint8Array(n * n), C = await sharp(`assets/land_${L.id}_c.webp`).resize(m, m).removeAlpha().raw().toBuffer(), K = await sharp(`assets/land_${L.id}_m.webp`).resize(m, m).removeAlpha().raw().toBuffer();
   // water outside: the sea by height and colour, lakes where the survey is perfectly level
-  let wet = new Uint8Array(n * n); const lev = new Float32Array(n * n).fill(SEA);
+  let wet = new Uint8Array(n * n); const lev = new Float32Array(n * n).fill(SEA), blank = new Uint8Array(n * n);
+  for (let k = 0; k < n * n; k++) if (P[k * 3] + P[k * 3 + 1] + P[k * 3 + 2] < 6) for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) { const i = k + b * n + a; if (i >= 0 && i < n * n) blank[i] = 1; }
   for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) {
     const k = j * n + i, y = h[k] + G.base, r = P[k * 3], g = P[k * 3 + 1], b = P[k * 3 + 2];
-    if (G.sea) wet[k] = y < .45 || y < 2.6 && b > r * 1.1 || y < 40 && (b > r * 1.35 && b > g * 1.12 || r + g + b < 6) ? 1 : 0; // the survey has ground in places where the camera saw the sea
+    if (G.sea) wet[k] = y < .45 || y < 2.6 && b > r * 1.1 || y < 40 && (b > r * 1.35 && b > g * 1.12 || blank[k]) ? 1 : 0; // the survey has ground in places where the camera saw the sea
     else if (L.id === 'valdorne' && Math.abs(h[k + 2] - h[k]) + Math.abs(h[k - 2] - h[k]) + Math.abs(h[k + 2 * n] - h[k]) + Math.abs(h[k - 2 * n] - h[k]) < .05 && P[k * 3] + P[k * 3 + 1] + b < 190) { wet[k] = 1; lev[k] = h[k]; }
   }
   for (let r = 0; r < 4; r++) { const a = wet.slice(); for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) { const k = j * n + i; let s = 0; for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) s += a[k + y * n + x]; wet[k] = s > 4 ? 1 : 0; if (wet[k] && !a[k] && !G.sea) lev[k] = Math.max(...[-1, 1, -n, n].map(e => a[k + e] ? lev[k + e] : -1e4)); } }
+  for (let i = 0; i < n; i++) { wet[i] = wet[i + n]; wet[(n - 1) * n + i] = wet[(n - 2) * n + i]; } for (let j = 0; j < n; j++) { wet[j * n] = wet[j * n + 1]; wet[j * n + n - 1] = wet[j * n + n - 2]; }
   const inner = new Float32Array(m * m), town = new Uint8Array(m * m);
   for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) {
     const u = (i + .5) * R, v = (j + .5) * R, k = at(i, j), y = bi(L.h, NH, u / cell - .5, v / cell - .5), l = L.w[Math.min(NW - 1, v * NW / SIDE | 0) * NW + Math.min(NW - 1, u * NW / SIDE | 0)], e = j * m + i, x = u + from[0], z = v + from[1];
     inner[e] = y; if (l > y) w[k] = l; town[e] = G.site.some(p => inside(p, x, z)) ? 1 : 0; use[k] = l > y || town[e] || (i & 1) ? 0 : 1;
     for (let c = 0; c < 3; c++) B[k * 5 + c] = lin[C[e * 3 + c]]; B[k * 5 + 3] = K[e * 3] / 255; B[k * 5 + 4] = K[e * 3 + 1] / 255;
   }
-  const c = translate(F, B, 5, use);
+  const c = translate(F, B, 5, use), mean = [0, 0, 0, 0]; for (let k = 0; k < n * n; k++) if (use[k]) { for (let e = 0; e < 3; e++) mean[e] += B[k * 5 + e]; mean[3]++; }
   // how the translated picture differs from the land's own near the border, softly
   const s = 16, g = m / s, soft = new Float32Array(g * g * 6);
   for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const k = at(i, j), t = ((j / s | 0) * g + (i / s | 0)) * 6; if (w[k] < -9e3 && !town[j * m + i]) { for (let e = 0; e < 5; e++) soft[t + e] += B[k * 5 + e] - c[k * 5 + e]; soft[t + 5]++; } }
@@ -131,9 +137,13 @@ async function around(L) {
     const k = j * n + i, a = i - o, b = j - o, u = clamp(a, 0, m - 1), v = clamp(b, 0, m - 1), d = Math.hypot(a - u, b - v) * R, e = v * m + u;
     if (!d) { h[k] = inner[e]; for (let t = 0; t < 5; t++) c[k * 5 + t] = B[k * 5 + t]; continue; }
     const z = at(u, v), t = 1 - smooth(0, 700, d), y = 1 - smooth(0, 1800, d), keep = 120 + 1500 * clamp(fbm((i + u) * .0156, (j + v) * .0156, 1, 61) + .25);
-    if (wet[k] && w[z] < -9e3 && d < keep) { h[k] = Math.max(.4, inner[e] * (1 - d / keep)); c.fill(0, k * 5 + 3, k * 5 + 5); for (let q = 0; q < 3; q++) c[k * 5 + q] = B[z * 5 + q]; continue; } // no coast runs along the edge of a square
+    if (wet[k] && w[z] < -9e3 && d < keep) { h[k] = Math.max(.4, inner[e] * (1 - d / keep)); c.fill(0, k * 5 + 3, k * 5 + 5); for (let q = 0; q < 3; q++) c[k * 5 + q] = mean[q] / mean[3]; continue; } // no coast runs along the edge of a square
     if (wet[k]) { w[k] = lev[k]; h[k] = lev[k] - 1.2 - Math.min(25, deep[k] * R * .06); }
     if ((w[z] > -9e3) === (w[k] > -9e3)) h[k] += (inner[e] - (w[z] > -9e3 ? w[z] - 1.2 - Math.min(25, deep[z] * R * .06) : bi(D, WH, (u + o + .5) * q - .5, (v + o + .5) * q - .5) - G.base)) * t;
+    if (blank[k]) for (let q = 0; q < 3; q++) c[k * 5 + q] = mean[q] / mean[3];
+    if (L.id === 'carillon') { // woods and heath in patches, like inside
+      const p = smooth(-.10, .10, fbm(i * .0156, j * .0156, 2, 101) + (c[k * 5 + 3] - .45) * .3), g = lerp(1.08, .86, p) * (1 + .5 * fbm(i * .0156, j * .0156, 8, 105, 2)); c[k * 5 + 3] = p * .8; for (let q = 0; q < 3; q++) c[k * 5 + q] *= g * lerp([1.06, .98, .94][q], [.95, 1.02, .86][q], p);
+    }
     if (y > 0) for (let q = 0; q < 5; q++) c[k * 5 + q] = clamp(c[k * 5 + q] + off(u, v, q) * y, q < 3 ? .004 : 0, 1);
   }
   console.log(' ', L.id, 'with the country around it');
@@ -176,7 +186,7 @@ async function shore(polys, isles = []) {
     const x = (i + .5) * R / 1000, z = (j + .5) * R / 1000, dx = fbm(x, z, 1, 1) * 900 + fbm(x, z, 4, 11, 3) * 260, dz = fbm(x, z, 1, 5) * 900 + fbm(x, z, 4, 15, 3) * 260;
     const p = Math.round(clamp(i + pad + dx / R, 0, w - 1)), q = Math.round(clamp(j + pad + dz / R, 0, h - 1)), k = q * w + p;
     let s = (a[k] - b[k]) * R;
-    for (const [cx, cz, r] of isles) { const ex = Math.abs(mod(x - cx + 24, 48) - 24) * 1000, ez = Math.abs(mod(z - cz + 16, 32) - 16) * 1000; s = Math.max(s, r * 500 * (1 + fbm(x, z, 1, 21) * 1.6 + fbm(x, z, 4, 25) * .8) - Math.hypot(ex, ez)); }
+    for (const [cx, cz, r] of isles) { const ex = Math.abs(mod(x - cx + 24, 48) - 24) * 1000, ez = Math.abs(mod(z - cz + 16, 32) - 16) * 1000; s = Math.max(s, r * 500 * (1 + fbm(x, z, 3, 21) * 2.6) - Math.hypot(ex, ez)); }
     o[j * NX + i] = s;
   }
   return o;
@@ -210,15 +220,15 @@ const suburb = (x, z) => { // kilometres, own measure
 // ---- the whole world on one grid: h ground or bed, w level of the water or -1e4, c colour, woods, rock, town: how much of a town there is
 async function build() {
   const land = []; for (const id of LANDS) land.push(await around(await readLand(id))); // one after the other: each needs a lot of memory
-  const e1 = await shore(COAST.main), e2 = await shore([...COAST.moors, ...COAST.banks], COAST.isles), eb = await shore(COAST.banks), rv = streams(), h = new Float32Array(N), w = new Float32Array(N).fill(-1e4), c = new Float32Array(N * 5), town = new Float32Array(N), who = new Uint8Array(N);
+  const e1 = await shore(COAST.main), e2 = await shore([...COAST.moors, ...COAST.banks], COAST.isles), em = await shore(COAST.moors), eb = await shore(COAST.banks), rv = streams(), h = new Float32Array(N), w = new Float32Array(N).fill(-1e4), c = new Float32Array(N * 5), town = new Float32Array(N), who = new Uint8Array(N);
   const half = SIDE / R / 2, mid = LANDS.map(id => PLACE[id].at.map(v => v / R + half)), near = (v, m) => mod(v + m / 2, m) - m / 2, car = land[0], M5 = PLACE.meridian, o5 = WIDE / R;
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
-    const k = j * NX + i, X = (i + .5) * R / 1000, Z = (j + .5) * R / 1000, e = Math.max(e1[k], e2[k]), cont = smooth(-300, 500, e1[k]); let sw = 0, bh = 0, dm = 1e9, top = 0, tw = -1e4, sc = 0, ss = 0; const bc = [0, 0, 0, 0, 0];
+    const k = j * NX + i, X = (i + .5) * R / 1000, Z = (j + .5) * R / 1000, e = Math.max(e1[k], e2[k]), cont = smooth(-300, 500, e1[k]), moor = smooth(-700, 200, em[k]); let sw = 0, bh = 0, dm = 1e9, top = 0, tw = -1e4, sc = 0, ss = 0; const bc = [0, 0, 0, 0, 0];
     for (let n = 0; n < 4; n++) {
       let a = near(i - mid[n][0], NX), b = near(j - mid[n][1], NZ); const d = Math.hypot(Math.max(0, Math.abs(a + .5) - half), Math.max(0, Math.abs(b + .5) - half)) * R; // from the square
-      if (!n && a < -WN / 2) a = Math.max(3 - WN / 2, -WN - 1 - a); // Carillon's islands go on mirrored, far out in the ocean
+      if (!n && a < 2 - WN / 2) a = Math.max(3 - WN / 2, -WN - 1 - a); // Carillon's islands go on mirrored, far out in the ocean
       if (Math.abs(a + .5) > WN / 2 - 1 || Math.abs(b + .5) > WN / 2 - 1) continue;
-      const q = (b + WN / 2) * WN + a + WN / 2, L = land[n], g = d ? 1 / (d + 30) ** 2.5 * (n ? cont * (1 - smooth(7000, 8900, d)) : 1) + 1e-14 : 1e9, g3 = g * g;
+      const q = (b + WN / 2) * WN + a + WN / 2, L = land[n], g = d ? 1 / (d + 30) ** 2.5 * (n ? cont * (1 - smooth(7000, 8900, d)) : moor) + 1e-14 : 1e9, g3 = g * g;
       sw += g; bh += L.H[q] * g; sc += g3; if (Math.abs(L.V[q] - SEA) < .5) ss += g; for (let t = 0; t < 5; t++) bc[t] += L.C[q * 5 + t] * g3; if (d < dm) dm = d; if (g > top) { top = g; tw = L.V[q]; }
     }
     if (dm === 0) who[k] = 1; if (sw) { bh /= sw; for (let t = 0; t < 5; t++) bc[t] /= sc; }
@@ -232,7 +242,7 @@ async function build() {
       if (g > 0) { // New Meridian's banks: Carillon's hills, turned round and not as high
         const li = Math.round((x5 + 7) * 1000 / R), lj = Math.round((z5 + 7) * 1000 / R), [u, v, up] = x5 > .8 ? [150 + lj * .62, 40 + (li - 512) * .95, .5] : z5 < -3 && x5 > -3.1 ? [li + 140, lj + 220, .4] : [140 + lj * .66, 40 + (250 - li) * .95, .6], q = (clamp(v | 0, 0, 895) + o5) * WN + clamp(u | 0, 0, 895) + o5, f = car.C[q * 5 + 3], s = suburb(lx > 7500 + 24e3 ? lx / 1000 - 48 : lx / 1000, lz / 1000);
         const hill = Math.max(0, Math.max(car.H[q], car.V[q])) * up * smooth(150, 2300, eb[k]) * (1 - .8 * s), n = .72 + 1.1 * (fbm(X, Z, 8, 81, 3) + .25), wood = clamp(f * .8 + fbm(X, Z, 2, 85) * 1.3 - .1 - s) , G = [lerp(.092, .034, wood) * n, lerp(.116, .052, wood) * n, lerp(.044, .018, wood) * n];
-        for (let t = 0; t < 3; t++) bc[t] = lerp(bc[t], lerp(G[t], [.128, .126, .118][t] * (.75 + .5 * hash(i, j, 9)), s * .8), g);
+        for (let t = 0; t < 3; t++) bc[t] = lerp(bc[t], lerp(G[t], [.125, .124, .108][t] * (.55 + .9 * hash(i, j, 9)), s * (.45 + .4 * hash(i, j, 12))), g);
         bc[3] = lerp(bc[3], wood, g); bc[4] *= 1 - g; y = lerp(y, 1 + 2.5 * smooth(0, 120, eb[k]) + hill + 6 * smooth(200, 900, eb[k]) * (.5 + fbm(X, Z, 1, 91)), g); lv = -1e4; town[k] = s * g;
       }
       for (const [cx, cz, r, up] of COAST.isles) { const l = Math.hypot(near(X - cx, 48), near(Z - cz, 32)) / r * 2; if (l < 1.3 && e > 0) { y = Math.max(y, 1 + up * (1 - smooth(0, 1.1, l)) * (.8 + fbm(X, Z, 4, 51) * 2)); lv = -1e4; [.05, .062, .024, .5, .1].forEach((v, t) => { bc[t] = v; }); } }
@@ -247,6 +257,63 @@ async function build() {
     if (w[k] > -9e3 && dm > 0) { const d = clamp((lv - y) / 6); [[.16, .02], [.15, .05], [.11, .06], [0, 0], [0, 0]].forEach(([a, b], t) => { c[k * 5 + t] = lerp(a, b, d); }); }
   }
   return { land, h, w, c, town, who };
+}
+
+// ---- the five cities, built like the game builds them: their roofs in the picture, their lights, and boxes for what stands out of them
+const ROOF = { // colours of roofs and walls (linear): of the low houses, and two for the towers
+  carillon: [[.085, .070, .062], [.12, .10, .085], [.07, .065, .065]], valdorne: [[.17, .125, .09], [.30, .26, .20], [.13, .08, .06]], meridian: [[.13, .115, .10], [.20, .17, .14], [.10, .115, .125]],
+  hanlu: [[.20, .205, .20], [.33, .33, .31], [.12, .15, .165]], ravipura: [[.30, .20, .135], [.42, .30, .20], [.33, .16, .11]],
+};
+async function cities(M) {
+  // the lands' code asks the page for its files: here it gets them from the folder
+  globalThis.document = { getElementById: () => null, baseURI: 'http://127.0.0.1/' }; globalThis.fetch = async u => new Response(fs.readFileSync('assets/' + String(u).split('assets/')[1]));
+  const { Land } = await import('../src/world/lands/land.js'), { landPlan } = await import('../src/world/lands/cityplan.js'), { LandCity } = await import('../src/world/lands/landcity.js'), { marksOf } = await import('../src/world/lands/marks.js'), { City } = await import('../src/world/city.js');
+  const boxes = []; M.light = new Float32Array(N);
+  for (const [n, id] of Object.keys(ROOF).entries()) {
+    let list; if (id === 'meridian') list = new City(makePlan()).build(); else { const land = await new Land(id).load(); list = Object.assign(new LandCity(landPlan(id, land)), { marks: marksOf(id) }).build(); }
+    const { at, from } = PLACE[id], X = x => (x - from[0] + at[0]) / R, Z = z => (z - from[1] + at[1]) / R, cover = new Map(), cells = new Map(), one = [], C = 110;
+    for (const [q, b] of list.b.entries()) {
+      // the box round it, turned like its longest side
+      let l = 0, ux = 1, uz = 0; b.p.forEach(([x, z], i) => { const [a, c] = b.p[(i + 1) % b.p.length], d = Math.hypot(a - x, c - z); if (d > l) { l = d; ux = (a - x) / d; uz = (c - z) / d; } });
+      const U = b.p.map(([x, z]) => x * ux + z * uz), V = b.p.map(([x, z]) => z * ux - x * uz), u0 = Math.min(...U), u1 = Math.max(...U), v0 = Math.min(...V), v1 = Math.max(...V), u = (u0 + u1) / 2, v = (v0 + v1) / 2, x = u * ux - v * uz, z = u * uz + v * ux;
+      let area = 0; b.p.forEach(([x, z], i) => { const [a, c] = b.p[(i + 1) % b.p.length]; area += x * c - a * z; }); area = Math.abs(area) / 2; if (!(area > 12) || !(b.h > 2)) continue;
+      const o = { x, z, w: u1 - u0, d: v1 - v0, h: b.h, a: Math.atan2(uz, ux), area }; one.push(o);
+      const k = Math.floor(x / C) * 4096 + Math.floor(z / C), c = cells.get(k) ?? { x: 0, z: 0, h: 0, area: 0, top: 0, a: o.a }; c.x += x * area; c.z += z * area; c.h += b.h * area; c.area += area; c.top = Math.max(c.top, b.h); cells.set(k, c); o.c = c;
+      for (let i = u0 + 4; i < u1; i += 8) for (let j = v0 + 4; j < v1; j += 8) { const p = i * ux - j * uz, r = i * uz + j * ux; if (!inside(b.p, p, r)) continue; const e = mod(Math.floor(Z(r)), NZ) * NX + mod(Math.floor(X(p)), NX), t = cover.get(e) ?? [0, 0]; t[0] += 64 / R / R; t[1] += 64 / R / R * (.55 + .9 * hash(q, n, 7)); cover.set(e, t); }
+    }
+    const [low] = ROOF[id];
+    for (const [k, [a, l]] of cover) { const t = clamp(a), m = l / a; for (let e = 0; e < 3; e++) M.c[k * 5 + e] = lerp(lerp(M.c[k * 5 + e], .055, .5), low[e] * m, t); M.c[k * 5 + 3] *= 1 - t; M.town[k] = 1; M.light[k] = Math.max(M.light[k], (1 - .7 * t) * (.35 + .65 * hash(k, n, 5))); }
+    // whatever is much higher than what stands around it, and one box for the rest of every 110 m
+    const rank = one.map(o => [(o.h - o.c.h / o.c.area * .8 - 12) * Math.sqrt(Math.min(o.area, 900)), o]).filter(([v]) => v > 0).sort((a, b) => b[0] - a[0]).slice(0, 300).map(v => v[1]), put = (x, z, y, w, d, h, a, tone) => boxes.push(Math.round(X(x) * R), Math.round(Z(z) * R), Math.round(y) + 1000, Math.round(w * 4), Math.round(d * 4), Math.round(h * 4), Math.round(mod(a, Math.PI) * 1e4), n * 3 + tone);
+    for (const o of rank) { o.c.area -= o.area; o.c.h -= o.h * o.area; o.c.x -= o.x * o.area; o.c.z -= o.z * o.area; put(o.x, o.z, 0, o.w, o.d, o.h, o.a, 1 + (hash(o.x | 0, o.z | 0, 3) > .55)); }
+    for (const c of cells.values()) if (c.area > 500) { const s = Math.min(C * .92, Math.sqrt(c.area) * 1.12); put(c.x / c.area, c.z / c.area, 0, s, s, c.h / c.area * .92, c.a, 0); }
+    // country: the houses seen in the photograph, and the villages
+    const L = M.land.find(l => l.id === id); let lit = 0;
+    if (L) { const spot = (x, z, v) => { const k = mod(Math.floor(Z(z)), NZ) * NX + mod(Math.floor(X(x)), NX); if (M.town[k] < .5) { M.light[k] = Math.max(M.light[k], v); lit++; } }; for (const [x, z] of L.homes) if (hash(x | 0, z | 0, 1) > .45) spot(x, z, .5); for (const v of GEO[id].villages) for (let i = 0; i < v.n * 2; i++) { const a = i * 2.4, q = Math.sqrt((i + .5) / v.n / 2) * 170; spot(v.x + Math.cos(a) * q, v.z + Math.sin(a) * q, .9); } }
+    console.log(' ', id, list.b.length, 'buildings,', rank.length, 'towers, boxes so far', boxes.length / 8, 'lights in the country', lit);
+  }
+  for (let k = 0; k < N; k++) if (M.who[k] === 0 && M.town[k] > .05) M.light[k] = Math.max(M.light[k], M.town[k] * (hash(k, 3, 8) > .35 ? .25 + .6 * hash(k, 9, 2) : .06));
+  return Uint16Array.from(boxes, v => clamp(v, 0, 65535));
+}
+
+// ---- what the game loads to show the world beyond the present land: half as many points each way as the chart
+async function files(M, boxes) {
+  const n = NX / 2, m = NZ / 2, S = .5, sq = async (f, w, h, q) => { const D = Buffer.alloc(N * 3); for (let k = 0; k < N; k++) for (let e = 0; e < 3; e++) D[k * 3 + e] = Math.round(255 * enc(clamp(M.c[k * 5 + e], 0, .95))); await sharp(D, { raw: { width: NX, height: NZ, channels: 3 } }).resize(w, h, { fit: 'fill' }).webp({ quality: q, effort: 6 }).toFile(f); };
+  await sq('assets/world_c.webp', 2048, 2048, 74); await sq('assets/world_cs.webp', 1024, 1024, 74);
+  const D = Buffer.alloc(N * 3); for (let k = 0; k < N; k++) { D[k * 3] = 255 * clamp(M.c[k * 5 + 3]); D[k * 3 + 1] = 255 * clamp(M.c[k * 5 + 4]); D[k * 3 + 2] = 255 * clamp(M.light[k]); }
+  await sharp(D, { raw: { width: NX, height: NZ, channels: 3 } }).resize(n, m).webp({ quality: 82, effort: 6 }).toFile('assets/world_m.webp');
+  // heights in steps of half a metre as the error of a guess from three neighbours; water: how high it stands over the ground there, on dry ground how far below, in steps of 20 cm
+  const Q = new Int32Array(n * m), hi = Buffer.alloc(n * m), lo = Buffer.alloc(n * m), wet = Buffer.alloc(n * m), L = new Float32Array(N); L.set(M.w);
+  for (let r = 0; r < 12; r++) { const o = L.slice(); for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const k = j * NX + i; if (o[k] < -9e3) for (const e of [j * NX + mod(i + 1, NX), j * NX + mod(i - 1, NX), mod(j + 1, NZ) * NX + i, mod(j - 1, NZ) * NX + i]) if (o[e] > L[k]) L[k] = o[e]; } } // dry points near water know its level too
+  let deepest = 1e9; for (let k = 0; k < N; k++) deepest = Math.min(deepest, M.h[k]); deepest = Math.floor(deepest);
+  for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
+    const k = j * n + i, q = [0, 1, NX, NX + 1].map(e => j * 2 * NX + i * 2 + e), y = q.reduce((s, e) => s + M.h[e], 0) / 4, l = Math.max(...q.map(e => L[e]));
+    Q[k] = Math.round((y - deepest) / S); wet[k] = Math.round(clamp((l - y) / .2 + 100, 0, 255));
+    const p = !j ? i ? Q[k - 1] : 0 : !i ? Q[k - n] : Q[k - 1] + Q[k - n] - Q[k - n - 1], e = Q[k] - p, z = (e << 1 ^ e >> 31) & 65535; hi[k] = z >> 8; lo[k] = z & 255;
+  }
+  let head = JSON.stringify({ w: n, h: m, lo: deepest, step: S, boxes: boxes.length / 8, roof: Object.values(ROOF).flat() }); head = head.padEnd(Math.ceil((head.length + 4) / 4) * 4 - 4); const len = Buffer.alloc(4); len.writeUInt32LE(head.length);
+  fs.writeFileSync('assets/world.bin', zlib.deflateSync(Buffer.concat([len, Buffer.from(head), Buffer.from(boxes.buffer), hi, lo, wet]), { level: 9 }));
+  console.log(['world.bin', 'world_c.webp', 'world_cs.webp', 'world_m.webp', 'world.webp'].map(f => f + ' ' + (fs.statSync('assets/' + f).size / 1024 | 0) + ' KB').join(', '));
 }
 
 // ---- the chart, in the colours of the lands' charts: hills lit from the north-west, darker under trees, grey where it is bare, quiet water
@@ -277,4 +344,4 @@ async function chart(M) {
 
 const M = await build();
 await chart(M);
-void NC;
+await files(M, await cities(M));
