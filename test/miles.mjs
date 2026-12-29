@@ -1,5 +1,5 @@
 // node test/miles.mjs [words] [hanlu carillon ...]   every milestone of every city and hero: ids, words and ways of counting; then, in the running game, a vehicle of
-// each kind, every place inside the map, firm ground with a free view wherever somebody is set down, and nobody on foot where a car may go fast.
+// each kind, every place inside the map, firm ground that can be seen and a free view wherever somebody is set down, and nobody on foot where a car may go fast.
 // words: only the first part, without a browser (npm test does it)
 import { readFileSync } from 'node:fs';
 import { milesOf, GROUPS } from '../src/game/milestones.js'; import { EXTRA } from '../src/game/extra/index.js';
@@ -15,7 +15,7 @@ const KINDS = ['car', 'bus', 'tuk', 'metro', 'rail', 'boat', 'sail', 'ship', 'lo
 const CONTROLS = /\b(press|tap|click|buttons?|joystick|thumb|swipe|keyboard|mouse|trigger|gamepad|wasd|space ?bar|controls?)\b/i;
 // Small children play this. What would be dangerous for anybody else is told as something only this hero can do (ONLY), never as what somebody ordinary did for fun (KIN):
 // these conditions, these heights, and every jump into the water from more than 5 m
-const DARING = /^(roof|fast|leap|drop|low|fall|wall|swing|trick|launch|ledge|still|sail|coat|swoop)$/, HIGH = /^(m_top|m_dawn|m_night|m_cross|h_summit|c_top|v_summit|r_line|._find)$/;
+const DARING = /^(roof|fast|leap|drop|low|fall|wall|swing|trick|launch|ledge|still|sail|coat|swoop)$/, HIGH = /^(m_top|m_dawn|m_night|m_cross|h_summit|c_top|v_summit|r_line|s_axle|._find)$/;
 const ONLY = /\b(nobody (else|but|can|could|may|rides)|only (you|your|one)|exactly one|everybody (else|except|but)|except you|other people)\b/i;
 const KIN = /\b(cousins?|nephews?|nieces?|uncles?|aunts?|brothers?|sisters?|gran|grand\w+|child|children|kids?|boys?|girls?|friends?)\b/i;
 const deep = new Set(LANDS.flatMap(l => (EXTRA[l]?.DOINGS ?? []).filter(o => o.k === 'dive' && o.at[1] - o.pool[1] > 5).map(o => 'd_' + o.id)));
@@ -64,6 +64,14 @@ const { open, serve, loud, port } = await import('./browser.mjs'), srv = await s
 const look = async L => {
   const G = window.__game, S = G.S, C = G.col, [x0, z0, x1, z1] = G.here.edge, o = { kinds: 0, rides: [], out: [], fall: [], folk: [], fast: 0, n: 0 }, f = v => v.map(q => +q.toFixed(1)).join(' ');
   const wait = n => new Promise(r => { const k = () => n-- ? requestAnimationFrame(k) : r(); k(); }); await wait(30);
+  // how much deeper than a point the picture shows something behind it: read from the depth of that pixel. 0 for what is outside of the picture
+  const T = G.THREE, dot = new T.WebGLRenderTarget(1, 1, { type: T.FloatType }), px = new Float32Array(4), v = new T.Vector3(), u = { d: { value: null }, at: { value: new T.Vector2() } };
+  const sheet = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: u, depthTest: false, vertexShader: 'void main(){ gl_Position=vec4(position.xy,0.,1.); }',
+    fragmentShader: 'uniform sampler2D d; uniform vec2 at; void main(){ gl_FragColor=vec4(texture2D(d,at).r); }' })); sheet.frustumCulled = false;
+  const below = (x, y, z) => {
+    const { r, camera: c, G: seen } = G.P; v.set(x, y, z).project(c); if (Math.abs(v.x) > .98 || Math.abs(v.y) > .98) return 0;
+    u.d.value = seen.depthTexture; u.at.value.set(v.x / 2 + .5, v.y / 2 + .5); r.setRenderTarget(dot); r.render(sheet, c); r.readRenderTargetPixels(dot, 0, 0, 1, 1, px); r.setRenderTarget(null);
+    v.z = px[0] * 2 - 1; return y - v.unproject(c).y; };
   for (const k of new Set(L.flatMap(m => m.ride ?? m.near ?? []))) { o.kinds++; if (!G.rides.near(k, S.p.x, S.p.z)) o.rides.push(k); }
   // where people are on foot: along every block, and whoever has a place of their own
   const folk = [...G.walkers.spotsIn?.values() ?? []].flat().map(q => [q.x, q.z]);
@@ -81,9 +89,12 @@ const look = async L => {
     }
     const to = m.to ?? (m.when === 'done' ? [...m.at.slice(0, 3), 0] : null); if (!to) continue;
     // set down there: a moment later still there, dry, on both feet, with room around, and no wall in front of the nose
-    o.n++; const [x, y, z, a] = to; G.place([x, y, z], a); G.skip(1.6); await wait(1);
+    o.n++; const [x, y, z, a] = to; G.place([x, y, z], a); G.skip(1.6); await wait(4);
     const d = Math.hypot(S.p.x - x, S.p.z - z), h = S.feet - y, no = [];
     if (d > 2.5 || Math.abs(h) > 1.2) no.push(`went ${d.toFixed(1)} m away and ${h.toFixed(1)} m up`);
+    // what carries somebody can be wider than what is drawn: nobody may stand on air. The legs hide some of the eight points, and a ledge may end beside a foot
+    const air = [0, 1, 2, 3, 4, 5, 6, 7].filter(i => below(S.p.x + Math.sin(i * .785) * .35, S.feet, S.p.z + Math.cos(i * .785) * .35) > .45).length;
+    if (air > 3) no.push(`nothing drawn under the feet (${air} of 8)`);
     if (S.water) no.push('in the water'); if (!S.grounded) no.push('not on the ground'); if (!C.clear(S.p.x, S.feet, S.p.z, .35)) no.push('in a wall');
     const w = m.to && m.when !== 'done' && C.ray(x, y + 1.5, z, Math.sin(a), 0, Math.cos(a), 3, {}); if (w && w.p >= 0) no.push(`a wall ${w.t.toFixed(1)} m in front`);
     if (m.at && m.when !== 'done' && Math.hypot(S.p.x - m.at[0], S.feet - m.at[1], S.p.z - m.at[2]) >= m.at[3]) no.push('not in its circle');
@@ -91,7 +102,7 @@ const look = async L => {
   }
   return o;
 };
-await Promise.all((some.length ? some : LANDS).map(async id => {
+const city = async id => {
   const p = await b.newPage({ viewport: { width: 640, height: 360 } }), err = [];
   p.on('pageerror', e => err.push(e.message)); p.on('console', m => { if (loud(m) && !/404/.test(m.text())) err.push(m.text().slice(0, 300)); });
   await p.goto(`http://127.0.0.1:${port}/?test=1&${id === 'meridian' ? '' : 'land=' + id}`); await p.waitForFunction(() => window.__game?.ready, null, { timeout: 120000 });
@@ -101,5 +112,7 @@ await Promise.all((some.length ? some : LANDS).map(async id => {
   ok(id + ' firm ground and a free view wherever somebody is set down', !r.fall.length, r.fall.join('; ') || r.n + ' spots');
   ok(id + ' nobody on foot where a car may go fast', !r.folk.length, r.folk.join('; ') || r.fast + ' stretches of road');
   ok(id + ' no errors', !err.length, err.slice(0, 4).join(' | ')); await p.close();
-}));
+};
+// two at a time: all five would not fit into every memory
+const ids = some.length ? some : LANDS; await Promise.all([0, 1].map(async k => { for (const id of ids.filter((_, i) => i % 2 === k)) await city(id); }));
 await b.close(); srv.kill(); console.log(bad ? bad + ' problems' : 'no problems'); process.exit(bad ? 1 : 0);

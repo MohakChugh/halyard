@@ -15,7 +15,7 @@ export default {
   street(st, c, ground) { st.lamps.push(...c.more.lamps); st.trees.push(...c.more.trees); st.shrubs.push(...c.more.shrubs); for (const p of PLACES) p.street?.(st, c, ground); },
   dress(props, c) { for (const p of c.more.pieces) hang(props, p); },
   live(G) {
-    const l = PLACES.map(p => p.live?.(G)).filter(Boolean), view = new View(G.city.more.pieces), paths = Object.assign({}, ...l.map(p => p.paths)), run = Object.assign({}, ...l.map(p => p.run)), on = Object.assign({}, ...l.map(p => p.on));
+    const l = PLACES.map(p => p.live?.(G)).filter(Boolean), view = new View(G.city.more.pieces, G.props), paths = Object.assign({}, ...l.map(p => p.paths)), run = Object.assign({}, ...l.map(p => p.run)), on = Object.assign({}, ...l.map(p => p.on));
     return { paths, update(dt) { view.update(G.P.camera); for (const p of l) p.update?.(dt); }, run: (id, g) => run[id]?.(g), on: (id, n) => on[id]?.(n), dispose() { for (const p of l) p.dispose?.(); } };
   }
 };

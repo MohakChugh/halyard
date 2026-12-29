@@ -3,7 +3,7 @@
 import { clamp } from '../core/util.js';
 const put = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s) e.textContent = s; return e; };
 const pic = (d, w = 2.4) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
-const ICON = {
+export const ICON = {
   x: pic('M6 6l12 12M18 6 6 18'), tick: pic('M4.5 12.8l4.9 4.9L19.5 6.8', 3),
   call: pic('M5.2 3.6h3.4l1.7 4.6-2.3 1.8a12.4 12.4 0 0 0 6 6l1.8-2.3 4.6 1.7v3.4a1.7 1.7 0 0 1-1.9 1.7C10.6 19.8 4.2 13.4 3.5 5.5a1.7 1.7 0 0 1 1.7-1.9Z', 2) };
 // what answers a card: the words on the key, or the side of the D-pad
@@ -14,7 +14,7 @@ const dpad = a => `<svg viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h
 export const shut = m => m === 'touch' ? ICON.x : `<kbd>${m === 'pad' ? dpad('x') : KEY.x}</kbd>`;
 export class Notes {
   constructor(ui) {
-    this.G = ui.G; this.l = []; this.m = ''; const e = this.el = put('div'); e.id = 'notes'; ui.hud.after(e); let d = null;
+    this.G = ui.G; this.l = []; this.m = ''; this.gone = 0; const e = this.el = put('div'); e.id = 'notes'; ui.hud.after(e); let d = null;
     const on = (t, f) => e.addEventListener(t, f), slide = (c, x, y) => { c.e.style.transform = x || y ? `translate(${x}px,${y}px)` : ''; c.e.style.opacity = x || y ? 1 - clamp(Math.hypot(x, y) / 320, 0, .7) : ''; };
     on('pointerdown', q => {
       const c = this.l.find(c => c.e.contains(q.target)); if (!c || d) return; q.preventDefault(); d = { c, b: q.target.closest('[data-n]'), x: q.clientX, y: q.clientY, t: q.timeStamp, id: q.pointerId, dx: 0, dy: 0 };
@@ -24,7 +24,7 @@ export class Notes {
     const up = q => {
       if (!d || q.pointerId !== d.id) return; const { c, b, dx, dy, far } = d, ms = Math.max(1, q.timeStamp - d.t), w = Math.max(Math.abs(dx), -dy), side = Math.abs(dx) >= -dy; d.b?.classList.remove('hit'); d = null; c.held = false; c.e.classList.remove('drag');
       if (q.type === 'pointercancel') return slide(c, 0, 0); if (!far) { if (b) this.press(c, b.dataset.n); return; }
-      if (w > 60 || w > 22 && w / ms > .4) this.press(c, 'x', side ? Math.sign(dx) * 24 : 0, side ? 0 : -9); else slide(c, 0, 0); };
+      /* there is less room above it than beside it */ if (w > (side ? 50 : 30) || w > 16 && w / ms > .35) this.press(c, 'x', side ? Math.sign(dx) * 24 : 0, side ? 0 : -9); else slide(c, 0, 0); };
     on('pointerup', up); on('pointercancel', up);
   }
   // a card. who: the name on it; tag: a word beside it; text; sub: a small line below; icon: call or tick; yes, no: [the words on the button, what it does];
