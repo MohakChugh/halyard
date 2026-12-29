@@ -14,7 +14,7 @@ export class Drive {
   constructor(G) { this.G = G; this.v = null; this.left = []; this.o = {}; this.hit = {}; this.p = new V(); this.e = new Euler(0, 0, 0, 'YXZ'); this.q4 = new Quaternion(); this.k = 0; this.seen = {}; this.wash = 0; this.body = { p: new V(), v: new V(), h: 1, get feet() { return this.p.y - this.h; } };
     const d = this.door = { x: 0, y: 0, z: 0, r: 8, h: 1, text: '', when: () => { if (!this.free() || G.help.o?.pin) return false; const c = this.find(); if (!c) return false; const p = G.S.p; this.cand = c; d.x = p.x + 3.1; /* whatever else is in reach goes first */ d.y = p.y - H; d.z = p.z; d.text = SAY[c[2]] ?? SAY[c[0]]; return true; }, fn: () => this.enter(this.cand) }; G.world.act(d); }
   // how a vehicle moves, for as long as somebody has to do with it
-  state(kind, it) { return { kind, it, vx: 0, vy: 0, vz: 0, f: 0, sl: 0, gr: 0, st: 0, w: 0, cl: 0, thr: 0, air: false, wet: 0, eye: H, rev: 0, turn: 0 }; }
+  state(kind, it) { return { kind, it, vx: 0, vy: 0, vz: 0, f: 0, load: 0, sl: 0, gr: 0, st: 0, w: 0, cl: 0, thr: 0, air: false, wet: 0, eye: H, rev: 0, turn: 0 }; }
   // a car that only stands there: everybody drives round it, and whoever likes may take it
   park(c) { const it = this.G.traffic.enter({ ...c, ext: 1, out: 1, v: 0, brake: 0, turn: null, nxt: null }); this.left.push(this.state('car', it)); return it; }
   get on() { return !!this.v; } get kind() { return this.v?.kind; }

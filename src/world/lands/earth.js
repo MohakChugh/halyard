@@ -1,6 +1,6 @@
 // What the ground of a land looks like. Close up it is a scan of whatever lies there; seen from the air it is a scan that was itself taken from the air, 80 m of it in one picture;
 // on level ground lie the parcels of farmers; and where trees are too far away to be drawn one by one, the ground wears the woods as they look from above (tools/build-canopy.mjs).
-import { hash2, clamp } from '../../core/util.js'; import { SPAN, NM, NW } from './geo.js'; import { SAND } from '../../render/sand.js'; import { FARSEA } from '../../render/waves.js';
+import { hash2, clamp } from '../../core/util.js'; import { SPAN, NM, NW } from './geo.js'; import { SAND } from '../../render/sand.js'; import { FACE } from '../../render/waves.js';
 
 // the pictures, the same places in the row for every land: 0 grass, 1 floor of the woods, 2 dry grass, 3 sand, 4 loose stones, 5 rock close up, 6 steep ground from the air, 7 snow, 8 bark,
 // 9 open ground from the air where it is green, 10 woods from the air, 11 soil, 12 pebbles, 13 open ground where it is dry
@@ -80,7 +80,7 @@ export function farm(land, D, photo) {
 }
 
 // ---- the ground itself
-export const EARTH = WATER + 'uniform vec3 uSea; uniform float uDisc; uniform sampler2D tNoise;' + SWASH + VNG + PLOT + FARSEA + /* glsl */`
+export const EARTH = WATER + 'uniform vec3 uSea; uniform sampler2D tNoise;' + SWASH + VNG + PLOT + FACE + /* glsl */`
 #ifndef Q
 #define Q 1.0
 #endif
@@ -191,7 +191,8 @@ void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; if(d<3000.0){ bool gone=fa
   al=mix(al,mix(vec3(.035,.030,.012),vec3(.11,.085,.05),smoothstep(.4,.7,texture(tNoise,p/.37).b)),wr*.92); n+=vec3(.8,0,.8)*wr*(texture(tNoise,p/.5).rgb-.5); ro=mix(ro,.55,wr);
   ro=mix(ro,.07+.10*sw.z,film*(1.0-wr)); sp=mix(sp,.055,film); Ns=normalize(mix(Ns,N,film*.92)); al*=1.0-.25*film; }
  wet=sat(max(wet,damp*.9)); al*=mix(1.0,.52,wet*(1.0-damp)); ro=min(ro,mix(ro,.36,wet*.8)); al=min(al,vec3(.86));
- if(up<0.0&&d>1750.0){ float sh=farShadow(vec3(vP.x,wl,vP.z)),dep=-up; emit(vec4(farSea(vP,V,uSea.x*mix(1.0,3.0,smoothstep(5.0,22.0,dep)),uSea.y,tone(mix(uBack,al,exp(-uEat*dep*2.6)),sh),sh),.3),vec3(0,1,0),.2,vec2(0),0.0); return; } // water, too far away for a surface of its own
+ if(up<0.0&&d>1750.0){ vec3 P=vec3(vP.x,wl,vP.z); float sh=farShadow(P); vec3 c=tone(mix(uBack*(.5+texture(tNoise,p/2300.0).g),al,exp(uEat*up*2.6)),sh); // water, too far away for a surface of its own: no pictures of waves, only what they do to it
+  emit(vec4(seen(rough(p,d,uSea.x*mix(1.0,3.0,smoothstep(5.0,22.0,-up)),uSea.y),P,V,c,sh),.3),vec3(0,1,0),.2,vec2(0),0.0); return; }
  Surf s=surf(vP,Ns,V); s.alb=al; s.rough=clamp(ro,.12,1.0); s.ao=mix(1.0,sat(q.w*1.5+.1),.55*(1.0-.8*sd))*(1.0-.62*can); s.spec=mix(sp,.04,wet); s.trans=.16*turf*green+.30*f*smoothstep(uTree*.6,uTree,d);
  if(sn>.4&&d<60.0){ float w=exp2(ceil(log2(max(fp*1.4,.006)))); ivec2 c=ivec2(floor(p/w)); float a=ih(c),b=ih(c+71); // crystals that lie at the right angle flash in the sun
   s.emi=uSunCol*farShadow(vP)*smoothstep(.994,1.0,dot(normalize(Ns+1.6*(vec3(a,b,fract(a*57.3+b*13.7))-.5)),normalize(uSun+V)))*(sn-.4)*1.6*smoothstep(60.0,15.0,d); }
