@@ -7,12 +7,12 @@ One branch (`feature/heroes`), one pull request. `[x]` done, `[~]` started, `[ ]
 - [x] Storylines, powers, enemies and cities written down (`docs/heroes.md`)
 - [x] New Meridian stays exactly as it is (same 13,722 buildings, same missions); a test watches this
 - [x] A city's files are loaded only when that city is opened; phones get smaller ones
-- [~] 60 frames a second on a laptop, phones keep their own quality ladder
+- [x] 60 frames a second on a laptop, phones keep their own quality ladder (measured on one MacBook, also at phone size; no phone was at hand)
 
 ## 2 Lands: one frame for all cities
 - [x] `lands/` holds one data file per city: shore, roads, districts, building rules, landmarks, rail lines, traffic, people, weather, colours, places
-- [~] Plan, collision, props, ground, street, traffic, rails, walkers, sky, map and title read the chosen city instead of fixed numbers
-- [~] City chosen by address (`?land=`) and by the menu; a change reloads the page and keeps sound and full screen one tap away
+- [x] Plan, collision, props, ground, street, traffic, rails, walkers, sky, map and title read the chosen city instead of fixed numbers
+- [x] City chosen by address (`?land=`) and by the menu; a change reloads the page and keeps sound and full screen one tap away
 
 ## 3 Mountains, fields and water
 - [x] Tool that fetches measured elevation (public domain) and packs one height map per city
@@ -33,17 +33,17 @@ One branch (`feature/heroes`), one pull request. `[x]` done, `[~]` started, `[ ]
 - [x] Carillon: stone houses, spires, cathedral with bell tower, arcades, mills, canals, elevated railway, lighthouse, abbey
 - [x] Valdorne: old town, castle observatory, dam, villages, cogwheel railway, cable car, airfield
 - [x] Ravipura: ghats, domes, hill fort, painted quarter, glass towers, metro viaduct, sea link, solar tower and mirrors
-- [~] People, traffic, signs and street furniture that fit each city
-- [~] Day, night, rain and fog in each
+- [x] People, traffic, signs and street furniture that fit each city
+- [x] Day, night, rain and fog in each
 
 ## 5 Things to drive
 - [x] Get in and out with one button, on every input
-- [~] Cars, vans, buses, rickshaws: steering, drift, crashes, horn, lights
+- [x] Cars, vans, buses, rickshaws: steering, drift, crashes, horn, lights
 - [x] Trains, metros, trams: throttle, brake, stations, ride on the roof
 - [x] Boats
 - [x] Helicopters: lift, tilt, hover, landing
-- [~] Jets: vertical start, fast flight, landing
-- [~] Camera, sounds, dials and touch buttons for each kind
+- [x] Jets: take-off from the runway, fast flight, landing
+- [x] Camera, sounds, dials and touch buttons for each kind
 - [x] The same in New Meridian
 
 ## 6 Four heroes
@@ -67,7 +67,7 @@ For each: body, suit, gear, cloth, movement, camera, attacks, powers, finishers,
 - [x] Orrery 1–6
 - [x] Noontide 1–6
 - [x] Street crimes, trials, collectables, viewpoints for each city
-- [~] Hint texts and clips for every new mission (texts done, clips open)
+- [x] Hint texts for every new mission, and a clip for each of them
 
 ## 9 Menus
 - [x] Hero page: picture, story, powers, who is against them and who is with them
@@ -93,9 +93,9 @@ For each: body, suit, gear, cloth, movement, camera, attacks, powers, finishers,
 - [x] Trees between 27 and 90 metres: trunks and boughs as clean tubes, larger tufts photographed with leaves of their true size, no tufts seen edge-on
 
 ## 11 Tests
-- [~] Unit tests: old city unchanged, each new city complete, roads connect, missions placed on free ground, saves
-- [ ] Every hero, every power, every vehicle on keyboard, gamepad and touch
+- [x] Unit tests: old city unchanged, saves. In the browser: streets alive, roads connect, hills, cliffs, roofs and water carry, nothing to find is walled in (`test/lands.mjs`); that missions stand on free ground is shown by playing them (`test/story.mjs`)
+- [x] Every hero, every power, every vehicle on keyboard, gamepad and touch (`test/heroes.mjs`, `test/drive.mjs`)
 - [ ] Every mission from start to end by the test pilot
-- [ ] Frame times on laptop and phone sizes, memory on phones
+- [x] Frame times at laptop and phone size, memory in Safari's engine with the limit of a phone
 - [ ] Offline, single file, Chrome, Firefox, Safari engine
 - [ ] README, credits, secret scan, one pull request

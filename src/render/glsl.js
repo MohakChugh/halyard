@@ -7,7 +7,7 @@ export const U = {}; // every material references these same uniform objects, so
 export const u = (n, v) => (U[n] = { value: v });
 u('uTime', 0); u('uFrame', 0); u('uCam', new THREE.Vector3()); u('uVP', new THREE.Matrix4()); u('uPrevVP', new THREE.Matrix4()); u('uInvVP', new THREE.Matrix4()); u('uRep', new THREE.Matrix4()); /* this frame's clip space to last frame's */ u('uView', new THREE.Matrix4()); u('uProj', new THREE.Matrix4());
 u('uJit', new THREE.Vector4()); u('uRes', new THREE.Vector4()); u('uMip', new THREE.Vector2(0, 1)); /* textures are read as fine as the finished picture is, not as the smaller one it is gathered from */ u('uDt', 1 / 60); u('uStill', 0); // 1 while the world stands still: what was moving must not be drawn as if it still did
-u('uSun', new THREE.Vector3(0, 1, 0)); u('uSunCol', new THREE.Vector3(10, 9, 8)); u('uNight', 0); u('uHour', 12); u('uEcl', 0); u('uLit', 0); u('uWet', 0.25); u('uRain', 0); u('uHaze', 1); u('uFogCol', new THREE.Vector3());
+u('uSun', new THREE.Vector3(0, 1, 0)); u('uSunCol', new THREE.Vector3(10, 9, 8)); u('uNight', 0); u('uHour', 12); u('uEcl', 0); u('uLit', 0); u('uWet', 0.25); u('uRain', 0); u('uHaze', 1); u('uFog', new THREE.Vector3(0, 52, 9)); /* a bank of fog: how thick, how high, how soft on top */
 u('tShadow', null); u('uShM', [new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()]); u('uShR', [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()]);
 u('tHeight', null); u('tShH', null); u('tGI', null); u('tGIb', null); u('tNightL', null); u('uWorld', new THREE.Vector4(-1536, -3072, 4096, 6144)); u('uGIH', 420);
 u('tSky', null); u('tIrr', null); u('tEnv', null); u('tClouds', null); u('tClouds2', null); u('uCloudMix', 0); u('tPrevCol', null); u('tPrevDepth', null); u('tCol', null); u('tNor', null); u('tNoise', null); u('uHero', new THREE.Vector3()); u('uExposure', 1); u('uLawn', 0); /* how far from the camera lawns have blades */ u('uPow', 1); // uPow: 0 when the grid is down
@@ -23,7 +23,7 @@ export const HEAD = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler3D; precision highp sampler2DArray; precision highp samplerCube; precision highp usampler2D;
 #define PI 3.14159265359
 #define sat(x) clamp(x,0.0,1.0)
-uniform float uTime,uHour,uFrame,uStill,uNight,uEcl,uLit,uPow,uWet,uRain,uHaze,uGIH,uDt,uExposure,uCloudMix,uLawn; uniform vec3 uCam,uSun,uSunCol,uFogCol,uHero,uNite; uniform vec4 uBeam; uniform mat4 uVP,uPrevVP,uInvVP,uRep,uView,uProj; uniform vec4 uJit,uRes,uWorld; uniform vec2 uMip,uWind; uniform vec4 uCov; uniform vec3 uClA,uClB,uSunHi; uniform float uShade; uniform int uLampN; uniform vec4 uLampP[8]; uniform vec3 uLampC[8];
+uniform float uTime,uHour,uFrame,uStill,uNight,uEcl,uLit,uPow,uWet,uRain,uHaze,uGIH,uDt,uExposure,uCloudMix,uLawn; uniform vec3 uCam,uSun,uSunCol,uFog,uHero,uNite; uniform vec4 uBeam; uniform mat4 uVP,uPrevVP,uInvVP,uRep,uView,uProj; uniform vec4 uJit,uRes,uWorld; uniform vec2 uMip,uWind; uniform vec4 uCov; uniform vec3 uClA,uClB,uSunHi; uniform float uShade; uniform int uLampN; uniform vec4 uLampP[8]; uniform vec3 uLampC[8];
 #ifdef LAND
 uniform sampler2D tLS; uniform vec4 uLd,uCty; uniform vec3 uLA;
 vec2 ldM(vec2 p){ return 1.0-abs(mod((p-uLd.xy)/uLd.z,2.0)-1.0); } // past its edge the country goes on as in a mirror
@@ -39,9 +39,11 @@ float ign(vec2 p){ p+=5.588238*mod(uFrame,64.0); return fract(52.9829189*fract(d
 float vnoise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(hash12(i),hash12(i+vec2(1,0)),f.x),mix(hash12(i+vec2(0,1)),hash12(i+vec2(1,1)),f.x),f.y); }
 // how thick the clouds stand over a place (km): one field for the sky and for the shade on the ground
 float cover(vec2 w){ w+=.45*vec2(vnoise(w*.8+3.1),vnoise(w*.8+18.7)); return (vnoise(w*.31+11.3)*.40+vnoise(w*.83)*.38+vnoise(w*2.1+4.7)*.22-uCov.y)/.17; }
-float cloudShade(vec3 P){ if(uShade<=0.0) return 1.0; return 1.0-uShade*smoothstep(.10,.70,cover(P.xz*.001+uWind+uSun.xz*(2.0-P.y*.001)/uSun.y)); }
+float fogUp(float h){ float x=(h-uFog.y)/uFog.z; return uFog.z*(max(-x,0.0)+log(1.0+exp(-abs(x)))); } // metres of fog above a height
+float cloudShade(vec3 P){ float f=uFog.x>0.0?exp(-uFog.x*.45*fogUp(P.y)/max(uSun.y,.12)):1.0; if(uShade<=0.0) return f; return f-f*uShade*smoothstep(.10,.70,cover(P.xz*.001+uWind+uSun.xz*(2.0-P.y*.001)/uSun.y)); }
 float fbm(vec2 p){ return vnoise(p)*.5+vnoise(p*2.03+7.1)*.25+vnoise(p*4.1+3.3)*.125+vnoise(p*8.3+1.7)*.0625+.03; }
 float luma(vec3 c){ return dot(c,vec3(.2126,.7152,.0722)); }
+vec3 fogSun(){ return mix(vec3(luma(uSunCol)),uSunCol,.42)*uSun.y; } // light scattered many times loses the colour of a low sun
 vec3 unpackRGB(float p){ vec3 c=vec3(floor(p/65536.0),mod(floor(p/256.0),256.0),mod(p,256.0))/255.0; return c*c; }
 vec2 octE(vec3 n){ n/=abs(n.x)+abs(n.y)+abs(n.z); vec2 o=n.y>=0.0?n.xz:(1.0-abs(n.zx))*vec2(n.x>=0.0?1.0:-1.0,n.z>=0.0?1.0:-1.0); return o*.5+.5; }
 vec3 octD(vec2 e){ e=e*2.0-1.0; vec3 n=vec3(e.x,1.0-abs(e.x)-abs(e.y),e.y); if(n.y<0.0) n.xz=(1.0-abs(n.zx))*vec2(n.x>=0.0?1.0:-1.0,n.z>=0.0?1.0:-1.0); return normalize(n); }
@@ -110,6 +112,8 @@ void giAt(vec3 P,vec3 N,out float vis,out vec3 bounce){ vec3 q=P+N*5.0;
  }
 // cameras white-balance towards shade: pull skylight part-way to neutral
 vec3 irr(vec3 n){ vec3 c=textureLod(tIrr,octE(n)*(15.0/16.0)+.5/16.0,0.0).rgb; return mix(c,vec3(luma(c))*vec3(1.03,1.0,.96),.46)*mix(1.38,1.0,uNight); }
+// what is seen in a mirror that lies in the fog
+vec3 fogOn(float h,float up,vec3 c){ return uFog.x>0.0?mix(c,irr(vec3(0,1,0))/PI*.90+fogSun()*.17,1.0-exp(-uFog.x*fogUp(h)/max(up,.07))):c; }
 // near: how much of the lamplight is worked out lamp by lamp (street), so only what is left over of it comes from the map
 vec3 nightLight(vec3 P,vec3 N,float near){ if(uNight<.01) return vec3(0); GRID(P.xz) vec4 m=textureLod(tNightL,nightUV(P.xz+N.xz*2.5),0.0); vec3 e=m.rgb*(1.0-.86*near*sat(m.a/max(luma(m.rgb),1e-4)));
 #ifdef LAND

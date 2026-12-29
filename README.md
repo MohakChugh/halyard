@@ -28,7 +28,7 @@ Every hero can go to every city. A story plays at home: six missions each, and i
 | <img src="assets/pick_valdorne.webp" width="300" alt="Valdorne"> | **Valdorne** | An old town on a glacier lake with the high mountains all around: snow, rock walls, flower meadows, a mountain railway and a dam |
 | <img src="assets/pick_ravipura.webp" width="300" alt="Ravipura"> | **Ravipura** | Palace domes, painted streets full of auto-rickshaws and glass towers on a wide brown river. Past the mustard fields stand a hill fort and fourteen hundred mirrors around a tower of light |
 
-Around each of the four newer cities lie 14 by 14 kilometres of open land with mountains, woods, fields, rivers, coast, roads and railways, shaped after measured ground. Everywhere there are people and traffic, weather, a full day and night, street crimes that come and go, races with medals, masts that clear the map, 40 things to find, and photo mode.
+Around each of the four newer cities lie 14 by 14 kilometres of open land with mountains, woods, fields, rivers, coast, roads and railways, shaped after measured ground. Everywhere there are people and traffic, sun, rain and fog, a full day and night, street crimes that come and go, races with medals, masts that clear the map, 40 things to find, and photo mode.
 
 ## Things to drive
 
