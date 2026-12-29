@@ -8,7 +8,7 @@ export const T2 = PI * 2, V = { sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] -
   nrm: a => { const l = hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, mix: (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t], len: a => hypot(a[0], a[1], a[2]) };
 const { sub, add, cross, nrm, mix, dot, len } = V;
 // surfaces of craft/shade.js: true glass, ship's side, laid deck, cloth, rope, rubber, a lit window, metal skin, upholstery, lining of a cabin, ribbed steel, pictures and letters, bare metal, things in a lit cabin, lamps at the ends of a train, painted scales
-export const K = { pane: 40, hull: 56, deck: 57, cloth: 58, rope: 59, rubber: 45, port: 46, skin: 47, seat: 48, lining: 49, rib: 50, decal: 51, chrome: 52, room: 53, beam: 54, scale: 55, light: 60, coat: 63 };
+export const K = { pane: 40, hull: 56, deck: 57, cloth: 58, rope: 59, rubber: 45, port: 46, skin: 47, seat: 48, lining: 49, rib: 50, decal: 51, chrome: 52, room: 53, beam: 54, scale: 55, light: 39, coat: 63 };
 // a smooth line through points: seg pieces between two of them
 export const curve = (p, seg = 6, closed = false) => { const n = p.length, o = [], g = i => closed ? p[(i + n) % n] : p[max(0, min(n - 1, i))];
   for (let i = 0; i < (closed ? n : n - 1); i++) for (let j = 0; j < seg; j++) { const t = j / seg, a = g(i - 1), b = g(i), c = g(i + 1), d = g(i + 2);
@@ -95,7 +95,7 @@ export class Kit {
       n = nrm(n); if (flip) n = [-n[0], -n[1], -n[2]]; const p = P[j * w + i], q = uv(i / nu, j / nv, p); this.v(p, n, q[0], q[1]); }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = i0 + j * w + i, c = a + w; if (flip) { this.t(a, c, a + 1); this.t(a + 1, c, c + 1); } else { this.t(a, a + 1, c); this.t(a + 1, c + 1, c); } } return this; }
   // a box whose edges are cut and shaded round: 44 triangles, as many corners as a plain one. skip: faces left out (l r b t k f)
-  box(x0, y0, z0, x1, y1, z1, r = .012, skip = '') { if (x1 < x0) [x0, x1] = [x1, x0]; if (y1 < y0) [y0, y1] = [y1, y0]; if (z1 < z0) [z0, z1] = [z1, z0]; if (this.no(x1 - x0, y1 - y0, z1 - z0)) return this; r = this.far ? 0 : min(r, (x1 - x0) * .49, (y1 - y0) * .49, (z1 - z0) * .49);
+  box(x0, y0, z0, x1, y1, z1, r = .012, skip = '') { if (x1 < x0) [x0, x1] = [x1, x0]; if (y1 < y0) [y0, y1] = [y1, y0]; if (z1 < z0) [z0, z1] = [z1, z0]; if (this.no(x1 - x0, y1 - y0, z1 - z0)) return this; r = this.far || this.mid && this.fine < .5 ? 0 : min(r, (x1 - x0) * .49, (y1 - y0) * .49, (z1 - z0) * .49);
     const L = [x0, y0, z0], H = [x1, y1, z1], id = new Array(24), key = (ax, q) => ax * 8 + q[0] * 4 + q[1] * 2 + q[2];
     for (let ax = 0; ax < 3; ax++) for (const hi of [0, 1]) { if (skip.includes('lrbtkf'[ax * 2 + hi])) continue; const a = (ax + 1) % 3, e = (ax + 2) % 3, n = [0, 0, 0]; n[ax] = hi ? 1 : -1;
       const q = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([s, t]) => { const c = [0, 0, 0], p = [0, 0, 0]; c[ax] = hi; c[a] = s; c[e] = t; p[ax] = hi ? H[ax] : L[ax]; p[a] = s ? H[a] - r : L[a] + r; p[e] = t ? H[e] - r : L[e] + r; return id[key(ax, c)] = this.v(p, n, ax ? p[0] : p[2], ax === 1 ? p[2] : p[1]); });

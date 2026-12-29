@@ -1,8 +1,8 @@
 // Instanced prop renderer: one shader, per-type instance lists sorted into 64 m cells and refilled around the camera every frame.
 import * as THREE from 'three'; import { surface } from '../render/mats.js'; import { U } from '../render/glsl.js'; import { PREFABS, buildPrefab, PB, CARS } from './prefabs.js';
 import { hypot, sin, cos } from '../core/exact.js'; import { CARV, CARF, CARM } from './carshade.js'; import { SCANF } from './surfaces.js'; import { SAND } from '../render/sand.js'; import { RIGV, RIGF, PANE } from './craft/shade.js'; import { artSheet } from './craft/art.js';
-const WHEELED = /^(car_|bus|v_gondola$)/; // these get the shader that draws what is on and in a vehicle
-const RIGGED = /^(v_|longboat|matboat|rowboat|dragonboat|lorry|handcart|bus|car_(?!tuk))/; // and these the one for ships, trains and aircraft: craft/shade.js
+const WHEELED = /^(car_|bus)/; // these get the shader that draws what is on and in a vehicle
+const RIGGED = /^(v_|longboat|matboat|rowboat|dragonboat|lorry|handcart|bus|car_)/; // and these the one for ships, trains and aircraft: craft/shade.js
 const under = n => { const k = CARS[n.replace?.(/^car_/, '')]; return k ? [k.L / 2 - .12, k.W / 2 - .07] : n === 'bus' ? [5.9, 1.2] : null; }; // the ground it stands over
 const CS = 64; let X0 = -1728, Z0 = -3456, CW = 70, CH = 108, Y0 = -3, Y1 = 420; // the grid covers New Meridian; the four lands ask for a wider one before the first Props is made
 export const propGrid = (x = -1728, z = -3456, w = 70, h = 108, y0 = -3, y1 = 420) => { X0 = x; Z0 = z; CW = w; CH = h; Y0 = y0; Y1 = y1; };
@@ -50,7 +50,7 @@ vec3 place(){ vec3 p=(int(aK.w*255.0+.5)==24?hand(position):position)*iB; if(int
  if(part>15&&part<24){ /* wheels. aU: where the axle is, how high it lies. 16 rolls, 17 rolls and steers, 18 only steers, 19 stands still, 20 and 21 what one sees of the spokes when they fly, 22 and 23 the spokes themselves */
   float r=max(aU.y,.1),t=odo/r,o=dz/r; if(part>19&&(part<22)==(abs(o)<.30)) p=was=vec3(p.x,aU.yx);
   if(part<18||part>21){ vec2 q=was.yz,k=nn.yz; spin(q,k,aU.yx,t-o); was.yz=q; q=p.yz; k=nn.yz; spin(q,k,aU.yx,t); p.yz=q; nn.yz=k; }
-  if(part==17||part==18||part==21||part==23){ vec2 c=vec2(sign(position.x)*(aU.y>.41?.98:.78),aU.x); p.xz-=c; was.xz-=c; E.xz-=c; p=rot(p,st); was=rot(was,st); E=rot(E,-st); nn=rot(nn,st); p.xz+=c; was.xz+=c; E.xz+=c; } }
+  if(part==17||part==18||part==21||part==23){ vec2 c=vec2(sign(position.x)*(aU.y>.41?.98:aU.y<.26?0.0:.78),aU.x); p.xz-=c; was.xz-=c; E.xz-=c; p=rot(p,st); was=rot(was,st); E=rot(E,-st); nn=rot(nn,st); p.xz+=c; was.xz+=c; E.xz+=c; } }
  else { p=swing(p,ln); was=swing(was,ln); nn=swing(nn,ln); E=unswing(E,ln); }
 #else
  if(aN.w*aN.w>.001){ if(abs(aN.w)>.5){ /* a front wheel turns about its own upright */ vec2 c=vec2(abs(aN.w)<.53?0.0:sign(aN.w)*((abs(aN.w)-.55)/.45*.6+.6),aU.x); p.xz-=c; E.xz-=c; p=rot(p,st); E=rot(E,-st); nn=rot(nn,st); p.xz+=c; E.xz+=c; } } else { p=swing(p,ln); nn=swing(nn,ln); E=unswing(E,ln); }
@@ -95,7 +95,7 @@ RIGCODE#endif
 vec2 cell(float v,vec2 g,vec2 q){ float n=floor(v*g.x*g.y); return (vec2(mod(n,g.x),g.y-1.0-floor(n/g.x))+clamp(q,.004,.996))/g; }
 void main(){ GRID(vP.xz) bool gone=vF<.99&&ign(gl_FragCoord.xy+7.0)>vF;
 #ifdef MAINPASS
- { vec3 a=uHero-uCam,q=vP-uCam,n=normalize(vN); float e=dot(a,a),k=dot(q,a)/e,r=clamp(.13*sqrt(e),.5,1.4); gone=gone||k>0.0&&k<.9&&!(n.y>.8&&q.y-a.y*k<-.2&&abs(dot(a,n))<.45*length(a))&&ign(gl_FragCoord.xy+3.0)>smoothstep(r,r+.2,length(q-a*k)); } // posts and branches between the camera and the hero turn see-through; a floor one looks along, below that line, hides nobody
+ { vec3 a=uHero-uCam,q=vP-uCam,n=normalize(vN); float e=dot(a,a),k=dot(q,a)/e,r=clamp(.13*sqrt(e),.5,1.4); gone=gone||k>0.0&&k<.9&&!(n.y>.8&&(q.y-a.y*k<-.2&&abs(dot(a,n))<.45*length(a)||int(vK.w*255.0+.5)==2))&&ign(gl_FragCoord.xy+3.0)>smoothstep(r,r+.2,length(q-a*k)); } // posts and branches between the camera and the hero turn see-through; a floor one looks along, below that line, hides nobody, and whoever dives into a pond is under water
 #endif
  int m=int(vK.w*255.0+.5); vec3 N=normalize(vN),V=cameraPosition-vP; float dist=length(V); V/=dist; vec3 tint=unpackRGB(vI.x); if(m!=6&&!gl_FrontFacing) N=-N;
  Surf s=surf(vP,N,V); s.alb=vC.rgb*vC.rgb*mix(vec3(1),tint,m==12?0.0:vK.y); s.rough=vC.w; s.metal=vK.x; float v=vI.y,lit=uLit; vec4 nz=texture(tNoise,vL.xz*.31+vL.y*vec2(.23,.41)+v*7.0),nf=texture(tNoise,vL.xy*1.7+vL.z*.9); float clear=0.0,lens=0.0;
@@ -147,7 +147,7 @@ void main(){ GRID(vP.xz) bool gone=vF<.99&&ign(gl_FragCoord.xy+7.0)>vF;
  if(m>=64){ scan(m,tint,nz,nf,N,s); s.room=float(int(vK.z*255.0+.5)>>6)*.31; } /* the two bits above wear and moss: inside a room */
 #endif
 #ifdef RIG
- else if(m>39&&m<64) gear(m,tint,v,lit,nz,nf,N,s,clear,gone);
+ else if(m>38&&m<64) gear(m,tint,v,lit,nz,nf,N,s,clear,gone);
 #endif
 #ifdef CAR
 CARMAIN#endif
