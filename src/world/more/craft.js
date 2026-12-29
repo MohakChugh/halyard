@@ -91,6 +91,9 @@ export function boards(b, f, x0, z0, x1, z1, y, R, w = .17, h = .05) {
 // a flag, a washing line, the edge of an awning: cloth from the line p-q hanging or flying along d; u runs from 0 at the line to 1 at the free edge, which is what makes it move (kind cloth in props.js)
 export const cloth = (b, p, q, d, nu = 4, nv = 6, edge = null) => surf(b, (u, v) => { const e = edge ? edge(v) : 1; return [0, 1, 2].map(k => p[k] + (q[k] - p[k]) * v + d[k] * u * e); }, nu, nv);
 
+// a single leaf: from p along d, w wide to either side, folded along its middle
+export function leaf(b, p, d, w) { const l = sqrt(dot(d, d)), up = abs(d[1]) > l * .9 ? [1, 0, 0] : [0, 1, 0], s = unit(cross(up, d)), n = unit(cross(d, s)), m = p.map((v, i) => v + d[i] * .45 - n[i] * w * .35), t = p.map((v, i) => v + d[i]), e = k => p.map((v, i) => v + d[i] * .42 + s[i] * w * k); b.tri(p, e(1), t); b.tri(p, t, e(-1)); void m; return b; }
+
 // ---- letters on a grid of 5 x 7, each row one digit of base 32
 const FONT = { A: 'ehhvhhh', B: 'uhhuhhu', C: 'ehggghe', D: 'uhhhhhu', E: 'vgguggv', F: 'vgguggg', G: 'ehgnhhe', H: 'hhhvhhh', I: 'e44444e', J: '72222ic', K: 'hikokih', L: 'ggggggv', M: 'hrllhhh', N: 'hhpljhh', O: 'ehhhhhe', P: 'uhhuggg', Q: 'ehhhlid', R: 'uhhukih', S: 'fgge11u', T: 'v444444', U: 'hhhhhhe', V: 'hhhhha4', W: 'hhhllla', X: 'hha4ahh', Y: 'hha4444', Z: 'v1248gv',
   0: 'ehjlphe', 1: '4c4444e', 2: 'eh1248v', 3: 'v2421he', 4: '26aiv22', 5: 'vgu11he', 6: '68guhhe', 7: 'v124888', 8: 'ehhehhe', 9: 'ehhf12c', '.': '00000cc', ',': '0000c48', '!': '4444404', '?': 'eh12404', "'": '4480000', '-': '000v000', '&': '8kk8lid', ':': '0cc0cc0', '/': '0124880' };

@@ -35,11 +35,11 @@ export function market(k) {
       for (let i = 0; i < 7; i++) { const x = x0 + s * R.range(6, 54); k.who(x, DECK, z + R.range(-1, 1), R() * TAU, R.pick(['look', 'idle', 'point', 'behind', 'folded', 'phone', 'wave'])); }
     } });
   for (let i = 0; i < 8; i++) k.who(x0 + (i & 1 ? 1.4 : -1.4), DECK, z0 + 14 + i * 14, R() * TAU);
-  for (const [x, z, a] of [[-524, 1703, .3], [-388, 1704, -.2], [-520, 1742, 1.2], [-392, 1741, 1.7], [-486, 1741, .1]]) k.put('raftGarden', x, SEA, z, a), k.box(x, z, 4.6, 3.2, a, SEA - .3, SEA + .32);
+  for (const [x, z, a] of [[-524, 1703, .3], [-388, 1704, -.2], [-520, 1742, 1.2], [-374, 1737, 1.4], [-486, 1741, .1]]) k.put('raftGarden', x, SEA, z, a), k.box(x, z, 4.6, 3.2, a, SEA - .3, SEA + .32);
   // the boat nobody rows: far out at the end of the last raft
   const q = [-517.5, 1774]; k.put('boMat', q[0], SEA, q[1], .5, { tint: PAINT[4] }); k.box(q[0], q[1], 1.7, 6.6, .5, SEA - .3, SEA + .38); k.put('marketMast', q[0] + 1.4, SEA, q[1] - 2.6, 1.2, { s: .8 }); k.lamp(q[0], SEA + 2.6, q[1], .5, 10); for (let i = 0; i < 9; i++) k.put(i % 4 ? 'catSleep' : 'catSit', q[0] + sin(i * 2.4) * .5 + sin(.5) * (i - 4) * .5, SEA + (i % 4 ? .56 : .4), q[1] + cos(i * 2.4) * .3 + cos(.5) * (i - 4) * .5, i * 1.9, { tint: tone(['#d98a3a', '#e8e0d0', '#3a3634', '#a89a88', '#c8763a'][i % 5]) });
   // the Red Kettle
-  const [bx, bz] = BARGE; k.shape(barge, bx, SEA, bz, 46, [[95, bargeFar]]); k.put('gongH', bx - 14.4, SEA + 2.5, bz, 0);
+  const [bx, bz] = BARGE; k.shape(barge, bx, SEA, bz, 46, [[95, bargeFar]]); k.bells.push(['gong', 'gongDisc', bx - 14.4, SEA + 3.55, bz, PI / 2]);
   k.put('plankway', x0, SEA + 1.02, 1784.9, 0); k.ramp([x0, DECK, 1782.4], [x0, SEA + 1.03, 1787.4], 1.9, .4);
   const D = SEA + 1, box = (a, c, w, d, y0, y1) => k.box(bx + a, bz + c, w, d, 0, SEA + y0, SEA + y1); box(0, 0, 31.6, 11, -.6, 1); for (const s of [1, -1]) { k.ramp([bx + s * 15.6, SEA + 1, bz], [bx + s * 17.5, SEA + 2.6, bz], 7, 1); }
   box(0, 0, 27, 12, 4.75, 5.3); box(0, 0, 22.4, 7, 5.3, 8.5); box(0, .95, 7, .9, 1, 2.08); box(0, 2.9, 2.6, 1.8, 1, 3.4); k.disc(bx, bz, 3.9, SEA + 12.4, SEA + 20, 12); k.disc(bx, bz, 1.9, SEA + 20, SEA + 20.5, 10); for (const s of [1, -1]) { k.ramp([bx - s * 0, SEA + 8.3, bz + s * 5], [bx, SEA + 11.1, bz], 21, .8); }

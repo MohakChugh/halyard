@@ -1,6 +1,6 @@
 // Another land in place of the one that is open, while the page stays. What every land starts from is noted here once, and what one leaves behind is taken away again:
 // off the graphics chip, out of the scenes, out of the numbers all shaders share, and out of the few modules that remember where they are.
-import { EventDispatcher, Material, Mesh, RawShaderMaterial, Scene } from 'three'; import { U, DEF } from '../render/glsl.js'; import { home } from './here.js'; import { propGrid } from './props.js'; import { T } from '../game/tuning.js';
+import { EventDispatcher, Material, Mesh, RawShaderMaterial, Scene } from 'three'; import { U, DEF } from '../render/glsl.js'; import { home } from './here.js'; import { propGrid } from './props.js'; import { PREFABS } from './prefabs.js'; import { T } from '../game/tuning.js';
 // three.js listens for 'dispose' on everything it has given to the graphics chip: that is how all of it is found again, whoever made it
 const refs = new Set(), known = new WeakSet(), listen = EventDispatcher.prototype.addEventListener;
 EventDispatcher.prototype.addEventListener = function (type, f) {
@@ -28,8 +28,8 @@ const reach = (roots, r) => {
 const clone = v => Array.isArray(v) ? v.map(clone) : v?.clone?.() ?? v, back = (v, w) => Array.isArray(w) ? (w.forEach((x, i) => { v[i] = back(v[i], x); }), v) : w?.isTexture || !w?.copy ? w : v.copy(w);
 // called once, when everything that stays is there and nothing of a land is
 export function lands(G) {
-  const { P } = G, five = [P.scene, P.shadow, P.env, P.fx, P.over], first = live(), keys = new Set([...Object.keys(G), 'tune', 'pulse', 'cross', 'ahead', 'crossed', 'clips', 'crowd']), rules = { ...T };
-  const own = ['land', 'lamps', 'night', 'onShadowPass', 'eye', 'near', 'far'].map(k => [k, P[k]]), nums = ['uWorld', 'uLd', 'uCty', 'uLA', 'uSea', 'tLS', 'uGap', 'uGapK', 'uBow', 'uGrid', 'uPow', 'uLawn', 'uLampN'].map(k => [k, clone(U[k].value)]); /* what lands write into the numbers all shaders share. The rest is the sky's and the camera's */
+  const { P } = G, five = [P.scene, P.shadow, P.env, P.fx, P.over], first = live(), keys = new Set([...Object.keys(G), 'tune', 'pulse', 'cross', 'ahead', 'crossed', 'clips', 'crowd']), rules = { ...T }, shapes = { ...PREFABS };
+  const own = ['land', 'lamps', 'night', 'onShadowPass', 'eye', 'near', 'far'].map(k => [k, P[k]]), nums = ['uWorld', 'uLd', 'uCty', 'uLA', 'uSea', 'uSand', 'uPool', 'tLS', 'uGap', 'uGapK', 'uBow', 'uGrid', 'uPow', 'uLawn', 'uLampN'].map(k => [k, clone(U[k].value)]); /* what lands write into the numbers all shaders share. The rest is the sky's and the camera's */
   let old = [], both = false;
   // What was compiled once is never compiled again: Safari needs seconds for the shaders of a land. three.js forgets one as soon as nobody has it, so the last material that is thrown away with it stays, emptied
   const kept = new Set(), held = new Set(), { dispose } = Material.prototype;
@@ -48,6 +48,7 @@ export function lands(G) {
       for (const [k, v] of nums) U[k].value = back(U[k].value, v);
       for (const c of P.envCam.children) { c.far = 4000; c.updateProjectionMatrix(); }
       for (const k in rules) if (k !== 'gravity') T[k] = rules[k]; /* a cheat may have changed that one */
+      for (const k in PREFABS) if (!shapes[k]) delete PREFABS[k]; Object.assign(PREFABS, shapes); /* a shape that a land has made up for itself knows that land */
       home(); propGrid(); G.ui.map = null; G.input.onUnlock = null; P.r.renderLists.dispose(); P.cars.length = 0; P.hid = true;
       const stay = this.stay = reach([G, ...first], P.r);
       for (const o of live()) if (!stay.has(o) && !kept.has(o)) { if (!o.isMaterial) { o.dispose(); continue; } if (o.uniforms !== U) for (const k in o.uniforms) delete o.uniforms[k]; old.push(o); }
