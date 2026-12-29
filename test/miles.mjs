@@ -30,6 +30,7 @@ const wrong = m => {
   say(!CONTROLS.test([m.n, m.call, m.say, m.hide].join(' ')), 'speaks of controls'); say(!/\p{Extended_Pictographic}/u.test(JSON.stringify(m)), 'a picture in its words');
   say(m.ride || at || m.when, 'counts nothing');
   say(!m.ride || !at && !m.when && kinds(m.ride) && m.for > 0 !== m.air > 0, 'ride'); say(!m.near || kinds(m.near), 'near');
+  say(m.run === undefined || m.near === 'car' && at && Math.abs(m.run) >= 40 && Math.abs(m.run) <= 1000, 'run');
   say(!m.when || NAMES.has(m.when), 'condition ' + m.when); say(!at || list(at, 4) && at[3] > 0, 'at'); say(!to || list(to, 4, 5), 'to');
   // whoever is taken to a place has to be there, and every place can be reached that way. A thing to do is where it is, a hidden spot is found by oneself
   const d = at && to ? Math.hypot(to[0] - at[0], to[1] - at[1], to[2] - at[2]) : 0;
@@ -75,6 +76,8 @@ const look = async L => {
     u.d.value = seen.depthTexture; u.at.value.set(v.x / 2 + .5, v.y / 2 + .5); r.setRenderTarget(dot); r.render(sheet, c); r.readRenderTargetPixels(dot, 0, 0, 1, 1, px); r.setRenderTarget(null);
     v.z = px[0] * 2 - 1; return y - v.unproject(c).y; };
   for (const k of new Set(L.flatMap(m => m.ride ?? m.near ?? []))) { o.kinds++; if (!G.rides.near(k, S.p.x, S.p.z)) o.rides.push(k); }
+  // before every empty road a car waits
+  for (const m of L) if (m.near === 'car' && m.at && !G.rides.verge(m.at[0], m.at[2], m.run ?? 240)) o.rides.push('a car for ' + m.id);
   // where people are on foot: along every block, and whoever has a place of their own
   const folk = [...G.walkers.spotsIn?.values() ?? []].flat().map(q => [q.x, q.z]);
   for (const b of G.walkers.blocks) b.poly.forEach(([x, z], i, l) => { const [u, v] = l[(i + 1) % l.length]; folk.push([x, z], [(x + u) / 2, (z + v) / 2]); });
