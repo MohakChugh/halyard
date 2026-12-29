@@ -7,7 +7,7 @@ import { H } from '../hero/sim.js';
 import { here } from '../world/here.js';
 import { EXTRA } from './extra/index.js';
 import { LET, release } from './letgo.js';
-const { sin, cos, atan2, hypot, min, max, abs, sqrt, exp, round, PI } = Math, TAU = PI * 2, FALL = 23;
+const { sin, cos, atan2, hypot, min, max, abs, sqrt, exp, round, floor, PI } = Math, TAU = PI * 2, FALL = 23;
 const UP = { x: 0, y: 1, z: 0 }, P0 = { x: 0, y: 0, z: 0 }, P1 = { x: 0, y: 0, z: 0 };
 const far = d => d > 995 ? (d / 1000).toFixed(1) + ' km' : max(5, round(d / 5) * 5) + ' m';
 
@@ -57,7 +57,7 @@ const KIND = {
     Object.assign(c, { up, h, T: (up + sqrt(up * up + 2 * FALL * h)) / FALL, x0: c.x, y0: c.y, z0: c.z, tx: px + cos(a) * d, tz: pz + sin(a) * d, to: atan2(px - c.x, pz - c.z), flips: 0, want: 0, turn: 0 }); if (hypot(px - c.x, pz - c.z) < 2) c.to = c.yaw; c.bx = c.x; G.audio.play('jump', { v: .9 }); },
     move(D, c, dt) { if (c.out) return D.soak(c, dt); const { o } = c, { G } = D, I = G.input, [px, py, pz, r] = o.pool, t = min(c.t, c.T), k = t / c.T, n = sin(G.cam.yaw), m = cos(G.cam.yaw), v = max(3, r * .9) * dt;
       c.tx += (n * I.my - m * I.mx) * v; c.tz += (m * I.my + n * I.mx) * v; const dx = c.tx - px, dz = c.tz - pz, d = hypot(dx, dz), e = r * .9; if (d > e) { c.tx = px + dx / d * e; c.tz = pz + dz / d * e; }
-      if (I.pressed('trick') && c.want < c.flips + 2) c.want++; if (c.want > c.flips) { c.turn += dt * TAU / .52; if (c.turn >= TAU) { c.turn = 0; c.flips++; G.audio.play('whoosh', { v: .7, r: 1.3 }); } }
+      if ((I.pressed('trick') || I.pressed('jump') && c.t > .3) && c.want < c.flips + 2) c.want++; if (c.want > c.flips) { c.turn += dt * TAU / .52; if (c.turn >= TAU) { c.turn = 0; c.flips++; G.audio.play('whoosh', { v: .7, r: 1.3 }); } }
       const y = c.y0 + c.up * t - FALL / 2 * t * t; /* the camera sees where it goes */ G.S.cam.p = clamp(-atan2(y - py + 2, hypot(px - c.x, pz - c.z) + 8), -1.05, -.3); G.S.seat.clip = c.turn ? 'tuck' : c.t < .25 ? 'rise' : c.T - c.t < .55 ? 'arrow' : 'swan'; D.put(c, lerp(c.x0, c.tx, k), y, lerp(c.z0, c.tz, k), c.to, 2.75 * smooth(.12, .85, k) + c.turn, 0, dt, 1);
       G.fx.disc({ x: px, y: py + .2, z: pz }, r, UP, [.9, .7, .3], 1, .45); G.fx.disc({ x: c.tx, y: py + .25, z: c.tz }, .7 + (y - py) * .03, UP, [1.6, 1.5, 1.3], 3, 1); if (c.t >= c.T) D.splash(c); },
     end(D, c) { if (c.t < c.T) c.vy = min(c.vy, 0); } },
@@ -85,17 +85,18 @@ const KIND = {
 
   // sits down, and time passes quickly
   sit: { ask: 'Sit down', start(D, o) { const c = D.take(o, 'sit', { d: 5, h: .8, k: 0, p: -.06 }); c.held = D.G.sky.hold; c.run = 0; },
-    move(D, c, dt) { const { o } = c, { sky } = D.G; D.put(c, o.x, o.y + (o.high ?? .45) - .45, o.z, o.yaw ?? c.yaw0, 0, 0, dt); if (c.held || c.t < 1.5) return; sky.hold = true; c.run = damp(c.run, .4, .7, dt); sky.tod = (sky.tod + c.run * dt) % 24; if (c.t > 5) D.did(o); },
+    move(D, c, dt) { const { o } = c, { sky, cam, input: I } = D.G, go = hypot(I.mx, I.my) > .4; D.put(c, o.x, o.y + (o.high ?? .45) - .45, o.z, o.yaw ?? c.yaw0, 0, 0, dt); cam.yaw += .045 * smooth(4, 8, cam.idle) * dt; /* whoever was still walking when they sat down stays seated */ if (!go) { c.still = 1; c.go = 0; } else if (c.still && c.t > .8 && (c.go += dt) > .15) return D.leave('step');
+      if (c.held || c.t < 1.5) return; sky.hold = true; c.run = damp(c.run, .4, .7, dt); sky.tod = (sky.tod + c.run * dt) % 24; if (c.t > 5) D.did(o); },
     end(D, c) { D.G.sky.hold = c.held; } },
 
   // whatever the city has thought of itself. run may give back { update(dt) → true when it is over, stop() }
   own: { ask: 'Try it', may: D => !!D.G.more?.run, start(D, o) { const r = D.G.more.run(o.id, D.G); if (!r?.update) return D.did(o); D.owns(); D.mine = { o, r }; } }
 };
 
-const NO = ['', ''], PAD = { dive: [['trick', 'Trick'], NO, NO], look: [['attack', 'Look'], NO, NO], sit: [NO, NO, NO], ride: [NO, ['jump', 'Leap'], NO] };
+const NO = ['', ''], PAD = { dive: [['trick', 'Trick'], NO, NO], look: [['attack', 'Zoom'], NO, NO], sit: [NO, NO, NO], ride: [NO, ['jump', 'Leap'], NO] };
 
 export class Doings {
-  constructor(G) { this.G = G; this.list = []; this.secrets = []; this.loose = []; this.dyn = {}; this.cur = this.mine = null; this.t = this.k = 0; this.q4 = new Quaternion(); this.e = new Euler(0, 0, 0, 'YXZ'); const x = EXTRA[here.id]; for (const d of x?.DOINGS ?? []) this.add(d); for (const s of x?.SECRETS ?? []) this.hide(s); }
+  constructor(G) { this.G = G; this.list = []; this.secrets = []; this.loose = []; this.dyn = {}; this.cur = this.mine = null; this.t = this.k = this.flips = this.tr = 0; this.q4 = new Quaternion(); this.e = new Euler(0, 0, 0, 'YXZ'); const x = EXTRA[here.id]; for (const d of x?.DOINGS ?? []) this.add(d); for (const s of x?.SECRETS ?? []) this.hide(s); }
   // one more thing to do. What changes lives in this copy: the data of the city stays as it is
   add(d) { const K = KIND[d.k]; if (!K) return null; const [x, y, z] = d.at, o = { r: 2.6, ...d, x, y, z, press: 0, amp: 0, t0: -99, row: 0, last: -99, K }; this.list.push(o); this.G.world.dirty = true;
     if (K.start) o.un = this.G.world.act({ x, y, z, r: o.r, text: o.ask ?? (typeof K.ask === 'function' ? K.ask(o) : K.ask), when: () => this.may(o), fn: () => K.start(this, o) }); return o; }
@@ -104,6 +105,8 @@ export class Doings {
   // a story mission and a race have the hero for themselves
   may(o) { const { G } = this, c = G.quests.cur; return !this.cur && !G.wheel.on && !G.hop && (!c || c.def.free && c.id !== 'trial') && (!o?.K.may || o.K.may(this, o)); }
   get on() { return !!this.cur; }
+  // how loud it rubs: only slides do
+  get rub() { const c = this.cur; return c?.way ? smooth(2, 14, c.sp) * (c.o.pose === 'hang' ? .7 : 1.2) : 0; }
   // the hero stands on it (or a little above)
   over(o, up) { const S = this.G.S, h = S.feet - o.y; return h > -.8 && h < up && hypot(S.p.x - o.x, S.p.z - o.z) < o.r; }
   // a hand goes out to it
@@ -130,7 +133,7 @@ export class Doings {
     if (dt > 0) { const w = 1 - exp(-14 * dt); c.vx += ((x - c.x) / dt - c.vx) * w; c.vy += ((y - c.y) / dt - c.vy) * w; c.vz += ((z - c.z) / dt - c.vz) * w; } c.x = x; c.y = y; c.z = z; c.yaw = yaw; S.f.set(sin(yaw), 0, cos(yaw)); S.v.set(c.vx, c.vy, c.vz); this.q4.setFromEuler(this.e.set(pitch, yaw, roll));
     S.p.set(0, mid ? 0 : H, 0).applyQuaternion(this.q4); S.p.x += x; S.p.y += y + (mid ? H : 0); S.p.z += z; S.prev.copy(S.p); S.cam.yaw = yaw; }
   // one frame of it. Whoever wants out presses the same button again, or jumps
-  carry(dt) { const c = this.cur, { G } = this, I = G.input; c.t += dt; if (G.over || G.cineOn || G.S.locked || G.combat.hp <= 0) return this.leave('step'); c.k.move(this, c, dt); if (this.cur !== c || c.out || c.t < .3) return; if (I.pressed('jump') && !c.k.eye) this.leave('leap'); else if (c.k === KIND.dive && I.pressed('swing')) this.leave('run'); }
+  carry(dt) { const c = this.cur, { G } = this, I = G.input; c.t += dt; if (G.over || G.cineOn || G.S.locked || G.combat.hp <= 0) return this.leave('step'); c.k.move(this, c, dt); if (this.cur !== c || c.out || c.t < .3) return; if (c.k === KIND.dive) { if (I.pressed('swing') || I.pressed('zip') || I.pressed('sail')) this.leave('run'); } else if (I.pressed('jump') && !c.k.eye) this.leave('leap'); }
   // gives the hero back. step: onto the ground close by, if there is some. leap: away with the speed of the thing. run: goes on with that speed
   leave(how = 'step', over) { const c = this.cur, { G } = this, { S, view } = G; if (!c) return; this.cur = null; c.k.end?.(this, c, how); if (c.on) G.more?.on?.(c.o.id, 0); S.seat = S.cam = null; view.m.setVisible(true); view.m.first = true; view.key = ''; G.ui.ask(null);
     const s = c.spot ?? (how === 'step' ? over && c.o.to || this.ground(c) : null); S.reset(...(s ?? [c.x, c.y + .05, c.z])); S.f.set(sin(c.yaw), 0, cos(c.yaw)); if (s) return S.set('ground'); S.v.set(c.vx, how === 'run' ? c.vy : max(0, c.vy) + (how === 'leap' ? 8.5 : 0), c.vz); S.jumped = how !== 'run'; S.airT = .2; if (how === 'leap') G.audio.play('jump', { v: .7 }); }
@@ -148,14 +151,14 @@ export class Doings {
     if (!c.up2) { c.up2 = 1; if (!o.hay) this.G.fx.splash({ x: c.x, y: py + .1, z: c.z }, 7); this.G.audio.play('jump', { v: .6 }); } const k = min(1, (t - U) / .85); S.seat.clip = k < .75 ? 'tuck' : 'land'; this.put(c, lerp(c.fx, s[0], k), lerp(py - .4, s[1], k) + sin(PI * k) * 1.9, lerp(c.fz, s[2], k), atan2(s[0] - c.fx, s[2] - c.fz), (k < .7 ? k / .7 : 1) * TAU, 0, dt, 1);
     if (k >= 1) { this.leave('step'); this.G.audio.play('land', { v: .4 }); } }
   // rising air can be seen: long streaks that climb, and a leaf now and then
-  draught(o, near, up, dt) { const { G } = this, n = near < 90 ? 16 : 9, a = smooth(260, 160, near) * lerp(.8, .22, U.uNight.value); for (let i = 0; i < n; i++) { const u = (i * .618) % 1, l = 5 + u * 6, h = (this.t * up * (.8 + u * .5) + i * 37.7) % (o.h + l), b = i * 2.4 + this.t * .22, d = o.r * (.25 + .7 * ((i * .382) % 1)), y0 = max(0, h - l), y1 = min(o.h, h); if (y1 - y0 < .3) continue; const w = b + (y1 - y0) * .02; P0.x = o.x + cos(b) * d; P0.y = o.y + y0; P0.z = o.z + sin(b) * d; P1.x = o.x + cos(w) * d; P1.y = o.y + y1; P1.z = o.z + sin(w) * d; G.fx.ray(P0, P1, .06, [.75, .85, .95], 3, a); }
+  draught(o, near, up, dt) { const { G } = this, n = near < 90 ? 24 : 12, a = smooth(260, 160, near) * lerp(1.7, .24, U.uNight.value); for (let i = 0; i < n; i++) { const u = (i * .618) % 1, l = 5 + u * 6, h = (this.t * up * (.8 + u * .5) + i * 37.7) % (o.h + l), b = i * 2.4 + this.t * .22, d = o.r * (.25 + .7 * ((i * .382) % 1)), y0 = max(0, h - l), y1 = min(o.h, h); if (y1 - y0 < .3) continue; const w = b + (y1 - y0) * .02; P0.x = o.x + cos(b) * d; P0.y = o.y + y0; P0.z = o.z + sin(b) * d; P1.x = o.x + cos(w) * d; P1.y = o.y + y1; P1.z = o.z + sin(w) * d; G.fx.ray(P0, P1, .09, [.75, .85, .95], 3, a); }
     if (near < 70 && G.R() < dt * 4) { const b = G.R() * TAU, d = o.r * sqrt(G.R()); G.fx.add(3, o.x + cos(b) * d, o.y + G.R() * o.h * .3, o.z + sin(b) * d, -sin(b) * 2, up * .8, cos(b) * 2, .04 + G.R() * .04, 3 + G.R() * 2, [[.6, .30, .08], [.55, .42, .12], [.32, .38, .12]][G.R() * 3 | 0], 1, { g: 0, dr: .05, sp: 5 }); } }
   // dry ground round a pool, on the side they came from first
   edge(c) { const { col } = this.G, [px, py, pz, r] = c.o.pool, a0 = atan2(c.z0 - pz, c.x0 - px); for (let i = 0; i < 24; i++) { const a = a0 + (i & 1 ? -1 : 1) * (i + 1 >> 1) * TAU / 24; for (let d = r + .8; d < r + 7; d += .8) { const x = px + cos(a) * d, z = pz + sin(a) * d, y = col.floor(x, z, py + 2.4).y; if (y > py - .3 && col.deep({ x, y: y + H, z }, y) === null && col.clear(x, y, z)) return [x, y, z]; } } return c.o.to ?? [c.x0, c.y0, c.z0]; }
   // somebody who jumped into a pool without asking: true, and no lecture about cold water
   wet() { const S = this.G.S; if (this.cur) return true; for (const o of this.list) if (o.k === 'dive' && !o.hay && hypot(S.p.x - o.pool[0], S.p.z - o.pool[2]) < o.pool[3] + 1.5) return this.fell(o, -S.v.y); return false; }
-  fell(o, v) { const S = this.G.S, h = v * v / (2 * FALL), n = this.flips; if (h < 5) { const { x, z } = S.p, c = this.take(o, 'tuck', { d: 6.5, h: 1.6, k: 0, p: -.3 }); Object.assign(c, { out: 1, w: 0, to: c.yaw, x0: x, y0: o.pool[1], z0: z }); c.spot = this.edge(c); this.soaked(o, c, 6); return true; }
-    const c = this.take(o, 'arrow', { d: 6.5, h: 1.6, k: 0, p: -.3 }); Object.assign(c, { h, T: 0, flips: n, turn: 0, to: c.yaw, x0: c.x, y0: o.pool[1], z0: c.z }); this.splash(c); return true; }
+  fell(o, v) { const { S, view } = this.G, h = v * v / (2 * FALL), n = this.flips, turn = view.flip && view.flip.t < .85 ? 1 : 0; if (h < 5) { const { x, z } = S.p, c = this.take(o, 'tuck', { d: 6.5, h: 1.6, k: 0, p: -.3 }); Object.assign(c, { out: 1, w: 0, to: c.yaw, x0: x, y0: o.pool[1], z0: z }); c.spot = this.edge(c); this.soaked(o, c, 6); return true; }
+    const c = this.take(o, 'arrow', { d: 6.5, h: 1.6, k: 0, p: -.3 }); Object.assign(c, { h, T: 0, flips: max(0, n - turn), turn, to: c.yaw, x0: c.x, y0: o.pool[1], z0: c.z }); this.splash(c); return true; }
 
   // ---- telescope: a round view, and the name of what it rests on
   glass(on) { let e = this.el; if (!e) { e = this.el = document.createElement('div'); e.id = 'scope'; e.innerHTML = '<b></b><span></span>'; document.querySelector('#hud').prepend(e); } e.classList.toggle('on', !!on); if (on) e.firstChild.textContent = e.lastChild.textContent = ''; }
@@ -166,18 +169,20 @@ export class Doings {
   // ---- hidden places
   find(s) { const { G } = this, d = G.save.d.seen, k = 's_' + s.id; d[k] = 1; G.save.put(); G.world.dirty = true; G.audio.sting('secret'); const p = G.S.p; G.fx.wave({ x: p.x, y: G.S.feet + .1, z: p.z }, .5, 9, 1.4, [1, .82, .45], UP); for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; G.fx.add(4, p.x + cos(a) * 1.6, p.y - .6 + G.R(), p.z + sin(a) * 1.6, cos(a) * .4, 1 + G.R() * 1.6, sin(a) * .4, .05 + G.R() * .05, 1.4 + G.R(), [1.6, 1.1, .5], .9, { g: -.4, dr: .6 }); } this.say(s.n, s.say ?? '', 'Hidden place', 9000); G.explore.mark(k); G.more?.on?.(s.id, 1); }
   // ---- for the map: what is known, and hidden places once they are found
-  get mapinfo() { const { G } = this, d = G.save.d.seen, all = G.roam, l = []; for (const o of this.list) { const v = d['d_' + o.id] ?? 0; if (v || all || G.save.d.mast[here.place(o.x, o.z)]) l.push({ id: 'do_' + o.id, icon: 'do', x: o.x, y: o.y, z: o.z, up: 1.8, name: o.n, sub: v > 1 ? 'Done, and still there' : o.un ? '' : '', range: 60, dim: v > 1 }); }
+  get mapinfo() { const { G } = this, d = G.save.d.seen, l = []; for (const o of this.list) { const v = d['d_' + o.id] ?? 0; if (v || G.world.lit(here.place(o.x, o.z))) l.push({ id: 'do_' + o.id, icon: 'do', x: o.x, y: o.y, z: o.z, up: 1.8, name: o.n, sub: v > 1 ? 'Done, and still there' : 'Something to do', range: 60, dim: v > 1 }); }
     for (const s of this.secrets) if (d['s_' + s.id]) l.push({ id: 'se_' + s.id, icon: 'secret', x: s.x, y: s.y, z: s.z, up: 1.8, name: s.n, sub: 'Hidden place', range: 0, dim: true }); return l; }
 
   // ---- what the hero did this step. True: the rest of the game need not hear of it
-  hear(e) { if (e.type === 'jump' || e.type === 'attach') this.flips = 0; if (e.type !== 'land' || this.cur) return false; for (const o of this.list) { if (o.k === 'spring' && this.over(o, 1.2)) { o.hit = 1; return true; } if (o.k === 'dive' && o.hay && e.v > 12 && abs(this.G.S.feet - o.pool[1]) < 2 && hypot(this.G.S.p.x - o.pool[0], this.G.S.p.z - o.pool[2]) < o.pool[3]) return this.fell(o, e.v); } return false; }
+  hear(e) { if (e.type !== 'land' || this.cur) return false; for (const o of this.list) { if (o.k === 'spring' && this.over(o, 1.2)) { o.hit = 1; return true; } if (o.k === 'dive' && o.hay && e.v > 12 && abs(this.G.S.feet - o.pool[1]) < 2 && hypot(this.G.S.p.x - o.pool[0], this.G.S.p.z - o.pool[2]) < o.pool[3]) return this.fell(o, e.v); } return false; }
   // the three buttons under the right thumb: [what it presses, its name]
   get pads() { const k = this.cur?.k; return PAD[k === KIND.dive ? 'dive' : k === KIND.look ? 'look' : k === KIND.sit ? 'sit' : 'ride']; }
   // the camera at the eyepiece: true while it is there
   eye(dt, cam) { const c = this.cur; if (!c?.k.eye) return false; c.k.eye(this, c, dt, cam); return true; }
   // the words on the button while something is going on. The press is answered here, or the same one would start it all over again
-  ask() { const { G } = this, c = this.cur, I = G.input, { ui } = G; if (G.over || G.S.locked || c.out) return ui.ask(null); if (c.k === KIND.dive) return ui.ask(I.label('trick'), 'Flip', 0, 'trick'); if (c.t > .4 && I.pressed('use')) return this.leave('step'); ui.ask(c.t > .5 ? I.label('use') : null, c.k === KIND.sit ? 'Stand up' : c.k === KIND.look ? 'Step back' : c.k === KIND.slide ? 'Let go' : 'Get off', 0, 'use'); }
-  update(dt) { const { G } = this, S = G.S, busy = G.cineOn || G.over || G.hop || G.mode !== 'play'; this.t += dt; if (S.trick && S.trick !== this.tr) this.flips = (this.flips ?? 0) + 1; this.tr = S.trick;
+  ask() { const { G } = this, c = this.cur, I = G.input, { ui } = G; if (G.over || G.S.locked || c.out) return ui.ask(null); const dive = c.k === KIND.dive, sit = c.k === KIND.sit, thumb = I.mode === 'touch'; if (!dive && c.t > .4 && I.pressed('use')) return this.leave('step'); if (hypot(I.mx, I.my) > .3) c.told = c.t + 4;
+    /* Explore names no keys, and nobody needs the same words for a whole ride: under a thumb these are buttons */ if (!thumb && (G.roam || !dive && !sit && c.t > max(7, c.told ?? 0))) return ui.ask(null); if (dive) return ui.ask(I.label('trick'), 'Flip', 0, 'trick'); const m = floor(G.sky.tod * 6) * 10;
+    ui.ask(c.t > .5 ? I.label('use') : null, sit ? `Stand up  ·  ${m / 60 | 0}:${String(m % 60).padStart(2, '0')}` : c.k === KIND.look ? 'Step back' : c.k === KIND.slide ? 'Let go' : 'Get off', 0, 'use'); }
+  update(dt) { const { G } = this, S = G.S, busy = G.cineOn || G.over || G.hop || G.mode !== 'play'; this.t += dt; if (S.state !== 'air') this.flips = 0; else if (G.n.trick > this.tr) this.flips += G.view.flip?.turns ?? 1; this.tr = G.n.trick;
     if (!busy) for (const o of this.list) o.K.tick?.(this, o, dt); const m = this.mine; if (m && m.r.update(dt)) { this.mine = null; this.did(m.o); }
     if (!busy && ++this.k % 8 === 0) { const p = S.p; for (const s of this.secrets) if (!G.save.d.seen['s_' + s.id] && hypot(p.x - s.x, p.z - s.z) < (s.r ?? 5) && abs(S.feet - s.y) < max(3.5, s.r ?? 5)) { this.find(s); break; } for (const o of this.list) if (hypot(p.x - o.x, p.z - o.z) < 30 && abs(S.feet - o.y) < 14) this.know(o, 1); }
     LET.update(this, dt); }

@@ -578,7 +578,7 @@ const HERO = {
 };
 
 // what the city's own file adds: places, hidden spots and things to do
-const extra = land => { const E = EXTRA[land] ?? {}, of = (l, k, g, f) => (l ?? []).map(o => ({ id: k + o.id, g, n: o.n, call: o.call, at: o.at?.length > 3 ? o.at : [...o.at, o.r ?? 12], to: o.to, ...f(o) }));
+const extra = land => { const E = EXTRA[land] ?? {}, of = (l, k, g, f) => (l ?? []).map(o => ({ id: k + o.id, g, n: o.n, call: o.call, at: o.at?.length > 3 ? o.at : [...o.at, o.r ?? 12], to: o.k === 'look' ? o.from : o.to /* where a telescope points is no place to stand */, ...f(o) }));
   return [...of(E.PLACES, 'p_', 'see', () => ({})), ...of(E.DOINGS, 'd_', 'do', () => ({ when: 'done' })), ...of(E.SECRETS, 's_', 'find', o => ({ hide: o.hint, say: o.say }))]; };
 const lists = {};
 // everything there is for this hero in this city, in the order of the page
