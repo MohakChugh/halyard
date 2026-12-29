@@ -222,7 +222,7 @@ export class Kit {
     for (const t of this.trees) st.trees.push(t);
     for (const s of this.shrubs) st.shrubs.push(s);
   }
-  dress(props) { this.big = []; for (const [fn, x, y, z, r, less = []] of this.shapes) [[0, fn], ...less].forEach(([near, f], i) => { if (!f) return; /* nothing is seen of it from there */ const far = less[i]?.[0] ?? 1e6, o = props.fixed(f, x, y, z, r, 0, 0, near, far); if (less.length) this.big.push([o, x, y, z, near * .88, far * 1.01]); }); }
+  dress(props) { this.big = []; for (const [fn, x, y, z, r, less = []] of this.shapes) [[0, fn], ...less].forEach(([near, f], i) => { if (!f) return; /* nothing is seen of it from there */ const far = less[i]?.[0] ?? 1e6, o = props.fixed(f, x, y, z, r, 0, 0, { near, far }); if (less.length) this.big.push([o, x, y, z, near * .88, far * 1.01]); }); }
   // every frame: of a thing with several versions only the one that is seen is drawn
   see(c) { for (const [o, x, y, z, a, b] of this.big) { const d = hypot(c.x - x, c.y - y, c.z - z); o.visible = o.twin.visible = d >= a && d < b; } }
   // takes away what the streets had put where something of ours stands now: small props and planted trees within r of (x, z). A lamp stays in its list, without a size: the lamps know their number
