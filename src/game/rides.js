@@ -5,10 +5,10 @@ const { sin, cos, atan2, hypot, abs, min, max, floor, ceil, PI } = Math;
 // what the legend of the map calls each kind
 export const KINDS = {
   car: 'Cars', bus: 'Buses', tuk: 'Rickshaws', metro: 'Metros', rail: 'Trains', boat: 'Speedboats', sail: 'Sailing boats', ship: 'Ferries and ships',
-  longboat: 'Longboats', matboat: 'Covered boats', heli: 'Helicopters', jet: 'Jets', airliner: 'Airliners', cabin: 'Cable cars' };
+  longboat: 'Longboats', matboat: 'Covered boats', dragonboat: 'Dragon boats', heli: 'Helicopters', jet: 'Jets', airliner: 'Airliners', cabin: 'Cable cars' };
 const SHIP = { ferry: 'Ferry', tug: 'Tug', barge: 'Barge', cargo: 'Cargo ship' };
 const NAME = {
-  ...SHIP, boat: 'Speedboat', sail: 'Sailing boat', longboat: 'Longboat', matboat: 'Covered boat', heli: 'Helicopter', jet: 'Jet', airliner: 'Airliner', gondola: 'Cable car',
+  ...SHIP, boat: 'Speedboat', sail: 'Sailing boat', longboat: 'Longboat', matboat: 'Covered boat', dragonboat: 'Dragon boat', heli: 'Helicopter', jet: 'Jet', airliner: 'Airliner', gondola: 'Cable car',
   bus: 'City bus', tuk: 'Rickshaw', taxi: 'Taxi', sedan: 'Car', hatch: 'Small car', suv: 'Big car', coupe: 'Sports car', van: 'Van', truck: 'Truck' };
 // a car at the kerb is known by its size only: there are no two alike
 const typeOf = it => it.e ? Object.keys(SPEC).find(k => abs(hypot(SPEC[k].l, SPEC[k].w) - it.r) < .002) ?? 'sedan' : it.type ?? it.p;

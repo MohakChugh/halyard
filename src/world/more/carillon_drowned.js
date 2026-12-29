@@ -1,6 +1,6 @@
 // The Drowned Belfry: when the lake came, the village moved up the hill and forgot its bell. The tower still stands in the water, a causeway leads to it, and some chimneys look out beside it.
 // Measured from the middle of the tower, y = 0 is the lake, +z looks along the causeway to the shore.
-import { ashlar, blockAt, brick, cloth, dark, frame, glow, hemp, hood, iron, lantern, large, lerp, mix, oak, pipe, plank, puddle, ring, rng, rubble, rust, shape, skin, slab, slate, text, wall, wallSolid, washing } from './carillon_kit.js';
+import { cob, ashlar, blockAt, brick, cloth, dark, frame, glow, hemp, hood, iron, lantern, large, lerp, mix, oak, pipe, plank, puddle, ring, rng, rubble, rust, shape, skin, slab, slate, text, wall, wallSolid, washing } from './carillon_kit.js';
 import { PREFABS } from '../prefabs.js';
 import { leaves } from './carillon_prefabs.js';
 const { sin, cos, PI, hypot, min, abs, atan2 } = Math, T = PI * 2;
@@ -46,7 +46,7 @@ const bell = (b, q) => { dark(b, 0x57493c); b.box(-.22, -.2, -1.2, .22, .22, 1.2
 
 // six metres of causeway
 const pier = (b, q) => { const R = rng(21); if (!q) { slab(b, 0x9c9587, { moss: .4, wear: 1 }); b.box(-1.75, -2, -3, 1.75, WAY, 3, 'bfk'); return; }
-  for (const s of [1, -1]) { let z = -3; while (z < 2.95) { const l = min(3 - z, .7 + R() * .8); rubble(b, [0x9a9384, 0x8c8678, 0xa49c8c][R() * 3 | 0], { moss: .4, wear: 1, seed: z * 3 | 0 }); b.box(s > 0 ? 1.28 : -1.78 - R() * .05, -1.6, z + .01, s > 0 ? 1.78 + R() * .05 : -1.28, WAY + .06 + R() * .03, z + l - .01, 'b'); z += l; } }
+  for (const s of [1, -1]) { let z = -3; while (z < 2.95) { const l = min(3 - z, .7 + R() * .8); cob(b, [0x9a9384, 0x8c8678, 0xa49c8c][R() * 3 | 0], { moss: .4, wear: 1, seed: z * 3 | 0 }); b.box(s > 0 ? 1.28 : -1.78 - R() * .05, -1.6, z + .01, s > 0 ? 1.78 + R() * .05 : -1.28, WAY + .06 + R() * .03, z + l - .01, 'b'); z += l; } }
   for (let i = 0; i < 3; i++) { let z = -3; while (z < 2.98) { const l = min(3 - z, .7 + R() * .7), x = -1.27 + i * .85; slab(b, [0xa49d8e, 0x979184, 0xaea798, 0x8d877a][R() * 4 | 0], { moss: .14, wear: 1, seed: R() * 9 | 0 }); const t = WAY + (R() - .5) * .025; b.box(x + .01, .2, z + .01, x + .84, t, z + l - .01, 'b'); z += l; } }
   puddle(b, -.45, 1.5, .5, WAY, 1); puddle(b, .6, -1.9, .34, WAY, 4);
   leaves(b, R, [1.8, .1, .8], [.25, .5, 1.6], 7, .2, { n: [1, .4, 0], dark: 95 }); leaves(b, R, [-1.8, .1, -1.6], [.25, .5, 1.4], 6, .2, { n: [-1, .4, 0], dark: 95 }); };
