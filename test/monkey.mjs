@@ -56,7 +56,7 @@ const play = async ({ by, seed, from, to, kinds, foes, home }) => {
 
   // ---- hands. put(action, down), move(right, ahead), look(right, down in pixels)
   const fire = (t, type, more) => t.dispatchEvent(Object.assign(new Event(type, { bubbles: true, cancelable: true }), more));
-  const key = (c, on) => fire(document.body, on ? 'keydown' : 'keyup', { code: c, key: '', repeat: false });
+  const key = (c, on) => fire(document.body, on ? 'keydown' : 'keyup', { code: c, key: c, repeat: false });
   const KEY = { swing: 'ShiftLeft', jump: 'Space', point: 'KeyE', zip: 'KeyQ', dive: 'KeyC', sail: 'KeyV', trick: 'KeyR', use: 'KeyF', gadget: 'KeyG', heal: 'KeyX', scan: 'KeyH', hint: 'KeyT', photo: 'KeyP', map: 'KeyM', pause: 'Escape' };
   const PAD = { swing: 7, jump: 0, attack: 2, dive: 1, zip: 5, point: 6, sail: 4, trick: 3, use: 3, pause: 9, map: 8, scan: 11, gadget: 12, heal: 13, hint: 15, photo: 10 };
   const gp = { connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) }, T = {};
@@ -118,7 +118,9 @@ const play = async ({ by, seed, from, to, kinds, foes, home }) => {
 
   // ---- places to start from
   const road = () => { const r = pick(G.plan.roads), t = R(); return [r.ax + (r.bx - r.ax) * t, r.az + (r.bz - r.az) * t]; }, wild = () => [range(x0 + 150, x1 - 150), range(z0 + 150, z1 - 150)];
-  const street = () => { const [x, z] = road(); return [x, col.floor(x, z, base(x, z) + 1.5).y + .1, z]; }, put = (p, yaw = range(-PI, PI)) => G.place(p, yaw);
+  // where the road is free: in the turned quarters of New Meridian the list of roads knows some that end earlier
+  const street = () => { for (let i = 0; ; i++) { const [x, z] = road(), y = col.floor(x, z, base(x, z) + 1.5).y; if (i > 40 || col.clear(x, y, z, 2)) return [x, y + .1, z]; } };
+  const put = (p, yaw = range(-PI, PI)) => G.place(p, yaw);
   const high = ([x, z], up = .1) => [x, max(col.floor(x, z, 3e3).y + up, col.water(x, z) + max(up, 5)), z];
   const moving = f => G.rails.items.filter(o => !o.hid && !o.ext && f(o));
   const onto = o => { const [m, , , , y] = o.shape[0]; put([o.x + sin(o.yaw) * m, o.y + y + .1, o.z + cos(o.yaw) * m], o.yaw); S.v.set(o.vx || 0, 0, o.vz || 0); };

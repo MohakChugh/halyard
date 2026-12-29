@@ -5,12 +5,17 @@ import { boards } from './carillon_boards.js';
 import { drawLarge } from './carillon_kit.js';
 import { readWalls, town } from './carillon_town.js';
 import grumble from './carillon_grumble.js';
-const SITES = [grumble];
+import sky from './carillon_sky.js';
+import drowned from './carillon_drowned.js';
+import keel from './carillon_keel.js';
+import orchard from './carillon_orchard.js';
+import kettle from './carillon_kettle.js';
+const SITES = [grumble, sky, drowned, keel, orchard, kettle];
 export default { boards,
   // one after the other while the land is made: solids and what may not grow or stand there; lamps and people; what is drawn
   build(c) { const { C } = c, R0 = C.R, r0 = c.R; C.R = c.R = rng(52977); c.cr = { walls: readWalls(C), sites: SITES.map(f => f()), more: [] }; for (const s of c.cr.sites) s.build(c); C.R = R0; c.R = r0; },
   street(st, c, ground) { town(st, c, ground, c.cr.walls); c.cr.walls = null; for (const s of c.cr.sites) s.street?.(st, c, ground); },
   dress(props, c) { for (const s of c.cr.sites) s.dress?.(props, c, c.cr.more); },
   // while one plays: what moves there
-  live(G) { const { sites, more } = G.country.cr, L = sites.map(s => s.live?.(G)).filter(Boolean), see = () => { const p = G.P.camera.position; drawLarge(more, p.x, p.y, p.z); }; see();
-    return { paths: Object.assign({}, ...L.map(l => l.paths)), run: (id, g) => { for (const l of L) { const r = l.run?.(id, g); if (r) return r; } }, on: (id, n) => { for (const l of L) l.on?.(id, n); }, update: dt => { see(); for (const l of L) l.update?.(dt); } }; } };
+  live(G) { const { sites, more } = G.country.cr, L = sites.map(s => s.live?.(G)).filter(Boolean), see = () => { const p = G.P.camera.position; drawLarge(more, p.x, p.y, p.z, t); }; let t = 0; see();
+    return { paths: Object.assign({}, ...L.map(l => l.paths)), run: (id, g) => { for (const l of L) { const r = l.run?.(id, g); if (r) return r; } }, on: (id, n) => { for (const l of L) l.on?.(id, n); }, update: dt => { t += dt; see(); for (const l of L) l.update?.(dt); } }; } };
