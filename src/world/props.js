@@ -115,9 +115,9 @@ void main(){ GRID(vP.xz) bool gone=vF<.99&&ign(gl_FragCoord.xy+7.0)>vF;
  else if(m==42){ /* woven strips, over and under each other (U in metres) */ vec2 q=vU/.016,c=floor(q),f=abs(fract(q)-.5)*2.0; float fw=fwidth(vU.x)+fwidth(vU.y),far=smoothstep(.004,.02,fw),ov=mod(c.x+c.y,2.0),h=ov>.5?(1.0-f.x*f.x)*(1.0-.55*f.y*f.y*f.y*f.y):(1.0-f.y*f.y)*(1.0-.55*f.x*f.x*f.x*f.x); s.alb*=mix((.35+.85*h)*(.78+.44*hash12(c*vec2(ov,1.0-ov)+c.yx*vec2(.13)+vC.r*9.0)),.80,far)*(.75+.5*nz.r); s.rough=.85; s.room=vK.z; if(far<1.0) N=s.N=bump(vP,N,h*.0035*(1.0-far)); }
  else if(m==43){ /* sand, the same as the ground of the dunes */ if(vK.x>.5){ /* and where it trickles down */ float g=texture(tNoise,vec2(vL.x*5.0+vL.z*7.0,vP.y*.55+uTime*1.7)).r; gone=gone||g<.40; s.alb*=.55+.9*g; } else { if(vK.x>.2) gone=gone||vU.x*1.3+(nz.g-.5)*.9+(nf.r-.5)*.7<.25+.6*ign(gl_FragCoord.xy+11.0); /* it thins out: U says how thick it lies */ vec3 n=N; s.alb=sandy(vP.xz,sqrt(length(dFdx(vP.xz))*length(dFdy(vP.xz))),0.0,n,s.rough); N=s.N=n; } s.metal=0.0; s.spec=.025; s.room=vK.z; }
 
- else if(m==44){ /* a crystal with light in it: brightest where one looks along its edges */ float f=1.0-max(dot(N,V),0.0); s.emi=s.alb*vK.z*(.30+1.5*f*f)*(.55+.9*nf.r); s.rough=.09; s.ao=.5; clear=.8; }
-
  else if(m==61||m==62){ /* cloth; the sun shines through it. Woven, a little dirty, a seam every 1.2 m where aU tells how it lies */ vec3 w=pow(abs(N),vec3(4)); w/=w.x+w.y+w.z; float fw=length(fwidth(vP)),wv=1.0-smoothstep(.0015,.006,fw); vec3 q=vL*1050.0; float th=(sin(q.x)*sin(q.y)*w.z+sin(q.z)*sin(q.y)*w.x+sin(q.x)*sin(q.z)*w.y)*wv; vec4 dA=tri(vL*.42+v,w),dB=tri(vL*vec3(1.3,.35,1.3)+.4,w); s.alb*=(.80+.24*nz.r)*(.90+.16*th)*(1.0-.26*smoothstep(.50,.85,dA.g)-.16*smoothstep(.55,.9,dB.r)); s.rough=.95; s.trans=m==62?.62:.45; s.spec=.02; if(dot(N,uSun)<0.0) s.sh=sunShadow(vP+uSun*.30,uSun); }
+
+ else if(m==44){ /* a crystal with light in it: brightest where one looks along its edges */ float f=1.0-max(dot(N,V),0.0); s.emi=s.alb*vK.z*(.30+1.5*f*f)*(.55+.9*nf.r); s.rough=.09; s.ao=.5; clear=.8; }
 
  else if(m==11) s.emi=s.alb*7.0*smoothstep(.55,.75,sin(uTime*4.2+v*6.28+vL.x*9.0));
  else if(m==12){ float ph=fract(uTime/26.0+v),on=ph<.42?2.0:ph<.5?1.0:0.0; float id=floor(vK.y*255.0/102.0+.5); s.emi=s.alb*(abs(id-on)<.5?mix(3.5,7.0,lit):.03); s.alb*=.2; }

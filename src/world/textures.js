@@ -4,7 +4,7 @@ import * as THREE from 'three'; import { U, DEF } from '../render/glsl.js'; impo
 // The last five are pictures only: the rooms behind the windows (tools/build-rooms.mjs) and what years do to a road (tools/build-road.mjs)
 const ROOMS = ['roomsA', 'roomsB', 'roomsC', 'roomsD', 'road'];
 // What only one place is built of (surfaces.js), New Meridian under 'meridian': at most six each. They come after the shared layers, in this order, so the number of a layer follows from place and name (mats.own + where the name stands here). The places take turns in them: whichever is opened puts its own in
-export const OWN = Object.fromEntries(Object.entries(THEIRS).map(([k, l]) => [k, Object.keys(l)]));
+export const OWN = Object.fromEntries(Object.entries(THEIRS).map(([k, l]) => [k, Object.entries(l).map(([n, q]) => q.file ?? n)]));
 // All layers have their room from the start and stay there for good. A picture is fetched when the first place needs it. more: what only the four lands are built of
 export async function materials(r, lean, more) { const q = Squeeze.on(r), base = [...Object.keys(L), ...more], own = base.length, full = own + Math.max(...Object.values(OWN).map(l => l.length)), names = [...base, ...Array(full - own), ...ROOMS], bare = ROOMS.length; DEF.ROOM = full.toFixed(1); const S = lean ? q ? 1024 : 512 : q && !solo() && (!thin() || await kept(`assets/${names[0]}_c2.webp`)) ? 2048 : 1024, file = (k, s) => `${k}_${s}${S > 1024 ? 2 : ''}.webp`; return { S, small: S < 2048 /* so for trees and ground as well */, q, names, bare, file, own, at: [] /* what each layer shows now */,
   // the layers a place is drawn with and does not find yet, as [number, name], for loadMaterials(); and their files

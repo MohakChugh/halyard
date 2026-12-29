@@ -4,6 +4,7 @@
 // to    [x, y, z, yaw] where somebody is set down who wants to be taken there. A fifth number, if there is one, is how far up the view looks (cam.pitch)
 // near  a kind of vehicle (or a list) that it needs, for entries without a spot of their own. Whoever wants to be taken there is set down beside one,
 //       and if there is an `at`, beside the one nearest to it. As soon as somebody sits in it, the marker shows the way to the `at`
+// run   for a car with an `at`: it waits at the edge of the country road, that many metres before the place, and looks at it (240 if nothing is given; less than 0: on the other side)
 // hide  a riddle; the name stays secret until the place is found. say: what the voice says at the moment it is found
 // How it counts, one of:
 // ride  a kind of vehicle or a list of kinds (names as in rides.js). for: metres driven in it, or air: seconds with it off the ground, in one go
@@ -203,7 +204,7 @@ const CITY = {
       call: 'Far behind the jungle there is a mountain, nine hundred and fifty metres high. It has no name, because nobody else could ever get to the top. You can. And then you may choose one.' },
     { id: 'h_jungle', g: 'wild', n: 'The jungle', at: [1500, 120, -1150, 330], to: [1592, 130.73, -1188, -.69, -.02],
       call: 'Behind the last street the jungle begins, and it is never quite quiet. Something in there laughs at my jokes.' },
-    { id: 'h_dawn', g: 'wild', n: 'Sunrise on Lantern Peak', when: 'dawn', at: [2140, 623, -1560, 80], to: [2140, 627.24, -1560, .87, -.06],
+    { id: 'h_dawn', g: 'wild', n: 'Sunrise on Lantern Peak', when: 'dawn', at: [2140, 623, -1560, 80], to: [2145.01, 621.9, -1556.02, .9, -.06],
       call: 'Every morning the sun climbs over the hills, and nobody sells tickets for it. The best seat is on Lantern Peak.' },
     { id: 'h_night', g: 'wild', n: 'Lantern Rows after dark', when: 'night', at: [-1140, 6, 380, 170], to: [-1200, .16, 483.9, 2.62, .02],
       call: 'After dark, Lantern Rows switches on every sign it has. You could read a newspaper on the pavement at midnight. Half the street does.' },
@@ -370,7 +371,7 @@ const CITY = {
       call: 'Flussdorf means "village on the river". The river has moved since then. The sign is still the old one, because there is no form for rivers.' },
 
     { id: 'v_summit', g: 'wild', n: 'The highest peak', at: [-3005, 2125, -7618, 60], to: [-3005, 2125.09, -7618, 3.4, -.16],
-      call: 'Two thousand one hundred and twenty-five metres. There is a book up there for everybody who reaches the top. It is empty, because nobody else can get that far. You could be page one.' },
+      call: 'Two thousand one hundred and twenty-five metres. Everybody else needs a mountain guide and two days for that. You are the only one who just arrives. There is a hut up there with a guest book. Please write legibly.' },
     { id: 'v_snow', g: 'wild', n: 'Snow', at: [1600, 1290, -4540, 200], to: [1560.6, 1273.34, -4529.6, -1.2, -.1],
       call: 'Down here it is spring, and up there it is winter all year round. It is the only place where I have ever been late: I made a snowman.' },
     { id: 'v_meadow', g: 'wild', n: 'A meadow high up', at: [-1090, 540, -6700, 200], to: [-1088.7, 541.76, -6700, .94, -.12],
