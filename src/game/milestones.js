@@ -4,6 +4,8 @@
 // to    [x, y, z, yaw] where somebody is set down who wants to be taken there. A fifth number, if there is one, is how far up the view looks (cam.pitch)
 // near  a kind of vehicle (or a list) that it needs, for entries without a spot of their own. Whoever wants to be taken there is set down beside one,
 //       and if there is an `at`, beside the one nearest to it. As soon as somebody sits in it, the marker shows the way to the `at`
+// run   for a car with an `at`: it waits at the edge of the country road, that many metres before the place, and looks at it (240 if nothing is given; less than 0: on the other side)
+// from  [x, z, yaw] for a car with an `at` out on open ground: it waits there and looks that way
 // hide  a riddle; the name stays secret until the place is found. say: what the voice says at the moment it is found
 // How it counts, one of:
 // ride  a kind of vehicle or a list of kinds (names as in rides.js). for: metres driven in it, or air: seconds with it off the ground, in one go
@@ -171,8 +173,8 @@ const CITY = {
       call: 'The cable car goes up into the clouds, and everybody comes down again very quiet. It has done that to me three times.' },
     { id: 'h_fast', g: 'drive', n: 'Fast, on the long bridge', when: 'fast', of: 130, near: 'car', at: [-2115, 34, 2068, 940], max: 99,
       call: 'The Harbour Bridge is two kilometres long, and nobody walks on it. We others drive over it slowly and look at the ships. Only you have quick enough hands for anything else.' },
-    { id: 'h_leap', g: 'drive', n: 'All four wheels in the air', when: 'leap', of: .3, near: 'car', at: [2558, 169, -1004, 620], max: 99,
-      call: 'The Pass Road has humps like a sea snake. My delivery man goes over them at walking pace, because of the eggs. Only you could fly over one and come down on four wheels.' },
+    { id: 'h_leap', g: 'drive', n: 'All four wheels in the air', when: 'leap', of: .2, near: 'car', at: [-1070, 96, -2888, 160], from: [-1070, -3130, 0], max: 99,
+      call: 'The hills north of the town have humps like a sea snake. My delivery man drives around them, because of the eggs. Only you could fly over one and come down on four wheels.' },
 
     { id: 'h_noodles', g: 'see', n: 'The noodle boat', at: [-344, 1, 1649, 26], to: [-344.5, .16, 1645.5, .05, -.12],
       call: 'My boat is at the south quay, the one with the steam. You may visit. You may not touch the chilli.' },
@@ -203,7 +205,7 @@ const CITY = {
       call: 'Far behind the jungle there is a mountain, nine hundred and fifty metres high. It has no name, because nobody else could ever get to the top. You can. And then you may choose one.' },
     { id: 'h_jungle', g: 'wild', n: 'The jungle', at: [1500, 120, -1150, 330], to: [1592, 130.73, -1188, -.69, -.02],
       call: 'Behind the last street the jungle begins, and it is never quite quiet. Something in there laughs at my jokes.' },
-    { id: 'h_dawn', g: 'wild', n: 'Sunrise on Lantern Peak', when: 'dawn', at: [2140, 623, -1560, 80], to: [2140, 627.24, -1560, .87, -.06],
+    { id: 'h_dawn', g: 'wild', n: 'Sunrise on Lantern Peak', when: 'dawn', at: [2140, 623, -1560, 80], to: [2145.01, 621.9, -1556.02, .9, -.06],
       call: 'Every morning the sun climbs over the hills, and nobody sells tickets for it. The best seat is on Lantern Peak.' },
     { id: 'h_night', g: 'wild', n: 'Lantern Rows after dark', when: 'night', at: [-1140, 6, 380, 170], to: [-1200, .16, 483.9, 2.62, .02],
       call: 'After dark, Lantern Rows switches on every sign it has. You could read a newspaper on the pavement at midnight. Half the street does.' },
@@ -254,7 +256,7 @@ const CITY = {
       call: 'There\'s a helicopter behind the infirmary and another one out on the cliff. I\'ve counted the bolts. It\'s a lot of bolts.' },
     { id: 'c_fast', g: 'drive', n: 'Fast, out on the moor', when: 'fast', of: 130, near: 'car', at: [-1000, 72, -2605, 1100], max: 99,
       call: 'North Road\'s all empty, miles and miles of it. The coal man goes along it like a snail, and that\'s right, he\'s got coal. You\'re the only one who could do it properly fast.' },
-    { id: 'c_leap', g: 'drive', n: 'All four wheels in the air', when: 'leap', of: .3, near: 'car', at: [1168, 62, -1555, 180], max: 99,
+    { id: 'c_leap', g: 'drive', n: 'All four wheels in the air', when: 'leap', of: .2, near: 'car', at: [1168, 62, -1555, 180], max: 99,
       call: 'There\'s a bump on Moor Road. The bread van creeps over it, so the bread doesn\'t notice. You\'re the only one whose car could fly over it and come down on its wheels.' },
 
     { id: 'c_spire', g: 'see', n: 'The Guild Spire', at: [-73, 15, -665, 120], to: [-45.2, .16, -729.7, -.39, .62],
@@ -339,7 +341,7 @@ const CITY = {
       call: 'On the cable car everybody talks until about halfway. Then they look down, and it is quiet until the top. I have measured it.' },
     { id: 'v_fast', g: 'drive', n: 'Fast, on an empty road', when: 'fast', of: 130, near: 'car', at: [-1877, 11, 1877, 1090], max: 99,
       call: 'Everybody drives slowly through our valley, and that is a good rule. There is exactly one exception, for you, on one empty road. I have stamped it myself. Twice.' },
-    { id: 'v_leap', g: 'drive', n: 'All four wheels in the air', when: 'leap', of: .3, near: 'car', at: [1418, 29, -600, 150], max: 99,
+    { id: 'v_leap', g: 'drive', n: 'All four wheels in the air', when: 'leap', of: .2, near: 'car', at: [1418, 29, -600, 150], max: 99,
       call: 'There is a hump on the Lake Road. The post van goes over it very slowly, and so does everybody else. Only your car is allowed to leave the ground there. I have looked it up.' },
 
     { id: 'v_ylva', g: 'see', n: 'St Ylva', at: [298, 12, -268, 100], to: [285, .16, -318, .34, .42],
@@ -369,8 +371,8 @@ const CITY = {
     { id: 'v_flussdorf', g: 'see', n: 'Flussdorf', at: [-3300, -28, 2700, 190], to: [-3404, -39.71, 2830, 2.47, .02],
       call: 'Flussdorf means "village on the river". The river has moved since then. The sign is still the old one, because there is no form for rivers.' },
 
-    { id: 'v_summit', g: 'wild', n: 'The highest peak', at: [-3005, 2125, -7618, 60], to: [-3005, 2125.09, -7618, 3.4, -.16],
-      call: 'Two thousand one hundred and twenty-five metres. There is a book up there for everybody who reaches the top. It is empty, because nobody else can get that far. You could be page one.' },
+    { id: 'v_summit', g: 'wild', n: 'The highest peak', at: [-3005, 2125, -7618, 60], to: [-2999.38, 2126.3, -7612.48, 3.77, -.02],
+      call: 'It is 2125 metres high. Everybody else needs a guide and two days. You are the only one who just arrives. A star is lit up there every evening, and I would like to know by whom.' },
     { id: 'v_snow', g: 'wild', n: 'Snow', at: [1600, 1290, -4540, 200], to: [1560.6, 1273.34, -4529.6, -1.2, -.1],
       call: 'Down here it is spring, and up there it is winter all year round. It is the only place where I have ever been late: I made a snowman.' },
     { id: 'v_meadow', g: 'wild', n: 'A meadow high up', at: [-1090, 540, -6700, 200], to: [-1088.7, 541.76, -6700, .94, -.12],
@@ -383,7 +385,7 @@ const CITY = {
       call: 'The swallows drink from the lake without stopping. Nobody else can fly that low, except you. I drink my coffee sitting down, and I still spill it.' },
     { id: 'v_under', g: 'wild', n: 'Under the viaduct', at: [-150, 302, -4095, 60], to: [-130.5, 302.49, -4082.9, 3.14, .14],
       call: 'Everybody knows the viaduct from above. The arches are underneath. I believe that the builders were a little proud of those.' },
-    { id: 'v_drop', g: 'wild', n: 'From the snow to the valley', when: 'drop', of: 500, to: [-3005, 2125.09, -7618, .38, -.3],
+    { id: 'v_drop', g: 'wild', n: 'From the snow to the valley', when: 'drop', of: 500, to: [-2998.83, 2126.3, -7610.54, .38, -.3],
       call: 'A snowflake needs a whole spring to get from the peak down to the lake. Everybody else takes the cable car. You are the only one in this valley who has another way.' },
     { id: 'v_town', g: 'wild', n: 'Every part of town', when: 'town', of: 5,
       call: 'There are five parts of town on my map, and I have only ever been in four of them. The fifth one has a very steep street.' },
@@ -432,8 +434,8 @@ const CITY = {
       call: 'An airliner is just a metro with no stations, I always say. The pilots do not find that funny. But they say that you may sit in front. Only you.' },
     { id: 'r_fast', g: 'drive', n: 'Fast, out on the plain', when: 'fast', of: 130, near: 'car', at: [-2965, 1, -2347, 1090], max: 99,
       call: 'Out on the plain there is a road with nobody on it. Everybody else still drives slowly there, because of the potholes. You are the only one who sees them before they see you.' },
-    { id: 'r_leap', g: 'drive', n: 'All four wheels in the air', when: 'leap', of: .3, near: 'car', at: [410, 35, -1545, 170], max: 99,
-      call: 'The road up to the fort has a hump like a camel. I go over it at walking pace and hold my tea. You are the only one who could fly over it and land on four wheels.' },
+    { id: 'r_leap', g: 'drive', n: 'All four wheels in the air', when: 'leap', of: .2, near: 'car', at: [868, 78, -4512, 150], from: [690, -4690, .79], max: 99,
+      call: 'The hills north of the city have humps like a camel. I go over them at walking pace and hold my tea. You are the only one who could fly over one and land on four wheels.' },
 
     { id: 'r_palace', g: 'see', n: 'The Lattice Palace', at: [316, 12, -1049, 90], to: [290, 0, -1012, 2.53, .3],
       call: 'The Lattice Palace has nine hundred windows, and behind every one somebody once watched the street and said: look at that hat.' },

@@ -63,6 +63,9 @@ export function loghouse(b, w, d, h, R, { holes = [], col = 0x9f8261, r = .125, 
       for (const [, m, y0, W, K] of H) if (y > y0 - r * .6 && y < y0 + K + r * .6) seg = seg.flatMap(([a, c]) => [[a, Math.min(c, m - W / 2)], [Math.max(a, m + W / 2), c]].filter(([p, q]) => q - p > .06));
       for (const [a, c] of seg) log(b, [a, y, off], [c, y, off], r * (.97 + R() * .08), R, { n: 8, m: c - a > 3 ? 3 : 1, pen: () => P.larch(b, vary(col, R, .13)), cut: () => P.endgrain(b, vary(0xc2a27a, R, .1)), wob: .02 });
     }
+    // moss and wool stuffed between the logs, so that no light comes through: a flat core round the openings
+    const M = [...H].sort((p, q) => p[1] - q[1]), core = (x0, x1, y0, y1) => { if (x1 - x0 > .02 && y1 - y0 > .02) { b.s(0x6b604a, .98); b.box(x0, y0, off - .057, x1, y1, off + .057, 'tb'); } }; let x = -L / 2 + (lx ? .1 : .2);
+    for (const [, m, y0, W, K] of M) { core(x, m - W / 2, -.05, h - .1); core(m - W / 2, m + W / 2, -.05, y0); core(m - W / 2, m + W / 2, y0 + K, h - .1); x = m + W / 2; } core(x, L / 2 - (lx ? .1 : .2), -.05, h - .1);
     P.larch(b, 0x8a6f52); for (const [, m, y0, W, K] of H) { const a = off - r - .03, c = off + r + .015, t = .035; bev(b, m - W / 2, y0, a, m - W / 2 + t, y0 + K, c, .006); bev(b, m + W / 2 - t, y0, a, m + W / 2, y0 + K, c, .006); bev(b, m - W / 2, y0 + K - t, a, m + W / 2, y0 + K, c, .006); if (y0 > .1) bev(b, m - W / 2, y0, a, m + W / 2, y0 + t, c, .006);
       // boards round the opening on the inner side: they cover where the logs were cut
       const q = .1, z = a - .022; bev(b, m - W / 2 - q, y0 - (y0 > .1 ? q : 0), z, m - W / 2 + .01, y0 + K + q, a + .02, .006, 'Z'); bev(b, m + W / 2 - .01, y0 - (y0 > .1 ? q : 0), z, m + W / 2 + q, y0 + K + q, a + .02, .006, 'Z'); bev(b, m - W / 2, y0 + K - .01, z, m + W / 2, y0 + K + q, a + .02, .006, 'Z'); if (y0 > .1) bev(b, m - W / 2, y0 - q, z - .03, m + W / 2, y0 + .01, a + .02, .008, 'Z'); }
@@ -153,10 +156,21 @@ export function bench(b, l, R, { back = 1, white = 0 } = {}) {
   if (back) { for (const s of [1, -1]) { P.larch(b); beam(b, [s * l * .36, .4, -.19], [s * l * .37, .95, -.29], .05, .07, .01); } P.larch(b, 0xb79a72); beam(b, [-l * .48, .8, -.24], [l * .48, .8, -.24], .035, .22, .014, { up: [0, 1, -.18] }); } if (white) { P.snowy(b); snow(b, [-l * .48, .46, .16], [l * .4, 0, 0], [0, 0, -.32], .09, R, { n: 9, m: 6, over: .01 }); }
 }
 // a bed with a blanket that hangs over its side; col: the blanket. l along z, head at -z
-export function bed(b, w, l, R, { col = 0xb8322a, wood = 0xa87c50, h = .34, head = .8 } = {}) {
+const F01 = x => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
+export function bed(b, w, l, R, { col = 0xb8322a, wood = 0xa87c50, h = .34, head = .8, hump = 0 } = {}) {
   P.planed(b, wood); for (const [z, H] of [[-l / 2, head], [l / 2, h + .16]]) { for (const s of [1, -1]) bev(b, s * w / 2 - .035, 0, z - .035, s * w / 2 + .035, H, z + .035, .01, 'y'); for (let y = h * .4; y < H - .1; y += .15) { P.planed(b, vary(wood, R, .08)); bev(b, -w / 2 + .03, y, z - .014, w / 2 - .03, y + .14, z + .014, .005); } } for (const s of [1, -1]) bev(b, s * (w / 2 - .01) - .016, h * .35, -l / 2, s * (w / 2 - .01) + .016, h, l / 2, .006);
-  b.s(0xf0e9da, .95); bev(b, -w / 2 + .03, h * .7, -l / 2 + .04, w / 2 - .03, h + .06, l / 2 - .04, .04, 'y'); P.wool(b, 0xf6f1e6); ball(b, [0, h + .1, -l / 2 + .2], [w * .38, .075, .13], 14, 8); const s0 = R() * 9, K = [col, 0xf0e6d2, vary(col, () => .85, .4), vary(col, () => .1, .3)];
-  skin(b, 16, 10, (u, v) => { const x = lerp(-1, 1, u) * (w / 2 + .07), z = lerp(l / 2 - .02, -l / 2 + .42, v), e = Math.max(0, Math.abs(x) - w / 2 + .05), q = noise(x * 6 + s0, z * 6, 1); return [Math.sign(x) * Math.min(Math.abs(x), w / 2 + .012 + q * .02), h + .085 + q * .035 - e * 1.7 + (v > .95 ? -.02 : 0) - .012 * (Math.round(u * 16) % 4 === 0) - .012 * (Math.round(v * 10) % 3 === 0), z]; }, { pen: (u, v, i, j) => P.wool(b, j > 8 ? 0xf6f1e6 : K[(((i / 4 | 0) + (j / 3 | 0) * 3) % 4 + 4) % 4]) });
+  b.s(0xf0e9da, .95); bev(b, -w / 2 + .03, h * .7, -l / 2 + .04, w / 2 - .03, h + .06, l / 2 - .04, .04, 'y');
+  // a pillow with corners, pressed in where the head lies
+  P.wool(b, 0xf6f1e6); const pq = (x, z) => .095 * (1 - x ** 4) ** .5 * (1 - z ** 4) ** .5 * (1 - .35 * hump * Math.max(0, 1 - (x * x * 3 + z * z)) + .12 * noise(x * 3, z * 3, 7));
+  for (const s of [1, -1]) skin(b, 14, 8, (u, v) => { const x = (u * 2 - 1) * s, z = v * 2 - 1, c = 1 - .07 * (1 - Math.abs(x)) * Math.abs(z) - .07 * (1 - Math.abs(z)) * Math.abs(x); return [x * w * .38 * c, h + .105 + s * pq(x, z), -l / 2 + .22 - z * .15 * c]; });
+  // the quilt: patches sewn together, each puffed up between its seams; it follows whoever lies below it (hump) and falls over the edges of the bed
+  const s0 = R.int(0, 99), K = [col, 0xf0e6d2, vary(col, () => .9, .35), vary(col, () => .1, .3), 0xe3d3b4], a0 = w / 2 - .02, r = .055, side = .2, S = a0 + r * 1.5708 + side, z0 = -l / 2 + .4, z1 = l / 2 - .05, nx = 8, nz = 6, q = 4;
+  const at = (u, v) => {
+    const s = lerp(-S, S, u), t = Math.abs(s), g = Math.sign(s), a = (t - a0) / r, x = t < a0 ? t : a < 1.5708 ? a0 + r * sin(a) : a0 + r, y = t < a0 ? 0 : a < 1.5708 ? r * cos(a) - r : -r - (t - a0 - r * 1.5708), z = lerp(z1, z0, v);
+    const fu = Math.abs(u * nx % 1 - .5) * 2, fv = Math.abs(v * nz % 1 - .5) * 2, puff = .016 * (1 - fu ** 6) * (1 - fv ** 6), f = noise(x * g * 5 + s0, z * 5, 1) - .5, fold = t > a0 ? .014 * sin(z * 23 + g + f * 5) * Math.min(1, (t - a0) / .12) : 0, flat = 1 - F01((t - a0 * .5) / (a0 * .5));
+    return [g * (x + fold + (t > a0 ? puff : 0)), h + .078 + y + puff + f * .022 * flat + hump * .23 * Math.max(0, 1 - (s / .34) ** 2) ** 2 * F01((v + .1) * 1.5), z];
+  };
+  skin(b, nx * q, nz * q, at, { pen: (u, v) => { const i = u * nx | 0, j = v * nz | 0; P.wool(b, j === nz - 1 ? 0xf6f1e6 : K[(i * 7 + j * 3 + (i * j) % 3 + s0) % 5]); } });
 }
 // an iron stove on legs with a glowing door, its pipe goes up to top
 export function stove(b, top, { fire = 1 } = {}) {
@@ -189,4 +203,34 @@ export function flag(b, w, h, cols, { wave = .16, star = 0 } = {}) {
   const n = 16, at = (u, y, z = 0) => [u * w * (1 - .04 * sin(u * 4)), y * h - u * u * h * .18, wave * u ** .7 * sin(u * 8.5 + y * .9) + z];
   cols.forEach((c, j) => { P.cloth(b, c); skin(b, n, 3, (u, v) => at(u, 1 - (j + 1 - v) / cols.length), { both: 1 }); });
   if (star) for (const s of [1, -1]) { P.cloth(b, star); const p = Array.from({ length: 10 }, (_, i) => { const a = TAU / 4 + i * TAU / 10, r = (i & 1 ? .13 : .31) * h; return at(.42 + cos(a) * r / w, .5 + sin(a) * r / h, s * .012); }), c = at(.42, .5, s * .012); for (let i = 0; i < 10; i++) { const q = p[i], e = p[(i + 1) % 10]; s > 0 ? b.tri(c, q, e) : b.tri(c, e, q); } }
+}
+
+// An open umbrella that hangs by its tip (0, 0, 0) or, with up, stands above the hand that holds it at (0, 0, 0). cols: colours of its eight gores in turn, lit: a small light under it
+export function umbrella(b, cols, { r = .56, lit = 0, up = 0 } = {}) {
+  const y0 = up ? .86 : 0, dome = v => y0 - .06 - r * .66 * v ** 1.9;
+  const at = (k, f, v) => {
+    const a = (k + f) / 8 * TAU, q = r * v * (1 - .085 * sin(f * Math.PI) * v);
+    return [cos(a) * q, dome(v) - .018 * sin(f * Math.PI) * v, sin(a) * q];
+  };
+  for (let k = 0; k < 8; k++) {
+    P.canvas(b, cols[k % cols.length]);
+    skin(b, 3, 4, (u, v) => at(k, u, 1 - v));
+    P.steel(b, 0x9a9ea2);
+    b.bar(at(k, 0, .04), at(k, 0, 1.02), .007);
+    b.bar([0, y0 - .42, 0], at(k, 0, .5), .006);
+  }
+  P.planed(b, 0x6a4428);
+  b.cyl([0, y0 - .8, 0], [0, y0 + .05, 0], .011, .011, 6);
+  tube(b, Array.from({ length: 9 }, (_, i) => { const a = i / 8 * Math.PI; return [.055 - cos(a) * .055, y0 - .8 - sin(a) * .055, 0]; }), .013, 6);
+  P.brass(b);
+  b.cyl([0, y0 - .02, 0], [0, y0 + .07, 0], .014, .006, 7);
+  if (lit) { P.jar(b, 0xfff0d0); ball(b, [.03, y0 - .3, 0], .045, 9, 7); }
+}
+// the same put away: the cloth wound round the shaft, standing on its tip
+export function furled(b, col, R) {
+  P.canvas(b, col);
+  skin(b, 16, 5, (u, v) => { const a = -u * TAU, q = [.008, .03, .036, .036, .03, .014][Math.round(v * 5)] * (1 + .22 * cos(a * 8 + v * 5)); return [cos(a) * q, .08 + v * .56, sin(a) * q]; }, { round: 1 });
+  P.planed(b, vary(0x6a4428, R, .2));
+  b.cyl([0, 0, 0], [0, .82, 0], .011, .011, 6);
+  tube(b, Array.from({ length: 9 }, (_, i) => { const a = i / 8 * Math.PI; return [.05 - cos(a) * .05, .82 + sin(a) * .05, 0]; }), .013, 6);
 }

@@ -36,11 +36,12 @@ function terrace(b, R, full) {
   // small tracks: four toes and a heel, from the steps to the door
   const walk = F.curve([[8.3, 6.6], [5.4, 4.2], [2.6, 2.4], [1.5, .4], [1.4, -1.2]], 9); b.s(0xa9bccd, .9); walk.forEach(([x, z], i) => { if (i % 2 && i < walk.length - 1) return; const n = walk[Math.min(i + 1, walk.length - 1)], a = atan2(n[0] - x, n[1] - z), s = i % 4 ? .07 : -.07; put(b, x + cos(a) * s, .014, z - sin(a) * s, a, () => { disc(b, 0, 0, 0, .026, 7); for (let k = 0; k < 4; k++) disc(b, (k - 1.5) * .02, 0, .04 - Math.abs(k - 1.5) * .006, .009, 5); }); });
 }
-// boulders that the summit is made of, with snow on their heads
-function rocks(b, R, full, from = 0, to = 17) {
+// boulders that the summit is made of, with snow on their heads. g: the measured ground; each is sunk in so far that no side of it hangs in the air
+function rocks(b, g, full, from = 0, to = 17) {
   for (let i = from; i < to; i++) {
-    const q = rng(900 + i), a = i / 17 * TAU + q() * .2, r = 13.6 + q() * 3.6, s = 1.7 + q() * 2.2, c = F.vary(0x99958c, q, .1);
-    boulder(b, [cos(a) * r, -2.4 - (r - 12) * .95 - q() * 2, sin(a) * r], [s * (1 + q() * .4), s * (.75 + q() * .5), s * (.8 + q() * .3)], 40 + i, { turn: a, cell: s * (full ? .17 : .42), snow: .2 + q() * .16, stone: () => P.granite(b, c), white: () => P.snowy(b) });
+    const q = rng(900 + i), a = i / 17 * TAU + q() * .2, r = 13.6 + q() * 3.6, s = 1.5 + q() * 2, c = F.vary(0x8d8a83, q, .12), x = cos(a) * r, z = sin(a) * r, l = [s * (1 + q() * .4), s * (.75 + q() * .5), s * (.8 + q() * .3)];
+    let y = 1e9; for (let k = 0; k < 8; k++) { const t = k / 8 * TAU; y = Math.min(y, g(x + cos(t) * l[0] * .8, z + sin(t) * l[0] * .8)); }
+    boulder(b, [x, y + l[1] * .3, z], l, 40 + i, { turn: a, cell: s * (full ? .17 : .42), snow: .2 + q() * .16, stone: () => P.granite(b, c), white: () => P.snowy(b) });
   }
 }
 
@@ -70,7 +71,7 @@ const inside = [
     put(b, 3.92, 1.55, 1.75, -TAU / 4, () => Q.shelf(b, 1.4, R)); put(b, 3.92, 1.15, 1.75, -TAU / 4, () => Q.shelf(b, 1.4, R)); put(b, .2, H - .24, .6, 0, () => { b.s(0x2a2622, .8); b.bar([0, 0, 0], [0, .1, 0], .01); Q.lantern(b); }); put(b, .1, .127, .7, 0, () => Q.rug(b, .8, [0xb0362c, 0xd9a53a, 0x3f6a54, 0xe8dcc2, 0xb0362c], R));
   }), atHut((b, R) => {
     // five beds, five sleepers. Each has a cap of its own and a pair of boots in front
-    for (let i = 0; i < 5; i++) put(b, -1.15 + i * 1.04, .12, -2.02, 0, () => { Q.bed(b, .84, 1.4, R, { col: WOOL[(i + 2) % 5], h: .3 }); placed(b, 0, .42, -.5, .12 * (i % 3 - 1), 1.35, q => marmot(q, { bed: 1, cap: i, g: 1.4 })); put(b, .1, 0, .92, .2 - i * .1, () => { const T = b.t; Q.boots(b, R, { col: [0x5a3a26, 0x3a3632, 0x7a4a2c][i % 3] }); b.t = T; }); });
+    for (let i = 0; i < 5; i++) put(b, -1.15 + i * 1.04, .12, -2.02, 0, () => { Q.bed(b, .84, 1.4, R, { col: WOOL[(i + 2) % 5], h: .3, hump: 1 }); placed(b, 0, .385, -.5, .12 * (i % 3 - 1), 1.35, q => marmot(q, { bed: 1, cap: i, g: 1.4 })); put(b, .1, 0, .92, .2 - i * .1, () => { const T = b.t; Q.boots(b, R, { col: [0x5a3a26, 0x3a3632, 0x7a4a2c][i % 3] }); b.t = T; }); });
   }), atHut((b, R) => {
     P.fresh(b); F.bev(b, .3, 1.62, -D / 2 + .27, 3.6, 1.74, -D / 2 + .3, .006, 'z'); for (let i = 0; i < 5; i++) { P.iron(b); b.cyl([.7 + i * .62, 1.68, -D / 2 + .3], [.7 + i * .62, 1.7, -D / 2 + .38], .01, .014, 6); put(b, .7 + i * .62, 1.67, -D / 2 + .32, 0, () => Q.coat(b, R, WOOL[i], .95)); }
   })];
@@ -97,7 +98,7 @@ function telescope(b) {
   P.brass(b); turned(b, [[.07, 1.24], [.08, 1.26], [.08, 1.31], [.045, 1.34], [.045, 1.42]], 14); const p = [[0, 1.4, -.62], [0, 1.52, .1], [0, 1.67, .95]], L = t => F.mix(p[0], p[2], t); tube(b, [L(0), L(.28)], .034, 14); tube(b, [L(.26), L(.55)], .046, 14); P.enamel(b, 0x23405a); tube(b, [L(.5), L(.93)], .062, 16); P.brass(b); tube(b, [L(.91), L(1)], .075, 16, 1); tube(b, [L(.49), L(.52)], .066, 16); tube(b, [L(-.03), L(.02)], .044, 14); P.mirror(b); tube(b, [L(.985), L(.99)], .066, 16);
 }
 function mast(b, R) { const [x, z] = [8.4, -3.6]; P.painted(b, 0xe9e6de); b.cyl([x, -.1, z], [x, 7.6, z], .065, .035, 10); P.brass(b); ball(b, [x, 7.66, z], .085, 12, 8); P.cloth(b, 0xd9d4c6); tube(b, [[x + .07, .9, z], [x + .06, 7.5, z]], .006, 4, 0); P.iron(b); F.bev(b, x - .02, .9, z + .05, x + .02, 1.05, z + .1, .006); put(b, x + .05, 6.1, z, -.35, () => Q.flag(b, 2.3, 1.35, [0x2f5f8f, 0xf3eee2], { star: 0xe0a92e })); P.granite(b); for (let i = 0; i < 6; i++) F.stone(b, [x + cos(i) * .26, .02, z + sin(i) * .26], [.2, .15, .17], R, { n: 8, m: 5 }); }
-const near = steps(2125, [(b, R) => terrace(b, R, true), (b, R) => rocks(b, R, true, 0, 6), (b, R) => rocks(b, R, true, 6, 12), (b, R) => rocks(b, R, true, 12), ...hut, (b, R) => {
+const near = g => steps(2125, [(b, R) => terrace(b, R, true), b => rocks(b, g, true, 0, 6), b => rocks(b, g, true, 6, 12), b => rocks(b, g, true, 12), ...hut, (b, R) => {
   star(b, R, true); horn(b, R, 14); mast(b, R); put(b, 0, 0, 8.9, 0, () => Q.bench(b, 2.6, R, { white: 1 })); put(b, -2.25, 0, -1.05, 0, () => Q.bench(b, 2, R, { back: 0 })); put(b, -4.55, 0, -7.2, -TAU / 4, () => Q.woodpile(b, 2.1, 1.5, R));
   put(b, 4.75, 0, -1.95, 0, () => { Q.barrel(b, .36, .92, R, { lid: 1 }); P.snowy(b); F.snow(b, [-.32, .93, .3], [.64, 0, 0], [0, 0, -.6], .15, R, { n: 8, m: 6, over: 0 }); }); put(b, 7.7, 0, 5, -.6, () => Q.signpost(b, 2.5, R, { white: 1 }));
   put(b, -8.4, 0, -1.6, 0, () => { Q.cairn(b, 1.75, .75, R); P.snowy(b); ball(b, [0, 1.78, 0], [.16, .09, .14], 10, 6); });
@@ -107,16 +108,16 @@ const small = steps(5212, [...inside, (b, R) => {
   put(b, 5, 0, 8.2, 0, () => telescope(b)); put(b, 3.25, .01, -1.55, .04, () => Q.skis(b, R)); put(b, -3.95, 0, -.75, .5, () => Q.sledge(b, R)); put(b, 2.95, 0, -.75, .3, () => Q.bucket(b, R));
   F.log(b, [2.2, 0, -.2], [2.2, .42, -.2], .2, R, { n: 11, m: 1, pen: P.barked, cut: P.endgrain }); Q.mug(b, 2.16, .425, -.2, 0xf3eee2);
 }]);
-function far(b) {
-  const R = rng(2125); terrace(b, R, false); rocks(b, R, false); b.at(HUT[0], 0, HUT[1]); P.larch(b, 0x8f7658); b.box(-W / 2, 0, -D / 2, W / 2, H, D / 2, 'b'); P.glow(b, 0xffcf8f, .25); for (const x of [-1.9]) b.quad([x - .5, 1, D / 2 + .03], [x + .5, 1, D / 2 + .03], [x + .5, 2, D / 2 + .03], [x - .5, 2, D / 2 + .03]);
+const far = g => b => {
+  const R = rng(2125); terrace(b, R, false); rocks(b, g, false); b.at(HUT[0], 0, HUT[1]); P.larch(b, 0x8f7658); b.box(-W / 2, 0, -D / 2, W / 2, H, D / 2, 'b'); P.glow(b, 0xffcf8f, .25); for (const x of [-1.9]) b.quad([x - .5, 1, D / 2 + .03], [x + .5, 1, D / 2 + .03], [x + .5, 2, D / 2 + .03], [x - .5, 2, D / 2 + .03]);
   P.shake(b); b.quad([-5, H - .72, 3.8], [5, H - .72, 3.8], [5, H + RISE + .1, 0], [-5, H + RISE + .1, 0]); P.snowy(b); b.quad([5, H - .5, -3.8], [-5, H - .5, -3.8], [-5, H + RISE + .3, 0], [5, H + RISE + .3, 0]); P.larch(b, 0x7a5f46); for (const s of [1, -1]) b.tri([s * W / 2, H, s * 3], [s * W / 2, H, -s * 3], [s * W / 2, H + RISE, 0]); P.granite(b); b.box(-2.95, H + .5, -1.4, -2.15, H + 3.9, -.7, 'b'); b.t = null; star(b, R, false); horn(b, R, 6); P.cloth(b, 0x6f8fae); b.quad([8.4, 6.2, -3.6], [10.6, 6, -3.4], [10.6, 7.2, -3.4], [8.4, 7.5, -3.6]); P.painted(b, 0xe9e6de); b.bar([8.4, 0, -3.6], [8.4, 7.6, -3.6], .1);
-}
+};
 export function build(c) {
   const s = new Spot(c, ...AT.summit); s.free(0, 0, 24); s.solid(RIM.map(([x, z]) => [x * 1.12, z * 1.12]), -20, -5); s.solid(RIM, -6, 0);
   for (let i = 0; i < 16; i++) { const p = RIM[i], q = RIM[(i + 1) % 16], k = .955; s.solid([p, q, [q[0] * k, q[1] * k], [p[0] * k, p[1] * k]], 0, .56); }
   s.room(HUT[0], HUT[1], W, D, H, RISE, DOOR, { over: .8, foot: .5 }); const h = HUT[1]; s.box(0, h, W - .4, D - .4, -.1, .125); s.box(-3.4, h - 1.35, .66, .58, .1, .95); s.box(-2.3, h + 1.5, 1.5, .8, .1, .87); for (let i = 0; i < 5; i++) s.box(-1.15 + i * 1.04, h - 2.02, .84, 1.4, .1, .5);
   s.box(STAR[0], STAR[1], 1.9, 1.9, 0, 4); s.box(0, 8.9, 2.6, .5, 0, .46); s.box(0, 8.63, 2.5, .1, .4, .92); s.box(-2.25, -1.05, 2, .4, 0, .46); s.box(-4.55, -6.15, .55, 2.1, 0, 1.45); s.box(HX, 7.4, .3, 11.4, .8, 1.35); s.disc(4.75, -1.95, .36, 0, .95, 8); s.disc(-8.4, -1.6, .55, 0, 1.4, 8); s.disc(2.2, -.2, .2, 0, .42, 7); s.box(-2.55, h - 1.05, .8, .7, H + .6, H + 3.9);
-  s.draw(near, far, 26, { split: 190, v: .62 }); s.draw(small, null, 14, { split: 55, gone: 1, v: .62 }); s.lamp(.2, H - .5, h + .6, .7, 9); s.lamp(2.4, 1.9, -1, .7, 14); s.lamp(STAR[0], 15, -5.4, 1.6, 60); s.body(3.4, 0, 4.4, .3, 'point'); s.body(-1.2, 0, 3.6, .1, 'look');
+  const g = (x, z) => s.ground(x, z); s.draw(near(g), far(g), 26, { split: 190, v: .62 }); s.draw(small, null, 14, { split: 55, gone: 1, v: .62 }); s.lamp(.2, H - .5, h + .6, .7, 9); s.lamp(2.4, 1.9, -1, .7, 14); s.lamp(STAR[0], 15, -5.4, 1.6, 60); s.body(3.4, 0, 4.4, .3, 'point'); s.body(-1.2, 0, 3.6, .1, 'look');
 }
 // the echo: it answers, and always adds a note of its own. And smoke from the chimney
 export function live(G) {

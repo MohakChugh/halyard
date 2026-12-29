@@ -141,6 +141,6 @@ export const disc = (F, r, n = 16, u = 0, w = 0) => Array.from({ length: n }, (_
 // Named, because props keeps shapes by the text of a function: two makers that read the same would be one shape
 export const shape = (name, fn) => { PREFABS[name] = b => fn(b, 1); PREFABS[name + 'Far'] = b => fn(b, 0); };
 // E: from how far away one still sees it at all
-export const large = (props, more, name, list, D = 170, E = 5000) => more.push({ d: props.dynamic(name, PREFABS[name + 'Far'] ? name + 'Far' : null, list.length), list, D: D * D, E: E * E });
-export const drawLarge = (more, x, y, z, t) => { for (const o of more) { for (const e of o.list) { const q = (e[0] - x) ** 2 + (e[1] - y) ** 2 + (e[2] - z) ** 2, w = e[7]; if (q < o.E) o.d.push(e, e, e[4] ?? 0xffffff, e[5] ?? .3, q > o.D, e[6] ?? 1, w ? w * (.5 + .6 * sin(t * 1.3 + e[0]) + .4 * sin(t * 2.9 + e[2])) : 0); } o.d.flush(); } };
+export const large = (props, more, name, list, D = 170, E = 5000) => { for (const e of list) e.was = e.slice(0, 4); more.push({ d: props.dynamic(name, PREFABS[name + 'Far'] ? name + 'Far' : null, list.length), list, D: D * D, E: E * E }); };
+export const drawLarge = (more, x, y, z, t) => { for (const o of more) { for (const e of o.list) { const q = (e[0] - x) ** 2 + (e[1] - y) ** 2 + (e[2] - z) ** 2, w = e[7]; if (q < o.E) o.d.push(e, e.was, e[4] ?? 0xffffff, e[5] ?? .3, q > o.D, e[6] ?? 1, w ? w * (.5 + .6 * sin(t * 1.3 + e[0]) + .4 * sin(t * 2.9 + e[2])) : 0); } o.d.flush(); } };
 export { clamp, lerp, rng, M, T };

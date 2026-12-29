@@ -39,8 +39,8 @@ export class Site {
   plant(x, z, kind, s = 1, y = 0) { const [X, Y, Z] = this.spot(x, y, z); (this.c.plants ??= []).push([X, Y, Z, kind, s]); }
   // somebody who is always there. clip: see crowd.js; look: { type, top, bot, sc } where it matters
   person(x, y, z, yaw, clip = 'idle', look) { const [X, Y, Z, A] = this.spot(x, y, z, yaw); this.folk.push({ x: X, y: Y, z: Z, yaw: A, clip, look, a: null, shy: 0, busy: 0 }); }
-  // somebody who walks up and down a line of points, or round and round (loop). Points: [x, z], on the ground
-  stroll(p, { loop = false, v = 1.25, look, clip = 'stroll' } = {}) { const q = p.map(([x, z]) => this.w(x, z)); this.folk.push({ x: q[0][0], y: 0, z: q[0][1], yaw: 0, clip, look, a: null, shy: 0, busy: 0, way: q, loop, v, i: 0, dir: 1 }); }
+  // somebody who walks up and down a line of points, or round and round (loop), or backwards (back). Points: [x, z], on the ground
+  stroll(p, { loop = false, v = 1.25, look, clip = 'stroll', back = false } = {}) { const q = p.map(([x, z]) => this.w(x, z)); this.folk.push({ x: q[0][0], y: 0, z: q[0][1], yaw: 0, clip, look, a: null, shy: 0, busy: 0, way: q, loop, v, i: 0, dir: 1, back }); }
   // a railing along points [x, y, z]: posts, a hand rail, thinner ones below; it holds people back but not a hero who wants to jump
   rail(b, p, { h = 1.05, step = 2, post: pw = .09, pen, thin, lines = [.36, .7], solid = true } = {}) {
     for (let i = 0; i < p.length - 1; i++) { const a = p[i], c = p[i + 1], l = hypot(c[0] - a[0], c[2] - a[2]), n = max(1, round(l / step)), at = (t, y) => [lerp(a[0], c[0], t), lerp(a[1], c[1], t) + y, lerp(a[2], c[2], t)], ry = atan2(c[0] - a[0], c[2] - a[2]);
@@ -67,13 +67,13 @@ export class Stage {
   at(site, r, fn, ...dyn) { this.moving.push({ site, r, fn, dyn, on: false }); }
   update(dt) {
     const { G } = this, c = G.P.camera.position; this.t += dt;
-    if (this.beat-- <= 0) { this.beat = 6; for (const s of this.sites) { const d = hypot(s.x - c.x, s.y - c.y, s.z - c.z); if (s.F) s.F.visible = s.F.twin.visible = d < s.near; if (s.B) { s.B.visible = d < s.mid; s.B.twin.visible = d < min(s.mid, 700); } if (s.G) { s.G.visible = d > s.mid * .85 && d < s.far; s.G.twin.visible = false; } } }
+    if (this.beat-- <= 0) { this.beat = 6; for (const s of this.sites) { const d = hypot(s.x - c.x, s.y - c.y, s.z - c.z); if (s.F) { s.F.visible = s.F.twin.visible = d < s.near; if (s.F.pane) s.F.pane.visible = d < s.near; } if (s.B) { s.B.visible = d < s.mid; s.B.twin.visible = d < min(s.mid, 700); if (s.B.pane) s.B.pane.visible = d < min(s.mid, 260); } if (s.G) { s.G.visible = d > s.mid * .85 && d < s.far; s.G.twin.visible = false; } } }
     for (const m of this.moving) { const d = hypot(m.site.x - c.x, m.site.y - c.y, m.site.z - c.z); if (d < m.r) { m.fn(dt, this.t, d); m.on = true; } else if (!m.on) continue; else m.on = false; for (const p of m.dyn) p.flush(); }
     this.people(dt, G.S.p);
   }
   // one more step on somebody's way; whoever stands in it is walked round by waiting
   walk(q, a, dt) { const n = q.way.length, [x, z] = q.way[q.i], dx = x - q.x, dz = z - q.z, d = hypot(dx, dz); if (d < .4) { if (q.loop) q.i = (q.i + 1) % n; else { if (!q.way[q.i + q.dir]) q.dir = -q.dir; q.i += q.dir; } return; }
-    const p = this.G.S.p, ox = p.x - q.x, oz = p.z - q.z; if (hypot(ox, oz) < 1.3 && ox * dx + oz * dz > 0) return; q.yaw = atan2(dx, dz); q.x += dx / d * q.v * dt; q.z += dz / d * q.v * dt; q.y = a.y = this.G.col.floor(q.x, q.z, (q.y || 40) + 1.2, this.o).y; }
+    const p = this.G.S.p, ox = p.x - q.x, oz = p.z - q.z; if (hypot(ox, oz) < 1.3 && ox * dx + oz * dz > 0) return; q.yaw = atan2(dx, dz) + (q.back ? PI : 0); q.x += dx / d * q.v * dt; q.z += dz / d * q.v * dt; q.y = a.y = this.G.col.floor(q.x, q.z, (q.y || 40) + 1.2, this.o).y; }
   // a few looks at the list every frame: who is near appears, who is far goes. Now and then somebody waves at the hero
   people(dt, p) {
     const L = this.folk, C = this.G.crowd, n = L.length; for (let k = min(4, n); k--;) { const q = L[this.i = (this.i + 1) % n], d = hypot(q.x - p.x, q.z - p.z) + abs(q.y - p.y) * .5;

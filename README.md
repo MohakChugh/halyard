@@ -32,15 +32,17 @@ Around each of the four newer cities lie 14 by 14 kilometres of open land with m
 
 ## Explore
 
-There are two ways to play, side by side on the first page: the story, and **Explore**. In Explore nobody waits for you. No missions, no crimes, no races, no level to reach, nobody who hits you, and no words on the screen that tell you which button to press. Any hero, any city, all skills and suits from the start, and all the time in the world.
+There are two ways to play, side by side on the first page: the story, and **Explore**. In Explore nobody waits for you. No missions, no crimes, no races, no level to reach, nobody who hits you, and no hints on the screen about how anything works. Any hero, any city, all skills and suits from the start, and all the time in the world.
 
-- **What there is.** The Explore page of the menu lists everything a city and a hero have to offer, 43 to 50 things each and more to come: every kind of vehicle, the famous places, a sunrise, the city above the fog, what this hero can do, and some secrets that are only hinted at. Whatever you have done is ticked off. *Take me there* sets you down right beside it, *Show me the way* puts a marker on it.
+- **What there is.** The Explore page of the menu lists everything a city and a hero have to offer, about fifty things each and more to come: every kind of vehicle, the famous places, a sunrise, the city above the fog, what this hero can do, and some secrets that are only hinted at. Whatever you have done is ticked off. *Take me there* sets you down right beside it, *Show me the way* puts a marker on it.
 - **A voice.** Now and then somebody from the city calls: have you seen this, shall I show you? Every card goes away by itself, or at once: X on the keyboard, down on the D-pad, a tap on its cross or a swipe on a phone. Put three calls away in a row and the calls stop. The settings bring them back, or make them come more often.
 - **Back and forth.** *Mode* in the settings changes from one to the other at any time, also in the middle of the street. The story goes on where it was left, and what you have discovered stays ticked off.
 
 ## Things to drive
 
 Walk up and press F: cars, taxis, vans, trucks and buses, the auto-rickshaws of Ravipura, metros and mountain trains, speedboats, ferries, tugs and sailing boats, helicopters, jets, an airliner. The cable car takes you along. Trains can be ridden or driven. Press F again to get out, also in the air.
+
+The map shows where they are (Tab or M; on a phone, tap the small one). Pick a sign to go right up to it or to put the marker on it; the marker goes along when it moves. The legend switches kinds off and on.
 
 ## What you need
 
@@ -124,10 +126,11 @@ Where things are:
 - `src/game/quests.js`, `src/game/jobs.js`, `src/game/tales/`: the stories, side jobs and trials
 - `src/game/foes.js`, `src/game/bosses.js`: the enemies; `src/game/drive.js`: everything with a steering wheel
 - `src/world/city.js`: how New Meridian is built; `src/world/lands/`: the other cities, their country, railways, trees and landmarks
+- `src/main.js`: what there is once, what belongs to the city that is open, and how the next one takes its place while the game runs; `src/world/swap.js` takes all that a city leaves behind out of the memory
 - `src/game/hints.js`, `src/game/cheats.js`: what to say to somebody who is stuck, and the codes
 - `src/game/assist.js`: the orange button; `src/ui/touch.js`: the touch controls; `src/ui/pick.js`: the choice of hero and city
 - `src/render/`: light, sky, water and picture; `src/render/squeeze.js` packs the textures on the graphics chip while the game loads
-- `src/core/util.js`: how files are fetched, checked and kept on the device; `sw.js` hands out the page without a connection, `src/ui/app.js` is the Install button and the progress code
+- `src/core/store.js`: how files are fetched, checked and kept on the device, and what takes long to work out as well; `src/ui/stock.js` is the page while everything arrives, `sw.js` hands out the page without a connection, `src/ui/app.js` is the part of the settings called This device, the Install button and the progress code
 - `src/core/exact.js`: why a city is the same in every browser
 - `tools/film/`: a pilot that plays the game and films the clips of the hints: `node tools/film/film.mjs` makes all of them again (needs [ffmpeg](https://ffmpeg.org))
 - `tools/build-*.mjs`: turn downloaded source material into `assets/`: people, heroes, trees, rooms, measured ground
@@ -138,10 +141,12 @@ Where things are:
 npm test                              the cities, everything that can be bumped into, saves, and a hint with a clip for every step
 bash test/check.sh                    every file parses and the game bundles
 node test/start.mjs                   starts it like a first visitor and times every step
-node test/app.mjs                     comes back, also without a connection, after an update and from the home screen of a phone
+node test/app.mjs [part ...]          comes back: everything arrives once and stays, over a line that breaks, on a full device, without a connection, after an update, from the home screen of a phone
+node test/onefile.mjs                 dist/halyard.html from the disk without any network, through all five cities
 node test/play.mjs [group ...]        plays the real game with keys, gamepad and thumbs
 node test/heroes.mjs [hero ...]       moves and fights with the four other heroes
 node test/lands.mjs [city ...]        towns, hills, water, people, traffic and maps of the four other cities
+node test/world.mjs [touch] [hero]    from city to city without a new page, 28 times, with every hero; the memory stays level
 node test/drive.mjs [city ...]        gets into everything that moves, drives it and gets out
 node test/foes.mjs, boss.mjs          every kind of enemy, and the four bosses
 node test/race.mjs                    every race, with a pilot who uses the real controls
