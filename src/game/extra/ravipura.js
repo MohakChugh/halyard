@@ -1,4 +1,27 @@
-// Places, hidden spots and things to do in this city, as plain data: the map, Explore and the world all read it. See extra/index.js for what each entry means.
-export const PLACES = [];
-export const SECRETS = [];
-export const DOINGS = [];
+// Places, hidden spots and things to do around Ravipura, as plain data: the map, Explore and the world all read it. See extra/index.js for what each entry means.
+import { on, chute } from '../../world/more/ravipura_spots.js';
+const { PI } = Math, at = (...p) => on(...p).slice(0, 3), log = Array.from({ length: 25 }, (_, i) => { const [x, y, z] = chute(i / 24); return at('banyan', x, y + .12, z); });
+
+export const PLACES = [
+  { id: 'updown', n: 'The Upside-Down Palace', at: at('well', 0, 0, -8), r: 75, to: on('well', 0, 0, 38, PI), call: 'North of Hill Road there is a palace that hangs into a pit, head down. The architect held the plan the wrong way up. Nobody dared to say anything.' },
+  { id: 'sandsea', n: 'The Sand Sea', at: at('sand', 6, 1.6, 14), r: 130, to: on('sand', 44, 20.93, 66, -2.5), call: 'Up in the north west, where the road gives up, the sand has eaten a palace. It started with the stairs. It is saving the dome for last.' },
+  { id: 'skymirror', n: 'The Sky Mirror', at: at('mirror'), r: 330, to: on('mirror', -126, 0, -60, .98), call: 'Far out in the east there is a lake with half a ring and half a house on it. The other half is water. Go when there are clouds. You get them twice.' },
+  { id: 'grandmother', n: 'Grandmother Banyan', at: at('banyan'), r: 48, to: on('banyan', -25, .13, 33, 2.5), call: 'Down by the river in the west stands one tree with forty legs. We call her Grandmother Banyan. People ask her things. She takes her time.' },
+  { id: 'houryard', n: 'The Yard of Hours', at: at('hours', 0, 0, 4), r: 72, to: on('hours', 0, 0, 40, PI), call: 'In the eastern hills somebody built a clock with stairs. Its shadow is as long as a street, and it is always right. The small clocks around it argue.' },
+];
+
+export const SECRETS = [
+  { id: 'rightway', n: 'The one room the right way up', at: at('well', 0, -16.2, -40.5), r: 5, hint: 'Behind the domes that hang their heads there is one room the right way up. The architect hides in it.', call: 'There is writing on the wall of the Upside-Down Palace that only the water can read. It says where one gets tea. I would do what the water says.', say: 'One room the right way up. On the wall hangs his plan. This way up, it says, and the arrow points at the floor. So that is how it happened.' },
+  { id: 'noonstars', n: 'Stars at noon', at: at('sand', 6, 1.6, 14), r: 9, hint: 'Under the sand there is a night sky that only shines at noon.', call: 'They say there is a night sky under the Sand Sea, and it only shines at noon. I have looked at the sand from above. It was sand. Perhaps one has to look for stairs.', say: 'Somebody cut stars into the roof and let the sun do the rest. Three hundred years, and not one lamp to pay for.' },
+  { id: 'lakelamp', n: 'The lamp in the island', at: at('mirror', 178, 0, -138), r: 5, hint: 'Where the flamingos turn their backs, the island keeps a lamp in its belly.', call: 'On the Sky Mirror there is an island of stone, and somebody reads in there at night. There is one blue chair. I would bring a book.', say: 'A room full of crystals, a lamp, a blue chair and one open book. The book is about a room full of crystals.' },
+  { id: 'treebooks', n: 'The library in the tree', at: at('banyan', 0, -.05, 0), r: 2.6, hint: 'Grandmother Banyan stands on forty legs and has one door. The door is on the shady side.', call: 'Grandmother Banyan has forty legs and one door. For years somebody has been putting books into her. She must have read them all by now.', say: 'A library in a tree. The books have come home, that is all. The fireflies do not mind how late it gets.' },
+  { id: 'suncoin', n: 'The sun as a coin', at: at('hours', 0, 0, -11), r: 4.5, hint: 'The biggest shadow in the yard has a door in its back. Inside, the sun has shrunk to a coin.', call: 'There is one dark room in the Yard of Hours. They keep the sun in it. It is about as big as a coin, and it moves when nobody is looking.', say: 'That round spot of light is the sun. All of it, in its real shape. About noon it is not there. It has gone to lunch.' },
+];
+
+export const DOINGS = [
+  { id: 'banyan_swing', k: 'ride', n: "Grandmother's swing", at: at('banyan', 6.91, 0, 6.89), r: 2.6, ask: 'Sit on the swing', path: 'banyan', pose: 'sit', far: 7, to: on('banyan', 8.6, 0, 4.7, -.65), call: 'Grandmother Banyan has arms, so somebody hung a swing on one of them. The ropes are eight metres long. She holds on, you only have to sit.' },
+  { id: 'logchute', k: 'slide', n: 'The log chute', at: at('banyan', 21.9, 8.75, 3.9), r: 1.8, ask: 'Slide down the log', line: log, v: 6.5, to: on('banyan', 19.4, 8.75, 4.2, 1.6), call: 'From the nest in Grandmother Banyan a split log goes down to a heap of straw. It is polished every day by trousers.' },
+  { id: 'hours_wheel', k: 'own', n: 'The day wheel', at: at('hours', 0, 0, 23.2), r: 2.4, ask: 'Turn the day', to: on('hours', .8, 0, 25.4, PI), call: 'In the Yard of Hours there is a wheel for the whole day. Turn it once and the sun goes round once. I asked the sun. It says it does not mind.' },
+  { id: 'ring_swing', k: 'ride', n: 'The swing in the ring', at: at('mirror', -118, 0, -52), r: 2.6, ask: 'Sit on the swing', path: 'ring', pose: 'sit', far: 9, to: on('mirror', -122, 0, -55.4, 1.156), call: 'In the ring on the Sky Mirror hangs a swing. It goes out over the sky and comes back with wet shoes. Nobody has ever found the bottom of the blue.' },
+  { id: 'twicelamps', k: 'free', n: 'Lanterns, one up and one down', at: at('mirror', -13.2, 0, 4.4), r: 2.6, what: 'lantern', many: 7, to: on('mirror', -14.4, 0, 3.8, 1.1), call: 'At the house on the Sky Mirror one lets a lantern go and it flies both ways, up and down. The one below is always a little late.' },
+];

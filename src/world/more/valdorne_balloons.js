@@ -8,7 +8,7 @@ import { Spot, steps } from './valdorne_kit.js';
 import { AT, ROUND } from './valdorne_at.js';
 import { TAU, skin, boards, bev, beam, rope, curve, vary, noise, tuft, flower } from './valdorne_fine.js';
 import { hoop, tube, turned, disc, ball } from './valdorne_shapes.js';
-import { put, table, bench, mug, sack, lantern, casement, plankdoor, signpost, bucket, leaves } from './valdorne_parts.js';
+import { put, table, bench, mug, sack, lantern, casement, plankdoor, signpost, bucket, leaves, churn } from './valdorne_parts.js';
 import { numbers, silk, envelope, sew, shape, puff, sleeve, leaf, flames, PRINT } from './valdorne_silk.js';
 import { fan, wheel, string, blanket, picnic } from './valdorne_basket.js';
 import { cat, hare, dog, placed } from './valdorne_animals.js';
@@ -76,7 +76,7 @@ export function build(c) {
   for (const [i, q] of DRIFT.entries()) { const D = DESIGN[q.k], n = numbers(i * 3 + 9, { sway: .15, ripple: .5, foot: 2.6 }), [x, y, z] = drift(q, 0), t = new Spot(c, x, y, z, i * 2); list.push({ n, piece: t.draw(steps(740 + i, [b => envelope(b, D)]), b => envelope(b, D, 1), 17, { split: 190, skin: silk(n) }), tint: dye([0xb8322a, 0x2f5f3a, 0x2f5f8a][i]), fly: q, home: [x, y, z], yaw: t.yaw }); }
   // the moon's cap: a good place to sit, and to jump from
   const m = new Spot(c, ...s.pos(31, g(31, -13), -13), s.yaw + to(31, -13)); m.disc(0, 0, 5.6, 22.8, 24.9, 12); m.disc(.9, 0, 4.1, 24.9, 27.2, 11); m.disc(2.7, .3, 3.0, 27.2, 29.6, 10); m.disc(5.4, .7, 2.1, 25.4, 29.2, 8);
-  organ(new Spot(c, ...s.pos(FACE[0], g(...FACE), FACE[1]), s.yaw + Math.PI)); lying(c, s, g); wagon(new Spot(c, ...s.pos(WAGON.x, g(WAGON.x, WAGON.z), WAGON.z), s.yaw + WAGON.turn)); green(s, g);
+  organ(new Spot(c, ...s.pos(FACE[0], g(...FACE), FACE[1]), s.yaw + Math.PI)); lying(c, s, g); wagon(new Spot(c, ...s.pos(WAGON.x, g(WAGON.x, WAGON.z), WAGON.z), s.yaw + WAGON.turn)); green(s, g); small(new Spot(c, ...s.pos(BUNCH[0], g(...BUNCH), BUNCH[1]), .4));
   dogs(s, g);
 }
 // what one bumps into
@@ -189,6 +189,18 @@ function wagon(s) {
   c.draw(steps(781, [(b, R) => { b.s(0xb98c52, .82, 0, M.weave); turned(b, [[.001, .02], [.2, .0], [.26, .03], [.33, .26], [.32, .275], [.25, .06], [.001, .05]], 20); P.leather(b, 0x5d3c26); hoop(b, 0, .27, 0, .325, .018, 24, 6); b.s(0x8a7a5c, .7, 0, M.cable); for (let i = 0; i < 6; i++) { const a = (i + .5) / 6 * TAU; b.cyl([cos(a) * .32, .27, sin(a) * .32], [cos(a) * .34, .71, sin(a) * .34], .004, .004, 4, 0); } b.cyl([0, .02, 0], [.1, -1.1, -.1], .005, .005, 5, 0); placed(b, 0, .05, .02, .3, .85, e => cat(e, { g: 1.7, c: [0xc98a4a, 0xa05f2a, 0xf2ead8] })); }]), null, 2, { split: 60, gone: 1 });
 }
 
+// small balloons for everybody, tied to a churn full of stones: whoever wants to may let one go
+const BUNCH = [-28.3, 56.85], RUBBER = [0xe02f2a, 0xf5b81c, 0x2f8fd0, 0xef5f9a, 0x47a84a, 0x8a55c0].map(h => packRGB(lin(h)));
+function small(s) {
+  s.draw(steps(782, [(b, R) => {
+    churn(b); P.cloth(b, 0xf6efe0); for (let i = 0; i < 14; i++) { const a = i * 2.4, r = .05 + .004 * i; rope(b, curve([[0, .64, 0], [cos(a) * r, .665, sin(a) * r], [cos(a) * r * 2.2, .60, sin(a) * r * 2.2], [cos(a) * r * 2.6, .5 - .1 * R(), sin(a) * r * 2.6]], 4), .0035, { step: .05 }); }
+    b.s(0x8d8a84, .9); for (let i = 0; i < 9; i++) { const a = R() * TAU, r = .24 + .22 * R(); ball(b, [cos(a) * r, s.ground(cos(a) * r, sin(a) * r) + .02, sin(a) * r], .03 + .03 * R(), 7, 5); }
+  }]), null, 2, { split: 60, gone: 1 });
+  s.disc(0, 0, .18, -.2, .6, 6);
+}
+// where they stand, seen from the knot: one in the middle, five round it, eight round those; [way, how large]
+const CLUSTER = [[0, 0, 1.3], ...Array.from({ length: 5 }, (_, i) => [.3, i / 5 * TAU, 1.16]), ...Array.from({ length: 8 }, (_, i) => [.56, (i + .4) / 8 * TAU, .98 + (i % 3) * .05])];
+
 // ---- everything else on the green: the ring to start from, lamps on ropes, picnics, a sock for the wind, a signpost
 export const POSTS = Array.from({ length: 9 }, (_, i) => { const a = lerp(-.25, Math.PI + .25, i / 8); return [cos(a) * 15.5, 42 + sin(a) * 13]; });
 function green(s, g) {
@@ -220,6 +232,12 @@ export function live(G) {
   const B = G.city.more.balloons, f = flames(G, B.length), pool = G.props.dynamic('vdBasket', 'vdBasketFar', 6, 60), Q = B.map((q, i) => ({ q, fire: 0, hold: 0, wait: 3 + i * 1.9, p: [...q.home], o: [...q.home, q.yaw], c: [...q.home, q.yaw] })), sounds = (i, v) => { const p = Q[i].p, c = G.P.camera.position; if (hypot(p[0] - c.x, p[1] - c.y, p[2] - c.z) < 220) G.audio.play('steam', { at: [p[0], p[1] + 3, p[2]], ref: 16, v, r: .62 }); };
   const blow = (i, s, v = .5) => { const e = Q[i]; e.hold = Math.max(e.hold, s); e.wait = Math.max(e.wait, 6); sounds(i, v); }, move = (e, x, y, z) => { const p = e.q.piece, o = p.spot; o.x = x; o.y = y; o.z = z; for (const l of p.l ?? []) if (l.o) { l.o.material.uniforms.uAt.value.set(x, y, z); l.o.geometry.boundingSphere.center.set(x, y + p.r * .3, z); } };
   const R = STAND.findIndex(q => q.fly === 'ride'), ride = Q[R]; let t = 0, up = 0, playing = 0, tl = 0;
+  // the small ones at the wagon pull at their strings
+  const o = new Spot({ land: G.col.land }, ...AT.meadow), knot = o.pos(BUNCH[0], o.ground(...BUNCH) + .64, BUNCH[1]), tied = CLUSTER.map((_, i) => ({ x: 0, y: 0, z: 0, px: 0, py: 0, pz: 0, q: [0, 0, 0, 1], a: (i * .37) % 1, tint: RUBBER[i % 6] }));
+  const pull = () => tied.forEach((i, k) => {
+    const [lean, way, s] = CLUSTER[k], X = sin(lean) * cos(way) + .10 * sin(t * .9 + k * .5) + .05 * sin(t * 2.3 + k), Z = sin(lean) * sin(way) + .10 * cos(t * .7 + k * .4) + .05 * sin(t * 1.9 + k * 2), Y = cos(lean), l = hypot(X, Y, Z), x = X / l, y = Y / l, z = Z / l;
+    const c = Math.sqrt((1 + y) / 2), e = 1.27 * s; i.q[0] = z / (2 * c); i.q[1] = 0; i.q[2] = -x / (2 * c); i.q[3] = c; i.px = i.x || knot[0] + x * e; i.py = i.y || knot[1] + y * e; i.pz = i.z || knot[2] + z * e; i.x = knot[0] + x * e; i.y = knot[1] + y * e; i.z = knot[2] + z * e; G.doings.air.put('balloon', i, s);
+  });
   return {
     paths: { balloon: s => { if (s > ROUND.T) return null; const p = ROUND.at(s); ride.p = [ride.q.home[0] + p[0], ride.q.home[1] + p[1], ride.q.home[2] + p[2]]; if (s < 62 ? s % 5.5 < tl % 5.5 : s % 13 < tl % 13) blow(R, s < 62 ? 2.6 : 1.2, .8); tl = s; return [ride.p[0], ride.p[1] + .1, ride.p[2]]; } },
     on: { balloon: n => { up = n; tl = 5.4; if (!n) ride.p = [...ride.q.home]; } },
@@ -233,7 +251,7 @@ export function live(G) {
         e.hold -= dt; const goal = e.hold > 0 ? 1 : 0; e.fire += (goal - e.fire) * Math.min(1, dt * (goal ? 13 : 4)); const w = e.fire * (.86 + .14 * sin(t * 37 + i) * sin(t * 23)); n.uFire.value.x = w;
         if (q.fly) { const a = n.uWas.value; a.set(e.c[0], e.c[1], e.c[2]); move(e, e.p[0], e.p[1], e.p[2]); e.o[0] = e.c[0]; e.o[1] = e.c[1]; e.o[2] = e.c[2]; e.c[0] = e.p[0]; e.c[1] = e.p[1]; e.c[2] = e.p[2]; const d = hypot(cam.x - e.p[0], cam.y - e.p[1], cam.z - e.p[2]); if (d < 2600) pool.push(e.c, e.o, q.tint, .5, d > 60); }
         f.u[i].set(e.p[0], e.p[1] + 2.42, e.p[2], w > .02 ? w : 0);
-      }); pool.flush();
+      }); pool.flush(); if (G.doings && hypot(cam.x - knot[0], cam.z - knot[2]) < 110) pull();
     },
     dispose() { f.o.parent?.remove(f.o); f.o.geometry.dispose(); f.o.material.dispose(); }
   };

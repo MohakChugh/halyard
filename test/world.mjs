@@ -24,14 +24,14 @@ const play = async () => {
 const go = async (land, hero, veil) => p.evaluate(async ([land, hero, veil]) => {
   const t = performance.now(); let last = t, hang = 0, on = true; const tick = () => { const n = performance.now(); hang = Math.max(hang, n - last); last = n; if (on) setTimeout(tick); }; tick();
   const how = veil ? { hero, veil, at: [-1e5, 260, 200], yaw: Math.PI / 2, turn: 0, pitch: -.1, v: [32, 0, 0], up: 200, state: hero === 'halyard' ? 'air' : window.__game.S.kit?.fly ? 'fly' : 'air', ride: null } : { hero };
-  const did = await window.__game.cross(land, how); on = false; window.been.push(new WeakRef(window.__game.city)); return { did, ms: Math.round(performance.now() - t), hang: Math.round(hang) };
+  const did = await Promise.race([window.__game.cross(land, how), new Promise(r => setTimeout(() => r('no end: ' + document.querySelector('#load')?.innerText), 24e4))]); on = false; window.been.push(new WeakRef(window.__game.city)); return { did, ms: Math.round(performance.now() - t), hang: Math.round(hang) };
 }, [land, hero, veil]);
 
 await p.goto(`http://127.0.0.1:${port}/?test=1&ui${touch ? '&touch' : ''}`); await p.waitForFunction(() => window.__game?.ready, null, { timeout: 120000 }); await G(`window.been=[new WeakRef(window.__game.city)]; void 0`);
 const tour = team.flatMap(h => { const i = HEROES.indexOf(h); return LANDS.map((_, k) => [LANDS[(i + 1 + k * 2) % 5], h]); }), first = tour.slice(0, 3), seen = [], times = []; let n = 0;
 for (const [land, hero] of [...tour, ...first]) {
   const i = n % tour.length, veil = i % LANDS.length ? VEILS[i % VEILS.length] : null, was = err.length, r = await go(land, hero, veil), here = await G('[__game.here.id,__game.who,__game.mode,__game.busy,__game.veil.on].join()'), c = (await wait(800), await count()) /* before anybody moves: trees and bushes grow around whoever walks */, fine = await play(); n++; seen.push(c); times.push(r.ms);
-  ok(`${n} ${hero} in ${land}${veil ? ', ' + veil : ''}`, r.did === true && here === `${land},${hero},play,false,false` && fine && err.length === was && (c.alive === 1 || !cdp), `${r.ms} ms, longest stop ${r.hang}  ${JSON.stringify(c)}${here === `${land},${hero},play,false,false` ? '' : '  ' + here}${err.length > was ? '  ' + err.slice(was).join(' | ') : ''}`);
+  ok(`${n} ${hero} in ${land}${veil ? ', ' + veil : ''}`, r.did === true && here === `${land},${hero},play,false,false` && fine && err.length === was && (c.alive === 1 || !cdp), `${r.ms} ms, longest stop ${r.hang}  ${JSON.stringify(c)}${here === `${land},${hero},play,false,false` ? '' : '  ' + here}${r.did === true ? '' : '  ' + r.did}${err.length > was ? '  ' + err.slice(was).join(' | ') : ''}`);
 }
 for (let i = 0; i < first.length; i++) {
   const all = [...tour, ...first].flatMap(([l], n) => l === first[i][0] ? [seen[n]] : []), long = all.length > 2, a = all[long ? 1 : 0] /* the second visit: by then the browser has made ready the code of all five places, some 15 MB, and keeps it */, z = seen[tour.length + i], more = k => z[k] - a[k];
