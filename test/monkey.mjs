@@ -1,6 +1,6 @@
 // node test/monkey.mjs [land or meridian ...] [hero ...]   A child who presses everything: every hero in every city, thrown from one scene into the next, with random keys, a gamepad or thumbs.
 // Watched all the time: errors, numbers that are none, falling through the ground, being stuck or locked, a black picture, leaving the map, ways into the next land that do not end, the sound.
-// SCENES=24 how many for each pair, SEED=2 other ones, ONLY=17 just that one again, KIND=ride,edge only such scenes, BY=key|pad|touch one kind of hands, WAY=story|explore, LANES=2 pairs at a time.
+// SCENES=24 how many for each pair, SEED=2 other ones, ONLY=17 just that one again, KIND=ride,edge only such scenes, BY=key|pad|touch one kind of hands, WAY=story|explore, LANES=2 pairs at a time, TRACE=1 where the hero is, four times a second.
 // The game runs on a clock of its own, many times faster than life. What went wrong is printed with the last things pressed; pictures go to shots/mk_*.jpg
 import { open, serve, loud, port, kind } from './browser.mjs';
 import fs from 'node:fs';
@@ -22,7 +22,7 @@ const clock = () => {
 };
 
 // inside the page: plays the scenes from..to and gives back what went wrong in them
-const play = async ({ by, seed, from, to, kinds, foes, home }) => {
+const play = async ({ by, seed, from, to, kinds, foes, home, trace }) => {
   const G = window.__game, C = window.CLK, { P, input: I } = G, view = document.getElementById('view'), V = G.S.p.constructor, { sin, cos, abs, min, max, hypot, floor, PI } = Math;
   const bad = [], pics = [], log = [], count = {}, been = {}, how = {}, now = () => performance.now();
   let S, col, land, here, W, wheel, x0, z0, x1, z1, top, RIDE; // of the land that is open: take() reads them anew
@@ -189,6 +189,7 @@ const play = async ({ by, seed, from, to, kinds, foes, home }) => {
     const p = S.p, c = P.camera.position, v = wheel.v?.it, q = v ?? { x: p.x, y: S.feet, z: p.z }, busy = G.doings?.on, m = here.open ? 330 : 60, out = () => { over = true; };
     if (!ok(p.x, p.y, p.z, S.v.x, S.v.y, S.v.z, S.f.x, S.f.y, S.f.z, c.x, c.y, c.z, G.cam.yaw, G.cam.pitch, q.x, q.y, q.z, v?.yaw ?? 0)) {
       fail('a number that is none', `p ${p.toArray()} v ${S.v.toArray()} f ${S.f.toArray()} camera ${c.toArray()}`); S.reset(0, 200, 0); put(street()); return out(); }
+    if (trace && f % (15 * 1000 / 60 / C.ms | 0) === 1) console.log(`TRACE ${(f * C.ms / 1000).toFixed(2)} ${S.state} ${p.toArray().map(v => v.toFixed(1))} ${S.speed.toFixed(0)} m/s ${v ? `${wheel.kind} at ${[q.x, q.y, q.z, v.yaw].map(v => v.toFixed(1))}` : ''} ${inside(p, p.y)} ${log.at(-1) ?? ''}`);
     been[S.state] = (been[S.state] ?? 0) + 1; far = max(far, hypot(p.x - from_.x, p.z - from_.z)); if (G.mode !== 'play') return;
     if (tick('under the ground', base(q.x, q.z) - q.y > 1.3 && !bore(q) && !v?.sea && !G.hop && !busy, .6, () => `${(base(q.x, q.z) - q.y).toFixed(1)} m`)) return out();
     if (tick('off the map', q.x < x0 - m || q.x > x1 + m || q.z < z0 - m || q.z > z1 + m || q.y > top + 150 || q.y < -90, .5)) return out();
@@ -255,7 +256,7 @@ const one = async ({ hero, land, by, roam }) => {
   const t0 = Date.now(), touch = by === 'touch', err = new Map(), only = E.ONLY, last = only ? +only + 1 : SCENES, seed = SEED * 100 + HEROES.indexOf(hero) * 10 + LANDS.indexOf(land);
   const cx = await b.newContext(touch ? { viewport: { width: 667, height: 375 }, hasTouch: true, ...(kind !== 'firefox' && { isMobile: true }) } : { viewport: { width: 640, height: 360 } }), p = await cx.newPage();
   let scene = 'loading'; const oops = t => { err.set(t, err.get(t) ?? scene); };
-  p.on('pageerror', e => oops(e.stack?.slice(0, 700) || e.message)); p.on('console', m => { if (loud(m) && !/404/.test(m.text())) oops(m.text().slice(0, 400)); }); p.on('crash', () => oops('the page has crashed'));
+  p.on('pageerror', e => oops(e.stack?.slice(0, 700) || e.message)); p.on('console', m => { if (/^TRACE/.test(m.text())) return console.log(m.text().slice(6)); if (loud(m) && !/404/.test(m.text())) oops(m.text().slice(0, 400)); }); p.on('crash', () => oops('the page has crashed'));
   await p.addInitScript(clock); await p.goto(`http://127.0.0.1:${port}/?test=1&ui${land === 'meridian' ? '' : '&land=' + land}${hero === 'halyard' ? '' : '&hero=' + hero}${touch ? '&touch' : ''}`);
   await p.waitForFunction(() => window.__game?.ready, null, { timeout: 120000 });
   if (roam) await p.evaluate(() => { const G = window.__game; G.set.play = 'explore'; return G.begin(false); });
@@ -263,7 +264,7 @@ const one = async ({ hero, land, by, roam }) => {
   // a handful of scenes at a time, so an error in the console can be told where it came from
   for (let i = only ? +only : 0; i < last; i += 6) {
     const to = Math.min(last, i + 6); scene = `scenes ${i} to ${to - 1}`; let q, w;
-    try { q = await Promise.race([p.evaluate(play, { by, seed, from: i, to, kinds: E.KIND?.split(','), foes, home: land }), new Promise((_, no) => { w = setTimeout(() => no(Error('no answer for seven minutes')), 420000); })]); }
+    try { q = await Promise.race([p.evaluate(play, { by, seed, from: i, to, kinds: E.KIND?.split(','), foes, home: land, trace: E.TRACE }), new Promise((_, no) => { w = setTimeout(() => no(Error('no answer for seven minutes')), 420000); })]); }
     catch (e) { oops(e.message.slice(0, 600) + ' ' + await p.evaluate(() => sessionStorage.monkey ?? '').catch(() => '')); break; } finally { clearTimeout(w); }
     r.bad.push(...q.bad); r.pics.push(...q.pics); r.far = Math.max(r.far, q.far); add(r.been, q.been); add(r.how, q.how); add(r.sum, { presses: q.presses, time: q.time, crossed: q.crossed });
   }
