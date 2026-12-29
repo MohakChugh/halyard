@@ -1,10 +1,11 @@
 // Places, hidden spots and things to do in New Meridian and in the sea around it, as plain data: the map, Explore and the world all read it. See extra/index.js for what each entry means.
-import { on, cork } from '../../world/more/spots.js';
-const at = (...p) => on(...p).slice(0, 3), down = Array.from({ length: 73 }, (_, i) => at('cork', ...cork(i / 72, 0, .02)));
+import { on, cork, bay } from '../../world/more/spots.js';
+const { PI } = Math, at = (...p) => on(...p).slice(0, 3), by = (...p) => bay(...p).slice(0, 3), down = Array.from({ length: 73 }, (_, i) => at('cork', ...cork(i / 72, 0, .02)));
 
 export const PLACES = [
   { id: 'sunday', n: 'Sunday Island', at: at('band'), r: 170, to: on('pier', 0, 0, 5, Math.PI), call: 'South of the point there is an island where it is always Sunday. I have checked on a Tuesday. The wheel turns, the snails race, and nobody has ever asked for a ticket.' },
   { id: 'gullrock', n: 'Gull Rock Light', at: at('light', 6.6, 0, 6), r: 95, to: on('quay', -7, .02, -.6, -Math.PI / 2), call: 'Out west there is a rock with a light on it. The keeper runs a railway that only goes down, and orders the weather by telegraph. I would go when it is dark.' },
+  { id: 'contrary', n: 'Fort Contrary', at: at('fort', 0, 0, -14), r: 120, to: on('jetty', .4, 0, 7), call: 'There is a fort in the south that never obeyed an order. The water runs up, the umbrellas hang down, and the clock goes backwards. It is always right. I checked twice.' },
 ];
 
 export const SECRETS = [
@@ -12,6 +13,7 @@ export const SECRETS = [
   { id: 'axle', n: 'The still point', at: at('wheel', 1, 29.52, 3.4), r: 3, hint: 'Everything on the Slow Giant goes round. One place does not.', call: 'Everything on the big wheel goes round. One place does not. Nobody but you could have breakfast there.', say: 'A table for one and a pot of tea, still warm. The whole island turns around this cup.' },
   { id: 'fleas', n: 'The smallest circus on earth', at: at('tent', 0, .03, 1.4), r: 2.6, hint: 'A tent for five hundred, and the artist fits on a match.', call: 'There is a big tent on Sunday Island with a very small star. Bring good eyes. Do not sneeze.', say: 'There. On the thread. That is Madame Petite, the strongest flea in the world. Clap with one finger.' },
   { id: 'darkfoot', n: 'The dark side of the light', at: at('light', -7.4, 0, .4), r: 2.8, hint: 'It shows the whole sea the way home, and has never seen its own feet.', call: 'The light on Gull Rock shows the whole sea the way home. It has never once seen its own feet. Somebody else has.', say: 'A bench, a blanket and one candle. The brightest light for fifty miles, and this is where the keeper comes to read.' },
+  { id: 'nothere', n: 'The room on the ceiling', at: by(13, 0, .03, -4.2), r: 3.4, hint: 'One door in the round fort says where it is not. Look where the stairs are not looking.', call: 'All the doors in Fort Contrary say what is behind them. One of them says NOT HERE. I would start with that one.', say: 'Up is down in here. The tea stays in the cups. Nobody knows who told it to, and nobody dares to ask.' },
 ];
 
 export const DOINGS = [
@@ -28,4 +30,11 @@ export const DOINGS = [
   { id: 'spyglass', k: 'look', n: "The keeper's spyglass", at: at('light', 2.95, 26.2, 0), r: 1.7, to: [-40, 200, 360], from: on('light', 2.9, 26.2, .9, Math.PI / 2), names: [['The Meridian Spire', -40, 220, 360], ['Sunday Island', -1150, 12, 3560], ['Fort Contrary', 560, 12, 3440], ['The arch', -2392, 5, 1300], ['The trolley', -2367, 1, 1362]], call: 'From the gallery of the light on Gull Rock you can see the whole city at once. It looks as if somebody could pick it up and put it in a drawer.' },
   { id: 'breath', k: 'spring', n: 'The rock that breathes', at: at('breath', 0, .24, 0), r: 1.35, up: 27, to: on('breath', -3.4, .05, -.6, 1.4), call: 'There is a hole in Gull Rock, and the sea breathes through it, every few seconds. Everybody else keeps well away from it. You are the only one it can carry. The gulls are a little jealous.' },
   { id: 'plank', k: 'dive', n: 'The plank on Gull Rock', at: at('plank', 0, .17, 4.6), r: 1.8, pool: [-2520, -1.7, 1374, 5], to: on('plank', 0, .1, -2.6), call: 'Somebody nailed a plank to the western cliff of Gull Rock and wrote on a sign that the sea is down there. Usually. Nobody else jumps. You can.' },
+  // Fort Contrary
+  { id: 'mailout', k: 'ride', n: 'The letter cannon', at: at('cannon', 1.7, 0, -3.9), r: 2.4, ask: 'Climb into the cannon', path: 'mailout', far: 8, to: on('cannon', 2.6, 0, -5.2, .3), call: 'Fort Contrary sends its letters to Sunday Island by cannon. It is for letters, and for you. Nobody else goes in there. You come down on a pillow, I have it in writing.' },
+  { id: 'mailback', k: 'ride', n: 'The letter cannon, back', at: at('cannon2', 1.7, 0, -3.9), r: 2.4, ask: 'Climb into the cannon', path: 'mailback', far: 8, to: on('cannon2', 2.6, 0, -5.2, .3), call: 'Sunday Island writes back, by cannon. The answer comes down on a heap of pillows in the fort. Only one letter has legs, and that is you.' },
+  { id: 'heap', k: 'spring', n: 'Incoming post', at: at('heap', 0, 1.6, 0), r: 2.7, up: 12, to: on('heap', -4.6, 0, -1.2, 1.3), call: 'The sleeping classes at Fort Contrary have put all their pillows in one heap. Officially it is for the post. Nobody has seen a letter bounce like that.' },
+  { id: 'longswing', k: 'ride', n: 'The long swing', at: at('swing', 0, .24, -1.5), r: 2.2, ask: 'Sit on the swing', path: 'longswing', pose: 'sit', far: 7, to: on('swing', .6, 0, -4.2), call: 'On the wall of Fort Contrary hangs a swing with ropes as long as a house is high. At the end of each swing there is nothing under you but the sea. Nobody else has ever dared to sit on it.' },
+  { id: 'guard', k: 'own', n: 'Do not wake the guard', at: by(23, 4.75, 0, 1.7), r: 1.9, ask: 'Wake the guard', to: bay(23, 4.4, 0, 3.6, PI), call: 'By the gate of Fort Contrary there is a sign: guard asleep, do not wake. I am only telling you what the sign says. I am not telling you anything else.' },
+  { id: 'librarydrum', k: 'bell', n: 'The library drum', at: by(5, -.9, 0, -1.7), r: 1.7, ask: 'Beat the drum', snd: { k: 'drum', f: 98, len: .5 }, to: bay(5, .6, 0, 1.4, PI), call: 'In the library of Fort Contrary silence is not allowed. They keep a drum by the door, in case somebody forgets.' },
 ];
