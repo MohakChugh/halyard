@@ -5,7 +5,7 @@ const { abs, min, max, PI, floor, round } = Math, [X, Y, Z] = SITE.hours, YAW = 
 const LAT = .71, DEC = -.10, SL = sin(LAT), CL = cos(LAT), K = SL / CL; // the same numbers as Sky.solar
 // the wall: W half as wide, its edge from z = Z0 up to Z1, a platform from there to Z2. The arcs: R from the edge, which passes their middle at CY, CZ
 const W = 2.3, Z0 = 15, Z1 = -12, Z2 = -16.4, R = 13, CY = 12, edge = z => 1.2 + (Z0 - z) * K, foot = z => edge(z) - .62, TOP = foot(Z1), CZ = Z0 - (CY - 1.2) / K, TW = 12.9;
-const lime = (b, seed = 0, c = 0xe2a552, wear = .5) => b.scan('limewash', c, { wear, moss: .2, seed }), marble = (b, seed = 0, c = 0xf6f2ea, wear = .25) => b.scan('marble', c, { wear, seed, rough: .32 }), cut = (b, seed = 0, c = 0xc99c74, wear = .5) => b.scan('cutstone', c, { wear, moss: .25, seed }), ink = (b, c = 0x1f3156) => b.s(c, .38);
+const lime = (b, seed = 0, c = 0xe2a552, wear = .26) => b.scan('limewash', c, { wear, moss: .15, seed, size: 1.6 }), marble = (b, seed = 0, c = 0xf6f2ea, wear = .25) => b.scan('marble', c, { wear, seed, rough: .32 }), cut = (b, seed = 0, c = 0xc99c74, wear = .5) => b.scan('cutstone', c, { wear, moss: .25, seed }), ink = (b, c = 0x1f3156) => b.s(c, .38);
 // where the sun stands at an hour: [to the east, up, to the south]
 const sunAt = h => { const H = (h - 12) * HOUR; return [-cos(DEC) * sin(H), SL * sin(DEC) + CL * cos(DEC) * cos(H), cos(DEC) * cos(H) * SL - sin(DEC) * CL]; };
 const zy = p => [-p[2], p[1]];

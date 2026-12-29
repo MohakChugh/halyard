@@ -8,18 +8,28 @@ export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * 
 export const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 
 // ---- pens
-export const oak = (b, c = 0xa39480, o) => b.scan('planks', c, { wear: .6, ...o });
-export const dark = (b, c = 0x66574a, o) => b.scan('planks', c, { wear: .7, ...o });
-export const paint = (b, c, o) => b.scan('planks', c, { wear: .8, rough: .55, ...o });
-export const ashlar = (b, c = 0xc2bbab, o) => b.scan('ashlar', c, { wear: .7, moss: .25, ...o });
-export const rubble = (b, c = 0xaba595, o) => b.scan('stoneRough', c, { wear: .5, moss: .45, ...o });
-export const slab = (b, c = 0xa8a294, o) => b.scan('granite', c, { wear: .6, moss: .2, ...o });
+// moss only where it would grow: half of what is asked for
+const put = (b, n, c, d, o) => { const q = { ...d, ...o }; if (q.moss) q.moss *= .5; b.scan(n, c, q); };
+export const oak = (b, c = 0xa39480, o) => put(b, 'oldoak', c, { wear: .5 }, o);
+export const dark = (b, c = 0x66574a, o) => put(b, 'oldoak', c, { wear: .6 }, o);
+export const paint = (b, c, o) => put(b, 'planks', c, { wear: .8, rough: .55 }, o);
+export const tar = (b, c = 0x3a322c, o) => put(b, 'tarred', c, { wear: .6 }, o);
+export const ashlar = (b, c = 0xc2bbab, o) => put(b, 'ashlar', c, { wear: .7, moss: .25 }, o);
+// the colour of such stones is in the picture: a tint only warms, cools or darkens it a little
+const tone = (c, k = .5) => { const m = max(c >> 16, c >> 8 & 255, c & 255), g = 255 * (1 - k + k * m / 255) / m; return [16, 8, 0].reduce((s, i) => s | min(255, round((c >> i & 255) * g)) << i, 0); };
+export const rubble = (b, c = 0xaba595, o) => put(b, 'drystone', tone(c, .3), { own: false, wear: .5, moss: .3 }, o); // a wall of field stones
+export const hewn = (b, c = 0xc9c4b8, o) => put(b, 'stoneRough', c, { own: false, wear: .7, moss: .3, size: .8 }, o); // old walls of squared stones in courses, .34 m each
+export const cob = (b, c = 0xa49e90, o) => put(b, 'rock', c, { own: true, wear: .4, moss: .3 }, o); // one stone by itself
+export const flags = (b, c = 0xffffff, o) => put(b, 'flagstone', c, { wear: .5 }, o);
+export const green = (b, c = 0xffffff, o) => put(b, 'verdigris', c, { wear: .4 }, o);
+export const box = (b, c = 0xffffff, o) => put(b, 'hedge', c, { wear: 0 }, o); // clipped hedge
+export const slab = (b, c = 0xa8a294, o) => put(b, 'granite', c, { wear: .6, moss: .2 }, o);
 export const iron = (b, c = 0x2b2f31, o) => b.scan('paintedMetal', c, { wear: .6, rough: .5, metal: .3, ...o });
 export const rust = (b, c = 0x9a6a4c, o) => b.scan('rust', c, { wear: .5, own: true, ...o });
-export const slate = (b, c = 0xffffff, o) => b.scan('slate', c, { wear: .4, moss: .35, ...o });
-export const brick = (b, c = 0xffffff, o) => b.scan('brickRed', c, { wear: .6, moss: .2, ...o });
-export const plaster = (b, c = 0xd8d0bd, o) => b.scan('stucco', c, { wear: .7, moss: .1, ...o });
-export const bark = (b, c = 0xffffff, o) => b.scan('bark', c, { wear: .3, moss: .3, ...o });
+export const slate = (b, c = 0xffffff, o) => put(b, 'slate', c, { wear: .4, moss: .35 }, o);
+export const brick = (b, c = 0xffffff, o) => put(b, 'brickRed', c, { wear: .6, moss: .2 }, o);
+export const plaster = (b, c = 0xd8d0bd, o) => put(b, 'stucco', c, { wear: .7, moss: .1 }, o);
+export const bark = (b, c = 0xffffff, o) => put(b, 'bark', c, { wear: .3, moss: .3 }, o);
 export const soil = (b, c = 0x8a7a68, o) => b.scan('dirt', c, { wear: 0, ...o });
 export const cloth = (b, c) => b.s(c, .95);
 export const brass = (b, c = 0xb08a45, r = .3) => b.s(c, r, .9);
@@ -42,6 +52,8 @@ export const plank = (b, p, q, w, h, up = [0, 1, 0]) => { const d = sub(q, p), L
   block(b, mix(p, q, .5), x.map(v => v * w / 2), y.map(v => v * h / 2), z.map(v => v * L / 2)); };
 // a floor or wall of single boards between two lines: from a..a2 to c..c2, each about w wide, not quite straight
 export const boards = (b, R, a, a2, c, c2, w, h, n, gap = .012) => { const L = hypot(...sub(a2, a)), m = max(1, round(L / w)); for (let i = 0; i < m; i++) { const t0 = i / m, t1 = (i + 1) / m, e = gap / L / 2, p = mix(a, a2, (t0 + t1) / 2), q = mix(c, c2, (t0 + t1) / 2), k = (R() - .5) * .012; plank(b, add(p, n, k), add(q, n, k + (R() - .5) * .008), (t1 - t0 - e * 2) * lerp(L, hypot(...sub(c2, c)), .5), h, n); } };
+// the face of one long board in n pieces from the edge P0 P1 to the edge P3 P2: the picture goes on without a break, and stains can change along it
+export const run = (b, P, n, N = [0, 1, 0]) => { const q = b.lay(P, N), i0 = b.n, w = hypot(...sub(P[1], P[0])) / 2, l = hypot(...sub(P[3], P[0])) / 2; b.on = true; for (let i = 0; i <= n; i++) { const t = i / n; for (const [a, c, e] of [[0, 3, -1], [1, 2, 1]]) b.v(mix(P[a], P[c], t), N, lerp(q[a][0], q[c][0], t), lerp(q[a][1], q[c][1], t), [e, t * 2 - 1, w, l]); } b.on = false; for (let i = 0; i < n; i++) { const a = i0 + i * 2; b.I.push(a, a + 1, a + 3, a, a + 3, a + 2); } };
 // a skin over nu x nv fields: f(u, v) gives the points, u to the right and v upwards as one looks at it from outside
 export const skin = (b, nu, nv, f) => { const P = [], i0 = b.n, w = nu + 1; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) P.push(f(i / nu, j / nv));
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const a = P[j * w + min(nu, i + 1)], c = P[j * w + max(0, i - 1)], d = P[min(nv, j + 1) * w + i], e = P[max(0, j - 1) * w + i]; b.v(P[j * w + i], nrm(cross(sub(a, c), sub(d, e))), i / nu, j / nv); }
@@ -96,7 +108,7 @@ export const onBoard = (b, o, n, s, h, w = h * .14, t = .008) => { const r = nrm
 export const brow = (o, x) => { const a = abs(x), w = o.w; return o.k === 'flat' ? o.y + o.h : o.k === 'round' ? o.y + o.h - w / 2 + Math.sqrt(max(0, w * w / 4 - a * a)) : o.y + o.h - w * .866 + Math.sqrt(max(0, w * w - (a + w / 2) ** 2)); };
 export const wall = (b, at, u0, u1, v0, v1, t, holes = [], q = 1, inside = null) => { const e = t / 2, m = q ? 7 : 3, both = (a, c, y0, y1, z0, z1) => { b.quad(at(a, y0, e), at(c, z0, e), at(c, z1, e), at(a, y1, e)); inside?.(b); b.quad(at(c, z0, -e), at(a, y0, -e), at(a, y1, -e), at(c, z1, -e)); }; const pen = [b.c, b.k, b.q], back = () => { [b.c, b.k, b.q] = pen; }; let u = u0;
   for (const o of holes) { const a = o.u - o.w / 2, c = o.u + o.w / 2; if (a > u + .01) { both(u, a, v0, v1, v0, v1); back(); } if (o.y > v0 + .01) { both(a, c, v0, o.y, v0, o.y); back(); b.quad(at(a, o.y, e), at(c, o.y, e), at(c, o.y, -e), at(a, o.y, -e)); } const S = o.k === 'flat' ? [-1, 1] : Array.from({ length: 2 * m + 1 }, (_, i) => { const g = i / m - 1; return Math.sign(g) * sin(abs(g) * PI / 2); });
-    for (let i = 1; i < S.length; i++) { const x0 = S[i - 1] * o.w / 2, x1 = S[i] * o.w / 2, y0 = brow(o, x0), y1 = brow(o, x1); both(o.u + x0, o.u + x1, y0, v1, y1, v1); back(); b.quad(at(o.u + x0, y0, -e), at(o.u + x0, y0, e), at(o.u + x1, y1, e), at(o.u + x1, y1, -e)); } const y = brow(o, o.w / 2); b.quad(at(a, o.y, -e), at(a, o.y, e), at(a, y, e), at(a, y, -e)); b.quad(at(c, o.y, e), at(c, o.y, -e), at(c, y, -e), at(c, y, e)); u = c; }
+    for (let i = 1; i < S.length; i++) { const x0 = S[i - 1] * o.w / 2, x1 = S[i] * o.w / 2, y0 = brow(o, x0), y1 = brow(o, x1); both(o.u + x0, o.u + x1, y0, v1, y1, v1); back(); b.quad(at(o.u + x0, y0, e), at(o.u + x0, y0, -e), at(o.u + x1, y1, -e), at(o.u + x1, y1, e)); } const y = brow(o, o.w / 2); b.quad(at(a, o.y, e), at(a, o.y, -e), at(a, y, -e), at(a, y, e)); b.quad(at(c, o.y, -e), at(c, o.y, e), at(c, y, e), at(c, y, -e)); u = c; }
   if (u < u1 - .01) { both(u, u1, v0, v1, v0, v1); back(); } };
 // the moulding round an opening, r wide and d proud of the wall, its foot at the springing or at the sill (full)
 export const hood = (b, at, o, r, d, full = 1, t = 0, n = 9) => { const L = [], y = brow(o, o.w / 2); if (full) L.push([-o.w / 2, o.y]); for (let i = 0; i <= 2 * n; i++) { const g = i / n - 1, x = Math.sign(g) * sin(abs(g) * PI / 2) * o.w / 2; L.push([x, i === 0 || i === 2 * n ? y : brow(o, x)]); } if (full) L.push([o.w / 2, o.y]); const out = L.map(([x, v], i) => { const a = L[max(0, i - 1)], c = L[min(L.length - 1, i + 1)], l = hypot(c[0] - a[0], c[1] - a[1]) || 1; return [x - (c[1] - a[1]) / l * r, v + (c[0] - a[0]) / l * r]; });
@@ -132,10 +144,20 @@ export const cottage = (b, q, { w = 6.4, d = 4.8, h = 2.5, rise = 2.3, door = [0
 export const barrel = (b, x, y, z, h, r, n = 14) => { oak(b, 0x8d7455); b.lathe([[r * .8, y], [r * .92, y + h * .18], [r, y + h * .5], [r * .92, y + h * .82], [r * .8, y + h]], n, x, z); b.cyl([x, y + h - .05, z], [x, y + h - .04, z], r * .78, r * .78, n, 2); rust(b, 0x5a4a40); for (const t of [.06, .24, .76, .94]) { const k = r * (.8 + .2 * sin(PI * t)) + .012; b.cyl([x, y + h * t - .025, z], [x, y + h * t + .025, z], k, k, n, 0); } };
 
 // ---- where a place stands and what is solid there. Local +z is its front; a: which way that looks (0 = south)
-export const frame = (x, y, z, a = 0) => { const c = cos(a), s = sin(a), at = (u, w) => [x + u * c + w * s, z - u * s + w * c]; return { x, y, z, a, at, p: (u, v, w) => { const [i, k] = at(u, w); return [i, y + v, k]; }, box: (u0, w0, u1, w1) => [at(u0, w0), at(u0, w1), at(u1, w1), at(u1, w0)], yaw: r => a + r }; };
+export const frame = (x, y, z, a = 0) => { const c = cos(a), s = sin(a), at = (u, w) => [x + u * c + w * s, z - u * s + w * c]; return { x, y, z, a, at, p: (u, v, w) => { const [i, k] = at(u, w); return [i, y + v, k]; }, box: (u0, w0, u1, w1) => { const p = min(u0, u1), q = max(u0, u1), r = min(w0, w1), t = max(w0, w1); return [at(p, r), at(q, r), at(q, t), at(p, t)]; }, yaw: r => a + r }; };
 // one piece of a wall round (u, w): between two angles, from r0 to r1 (angles as in round3)
 export const arc = (F, r0, r1, a0, a1, u = 0, w = 0) => [[r0, a0], [r1, a0], [r1, a1], [r0, a1]].map(([r, a]) => F.at(u + cos(a) * r, w + sin(a) * r));
 export const disc = (F, r, n = 16, u = 0, w = 0) => Array.from({ length: n }, (_, i) => F.at(u + cos(i / n * T) * r, w + sin(i / n * T) * r));
+
+// a round thing: n sides, m rows
+export const ball = (b, x, y, z, r, n = 18, m = 10) => b.lathe(Array.from({ length: m + 1 }, (_, k) => [sin(k / m * PI) * r, y - cos(k / m * PI) * r]), n, x, z);
+
+// ---- ways and yards. A path people have walked (lands/paths.js): pts from the middle of a place, w metres wide, k: 0 trodden earth, 1 gravel, 2 sand, 3 two ruts. One point: a round place, w across. Trees stay off
+const steps = (pts, d) => { if (pts.length < 2) return pts.slice(); const o = []; for (let i = 1; i < pts.length; i++) { const [a, c] = [pts[i - 1], pts[i]], n = max(1, round(hypot(c[0] - a[0], c[1] - a[1]) / d)); for (let k = i > 1 ? 1 : 0; k <= n; k++) o.push([lerp(a[0], c[0], k / n), lerp(a[1], c[1], k / n), (c[0] - a[0]), (c[1] - a[1])]); } return o; };
+export const way = (c, X, Z, pts, w, k = 0) => { (c.paths ??= []).push({ p: pts.map(p => [X + p[0], Z + p[1]]), w, k }); for (const p of steps(pts, 5)) c.plots.push([X + p[0], Z + p[1], w / 2 + 2.4, 1]); };
+// loose stones that feet have pushed to the edges of such a path
+export const strew = (c, X, Z, pts, w, R, every = 1.3, tint = 0xffffff) => { const put = (x, z) => c.prop('cr_pebbles' + (R() * 3 | 0), x, c.land.h(x, z) - .01, z, R() * T, { s: .7 + R() * .7, tint }); if (pts.length < 2) { const n = max(3, round(w * PI / every / 1.4)); for (let i = 0; i < n; i++) { const a = R() * T, r = w / 2 + (R() - .6) * .5; put(X + pts[0][0] + cos(a) * r, Z + pts[0][1] + sin(a) * r); } return; }
+  for (const [x, z, dx, dz] of steps(pts, every)) { const l = hypot(dx, dz) || 1, o = (R() < .5 ? -1 : 1) * (w / 2 + (R() - .55) * .5); if (R() < .8) put(X + x - dz / l * o + (R() - .5) * .6, Z + z + dx / l * o + (R() - .5) * .6); } };
 
 // ---- large things: shape() names one, fn(b, q) draws its fine version, seen up to D metres, and the plain one beyond. `list` of [x, y, z, yaw, tint?, v?, scale?, how far the wind swings it about its x]; drawLarge() fills them in every frame.
 // Named, because props keeps shapes by the text of a function: two makers that read the same would be one shape
