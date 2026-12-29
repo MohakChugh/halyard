@@ -17,7 +17,7 @@ rocks, rooms    Poly Haven (polyhaven.com) and ambientCG (ambientcg.com), CC0 1.
                 The open country (tools/fetch-textures.mjs, fetch-flora.mjs):
                 rocky_terrain, rocky_terrain_02, aerial_rocks_01,
                 aerial_rocks_02, aerial_rocks_04, marble_cliff_06,
-                forest_leaves_02, forest_leaves_03, forest_leaves_04;
+                leaves_forest_ground, forest_leaves_03, forest_leaves_04;
                 searsia_lucida, searsia_burchellii, wild_rooibos_bush, fern_02,
                 nettle_plant, dandelion_01, weed_plant_02, periwinkle_plant,
                 shrub_sorrel_01, flower_gazania, flower_ursinia,
