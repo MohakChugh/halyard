@@ -12,3 +12,5 @@ export const here = {
   title: [17.05, -40, 210, 400, 300], // its hour, and the middle, height and width of the wide view
   spots: [[80, 60, 700, Math.PI], [230, 60, 1500, Math.PI], [-160, 70, 420, 0], [80, 80, 2050, Math.PI], [-400, 50, 900, Math.PI]],
 };
+// back to New Meridian's answers, before another place is loaded
+const HOME = { ...here }; export const home = () => { for (const k in here) delete here[k]; Object.assign(here, HOME); };
