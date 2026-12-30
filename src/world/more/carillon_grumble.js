@@ -1,5 +1,5 @@
 // Old Grumble: the largest bell ever cast in Carillon. It fell off its cart on the moor road, nobody could lift it, and so somebody opened a tea room in it.
-import { add, onBoard, wash, arc, bark, block, boards, brass, chain, cloth, dark, disc, frame, glow, hang, hemp, iron, lantern, large, mix, oak, paint, pane, patch, pipe, plank, ring, rings, rng, rust, shape, skin, slab, soil, stone, T, text, trail, wheel } from './carillon_kit.js';
+import { add, onBoard, wash, arc, bark, block, boards, brass, chain, cloth, dark, disc, frame, glow, hang, hemp, iron, lantern, large, mix, oak, paint, pane, pipe, plank, ring, rings, rng, rust, shape, skin, slab, stone, strew, T, text, way as tread, wheel } from './carillon_kit.js';
 import { PREFABS } from '../prefabs.js';
 const { sin, cos, PI, hypot, max, min, abs, atan2 } = Math, F2 = PI / 2;
 // radius over height, outside and inside
@@ -71,16 +71,18 @@ const round = (b, q) => { const R = rng(9);
   oak(b, 0x8a7458); for (const x of [-1.5, 1.5]) for (const z of [-.45, .45]) b.bar([x - 1, -.3, z - 9.6 + 2.0], [x - 1, 1.5 + (z < 0 ? .3 : 0), z - 9.6 + 2.0], .09); };
 const log = b => { bark(b); b.at(0, 0, 0, 0, PI / 2); b.cyl([0, -1.45, 0], [0, 1.45, 0], .24, .21, 14, 0); oak(b, 0xb39a74); b.cyl([0, -1.452, 0], [0, -1.45, 0], .24, .24, 14, 1); b.cyl([0, 1.45, 0], [0, 1.452, 0], .21, .21, 14, 2); rust(b, 0x5a4a40); for (const y of [-1.3, 1.3, -.9, .9]) b.cyl([0, y - .03, 0], [0, y + .03, 0], .245, .24, 14, 0); b.at(); hemp(b); for (const z of [-.9, .9]) for (const s of [-1, 1]) b.cyl([s * .2, .1, z], [s * .03, 2.05, z], .018, .018, 5, 0); };
 
-// the ground: trodden earth before the door, a path to the road with flat stones where it is wet, mud where the wheel broke
-const ground = (b, h) => { const R = rng(33), earth = () => soil(b, 0x6b5f50, { own: true }); earth(); patch(b, h, .2, 9.6, 3.3, R); trail(b, h, Array.from({ length: 20 }, (_, i) => way(.12 + i / 21.6)), 1.5, R); patch(b, h, -9.4, .4, 2.2, R, 18, 4); patch(b, h, -10.4, 5.4, 3.0, R, 18, 4);
-  b.scan('gravel', 0xb8ae9c, { wear: 0 }); trail(b, h, Array.from({ length: 25 }, (_, i) => { const a = F2 + .24 + i / 24 * (T - .48); return [cos(a) * 7.55, sin(a) * 7.55]; }), .9, R);
-  for (let i = 0; i < 30; i++) { const [x, z] = way(i / 34 + .13); if (i % 7 === 5) continue; slab(b, [0xa8a294, 0x98928a, 0xb0a898][i % 3], { seed: i }); stone(b, R, x + (R() - .5) * .3, h(x, z), z, .42 + R() * .16, .045); } slab(b, 0xa09a8e); for (let i = 0; i < 9; i++) stone(b, R, -1.6 + (i % 3) * 1.15 + R() * .3, h(0, 9.6), 8.9 + (i / 3 | 0) * .95 + R() * .2, .5 + R() * .1, .05);
+// what lies on the ground: flat stones where the path is wet, stones before the door, the signpost. (The earth itself is trodden in build)
+const ground = (b, H) => { const R = rng(33), h = (x, z) => Math.max(H(x, z), (H(x + .85, z) + H(x - .85, z)) / 2, (H(x, z + .85) + H(x, z - .85)) / 2);
+  for (let i = 0; i < 30; i++) { const [x, z] = way(i / 34 + .13); if (i % 7 === 5 || i % 3 === 1) continue; slab(b, [0xa8a294, 0x98928a, 0xb0a898][i % 3], { seed: i, moss: .05 }); stone(b, R, x + (R() - .5) * .3, h(x, z), z, .42 + R() * .16, .045); } slab(b, 0xa09a8e, { moss: .05 }); for (let i = 0; i < 9; i++) stone(b, R, -1.6 + (i % 3) * 1.15 + R() * .3, h(0, 9.6), 8.9 + (i / 3 | 0) * .95 + R() * .2, .5 + R() * .1, .05);
   // a finger post by the road
   const [x, z] = way(.13), y = h(x + 1.6, z); oak(b, 0x8a7a66); b.cyl([x + 1.6, y - .4, z], [x + 1.62, y + 2.5, z + .02], .075, .06, 9, 3); paint(b, 0xe6dcc4); plank(b, [x + 1.62, y + 2.15, z + .1], [x + 1.1, y + 2.15, z - 1.15], .05, .34, [0, 1, 0]); plank(b, [x + 1.1, y + 2.15, z - 1.15], [x + 1.04, y + 2.15, z - 1.3], .05, .17, [0, 1, 0]); iron(b, 0x24282a); for (const e of [1, -1]) onBoard(b, [x + 1.36 + e * .0277, y + 2.15, z - .525 - e * .0115], [e * .923, 0, -e * .384], 'TEA', .2, .032); };
 shape('cr_grumble', body); shape('cr_cart', round); shape('cr_tearoom', (b, q) => q ? room(b) : b.s(0x111111).cb(0, 1, 0, .01, .01, .01)); PREFABS.cr_log = log;
 
 export default () => ({ id: 'grumble',
-  build(c) { const { C, land } = c, y = this.y = land.h(X, Z), F = this.F = frame(X, y, Z, A); this.h = (u, w) => { const [x, z] = F.at(u, w); return land.h(x, z) - y; }; c.take(X, Z, 17, 0); c.plots.push([X, Z, 8.2], [X, Z, 22, 1]); for (let i = 0; i < 6; i++) { const [x, z] = F.at(...way(i / 6)); c.plots.push([x, z, 2.4, -2]); }
+  build(c) { const { C, land } = c, y = this.y = land.h(X, Z), F = this.F = frame(X, y, Z, A); this.h = (u, w) => { const [x, z] = F.at(u, w); return land.h(x, z) - y; }; c.take(X, Z, 17, 0); c.plots.push([X, Z, 8.2], [X, Z, 22, 1]); 
+    const RW = rng(34), loc = L => L.map(p => { const [x, z] = F.at(...p); return [x - X, z - Z]; }), P = loc(Array.from({ length: 14 }, (_, i) => way(i / 13))), yard = loc([[.2, 9.8]]);
+    tread(c, X, Z, P, 1.5); strew(c, X, Z, P, 1.6, RW, 1.4); tread(c, X, Z, yard, 6.4); strew(c, X, Z, yard, 6.4, RW, 1.6); tread(c, X, Z, loc([[-9.6, .6], [-10.6, 5.4]]), 4.4);
+    tread(c, X, Z, loc(Array.from({ length: 25 }, (_, i) => { const a = F2 + .24 + i / 24 * (T - .48); return [cos(a) * 7.6, sin(a) * 7.6]; })), 1.3, 1);
     // the wall as rings of solids, open where the crack is
     const ringOf = (r0, r1, y0, y1, open) => { const n = 18, g0 = F2 + open, g1 = F2 + T - open; for (let i = 0; i < n; i++) C.prism(arc(F, r0, r1, g0 + (g1 - g0) * i / n, g0 + (g1 - g0) * (i + 1) / n), y + y0, y + y1); };
     ringOf(6.45, 7.3, -1.5, 1.8, .2); ringOf(5.75, 6.65, 1.8, 3.6, .15); ringOf(5.25, 6.0, 3.6, 6, .06); ringOf(4.8, 5.4, 6, 9.4, 0); ringOf(4.3, 4.98, 9.4, 11, 0); C.prism(disc(F, 4.3, 14), y + 11, y + 12.1); C.prism(disc(F, 2.6, 12), y + 12.1, y + 12.55); C.prism(disc(F, 1.7, 8), y + 12.55, y + 14.8); C.prism(F.box(-3.5, -.7, 2.9, .5), y + 14.8, y + 16);

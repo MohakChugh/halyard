@@ -1,6 +1,6 @@
 // What moves in the new places of Hanlu Bay, once everything runs. main.js calls update() with every picture; the kit of things to do (game/doings.js) asks for paths, run and on.
 // Every part of the map that moves is a class of its own here or beside its shapes: made with (G, this), it has update(dt, seconds, camera) and enters its ways and answers into paths, acts and calls.
-import { clamp, damp, smooth, angDiff, packRGB, lin } from '../../core/util.js';
+import { clamp, lerp, damp, smooth, angDiff, packRGB, lin } from '../../core/util.js';
 import { SEA, Track, sin, cos, atan2, hypot, min, max, abs, floor, PI, TAU } from './hanlu_kit.js';
 import { TURTLE, pose, onHead } from './hanlu_sea.js';
 import { Kites } from './hanlu_kites.js';
@@ -89,5 +89,6 @@ class Bells {
 // ---- steam over pots, kettles and hot water. Every spot: [x, y, z, how wide, how much]
 class Steam {
   constructor(G, A) { this.G = G; this.l = A.k.steam.map(s => ({ s, n: 0 })); }
-  update(dt, t, c) { const { G } = this, R = G.R; for (const o of this.l) { const [x, y, z, w = .3, m = 1] = o.s, d = hypot(c.x - x, c.y - y, c.z - z); if (d > 60 + w * 60 || (o.n += dt * 7 * m * (G.P.lean ? .5 : 1)) < 1) continue; o.n = o.n % 1; const a = R() * TAU, r = w * R() ** .5; G.fx.add(0, x + cos(a) * r, y, z + sin(a) * r, .25 + (R() - .5) * .3, .7 + R() * .6 + w * .15, (R() - .5) * .4, .16 + w * .22, 2.2 + R() * 1.4 + w * .3, [.86, .88, .90], .10 + min(.1, w * .03), { gr: 1.1 + w * .3, dr: .35 }); } }
+  update(dt, t, c) { const { G } = this, R = G.R; for (const o of this.l) { const [x, y, z, w = .3, m = 1] = o.s, d = hypot(c.x - x, c.y - y, c.z - z); if (d > 60 + w * 60 || (o.n += dt * 7 * m * (G.P.lean ? .5 : 1)) < 1) continue; o.n = o.n % 1; const a = R() * TAU, r = w * R() ** .5, q = clamp((w - .3) / .7); /* a pot has a thin wisp, a hot spring a cloud */
+    G.fx.add(0, x + cos(a) * r, y, z + sin(a) * r, .25 + (R() - .5) * .3, .7 + R() * .6 + w * .15, (R() - .5) * .4, lerp(.06 + w * .25, .16 + w * .22, q), lerp(1.2 + R() * .9, 2.2 + R() * 1.4 + w * .3, q), [.86, .88, .90], lerp(.075, .10 + min(.1, w * .03), q), { gr: lerp(.16 + w * .3, 1.1 + w * .3, q), dr: .35 }); } }
 }
