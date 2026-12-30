@@ -27,7 +27,7 @@ export const CHART = {
   meridian: {
     box: [-1536, -3072, 2560, 3072], at: [237, 1788],
     masts: [['foundry', 'Foundry District', 258, 1412], ['midtown', 'The Spires', -43, 120], ['exchange', 'The Exchange', -108, 2175], ['yards', 'Union Yards', -732, 294], ['highgate', 'Highgate', 47, -2200], ['commonswest', 'Commons West', -484, -905], ['eastheights', 'East Heights', 203, -917], ['turtlebay', 'Heron Bay', 652, 120], ['tannery', 'Tannery Row', -512, 1305], ['brackwater', 'Brackwater', 1967, -26], ['ironworks', 'Ironworks', 1612, 1617]],
-    names: [['The Spires', -34, 352, 0], ['The Exchange', 26, 2120, 0], ['Union Yards', -795, 273, 0], ['Foundry District', 266, 1364, 0], ['Highgate', -46, -2157, 0], ['Commons West', -654, -1119, 0], ['East Heights', 470, -1162, 0], ['Heron Bay', 776, 353, 0], ['Tannery Row', -677, 1321, 0], ['Brackwater', 2091, -156, 0], ['Ironworks', 1771, 1568, 0], ['Meridian Commons', -160, -1160, 0], ['Sunday Island', -1150, 3560, 1], ['Fort Contrary', 560, 3440, 1], ['Gull Rock', -2450, 1350, 1], ['The Perpetua', 2500, 4800, 1], ['The Bathtub', 4700, 700, 1]],
+    names: [['The Spires', -34, 352, 0], ['The Exchange', 26, 2120, 0], ['Union Yards', -795, 273, 0], ['Foundry District', 266, 1364, 0], ['Highgate', -46, -2157, 0], ['Commons West', -654, -1119, 0], ['East Heights', 470, -1162, 0], ['Heron Bay', 776, 353, 0], ['Tannery Row', -677, 1321, 0], ['Brackwater', 2091, -156, 0], ['Ironworks', 1771, 1568, 0], ['Meridian Commons', -160, -1160, 0], ['Sunday Island', -1150, 3560, 1], ['Fort Contrary', 560, 3440, 1], ['Gull Rock', -2450, 1350, 1], ['The Perpetua', 2500, 4800, 1], ['Little Meridian', -3100, -900, 1], ['The Bathtub', 4700, 700, 1]],
     ways: [
     ] },
   hanlu: {
