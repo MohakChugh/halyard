@@ -53,6 +53,16 @@ export function lid(b, y, r, n, { x = 0, z = 0, dir = 1, rows = [0, .3, .6, .82,
   return b;
 }
 
+// something thick runs down along pts and ends in a drop
+const run = (b, pts, w, n, k = 3) => {
+  const p = curve(pts, k), m = p.length, e = p[m - 1], G = [1.3, 1.0, .5]; for (const q of [.5, .95, 1.2]) p.push([e[0], e[1] - w * q, e[2]]);
+  return tube(b, p, t => { const i = Math.round(t * (p.length - 1)); return i >= m ? w * G[i - m] : w * (.8 + .6 * smooth(.7, 1, i / (m - 1)) - .15 * smooth(.15, .6, i / (m - 1))); }, n, 2);
+};
+// what f draws in front of the plane z = 0 is laid round an upright cylinder of radius r with its front at +z
+const wrap = (b, r, f) => {
+  const o = b.n; f(); for (let i = o; i < b.n; i++) { const p = i * 3, q = i * 4, a = b.P[p] / r, R = r + b.P[p + 2], c = cos(a), s = sin(a), x = b.N[q], z = b.N[q + 2]; b.P[p] = s * R; b.P[p + 2] = c * R; b.N[q] = x * c + z * s; b.N[q + 2] = z * c - x * s; }
+};
+
 // ---- the bowl of cocoa: painted with blue flowers, two ears to hold it by. Its rim is 4.94 m high, the cocoa stands at 3.7
 export const RIM = 4.94, COCOA = 3.7, BOWL_R = 4.3;
 export function bowl(b, R, n) {
@@ -65,13 +75,12 @@ export function bowl(b, R, n) {
     M.glaze(b, BLUE, 0); const p = curve([[4.5, 4.1, -.95], [5.25, 4.24, -.9], [5.78, 4.2, -.38], [5.78, 4.2, .38], [5.25, 4.24, .9], [4.5, 4.1, .95]], n ? 5 : 2).map(q => [q[0] * s, q[1], q[2] * s]);
     tube(b, p, t => .22 + .06 * sin(t * PI), n ? 10 : 5, 0);
   }
-  M.cocoa(b, 0x4a2310); lid(b, COCOA, BOWL_R, N, { polar: 1, dish: .06 });
+  M.cocoa(b, 0x6e452b); lid(b, COCOA, BOWL_R, N, { polar: 1, dish: .06 });
   if (!n) return;
   // five marshmallows, two of them pink; none lies quite flat
   for (const [x, z, r, c, e] of [[-2.55, 1.3, .74, 0xf8efe6, .12], [-1.55, 2.6, .66, 0xf2bcbb, -.2], [-2.75, -.55, .62, 0xf8efe6, .3], [2.3, -2.5, .7, 0xf2bcbb, .16], [3.05, -1.05, .6, 0xf8efe6, -.12]]) {
     M.wax(b, c); set(b, x, COCOA - .32, z, R() * 6, e, e * .7, 1, () => pot(b, soft([[r * .9, 0], [r * 1.02, .22], [r * .99, .7], [r * .9, .98], [r * .7, 1.06], [.01, 1.04]], 3), n > 1 ? 26 : 12));
   }
-  if (n > 1) { M.cocoa(b, 0x4a2310); for (let i = 0; i < 9; i++) { const a = R() * TAU, h = .3 + R() * .5; ball(b, [cos(a) * 4.45, COCOA + h, sin(a) * 4.45], [.07 + R() * .1, .08 + R() * .16, .05], 7, 5); } }
 }
 
 // ---- cubes of sugar as they come out of the box: .8 m. A stair of them leads to the rim, and on top lies a biscuit that reaches out over the cocoa
@@ -85,8 +94,8 @@ export function sugar(b, R, n) {
   } else { M.sugar(b, 0xfdfbf6); for (let i = 0; i < STEPS + 1; i++) bev(b, -1.2, 0, stairAt(i) - .4, 1.2, min(i + 1, STEPS) * CUBE, stairAt(i) + .4, .02, 'yz'); }
   // the biscuit: baked in the shape of a finger, sugar on its back
   const y = STEPS * CUBE, L = (BOARD.z1 - BOARD.z0) / 2, w = .78, m = (BOARD.z0 + BOARD.z1) / 2, hw = t => w * (max(0, 1 - max(0, abs(t) - 1 + w / L) ** 2 / (w / L) ** 2)) ** .5;
-  M.crust(b, 0xd9a45a, 0); skin(b, [4, 8, 14][n], [6, 12, 26][n], (u, v) => { const t = lerp(-1, 1, v), q = hw(t) + .01, a = lerp(PI, 0, u); return [cos(a) * q, y + .02 + .5 * (sin(a) ** .55) * (.55 + .45 * min(1, q / w)), m - t * L]; });
-  if (n) { M.crust(b, 0xc98a40, 1); skin(b, 4, 10, (u, v) => { const t = lerp(-1, 1, v), q = hw(t); return [lerp(q, -q, u), y + .03, m - t * L]; }); }
+  M.crust(b, 0xd9a45a, 3); skin(b, [4, 8, 14][n], [6, 12, 26][n], (u, v) => { const t = lerp(-1, 1, v), q = hw(t) + .01, a = lerp(PI, 0, u); return [cos(a) * q, y + .02 + .5 * (sin(a) ** .55) * (.55 + .45 * min(1, q / w)), m - t * L]; });
+  if (n) { M.crust(b, 0xc98a40, 3); skin(b, 4, 10, (u, v) => { const t = lerp(-1, 1, v), q = hw(t); return [lerp(q, -q, u), y + .03, m - t * L]; }); }
 }
 
 // ---- pancakes on a plate with dotted rim: six of them, butter, and syrup that runs down on all sides. One lands at 4.98 m
@@ -107,10 +116,10 @@ export function plateful(b, R, n) {
   for (let i = 0; i < 11; i++) D.push({ a: (i + .2 + R() * .55) / 11 * TAU, l: .7 + R() * R() * 3.1, w: .2 + R() * .12 });
   const pool = a => 3.35 + .3 * sin(a * 2 + 1) + .22 * sin(a * 5) + D.reduce((s, d) => { const e = abs(((a - d.a + 9.4248) % TAU + TAU) % TAU - PI); return s + 1.05 * smooth(.2, .02, e); }, 0) * .55, M2 = N * 2;
   M.amber(b, S); lid(b, top + .13, 1, M2, { x: X, z: Z, rows: [0, .5, .85, .955], edge: a => pool(a) });
-  skin(b, M2, 3, (u, v) => { const a = -u * TAU, r = pool(a) * (.955 + .045 * sin(v * PI / 2)), y = .13 * cos(v * PI / 2); return [X + cos(a) * r, top + y - .005, Z + sin(a) * r]; }, { round: 1 });
+  skin(b, M2, 3, (u, v) => { const a = u * TAU, r = pool(a) * (.955 + .045 * sin(v * PI / 2)), y = .13 * cos(v * PI / 2); return [X + cos(a) * r, top + y - .005, Z + sin(a) * r]; }, { round: 1 });
   for (const d of D) {
-    const k = cos(d.a), s = sin(d.a), pts = [[3.6, .02], [4.0, -.0], [4.3, -.16], [4.5, -.42]]; for (let y = .75; y < d.l; y += .3) pts.push([4.5 + .07 * abs(sin((y + .2) / .745 * PI)) - .02, -y]); pts.push([4.55, -d.l]);
-    tube(b, curve(pts.map(([r, y]) => [X + k * r, top + y, Z + s * r]), 2), t => d.w * (.8 + .75 * smooth(.72, .97, t) - .25 * smooth(.2, .6, t)) * (t > .97 ? .8 : 1), n > 1 ? 10 : 6);
+    const k = cos(d.a), s = sin(d.a), pts = [[3.1, -.3], [3.55, -.13], [3.95, -.05], [4.28, -.17], [4.5, -.42]]; for (let y = .75; y < d.l; y += .3) pts.push([4.5 + .07 * abs(sin((y + .2) / .745 * PI)) - .02, -y]); pts.push([4.55, -d.l]);
+    run(b, pts.map(([r, y]) => [X + k * r, top + y, Z + s * r]), d.w, n > 1 ? 10 : 6, 2);
   }
   // butter, cut from the end of the packet, half melted
   M.amber(b, 0xf2c23a); lid(b, top + .17, 2.05, 40, { x: X + .1, z: Z, rows: [0, .6, .9, 1], edge: a => 1 + .13 * sin(a * 3 + 2) + .07 * sin(a * 5) });
@@ -131,9 +140,18 @@ export function knife(b, n) {
 }
 export function spoon(b, n) {
   handle(b, 3.7, n, .34); const N = n > 1 ? 12 : 6, f = s => (u, v) => { const t = lerp(-.98, 1, v), q = lerp(-1, 1, s > 0 ? u : 1 - u), w = .78 * Math.sqrt(max(0, 1 - t * t)) * (1 - .12 * t), d = max(0, 1 - q * q) * max(0, 1 - t * t); return [-q * w, .42 - .36 * d - (s > 0 ? 0 : .05) + .1 * (1 - v) * (1 - v), 1.18 + t * 1.2]; };
-  skin(b, N, N, f(1)); skin(b, N, N, f(-1));
+  skin(b, N, N, f(1)); skin(b, N, N, f(-1)); const e = [...Array.from({ length: 13 }, (_, i) => f(1)(0, i / 12)), ...Array.from({ length: 13 }, (_, i) => f(1)(1, 1 - i / 12))].map(p => [p[0], p[1] - .025, p[2]]); if (n) tube(b, e, .036, 6, 0);
 }
 
+// a bobble of wool: a ball, and close by some two hundred cut ends that stand off from it, soft in the light because they are lit like the ball
+export function bobble(b, R, p, r, hex, n, many = 210) {
+  M.wool(b, hex, 2); ball(b, p, r * (n > 1 ? .62 : .9), n ? 14 : 7, n ? 10 : 5); if (n < 2) return;
+  for (let i = 0; i < many; i++) {
+    const y = 1 - 2 * (i + .5) / many, a = i * 2.39996, q = Math.sqrt(1 - y * y), d = [cos(a) * q, y, sin(a) * q], l = r * (.92 + R() * .16), e = [(R() - .5) * r * .22, -r * .08, (R() - .5) * r * .22], o = b.n;
+    tube(b, [F.mul(d, r * .5), F.add(F.mul(d, l * .8), F.mul(e, .35)), F.add(F.mul(d, l), e)].map(v => F.add(v, p)), t => r * lerp(.052, .044, t), 5, 2);
+    for (let k = o; k < b.n; k++) for (let c = 0; c < 3; c++) b.N[k * 4 + c] = Math.round(b.N[k * 4 + c] * .45 + d[c] * 127 * .55);
+  }
+}
 // ---- the egg wears a knitted hat, so that it stays warm
 export function egg(b, R, n) {
   const N = [10, 24, 56][n], k = [1, 2, 4][n];
@@ -143,8 +161,7 @@ export function egg(b, R, n) {
   M.wool(b, 0xf4eee0, 1); pot(b, soft([[1.72, 3.55], [1.88, 3.62], [1.92, 4.0], [1.84, 4.36], [1.72, 4.42]], k), N);
   M.wool(b, 0xb3241f); pot(b, soft([[1.72, 4.36], [1.76, 4.6], [1.66, 5.1], [1.36, 5.8], [.86, 6.4], [.34, 6.75], [.02, 6.8]], k), N, { v0: 0 });
   if (n) for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; M.wool(b, 0xf4eee0); set(b, cos(a) * 1.71, 4.86, sin(a) * 1.71, PI / 2 - a, -.18, 0, 1, () => { for (const [x, y] of [[0, .3], [-.18, .14], [.18, .14], [0, .1], [-.12, -.08], [.12, -.08], [0, -.2]]) ball(b, [x, y, .03], [.1, .1, .05], 6, 4); }); }
-  // the bobble: a hundred and forty ends of wool
-  M.wool(b, 0xf4eee0, 2); ball(b, [0, 7.05, 0], .46, n ? 14 : 7, n ? 10 : 5); if (n > 1) for (let i = 0; i < 140; i++) { const y = 1 - 2 * (i + .5) / 140, a = i * 2.39996, q = Math.sqrt(1 - y * y), d = [cos(a) * q, y, sin(a) * q], r = .66 + R() * .12; tube(b, [F.mul(d, .4), F.add(F.mul(d, r * .8), [0, -.02, 0]), F.add(F.mul(d, r), [(R() - .5) * .1, -.07, (R() - .5) * .1])].map(p => F.add(p, [0, 7.05, 0])), .045, 4, 2); }
+  bobble(b, R, [0, 7.05, 0], .74, 0xf4eee0, n);
 }
 
 // ---- the honey: a jar with a cap of cloth, tied up with string. At night there is a light in it
@@ -155,12 +172,12 @@ export function honey(b, R, n) {
   // the cap: red and white squares over the lid, the edge stands off in folds
   const fold = (a, t) => t * (.32 + .13 * sin(a * 13) + .07 * sin(a * 5 + 1)), M2 = n > 1 ? 140 : n ? 60 : 18, l = [[0, 5.42], [1.4, 5.4], [1.98, 5.3], [2.16, 5.12], [2.17, 4.86], [2.2, 4.72], [2.34, 4.5], [2.5, 4.2], [2.6, 3.95]];
   M.linen(b, 0xb3201c, 0); skin(b, M2, l.length - 1, (u, v) => { const j = Math.round(v * (l.length - 1)), a = -u * TAU, t = max(0, j - 4) / 4, r = l[j][0] + fold(a, t); return [cos(a) * r, l[j][1] - (j === 8 ? .1 * sin(a * 9) : 0), sin(a) * r]; }, { round: 1, both: n > 0 });
-  const o = b.n; void o; M.wool(b, 0xe8dcc0, 2); hoop(b, 0, 4.78, 0, 2.24, .085, N, 7); hoop(b, 0, 4.9, 0, 2.22, .085, N, 7);
+  M.wool(b, 0xe8dcc0, 2); hoop(b, 0, 4.78, 0, 2.24, .085, N, 7); hoop(b, 0, 4.9, 0, 2.22, .085, N, 7);
   if (!n) return; for (const s of [1, -1]) { tube(b, curve([[0, 4.84, 2.28], [s * .5, 5.02, 2.5], [s * .95, 4.8, 2.62], [s * .6, 4.6, 2.66], [0, 4.82, 2.36]], 6), .07, 7); tube(b, curve([[0, 4.84, 2.3], [s * .22, 4.4, 2.84], [s * .4, 3.8, 2.9], [s * .5, 3.3, 2.72]], 5), .07, 7); } ball(b, [0, 4.84, 2.36], .14, 8, 6);
   // its label, written by hand
-  M.paper(b, 0xf6ecd2); skin(b, 14, 1, (u, v) => { const a = PI / 2 + (.5 - u) * 1.25; return [cos(a) * 2.485, lerp(1.0, 3.1, v), sin(a) * 2.485]; }); M.paper(b, 0x6b2a18); put(b, 0, 1.75, 2.44, 0, () => letters(b, 'HONEY', 0, 0, 0, .62, { t: .05, w: .13 }));
+  M.paper(b, 0xf6ecd2); skin(b, 14, 1, (u, v) => { const a = PI / 2 + (.5 - u) * 1.25; return [cos(a) * 2.485, lerp(1.0, 3.1, v), sin(a) * 2.485]; }); M.paper(b, 0x6b2a18); wrap(b, 2.47, () => letters(b, 'HONEY', 0, 1.78, 0, .5, { t: .05, w: .13 }));
   for (const y of [1.16, 2.94]) skin(b, 14, 1, (u, v) => { const a = PI / 2 + (.5 - u) * 1.16; return [cos(a) * 2.492, y + v * .05, sin(a) * 2.492]; });
-  M.amber(b, 0xe08a14); for (const [a, h] of [[.3, 2.9], [2.9, 1.7], [4.4, 2.3]]) { const e = [cos(a), sin(a)]; tube(b, [[2.44, 4.4], [2.5, 4.1], [2.53, 4.4 - h * .6], [2.53, 4.4 - h]].map(([r, y]) => [e[0] * r, y, e[1] * r]), t => .11 + .1 * smooth(.6, 1, t), 9); lid(b, .05, .5, 18, { x: e[0] * 2.95, z: e[1] * 2.95, rows: [0, .7, 1] }); }
+  M.amber(b, 0xe08a14); for (const [a, h] of [[.3, 2.9], [2.9, 1.7], [4.4, 2.3]]) { const e = [cos(a), sin(a)]; run(b, [[2.44, 4.4], [2.5, 4.1], [2.53, 4.4 - h * .6], [2.53, 4.4 - h]].map(([r, y]) => [e[0] * r, y, e[1] * r]), .14, 9); lid(b, .05, .5, 18, { x: e[0] * 2.95, z: e[1] * 2.95, rows: [0, .7, 1] }); }
 }
 
 // ---- the candle in its holder of blue enamel. Its flame burns at 11.9 m
@@ -172,7 +189,7 @@ export function candle(b, R, n) {
   M.metal(b, 0x3f78a8, 1); tube(b, Array.from({ length: n > 1 ? 23 : 9 }, (_, i, m = n > 1 ? 22 : 8) => { const a = lerp(-2.5, 2.5, i / m); return [4.05 + cos(a) * 1.12, .86 + sin(a) * 1.12 + .25, 0]; }), t => .2 + .07 * sin(t * PI), n ? 10 : 5, 0);
   M.wax(b, 0xf6ecd4, 3); pot(b, soft([[1.06, 1.3], [1.08, 1.7], [1.05, 6], [1.04, 10.6], [1.02, 10.9], [.92, 11.02], [.8, 10.95], [.55, 10.72], [.02, 10.66]], k), N);
   if (n) { // where it ran over, it is thicker at the lower end
-    for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + R() * .5, h = 1.2 + R() * R() * 7.5, e = cos(a), s = sin(a), w = .13 + R() * .1; tube(b, curve([[.86, 10.97], [1.06, 10.9], [1.12, 10.5], [1.12, 10.7 - h * .5], [1.14, 10.7 - h]].map(([r, y]) => [e * r, y, s * r]), 3), t => w * (.8 + .75 * smooth(.7, .98, t)), n > 1 ? 10 : 6); }
+    for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + R() * .5, h = 1.2 + R() * R() * 7.5, e = cos(a), s = sin(a), w = .13 + R() * .1; run(b, [[.86, 10.97], [1.06, 10.9], [1.12, 10.5], [1.12, 10.7 - h * .5], [1.14, 10.7 - h]].map(([r, y]) => [e * r, y, s * r]), w, n > 1 ? 10 : 6); }
     for (const [x, z, r] of [[1.9, .5, .5], [-1.2, 1.6, .38], [1.95, 1.0, .3]]) lid(b, .32, r, 18, { x, z, rows: [0, .7, 1], dish: -.06 });
   }
   M.felt(b, 0x17120f); tube(b, curve([[0, 10.6, 0], [0, 11.05, 0], [.05, 11.4, 0], [.2, 11.66, .03]], 4), .085, n ? 8 : 5);
@@ -185,25 +202,31 @@ export const SPAN = 6.6;
 const TWIST = 2.6, swell = t => max(.02, 1 - abs(t * 2 - 1) ** 3.2) ** .5;
 const strand = (i, t) => { const a = TAU * (t * TWIST + i / 3), e = swell(t); return [lerp(-SPAN, SPAN, t), 1.42 * e + .78 * e * sin(2 * a) + .1, 1.62 * e * sin(a), 1.5 * e * (.94 + .06 * sin(a * 3))]; };
 export const CUT = .73, LOAF = 3.75;
-const outline = (t, n) => { const c = [0, 1, 2].map(i => strand(i, t)), y0 = 1.5; return Array.from({ length: n }, (_, k) => { const a = k / n * TAU, dx = cos(a), dy = sin(a); let r = .3; for (const [, y, z, q] of c) { const v = y - y0, e = z * dx + v * dy, d = e * e - (z * z + v * v - q * q); if (d > 0) r = max(r, e + Math.sqrt(d)); } return [dx * r, max(.02, y0 + dy * r)]; }); };
-const slice = (b, t, n, w) => { const l = outline(t, n > 1 ? 44 : 20), p = l.map(q => [q[0], q[1] - 1.5]); M.crust(b, 0xb0682a, 2); for (let i = 0; i < p.length; i++) { const a = p[i], c = p[(i + 1) % p.length]; b.quad([a[0], a[1], w / 2], [a[0], a[1], -w / 2], [c[0], c[1], -w / 2], [c[0], c[1], w / 2]); } M.crumb(b, 0xf3e2b8); for (const s of [1, -1]) { const o = b.v([0, 0, s * w / 2], [0, 0, s]); for (let i = 0; i <= p.length; i++) { const q = p[i % p.length]; b.v([q[0], q[1], s * w / 2], [0, 0, s]); if (i) s > 0 ? b.I.push(o, o + i, o + i + 1) : b.I.push(o, o + i + 1, o + i); } } };
+// the outline of the loaf at t, looked for from outside: the strands run aslant, so each point is asked how near the strands are
+const outline = (t, n) => {
+  const x = lerp(-SPAN, SPAN, t), c = []; for (let i = 0; i < 3; i++) for (let k = -13; k <= 13; k++) c.push(strand(i, clamp(t + k * .012, 0, 1)));
+  const hit = (z, y) => c.some(([a, e, g, q]) => (a - x) ** 2 + (e - y) ** 2 + (g - z) ** 2 < q * q);
+  return Array.from({ length: n }, (_, k) => { const a = k / n * TAU, u = cos(a), v = sin(a); let r = 4; while (r > .3 && !hit(u * r, 1.5 + v * r)) r -= .15; for (let e = .075; e > .01; e /= 2) r += hit(u * r, 1.5 + v * r) ? e : -e; return [u * r, max(.02, 1.5 + v * r)]; });
+};
+const slice = (b, t, n, w) => { const l = outline(t, n > 1 ? 56 : 20), p = l.map(q => [q[0], q[1] - 1.5]); M.crust(b, 0xb0682a, 2); for (let i = 0; i < p.length; i++) { const a = p[i], c = p[(i + 1) % p.length]; b.quad([a[0], a[1], w / 2], [a[0], a[1], -w / 2], [c[0], c[1], -w / 2], [c[0], c[1], w / 2]); } M.crumb(b, 0xf3e2b8); for (const s of [1, -1]) { const o = b.v([0, 0, s * w / 2], [0, 0, s]); for (let i = 0; i <= p.length; i++) { const q = p[i % p.length]; b.v([q[0], q[1], s * w / 2], [0, 0, s]); if (i) s > 0 ? b.I.push(o, o + i, o + i + 1) : b.I.push(o, o + i + 1, o + i); } } };
 export function loaf(b, R, n) {
-  const m = [12, 30, 74][n], N = [6, 12, 22][n];
-  M.crust(b, 0xb0682a, 2); for (let i = 0; i < 3; i++) tube(b, Array.from({ length: m + 1 }, (_, j) => strand(i, j / m * CUT).slice(0, 3)), t => strand(i, t * CUT)[3], N, 1);
-  const x = strand(0, CUT)[0], l = outline(CUT, n > 1 ? 44 : 18); M.crumb(b, 0xf3e2b8); const o = b.v([x + .015, 1.5, 0], [1, 0, 0]); for (let i = 0; i <= l.length; i++) { const q = l[i % l.length]; b.v([x + .015, q[1], q[0]], [1, 0, 0]); if (i) b.I.push(o, o + i + 1, o + i); }
+  const m = [12, 32, 96][n], N = [6, 12, 30][n], E = CUT + .13, x = strand(0, CUT)[0], o0 = b.n;
+  M.crust(b, 0xb0682a, 2); for (let i = 0; i < 3; i++) tube(b, Array.from({ length: m + 1 }, (_, j) => strand(i, j / m * E).slice(0, 3)), t => strand(i, t * E)[3], N, 1);
+  for (let i = o0; i < b.n; i++) if (b.P[i * 3] > x) b.P[i * 3] = x; // the knife went straight through
+  const l = outline(CUT, n > 1 ? 56 : 18).map(([z, y]) => [z * .95, 1.5 + (y - 1.5) * .95]); M.crumb(b, 0xf3e2b8); const o = b.v([x + .015, 1.5, 0], [1, 0, 0]); for (let i = 0; i <= l.length; i++) { const q = l[i % l.length]; b.v([x + .015, q[1], q[0]], [1, 0, 0]); if (i) b.I.push(o, o + i + 1, o + i); }
   if (n) { set(b, x + 1.25, 1.42, .1, PI / 2, .42, 0, 1, () => slice(b, CUT + .03, n, .5)); set(b, x + 3.6, .27, .5, .3, PI / 2, 0, 1, () => slice(b, CUT + .1, n, .5)); }
   if (n > 1) for (let i = 0; i < 26; i++) { const r = .05 + R() * R() * .3; M.crumb(b, R() < .5 ? 0xf3e2b8 : 0xc88a44); ball(b, [x + .5 + R() * 5.2, r * .7, (R() - .5) * 6.4], [r, r * .75, r * .9], 6, 4); }
 }
 // its board: a thick plank with round corners and a hole to hang it up by. h: how thick
 export const PLANK = { x: 8.6, z: 4.5, h: .74 };
 export function board(b, n) {
-  const { x, z, h } = PLANK, c = 1.3, l = []; for (const [i, j, a] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]]) for (let k = 0; k <= (n ? 6 : 2); k++) { const t = (a + k / (n ? 6 : 2)) * PI / 2; l.push([i * (x - c) + cos(t) * c, j * (z - c) + sin(t) * c]); }
-  M.wood(b, PALE, 2); along(b, [1, 0, 0], () => set(b, 0, h / 2, 0, 0, -PI / 2, 0, 1, () => plate(b, l, h, n ? .1 : .01, n ? [round(.55, 18, 8.0, -3.1)] : [])), 3);
+  const { x, z, h } = PLANK, c = 1.3, l = []; for (const [i, j, a] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]]) for (let k = 0; k <= [2, 5, 14][n]; k++) { const t = (a + k / [2, 5, 14][n]) * PI / 2; l.push([i * (x - c) + cos(t) * c, j * (z - c) + sin(t) * c]); }
+  M.wood(b, PALE, 2); along(b, [1, 0, 0], () => set(b, 0, h / 2, 0, 0, PI / 2, 0, 1, () => plate(b, l, h, n ? .1 : .01, n ? [round(.55, 24, 7.3, -3.2).reverse()] : [])), 3);
 }
 // the bread knife: teeth all along, a wooden handle with three rivets
 export function breadKnife(b, n) {
   M.metal(b, 0xc4c7cb); const l = [[0, -.12], [.3, -.62]], m = n > 1 ? 30 : 5; for (let i = 0; i < m; i++) { const x = lerp(.5, 8.6, i / m); l.push([x, -.66], [x + 4.05 / m, -.55]); } l.push([8.75, -.6], [9.15, -.2], [9.2, .28], [8.9, .5], [0, .5]);
-  set(b, 0, .13, 0, 0, -PI / 2, 0, 1, () => plate(b, l, .09, .03)); M.wood(b, 0x7a4a2a, 1); along(b, [1, 0, 0], () => set(b, 0, .24, 0, 0, -PI / 2, 0, 1, () => plate(b, soft([[.25, -.5], [.1, .5], [-1.6, .62], [-3.6, .52], [-5.0, .7], [-5.4, .3], [-5.25, -.5], [-3.6, -.5], [-1.6, -.42]].reverse(), n ? 4 : 1).slice(0, -1).map(p => [p[0], p[1]]), .42, .12))); M.metal(b, 0xc9a24a, 2); for (const x of [-1, -2.6, -4.2]) F.bolt(b, [x, .45, 0], [0, 1, 0], .17);
+  set(b, 0, .13, 0, 0, -PI / 2, 0, 1, () => plate(b, l, .09, .03)); M.wood(b, 0x7a4a2a, 1); along(b, [1, 0, 0], () => set(b, 0, .24, 0, 0, -PI / 2, 0, 1, () => plate(b, soft([[.25, -.5], [.1, .5], [-1.6, .62], [-3.6, .52], [-5.0, .7], [-5.4, .3], [-5.25, -.5], [-3.6, -.5], [-1.6, -.42], [.25, -.5]], n ? 4 : 1).slice(0, -1).map(p => [p[0], p[1]]), .42, .12))); M.metal(b, 0xc9a24a, 2); for (const x of [-1, -2.6, -4.2]) F.bolt(b, [x, .45, 0], [0, 1, 0], .17);
 }
 
 // ---- a wedge of mountain cheese: its point at the middle, its rind to -x. Somebody has cut a door into it
@@ -213,7 +236,8 @@ export function cheese(b, R, n) {
   // the two cut faces; in the front one is the door
   M.crumb(b, 0xf2cc66, 1); put(b, 0, 0, 0, a, () => { if (n) holed(b, -L, 0, 0, h, 0, -door, dw, dh, n > 1 ? 12 : 7); else b.quad([-L, 0, 0], [0, 0, 0], [0, h, 0], [-L, h, 0]); });
   put(b, 0, 0, 0, -a, () => b.quad([0, 0, 0], [-L, 0, 0], [-L, h, 0], [0, h, 0]));
-  M.wax(b, 0xb87a38, 2); skin(b, N, 4, (u, v) => { const t = lerp(PI + a, PI - a, u), q = r + .22 * sin(v * PI); return [cos(t) * q, v * h, sin(t) * q]; });
+  M.wax(b, 0xb87a38, 2); skin(b, N, n ? 8 : 2, (u, v) => { const t = lerp(PI + a, PI - a, u), q = r + .22 * sin(v * PI); return [cos(t) * q, v * h, sin(t) * q]; });
+  if (n) for (const s of [1, -1]) for (const [w, z, c] of [[0, 0, 0], [.17, .012, 1]]) { c ? M.wax(b, 0xa06a30, 2) : M.crumb(b, 0xf2cc66, 1); put(b, 0, 0, 0, s * a, () => skin(b, 1, 8, (u, v) => [lerp(-r - .22 * sin(v * PI), -r + w, s > 0 ? u : 1 - u), v * h, s * z])); }
   const o = b.v([0, h, 0], [0, 1, 0], 0, 0); for (let i = 0; i <= N; i++) { const t = lerp(T, PI + a, i / N); b.v([cos(t) * r, h, sin(t) * r], [0, 1, 0], cos(t) * r, sin(t) * r); if (i) b.I.push(o, o + i + 1, o + i); }
   if (!n) return;
   // round holes in it, deep enough to put something in
@@ -223,16 +247,16 @@ export function cheese(b, R, n) {
 
 // ---- today's paper is tomorrow's: folded twice, a little bent. w, d: half its size
 export const PAPER = { w: 6.3, d: 4.4, h: .5 };
-export const bend = (x, z) => .36 + .10 * sin(x * .42 + 1) + .05 * sin(z * .7) + .16 * smooth(3, 6.3, x) * (.5 + .5 * sin(z * .5));
+export const bend = (x, z) => .42 + smooth(5.3, 6.3, abs(x)) * (.12 + .16 * sin(z * .8 + (x > 0 ? 0 : 2.4))) + .10 * smooth(3.6, 4.4, abs(z)) * (1 + sin(x * .7)); // level where the print is
 export function paper(b, n) {
-  const { w, d } = PAPER, m = n > 1 ? 14 : 5; M.paper(b, 0xe6dfcf);
+  const { w, d } = PAPER, m = n > 1 ? 24 : 6; M.paper(b, 0xe6dfcf);
   skin(b, m, m, (u, v) => { const x = lerp(-w, w, u), z = lerp(d, -d, v); return [x, bend(x, z), z]; });
   for (let i = 0; i < (n > 1 ? 7 : 2); i++) { const y = -.05 * i, s = i * .035 * (i % 2 ? 1 : -.4); for (const [p, q] of [[u => [lerp(-w, w, u) + s, d + s], 0], [u => [w + s, lerp(d, -d, u) + s], 0], [u => [lerp(w, -w, u) + s, -d - s], 0], [u => [-w - s, lerp(-d, d, u)], 1]]) { M.paper(b, q ? 0xd8d0be : 0xe6dfcf); skin(b, m, 1, (u, v) => { const [x, z] = p(u), k = bend(clamp(x, -w, w), clamp(z, -d, d)); return [x, max(0, (k - .02) * (1 + y * 2 / .8) - (1 - v) * .06), z]; }, { both: 1 }); } }
 }
 // a pair of spectacles, folded, with frames of horn
 export function specs(b, n) {
-  const N = n > 1 ? 30 : 14; for (const s of [1, -1]) { M.metal(b, 0x6a3c1c, 1); set(b, s * 1.38, .95, 0, 0, -.12, 0, 1, () => { hoop(b, 0, 0, 0, 1.06, .13, N, 8, 0); M.amber(b, 0xeef4f2, 1); lid0(b, 1.0, N); }); M.metal(b, 0x6a3c1c, 1); tube(b, curve([[s * 2.44, 1.25, -.1], [s * 2.6, 1.2, -.35], [s * 2.2, .5, -1.1], [-s * .4, .32, -1.6 - (s > 0 ? .3 : 0)], [-s * 1.9, .22, -1.75 - (s > 0 ? .3 : 0)], [-s * 2.3, .12, -1.3 - (s > 0 ? .3 : 0)]], 5), .12, 8); }
-  M.metal(b, 0x6a3c1c, 1); tube(b, curve([[-.42, 1.15, 0], [0, 1.42, .06], [.42, 1.15, 0]], 5), .11, 8);
+  const N = n > 1 ? 30 : 14; for (const s of [1, -1]) { M.metal(b, 0x6a3c1c, 1); set(b, s * 1.38, 1.18, 0, 0, -.12, 0, 1, () => { hoop(b, 0, 0, 0, 1.06, .13, N, 8, 0); M.amber(b, 0xeef4f2, 1); lid0(b, 1.0, N); }); M.metal(b, 0x6a3c1c, 1); tube(b, curve([[s * 2.44, 1.5, -.08], [s * 2.62, 1.44, -.35], [s * 2.2, .6, -1.1], [-s * .4, .32, -1.6 - (s > 0 ? .3 : 0)], [-s * 1.9, .22, -1.75 - (s > 0 ? .3 : 0)], [-s * 2.3, .12, -1.3 - (s > 0 ? .3 : 0)]], 5), .12, 8); }
+  M.metal(b, 0x6a3c1c, 1); tube(b, curve([[-.42, 1.4, 0], [0, 1.66, .06], [.42, 1.4, 0]], 5), .11, 8);
 }
 const lid0 = (b, r, n) => { for (const s of [1, -1]) { const o = b.v([0, 0, s * .1], [0, 0, s]); for (let i = 0; i <= n; i++) { const a = i / n * TAU; b.v([cos(a) * r, sin(a) * r, s * .03], F.nrm([cos(a) * .3, sin(a) * .3, s])); if (i) s > 0 ? b.I.push(o, o + i, o + i + 1) : b.I.push(o, o + i + 1, o + i); } } };
 export { M, heart, atan2, soft };
