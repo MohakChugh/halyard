@@ -1,6 +1,6 @@
 // The game as an app of its own: an icon on the home screen or the desktop, no browser around it, and a start that needs no connection. core/util.js keeps the files, sw.js hands out the page.
 // Progress stays in the browser it was made in, and to an iPhone its home screen is another browser. A code carries it over, also to another device.
-import { clear, clips, haul, missing, settle, shelved, web, weigh } from '../core/util.js'; import { decode } from '../game/save.js';
+import { clear, clips, extra, haul, missing, settle, shelved, web, weigh } from '../core/util.js'; import { decode } from '../game/save.js';
 const on = q => matchMedia(q).matches, THUMB = on('(pointer:coarse)'), APPLE = THUMB && 'standalone' in navigator, WHY = 'An icon of its own, no browser around it, and it starts without a connection.';
 // started from its own icon. bare: and there is nothing around it that could be put away
 export const bare = THUMB && (!!navigator.standalone || on('(display-mode:fullscreen)')), app = bare || on('(display-mode:standalone)');
@@ -19,7 +19,7 @@ export class App {
     const { all } = this.ui.stock, films = clips(), mb = n => Math.round(n / 1e6); if (!web || !shelved() || !all.length) return { fetch: null, free: null };
     const z = weigh(all), k = z - weigh(missing(all)) + haul.part, f = weigh(missing(films)), kept = k + weigh(films) - f;
     const say = haul.left ? `${mb(kept)} of ${mb(z + weigh(films))} MB are here.` : k < z * .999 ? `${mb(k)} of ${mb(z)} MB for all heroes and cities are here.` : `All heroes and cities are here. The help films are not, ${mb(f)} MB.`;
-    return { fetch: k >= z * .999 && !f ? null : [haul.left ? 'Fetching everything' : 'Fetch everything now', haul.full ? 'This device has no more room for it.' : haul.lost ? 'No connection right now.' : say], free: kept ? ['Free the room', `Takes ${mb(kept)} MB off this device again. Your progress stays.`] : null };
+    return { fetch: k >= z * .999 && !f ? null : [haul.left ? 'Fetching everything' : 'Fetch everything now', haul.full ? 'This device has no more room for it.' : haul.lost ? 'No connection right now.' : say], free: kept ? ['Free the room', `Takes ${mb(kept + extra())} MB off this device again. Your progress stays.`] : null };
   }
   // the last part of the settings
   rows() {
