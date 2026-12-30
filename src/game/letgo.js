@@ -62,7 +62,7 @@ export const LET = {
       i.vy = 0; i.y = y - .012 + sin(t * 1.9 + i.a * 9) * .012; if (dry) i.dir += dt * 1.2;
       i.vx = damp(i.vx, dry ? 0 : u * k + w[0] * .06, .8, dt); i.vz = damp(i.vz, dry ? 0 : v * k + w[1] * .06, .8, dt);
       i.yaw += angDiff(i.yaw, i.dir + sin(t * .3 + i.a * 9) * .5) * dt; i.roll = sin(t * 1.6 + i.a * 7) * .06; i.pitch = sin(t * 1.2 + i.a * 3) * .045;
-      if ((i.wet = (i.wet ?? 0) - dt) < 0 && i.r < 40) { i.wet = .3; D.G.P.waves?.press(i.x, i.z, i.yaw, .34, .14, .012, 0); }
+      if ((i.wet = (i.wet ?? 0) - dt) < 0 && i.r < 40) { i.wet = .3; D.G.P.waves?.drop(i.x, i.z, .3, .035); }
     } },
   petal: { ask: 'Throw petals', at: [0, .04, -.04], life: 1, wait: .6 },
 
@@ -105,7 +105,7 @@ function lower(D, i, dt) {
   const f = i.fall, d = max(dt, 1e-4), k = min(1, (f.t += dt) / f.T), [x, y, z] = i.to, e = k * k * (3 - 2 * k);
   i.vx = (lerp(f.x, x, e) - i.x) / d; i.vz = (lerp(f.z, z, e) - i.z) / d; i.vy = (lerp(f.y, y - .01, k * k) + .22 * sin(PI * k) - i.y) / d; i.pitch = .25 * sin(PI * k);
   if (k < 1) return;
-  i.fall = null; i.t = 0; sound(D.G, 'boat'); D.G.fx.ring({ x, y: y + .02, z }, DRIP, .1, .7, .8); D.G.P.waves?.press(x, z, i.yaw, .34, .14, .012, 0);
+  i.fall = null; i.t = 0; sound(D.G, 'boat'); D.G.fx.ring({ x, y: y + .02, z }, DRIP, .1, .7, .8); D.G.P.waves?.drop(x, z, .3, .05);
 }
 // both hands full of petals, and more from those who stand around
 function toss(D, a, b, u, v, m) {

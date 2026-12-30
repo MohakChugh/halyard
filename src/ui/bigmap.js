@@ -69,7 +69,7 @@ export class BigMap {
   // a click: a vehicle opens its card, and a second click goes there. The rest happens at once: a mast is travelled to, a place gets the marker
   click(px, py) {
     const was = this.held && this.sel?.id; this.aim = false; this.pick(px, py); const s = this.sel; if (!s) return this.mark(null, px, py);
-    if ((s.ride || s.jump) && was !== s.id) { this.held = true; this.blip(); this.card(); } else this.act(0);
+    if ((s.ride || 'jump' in s) && was !== s.id) { this.held = true; this.blip(); this.card(); } else this.act(0);
   }
   // a finger cannot hover: the first tap shows what is there, a second one (or the button) goes for it. A tap on nothing in particular sets the marker
   tap(px, py) {
@@ -143,7 +143,7 @@ export class BigMap {
   }
   // ---- the card: what it is, how far it is, and what can be done
   card() {
-    const { G, box, sel: s } = this, { mode } = G.input, T = mode === 'touch', key = this.aim && { key: ['Enter', 'F'], pad: ['A', 'X'] }[mode];
+    const { G, box, sel: s } = this, { mode } = G.input, T = mode === 'touch', key = (this.aim || this.held > 1 /* picked with a key: ui/worldmap.js */) && { key: ['Enter', 'F'], pad: ['A', 'X'] }[mode];
     const open = !!s && (T || this.aim || this.held), l = open ? this.acts(s) : [];
     box.classList.toggle('at', !!s && !T); box.classList.toggle('open', open); if (!s || T) box.style.transform = '';
     // Explore says what there is, and never how it is done

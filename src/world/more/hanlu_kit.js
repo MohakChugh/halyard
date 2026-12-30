@@ -73,6 +73,8 @@ export function rings(pts, r, n = 10, up = null, turn = 0) {
   });
 }
 export const tube = (b, pts, r, n = 8, up, o) => { let l = 0; const w = typeof r === 'function' ? r(pts.length >> 1) : r; return skin(b, rings(pts, r, n, up), { wrap: 1, roll: [max(.004, Array.isArray(w) ? max(...w) : w), pts.map((p, i) => l += i ? hypot(...sub(p, pts[i - 1])) : 0)], ...o }); };
+// a light bulb that hangs down, round from close by. (x, y, z): its middle
+export const globe = (b, x, y, z, r, n = 8) => b.lathe([[0, y - r], [r * .72, y - r * .68], [r, y], [r * .72, y + r * .68], [r * .36, y + r * 1.15]], n, x, z);
 export const ball = (b, x, y, z, r, n = 10, m = 6, sy = 1) => b.lathe(Array.from({ length: m + 1 }, (_, i) => { const a = (i / m - .5) * PI; return [cos(a) * r, y + sin(a) * r * sy]; }), n, x, z);
 // points on a smooth line through a few given ones
 export function curve(p, n) {
@@ -171,6 +173,19 @@ export function leaves(b, x, y, z, w, h, d, n, r, dice, light = [150, 190, 110],
     b.c = [light[0] * s, light[1] * s, light[2] * s, floor(dice() * 250)];
     for (let q = 0; q < 4; q++) b.v(K[q], g, (q === 1 || q === 2 ? .5 : 0) + autumn * .5, q > 1 ? 1 : 0);
     b.I.push(k, k + 1, k + 2, k, k + 2, k + 3);
+  }
+  return b;
+}
+
+// a low bush covered in flowers, r wide and h high above (x, y, z): a dark heart, leaves on it, n flowers of five petals that look outwards
+export function flowerBush(b, f, x, y, z, r, h, c, dice, n = 26, light = [196, 236, 138]) {
+  const on = () => { const a = dice() * TAU, s = .06 + .94 * dice(), q = sqrt(1 - s * s); return [[x + cos(a) * q * r, y + s * h, z + sin(a) * q * r], nrm([cos(a) * q, s * r / h, sin(a) * q])]; };
+  b.scan('grass', 0x2c3f1c, { own: true, size: .5, rough: .95 }); b.lathe(f ? [[r * .92, y], [r * .86, y + h * .42], [r * .62, y + h * .74], [0, y + h * .93]] : [[r, y], [r * .8, y + h * .6], [0, y + h]], f ? 12 : 6, x, z);
+  b.s(0xffffff, .8, 0, M.leaf, 0); for (let i = 0; i < (f ? 46 : 8); i++) { const [p, g] = on(), K = b.leafCard(p, [g[0] + dice() - .5, g[1] + dice() - .5, g[2] + dice() - .5], (f ? .075 : .2) * (.7 + dice() * .6), 0, dice() * 6), k = b.n, s = .7 + dice() * .3; b.c = [light[0] * s, light[1] * s, light[2] * s, floor(dice() * 250)]; for (let q = 0; q < 4; q++) b.v(K[q], g, q === 1 || q === 2 ? .5 : 0, q > 1 ? 1 : 0); b.I.push(k, k + 1, k + 2, k, k + 2, k + 3); }
+  for (let i = 0; i < (f ? n : n * .4); i++) {
+    const [p, g] = on(), e = (f ? .036 : .075) * (.8 + dice() * .4), u = nrm(cross(g, abs(g[1]) > .9 ? [1, 0, 0] : [0, 1, 0])), v = cross(g, u), t = dice() * TAU, at = (a, l, up) => [p[0] + (u[0] * cos(a) + v[0] * sin(a)) * l + g[0] * up, p[1] + (u[1] * cos(a) + v[1] * sin(a)) * l + g[1] * up, p[2] + (u[2] * cos(a) + v[2] * sin(a)) * l + g[2] * up];
+    b.s(blend(c, dice() < .5 ? 0xffffff : 0x7a1c3a, dice() * .2), .75); if (!f) { b.quad(at(t, e, .02), at(t + PI / 2, e, .02), at(t + PI, e, .02), at(t + PI * 1.5, e, .02)); continue; }
+    for (let q = 0; q < 5; q++) { const a = t + q / 5 * TAU; b.quad(at(a, e * .1, .012), at(a - .52, e * .82, .022), at(a, e * 1.18, .026), at(a + .52, e * .82, .022)); } b.s(0xf0dc8a, .8); b.tri(at(t, e * .16, .022), at(t + 2.1, e * .16, .022), at(t + 4.2, e * .16, .022));
   }
   return b;
 }
