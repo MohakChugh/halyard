@@ -33,6 +33,20 @@ const line = p => { const L = new Float64Array((p.length - 1) * 7), X = p.map(q 
 const off = (q, x, z, m) => { if (x < q.x0 - m || x > q.x1 + m || z < q.z0 - m || z > q.z1 + m) return 1e9; const L = q.L; let d = 1e18; for (let i = 0; i < L.length; i += 7) { const u = x - L[i], v = z - L[i + 1], a = L[i + 2], b = L[i + 3]; let t = (u * a + v * b) * L[i + 4]; t = t < 0 ? 0 : t > 1 ? 1 : t; const e = u - a * t, f = v - b * t, k = e * e + f * f; if (k < d) { d = k; q.h = L[i + 5] + L[i + 6] * t; } } return sqrt(d); };
 const wavy = (r, ...w) => a => { let v = r; for (const [k, h, p] of w) v += h * sin(a * k + p); return v; };
 
+// Little Meridian: the pond the small city stands in, [x0, z0, x1, z1, radius of its corners], seen from the middle of the small city; inPond: metres from its rim, below 0 in the water
+export const POND = [-134, -132, 194, 202, 40];
+export const inPond = (x, z) => { const [a, b, c, d, r] = POND, u = abs(x - (a + c) / 2) - (c - a) / 2 + r, v = abs(z - (b + d) / 2) - (d - b) / 2 + r; return hypot(max(u, 0), max(v, 0)) + min(0, max(u, v)) - r; };
+// a point s metres along the rim, from the west end of its south side eastwards and round, m metres outside of it: [x, z, and the two parts of the direction away from the water]
+export const RIM = (() => { const [a, b, c, d, r] = POND, w = c - a - 2 * r, h = d - b - 2 * r, q = PI / 2 * r; return { w, h, q, all: 2 * (w + h) + 4 * q }; })();
+export const rimAt = (s, m = 0) => {
+  const [a, b, c, d, r] = POND, { w, h, q, all } = RIM, at = (x, z, nx, nz) => [x + nx * m, z + nz * m, nx, nz], arc = (x, z, g) => at(x + cos(g) * r, z + sin(g) * r, cos(g), sin(g)); s = (s % all + all) % all;
+  if (s < w) return at(a + r + s, d, 0, 1); s -= w; if (s < q) return arc(c - r, d - r, PI / 2 - s / r); s -= q; if (s < h) return at(c, d - r - s, 1, 0); s -= h; if (s < q) return arc(c - r, b + r, -s / r); s -= q;
+  if (s < w) return at(c - r - s, b, 0, -1); s -= w; if (s < q) return arc(a + r, b + r, -PI / 2 - s / r); s -= q; if (s < h) return at(a, b + r + s, -1, 0); s -= h; return arc(a + r, d - r, PI - s / r);
+};
+// a line round the pond, m metres outside its rim (m may be a rule for each point), a point every six metres or so
+const round = m => Array.from({ length: 208 }, (_, i) => { const s = RIM.all * i / 208, [x, z] = rimAt(s), k = typeof m === 'number' ? m : m(x, z); return rimAt(s, k).slice(0, 2); });
+const bump = (x, z, a, b, r) => smooth(1, 0, hypot(x - a, z - b) / r);
+
 // id: also the name of the district. x, z: its middle, c: metres between two points of the grid, m: how far that goes on under water. r: the shore as a distance for every direction, or ring: points of it.
 // y(x, z, d): height. green(x, z, d, y): how much grows there, 1 a meadow, 0 sand, -1 bare rock. ways: [width, points…], what people have trodden. flat: [x, z, radius, height], where something stands. cuts: [width, how soft its edges are, [x, z, height]…], paths and tracks cut into a slope. rock: 0 granite, 1 slate, 2 chalk, 3 brown. way: 0 stone dust, 1 paving, 2 sand
 const LIST = [
@@ -53,6 +67,14 @@ const LIST = [
   { id: 'perpetua', n: 'The Perpetua', x: 2500, z: 4800, c: 3, m: 70, r: a => 1 / hypot(cos(a - .16) / 66, sin(a - .16) / 118) + sin(a * 3 + 1) * 6 + sin(a * 5) * 4 + sin(a * 8 + 2) * 2.5, rock: 2, way: 2, green: () => 0,
     // she lies along the bank: the wind has blown the sand up against her far side, the tide has washed it out at both ends
     y: (x, z, d) => { const u = x * .1593 - z * .9872, v = x * .9872 + z * .1593, e = hypot(max(0, abs(u) - 44) / 1.3, v), lee = smooth(6, 10, v) * smooth(30, 13, v) * smooth(52, 24, abs(u + 6)), dune = smooth(15, 40, d) * (rough(x * .035 + 4, z * .035) - .42) * 4.2 * smooth(10, 24, e); return beach(d, 1.4, 22) + max(-.5, dune) + lee * 2.6 - 1.5 * hill(u, v, 58, 0, 12, 1) * smooth(8, 20, d) - 1.7 * hill(u, v, -56, 0, 11, 1) * smooth(8, 20, d); } },
+  { id: 'little', n: 'Little Meridian', x: -3100, z: -900, c: 3, m: 60, rock: 0, way: 1,
+    ring: round((x, z) => 21 + 4 * sin(x * .031 + 1) + 4 * sin(z * .037) + 2.5 * sin((x + z) * .083) + 15 * bump(x, z, -8, 202, 60) + 17 * bump(x, z, -112, 180, 70) + 19 * bump(x, z, -122, -120, 74) + 9 * bump(x, z, 194, 40, 60)),
+    // the bottom of the pond, the walk round it, lawns, and a hill in the north-west to look down from
+    y: (x, z, d) => { const p = inPond(x, z), l = smooth(7.5, 15, p); return p < 7 ? lerp(1.96, 1.7, smooth(0, -3, p)) : beach(d, 1.96 + l * (.25 + rough(x * .03, z * .03) * 1.1 + hill(x, z, -127, -131, 40, 8.5) + hill(x, z, -118, 206, 30, 1.6)), 13); },
+    green: (x, z, d) => inPond(x, z) < 5 ? 0 : smooth(9, 15, d + (soft(x * .05, z * .05) - .5) * 8),
+    // the place before the gate, the yard of the workshop, the top of the hill, and what leads there
+    flat: [[-8, 217, 10, 2], [-119, 218, 7, 3.4], [-128, -137, 3.4, 10.6]], cuts: [[6.5, 5, [-8, 216, 2], [-8, 228, 1.9], [-8, 238, 1.3]], [3.2, 2.5, [-111, 201, 1.96], [-114, 208, 2.6], [-117, 214, 3.4]], [2.6, 2, [-90, -138.4, 1.98], [-103, -143.5, 4.3], [-115, -146, 6.8], [-125, -144, 9.1], [-130, -139.5, 10.6]]],
+    ways: [[7.6, ...round(3.4), round(3.4)[0]], [15, [-8, 211], [-8, 220]], [6, [-8, 206], [-8, 238]], [3, [-110, 200], [-114, 208], [-118, 215]], [2, [-90, -137], [-103, -143.5], [-115, -146], [-125, -144], [-130, -139.5]]] },
   { id: 'bathtub', n: 'The Bathtub', x: 4700, z: 700, c: 3, m: 24, r: wavy(49, [2, 0, 0]), rock: 2, way: 1, y: (x, z, d) => d > 3 ? 1.0 : d > 0 ? lerp(SEA - 1, 1.0, d / 3) : steep(d) - 2.5, green: () => -1 },
 ];
 

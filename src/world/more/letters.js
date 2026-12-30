@@ -81,3 +81,17 @@ export function letters(b, str, x, y, z, h, { w = .15, gap = .2, t = 0, most = 1
     b.quad(P(p[0], 0), P(q[0], 0), P(q[0], t), P(p[0], t)); b.quad(P(q[n], 0), P(p[n], 0), P(p[n], t), P(q[n], t)); }
   return b;
 }
+// the same line set in light bulbs, one behind the other along the middle of every stroke; it covers a painted line of the same measures. z: what the bulbs sit on
+export function lamps(b, str, x, y, z, h, { w = .15, gap = .2, most = 1e9, step = .118 } = {}) {
+  const [L, all] = run(str, w, gap, 12), k = min(1, most / (all * h)) * h, e = w / 2, r = h * .048;
+  for (const [at, [wide, ...strips]] of L) {
+    const set = []; for (const [l, q] of strips) {
+      const M = l.map((p, i) => [(p[0] + q[i][0]) / 2, (p[1] + q[i][1]) / 2]), D = [0]; for (let i = 1; i < M.length; i++) D.push(D[i - 1] + hypot(M[i][0] - M[i - 1][0], M[i][1] - M[i - 1][1]));
+      // a stroke that ends in the open stops half its width earlier; one that meets another goes on to its middle
+      const open = ([a, c]) => c < e || c > 1 - e || a < e * .5 || a > wide - e * .5 ? e : 0, all = D.at(-1), a = open(M[0]), len = max(0, all - a - open(M.at(-1))), n = max(1, Math.round(len / step));
+      for (let i = 0, j = 1; i <= n; i++) { const d = a + len * i / n; while (j < D.length - 1 && D[j] < d) j++; const t = (d - D[j - 1]) / (D[j] - D[j - 1] || 1), p = [M[j - 1][0] + (M[j][0] - M[j - 1][0]) * t, M[j - 1][1] + (M[j][1] - M[j - 1][1]) * t]; if (!set.some(o => hypot(o[0] - p[0], o[1] - p[1]) < step * .72)) set.push(p); }
+    }
+    for (const [a, c] of set) { const X = x + (at + a - all / 2) * k, Y = y + (c - .5) * h, R = i => [X + cos(i * PI / 3) * r, Y + sin(i * PI / 3) * r, z]; for (let i = 0; i < 6; i++) b.tri(R(i), R(i + 1), [X, Y, z + r * 1.1]); }
+  }
+  return b;
+}
