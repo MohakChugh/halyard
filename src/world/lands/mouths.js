@@ -1,11 +1,10 @@
 // Where a road or a railway leaves a land through a tunnel: the hill it goes into, the gate, and what stands before it. Which ways these are is written in ../atlas.js.
 // raise() cuts the ground for the roads, settle() builds what stands outside the towns, gates() comes when the streets are done.
 import { EDGE, LINKS, link } from '../atlas.js';
-import { hypot } from '../../core/exact.js';
+import { hypot, atan2 } from '../../core/exact.js';
 import * as THREE from 'three';
 import { surface } from '../../render/mats.js';
 import { rng, shed } from '../../core/util.js';
-import { atan2 } from '../../core/exact.js';
 import { GEO, SPAN, NH as N } from './geo.js';
 import { gate } from './mouthshapes.js';
 import { Ways } from './ways.js';
