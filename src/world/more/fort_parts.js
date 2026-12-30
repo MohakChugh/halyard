@@ -138,5 +138,3 @@ function officer(b, f, br) {
   b.s(0xb98f45, .28, 1); tube(b, [[.035, 1.69, .12], [.07, 1.68, .24]], [.017, .019], 12); tube(b, [[.07, 1.68, .24], [.115, 1.668, .39]], [.023, .025], 12); tube(b, [[.115, 1.668, .39], [.165, 1.655, .56]], [.029, .032], 12);
 }
 const smoothish = (a, b, x) => { const t = max(0, min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-// ivy on a wall that looks along +z: from the ground up, thinner towards its edges
-export function ivy(b, w, h, seed = 1, n = 260) { const R = rng(seed); for (let i = 0; i < n; i++) { const y = R() ** 1.25 * h, e = w * (1 - .55 * (y / h) ** 1.6), x = (R() + R() - 1) * e, a = -PI / 2 + (R() - .5) * 2.6, l = .13 + R() * .15; pen.plain(b, [0x2c4a1f, 0x3a5c26, 0x46682e, 0x5b6b2c][R() * 4 | 0], .7); leaf(b, [x, y, .02 + R() * .04], [cos(a) * l, sin(a) * l, .03 + R() * .07], l * .42); } }

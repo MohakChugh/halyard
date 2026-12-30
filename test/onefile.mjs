@@ -8,13 +8,13 @@ const WAY = [['hanlu', 'isobar'], ['carillon', 'curfew'], ['valdorne', 'orrery']
   computer: { viewport: { width: 1280, height: 720 } },
   phone: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true },
 };
-let bad = 0; const ok = (v, t) => { if (!v) bad++; console.log(`  ${v ? 'ok  ' : 'FAIL'} ${t}`); return v; }, b = await open();
+let bad = 0; const LAX = +process.env.LAX || 1 /* on a busy computer: every time limit that many times longer */, ok = (v, t) => { if (!v) bad++; console.log(`  ${v ? 'ok  ' : 'FAIL'} ${t}`); return v; }, b = await open();
 for (const [name, how] of Object.entries(SEEN)) {
   if (only.length && !only.includes(name)) continue; console.log(`${kind}, ${name}, ${(fs.statSync('dist/halyard.html').size / 1e6).toFixed(1)} MB`);
   const c = await visitor(b, how), p = await c.newPage(), asked = []; await c.setOffline(true);
   p.on('request', q => { if (/^(http|ws)/.test(q.url())) asked.push(q.url()); });
   p.on('pageerror', e => ok(false, 'error on the page: ' + e.message)); p.on('console', m => { if (loud(m)) ok(false, 'said: ' + m.text().slice(0, 300)); });
-  const G = s => p.evaluate(`(()=>{ const G=window.__game; return (${s}); })()`), until = (s, ms = 120000) => p.waitForFunction(`(()=>{ const G=window.__game; return !!(${s}); })()`, null, { timeout: ms, polling: 60 });
+  p.setDefaultTimeout(30000 * LAX); const G = s => p.evaluate(`(()=>{ const G=window.__game; return (${s}); })()`), until = (s, ms = 120000) => p.waitForFunction(`(()=>{ const G=window.__game; return !!(${s}); })()`, null, { timeout: ms * LAX, polling: 60 });
   const shot = n => p.screenshot({ path: `shots/one_${kind}_${name}_${n}.jpg`, type: 'jpeg', quality: 85 }), since = t => `after ${((Date.now() - t) / 1000).toFixed(1)} s`;
   try {
     let t = Date.now(); await p.goto(url); await until(`G?.ui?.m==='pick' || document.querySelector('#load.bad')`); ok(await G(`G.ui.m==='pick'`), `the choice of a hero ${since(t)}`); await nap(900); await shot('pick');

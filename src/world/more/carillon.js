@@ -16,10 +16,10 @@ import aunts from './carillon_aunts.js';
 import organ from './carillon_organ.js';
 import grotto from './carillon_grotto.js';
 import carousel from './carillon_carousel.js';
-import './carillon_nooks.js';
+import nooks from './carillon_nooks.js';
 // a solid only holds somebody whose corners run the right way round: whatever a place has added from the n-th on is turned that way
 const turned = (C, n) => { for (let i = n; i < C.prisms.length; i++) { const p = C.prisms[i]; if (area(p.poly) < 0) p.poly = [...p.poly].reverse(); } };
-const SITES = [grumble, sky, drowned, keel, orchard, kettle, abbey, aunts, organ, grotto, carousel];
+const SITES = [grumble, sky, drowned, keel, orchard, kettle, abbey, aunts, organ, grotto, carousel, nooks];
 export default { boards,
   // one after the other while the land is made: solids and what may not grow or stand there; lamps and people; what is drawn
   build(c) { const { C } = c, R0 = C.R, r0 = c.R, n = C.prisms.length; C.R = c.R = rng(52977); c.cr = { walls: readWalls(C), sites: SITES.map(f => f()), more: [] }; for (const s of c.cr.sites) s.build(c); turned(C, n); C.R = R0; c.R = r0; },

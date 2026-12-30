@@ -1,7 +1,8 @@
 // Pieces of a bathroom for somebody very large: a tub on lion's feet, taps with a diving board on the spout, a toothbrush to slide down, soap, a sponge, slippers, a towel on its rail, a tray across the tub with tea and a book, a bottle, a sock with somebody living in it.
-import { sin, cos, atan2, hypot, pow } from '../../core/exact.js';
+import { sin, cos, hypot, pow } from '../../core/exact.js';
 import { rng, lerp } from '../../core/util.js';
-import { TAU, slab, post, beam, surf, turn, tube, ring, ball, chain, cloth, write, boards, bulb, hang } from './craft.js';
+import { TAU, slab, post, beam, surf, turn, tube, ring, ball, chain, cloth, boards, bulb, hang } from './craft.js';
+import { letters } from './letters.js';
 import * as pen from './pens.js';
 import { M } from '../prefabs.js';
 const { PI, max, min, abs, round, sign: sgn } = Math, P = (v, k) => pow(max(0, v), k);
@@ -88,7 +89,7 @@ slipper.far = b => { pen.plain(b, 0xa83a30, .96); b.box(-1.4, 0, -3.5, 1.4, .9, 
 // ---- a bottle for giants: a pump on top; what is in it is written on it
 export function bottle(b, f) { b.s(0x3b8783, .12, 0, M.paint); turn(b, [[2.3, 0], [2.6, .1], [2.7, .4], [2.7, 9.2], [2.6, 9.9], [2.2, 10.5], [1.5, 10.9], [1.2, 11.1]], 40); b.s(0xf4f2ea, .25, 0, M.paint); turn(b, [[1.3, 11.0], [1.34, 11.1], [1.34, 12.3], [1.26, 12.4], [.4, 12.45], [.36, 12.5], [.36, 13.6], [.42, 13.65], [1.0, 13.7], [1.06, 13.8], [1.0, 14.05], [.7, 14.12], [0, 14.15]], 28); for (let i = 0; i < 40; i++) { const a = i / 40 * TAU; b.box(cos(a) * 1.35 - .03, 11.15, sin(a) * 1.35 - .03, cos(a) * 1.35 + .03, 12.25, sin(a) * 1.35 + .03, 'kb'); } tube(b, [[0, 13.9, 0], [0, 13.92, 1.4], [0, 13.8, 2.0], [0, 13.45, 2.25]], [.32, .3, .26, .2], 12);
   // the label is bent round it
-  const L = (a0, a1, y0, y1, r) => surf(b, (u, v) => { const a = lerp(a0, a1, u); return [sin(a) * r, lerp(y0, y1, v), cos(a) * r]; }, 14, 1); b.s(0xf2ead2, .6); L(-.8, .8, 2.4, 8.2, 2.715); b.s(0xc9a24a, .4); L(-.8, .8, 2.4, 2.55, 2.72); L(-.8, .8, 8.05, 8.2, 2.72); b.s(0x2b3a3c, .6); const word = (t, y, h) => { const n = t.length, w = h * 6 / 7; for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * w / 2.74, o = b.t ?? [0, 0, 0, 1, 0, 1, 0], s = atan2(o[4], o[3]); b.at(o[0] + sin(a + s) * 2.73, o[1], o[2] + cos(a + s) * 2.73, a + s); write(b, t[i], 0, y, 0, h); b.t = o; } }; word('FOAM', 6.4, .95); word('FOR GIANTS', 5.2, .36); word('ONE DROP WILL DO', 3.6, .2); }
+  const L = (a0, a1, y0, y1, r) => surf(b, (u, v) => { const a = lerp(a0, a1, u); return [sin(a) * r, lerp(y0, y1, v), cos(a) * r]; }, 14, 1); b.s(0xf2ead2, .6); L(-.8, .8, 2.4, 8.2, 2.715); b.s(0xc9a24a, .4); L(-.8, .8, 2.4, 2.55, 2.72); L(-.8, .8, 8.05, 8.2, 2.72); b.s(0x2b3a3c, .6); const word = (t, y, h) => letters(b, t, 0, 0, 0, h, { on: (u, v, d) => [sin(u / 2.73) * (2.735 + d), y + v, cos(u / 2.73) * (2.735 + d)] }); word('FOAM', 6.4, .95); word('FOR GIANTS', 5.2, .36); word('ONE DROP WILL DO', 3.6, .2); }
 bottle.far = b => { b.s(0x3b8783, .3); b.cyl([0, 0, 0], [0, 10, 0], 2.7, 2.6, 10, 0); b.cyl([0, 10, 0], [0, 11, 0], 2.6, 1.3, 10, 0); b.s(0xf4f2ea, .4); b.cyl([0, 11, 0], [0, 12.4, 0], 1.35, 1.3, 8, 1); b.box(-.4, 12.4, -.6, .4, 14, 2.1); b.quad([-1.9, 2.4, 2.3], [1.9, 2.4, 2.3], [1.9, 8.2, 2.3], [-1.9, 8.2, 2.3]); };
 
 // ---- what lies across the tub: a tray of boards, on it tea, a book, a candle. The origin is on the rim, in the middle

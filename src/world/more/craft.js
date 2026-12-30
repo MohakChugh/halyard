@@ -2,6 +2,7 @@
 // All of it draws into a prefab builder (PB, prefabs.js) with the pen that is set there. Metres, y is up.
 import { M } from '../prefabs.js';
 import { sin, cos } from '../../core/exact.js';
+import { letters } from './letters.js';
 const { sqrt, abs, max, min, PI } = Math;
 export const TAU = PI * 2;
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -94,15 +95,16 @@ export const cloth = (b, p, q, d, nu = 4, nv = 6, edge = null) => surf(b, (u, v)
 // a single leaf: from p along d, w wide to either side, folded along its middle
 export function leaf(b, p, d, w) { const l = sqrt(dot(d, d)), up = abs(d[1]) > l * .9 ? [1, 0, 0] : [0, 1, 0], s = unit(cross(up, d)), n = unit(cross(d, s)), m = p.map((v, i) => v + d[i] * .45 - n[i] * w * .35), t = p.map((v, i) => v + d[i]), e = k => p.map((v, i) => v + d[i] * .42 + s[i] * w * k); b.tri(p, e(1), t); b.tri(p, t, e(-1)); void m; return b; }
 
-// ---- letters on a grid of 5 x 7, each row one digit of base 32
+// ---- letters made of light bulbs: a grid of 5 x 7, each row one digit of base 32
 const FONT = { A: 'ehhvhhh', B: 'uhhuhhu', C: 'ehggghe', D: 'uhhhhhu', E: 'vgguggv', F: 'vgguggg', G: 'ehgnhhe', H: 'hhhvhhh', I: 'e44444e', J: '72222ic', K: 'hikokih', L: 'ggggggv', M: 'hrllhhh', N: 'hhpljhh', O: 'ehhhhhe', P: 'uhhuggg', Q: 'ehhhlid', R: 'uhhukih', S: 'fgge11u', T: 'v444444', U: 'hhhhhhe', V: 'hhhhha4', W: 'hhhllla', X: 'hha4ahh', Y: 'hha4444', Z: 'v1248gv',
   0: 'ehjlphe', 1: '4c4444e', 2: 'eh1248v', 3: 'v2421he', 4: '26aiv22', 5: 'vgu11he', 6: '68guhhe', 7: 'v124888', 8: 'ehhehhe', 9: 'ehhf12c', '.': '00000cc', ',': '0000c48', '!': '4444404', '?': 'eh12404', "'": '4480000', '-': '000v000', '&': '8kk8lid', ':': '0cc0cc0', '/': '0124880' };
+// how wide such a line gets; painted lines (letters.js) are never wider
 export const wide = (str, h) => (str.length * 6 - 1) * h / 7;
-// one line of writing h high, its middle at x, y, seen from +z, z in front of the board. bulbs: a light for every dot, otherwise strokes of paint
+// one line of writing h high, its middle at x, y, seen from +z, z in front of the board: painted, or with a light bulb for every dot
 export function write(b, str, x, y, z, h, bulbs = false) {
+  if (!bulbs) return letters(b, str, x, y, z, h, { most: str.length > 1 ? wide(str, h) : 1e9 });
   const s = h / 7, x0 = x - wide(str, h) / 2, y0 = y + h / 2;
-  [...str.toUpperCase()].forEach((ch, i) => { const g = FONT[ch]; if (!g) return; for (let r = 0; r < 7; r++) { const row = parseInt(g[r], 32); for (let c = 0; c < 5; c++) { if (!(row >> (4 - c) & 1)) continue; const X = x0 + (i * 6 + c) * s, Y = y0 - r * s;
-    if (bulbs) { const m = [X + s / 2, Y - s / 2, z + s * .62], q = [[X + s * .12, Y - s * .88, z], [X + s * .88, Y - s * .88, z], [X + s * .88, Y - s * .12, z], [X + s * .12, Y - s * .12, z]]; for (let k = 0; k < 4; k++) b.tri(q[k], q[(k + 1) % 4], m); continue; }
-    let e = c; while (e < 4 && row >> (3 - e) & 1) e++; b.quad([X, Y - s * 1.02, z], [X + s * (e - c + 1), Y - s * 1.02, z], [X + s * (e - c + 1), Y, z], [X, Y, z]); c = e; } } });
+  [...str.toUpperCase()].forEach((ch, i) => { const g = FONT[ch]; if (!g) return; for (let r = 0; r < 7; r++) { const row = parseInt(g[r], 32); for (let c = 0; c < 5; c++) { if (!(row >> (4 - c) & 1)) continue;
+    const X = x0 + (i * 6 + c) * s, Y = y0 - r * s, m = [X + s / 2, Y - s / 2, z + s * .62], q = [[X + s * .12, Y - s * .88, z], [X + s * .88, Y - s * .88, z], [X + s * .88, Y - s * .12, z], [X + s * .12, Y - s * .12, z]]; for (let k = 0; k < 4; k++) b.tri(q[k], q[(k + 1) % 4], m); } } });
   return b;
 }

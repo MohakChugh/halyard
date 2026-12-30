@@ -5,9 +5,10 @@ import { rng } from '../../core/util.js';
 import { sin, cos, atan2, hypot, min, max, abs, floor, ceil, PI, TAU } from './hanlu_kit.js';
 import './hanlu_shops.js';
 import './hanlu_yard.js';
+import { lawns } from './hanlu_lawns.js';
 const Y = .16, N = 13, fr = x => x - floor(x), { fround } = Math;
 // the same dice as in the shader (render/glsl.js): where the door of a shop is, and whether its shutter is down
-const hash12 = (x, y) => { let a = fr(fround(x * .1031)), b = fr(fround(y * .1031)), c = a; const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); a += d; b += d; c += d; return fr((a + b) * c); };
+export const hash12 = (x, y) => { let a = fr(fround(x * .1031)), b = fr(fround(y * .1031)), c = a; const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); a += d; b += d; c += d; return fr((a + b) * c); };
 // for each of the 32 names in SHOPS.hanlu (landstreet.js), in their order: what such a shop puts out
 const GOODS = ['spTea', 'spNoodle', 'spHard', 'spPlants', 'spDry', 'spFish', 'spDry', 'spNoodle', 'spNoodle', 'spToys', 'spBox', 'spPlants', 'spCloth', 'spPlants', 'spBook', 'spFlower', 'spFlower', 'lionHead', 'spNoodle', 'spHard', 'spBarber', 'spCages', 'spUmb', 'spToys', 'spFruit', 'spNoodle', 'spCloth', 'spTea', 'spCaps', 'spPlants', 'spFruit', 'spFish'];
 const LIT = { spFruit: .55, spFish: .5, spTea: .5, spFlower: .5, spDry: .55 }, DEEP = { spNoodle: 1.45, spBarber: .74, spCaps: .5, lionHead: .5 }, OTHER = ['spFruit', 'spBox', 'spCages', 'spPlants', 'spFruit', 'spFlower'];
@@ -55,7 +56,8 @@ export function town(k, st, c, { low, high, roof, each, walls, kept }) {
   // ---- at the kerb: tricycles with their loads
   for (const b of plan.blocks) { if (!b.site || b.sw < 2.4 || b.kind === 'landmark') continue; for (let i = 0; i < b.poly.length; i++) { const e = G.edge(b.poly, i); if (e.f !== 1 || e.l < 22 || R() > (b.D === 'quays' ? .12 : .42)) continue; const t = R.range(6, e.l - 6), d = .72, x = e.a[0] + e.tx * t - e.nx * d, z = e.a[1] + e.tz * t - e.nz * d; if (kept(x, z) || low.clash(x, z, 1.3)) continue; const a = atan2(e.tx, e.tz) + (R() < .5 ? PI : 0); put('triCart' + R.int(0, 2), x, Y, z, a); low.hold(x, z, 1.3); solid(x, z, 1.15, .45, 1, a); } }
 
-  // ---- the lawns between the towers: a pavilion, tables for games, a concrete elephant to slide from
+  // ---- the lawns between the towers: paths, a round place under a tree, a covered way, a court (hanlu_lawns.js); then, where there is room left, a pavilion, tables for games, a concrete elephant to slide from
+  lawns(k, st, { plan, C, low, roof, kept, who, put, solid });
   for (const b of plan.blocks) {
     if (!b.green || !b.site) continue; const s = b.site, [x0, z0, x1, z1] = G.bbox(s), want = ['pavilion', 'gameTable', 'pingpong', 'elephant', 'gameTable', 'rockGarden', 'gameTable'], big = { pavilion: 4.4, gameTable: 1.9, pingpong: 2.6, elephant: 4, rockGarden: 2.6 }; let n = min(want.length, ceil(G.area(s) / 520));
     for (let q = 0; q < n; q++) for (let tries = 0; tries < 14; tries++) {

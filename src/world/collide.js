@@ -27,7 +27,9 @@ export class Collider {
   // too deep to stand in: the height of the water, otherwise null
   deep(p, feet) { if (p.y >= -1.2) return null; const w = this.water(p.x, p.z); return w > -5 && feet < w - .4 ? w : null; }
   // highest standable surface at or below y
-  floor(x, z, y, out = {}) { let g = this.base(x, z), p = -1; this.near(x, z, .1, i => { const Y = this.Y, y1 = Y[i * 3 + 1], rf = Y[i * 3 + 2]; const d = this.dist(i, x, z); if (d > .12) return; const h = this.sl?.[i] ? this.top(i, x, z) : rf < y1 && d < -.42 ? rf : y1; if (h <= y && h > g) { g = h; p = i; } }); for (const q of this.dyn) { if (q.y1 > y || q.y1 <= g) continue; let m = -1e9; for (const e of q.e) m = Math.max(m, e[0] * x + e[1] * z - e[2]); if (m < .1) { g = q.y1; p = -4; } } out.y = g; out.p = p; return out; }
+  floor(x, z, y, out = {}) { let g = this.base(x, z), p = -1; this.near(x, z, .1, i => { const Y = this.Y, y1 = Y[i * 3 + 1], rf = Y[i * 3 + 2]; const d = this.dist(i, x, z); if (d > .12) return; const h = this.sl?.[i] ? this.top(i, x, z) : rf < y1 && d < -.42 ? rf : y1; if (h <= y && h > g) { g = h; p = i; } }); out.y = g; out.p = p; return this.aboard(x, z, y, out); }
+  // the same for the short list: roofs of cars and coaches, decks
+  aboard(x, z, y, out) { for (const q of this.dyn) { if (q.y1 > y || q.y1 <= out.y) continue; let m = -1e9; for (const e of q.e) m = Math.max(m, e[0] * x + e[1] * z - e[2]); if (m < .1) { out.y = q.y1; out.p = -4; } } return out; }
   // nothing solid where a person would be
   clear(x, y, z, r = .4) { let ok = true; this.near(x, z, r, i => { if (this.Y[i * 3] < y + 1.7 && this.Y[i * 3 + 2] > y + .5 && this.dist(i, x, z) < r) ok = false; }); return ok; }
   // where a person can stand beside a point, at most so much lower: no edge and no steep roof under the feet, no wall in reach
