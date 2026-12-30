@@ -2,6 +2,7 @@
 import { lerp, smooth, packRGB, lin } from '../../core/util.js';
 import { add, pen, glow, skin, tube, curve, plate, blend, sin, cos, hypot, min, max, PI, TAU } from './hanlu_kit.js';
 import { REELS } from './hanlu_harbour.js';
+import { FLYERS, WIND } from './hanlu_kiteyard.js';
 const FAR = 2600, RED = 0xc8321f, GOLD = 0xe8b040, CREAM = 0xf0e6d0, INK = 0x1c1a24, TEAL = 0x2a8a86, BLUE = 0x2f5fa8;
 // a piece of cloth over sticks, drawn in the plane of x and y: outline and colour, a little in front of what lies under it
 const patch = (b, c, pts, z = 0) => { pen(b, 'cloth', c); plate(b, [0, 0, z], [1, 0, 0], [0, 1, 0], pts, .012); };
@@ -46,6 +47,8 @@ export class Kites {
   constructor(G, A) {
     const { k } = A; this.G = G; const D = (a, c, n) => G.props.dynamic(a, c, n); this.d = { sw: D('kiSwallow', null, 1), sun: D('kiSun', null, 1), box: D('kiBox', null, 1), drum: D('kiDrum', null, DRUMS), drake: D('kiDrake', null, 1), seat: D('kiSeat', null, 1), carp: CARP.map((_, i) => D('kiCarp' + i, 'kiCarpF' + i, 1)) };
     this.reel = REELS.map(([x, z]) => [x, k.h(x, z) + 1.15, z]); this.L = [120, 5, 118, 104, 146]; this.ride = 0; this.rt = 0; this.q = [0, 0, 0, 0]; this.A = { x: 0, y: 0, z: 0 }; this.B = { x: 0, y: 0, z: 0 }; this.C = { x: 0, y: 0, z: 0 }; this.P = [0, 0, 0]; this.row = Array.from({ length: DRUMS }, () => [0, 0, 0]);
+    // the small ones hang on the raised right hand of whoever flies them
+    this.fly = [0, 1, 2, 3].map(v => D('kiFly' + v, null, 2)); this.d.fly = this.fly; this.d.tail = D('kiTail', null, FLYERS.length); this.hand = FLYERS.map(([x, z]) => [x - .33 * cos(WIND) + .13 * sin(WIND), k.h(x, z) + 1.72, z + .33 * sin(WIND) + .13 * cos(WIND)]);
     A.paths.carp = t => this.up(t); this.seat = [0, 0, 0, 0];
   }
   // where kite i stands at second t with that much line; the wind comes from the sea and turns a little
@@ -65,6 +68,10 @@ export class Kites {
     // the centipede: every drum is where the one before it was a moment ago
     p = this.at(4, t, this.L[4], P); if (near) this.string(this.reel[4], p); put(d.drake, p[0], p[1], p[2], p[3] + PI, 1.25, -.3, .08 * sin(t * 1.1)); const w = p[3], hx = p[0], hy = p[1], hz = p[2];
     for (let i = 0; i < DRUMS; i++) { const s = (i + 1) * 1.75, u = sin(t * 1.5 - i * .5), x = hx + sin(w) * s + cos(w) * u * (.3 + i * .09), z = hz + cos(w) * s - sin(w) * u * (.3 + i * .09), y = hy - s * .18 + cos(t * 1.2 - i * .45) * (.2 + i * .07); put(d.drum, x, y, z, w + PI + u * .2, 1 - i * .022, -.3, u * .22); }
+    if (near) for (let i = 0; i < FLYERS.length; i++) {
+      const L = FLYERS[i][2] + 2 * sin(t * .5 + i * 2), a = this.hand[i], w = WIND + .42 * sin(t * .23 + i * 1.9) + .12 * sin(t * .9 + i), e = .70 + .17 * sin(t * .31 + i * 2.3) + .04 * sin(t * 1.9 + i), c = cos(e) * L, r = .35 * sin(t * .9 + i + .8) + .10 * sin(t * 3.1 + i);
+      P[0] = a[0] + sin(w) * c; P[1] = a[1] + sin(e) * L; P[2] = a[2] + cos(w) * c; this.string(a, P, .8); put(this.fly[FLYERS[i][3]], P[0], P[1], P[2], w + PI, 1.25, -.55 + .06 * sin(t * 2.3 + i), r); put(d.tail, P[0] - sin(w) * .3 + cos(w) * .6 * sin(r), P[1] - .56, P[2] - cos(w) * .3 - sin(w) * .6 * sin(r), w + PI + .3 * sin(t * 1.4 + i), 1, .12 * sin(t * 2.6 + i), .25 * sin(t * 1.8 + i * 2));
+    }
     // the carp swims
     if (this.ride && t - this.seen > .3) this.ride = 0; this.seen = this.ride && this.rt !== this.last ? t : this.seen ?? 0; this.last = this.rt; this.now = lerp(this.now ?? this.L[1], this.ride ? this.line(this.rt) : this.L[1], this.ride ? 1 : min(1, dt * .3)); p = this.at(1, t, this.now, P); if (near) this.string(this.reel[1], [p[0], p[1] - .9, p[2]], this.now / 140); const W = p[3], ry = W + PI, st = this.hang(this.now); if (hypot(st[0] - c.x, st[1] - c.y, st[2] - c.z) < 500) put(d.seat, st[0], st[1], st[2], st[3], 1, this.sw * .5, 0);
     for (let i = 0; i < 6; i++) { const s = i * 2.0, u = sin(t * 2.3 - i * .75), a = .10 + i * .11, x = p[0] + sin(W) * s + cos(W) * u * a, z = p[2] + cos(W) * s - sin(W) * u * a, y = p[1] + .06 * s * sin(t * .7); put(d.carp[i], x, y, z, ry + cos(t * 2.3 - i * .75) * a * .42, 1.12, 0, 0, hypot(x - c.x, y - c.y, z - c.z) > 160); }
