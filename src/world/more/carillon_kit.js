@@ -37,6 +37,8 @@ export const hemp = (b, c = 0x9c8a68) => b.s(c, .95, 0, M.cable);
 export const glow = (b, c = 0xffd9a0, e = .5) => b.s(c, .35, 0, M.lamp, 0, e);
 // glass: dark by day, a warm room behind it by night. A light colour is a curtain with the lamp behind it
 export const pane = (b, c = 0x14191c, e = .9) => b.s(c, .06, 0, M.window, 0, e);
+// true glass: one sees through it. d: how much of the light it keeps back
+export const glass = (b, d = .2, c = 0x9fb4b0) => b.s(c, .04, 0, 40, 0, d);
 export const water = (b, c = 0x16323a) => b.s(c, .05, 0, M.window, 0, 0);
 
 // ---- shapes
@@ -86,6 +88,10 @@ export const trail = (b, h, pts, w, R) => { const P = []; for (let i = 1; i < pt
 export const patch = (b, h, x, z, r, R, n = 26, m = 6) => { const W = Array.from({ length: n }, () => .82 + R() * .36), wob = i => (W[i % n] * 2 + W[(i + 1) % n] + W[(i + n - 1) % n]) / 4; skin(b, n, m, (u, v) => { const i = round(u * n), a = -i / n * T, k = r * (1 - v) * (v < .99 ? wob(i) : 0), p = [x + cos(a) * k, z + sin(a) * k]; return [p[0], h(...p) + (v < .01 ? -.1 : v < .3 ? .02 : .035), p[1]]; }); };
 // stains, faded or rubbed places over what was drawn since vertex i: f(x, y, z, up, count) gives a colour and how much of it there (0..1), or nothing
 export const wash = (b, i, f) => { for (let k = 0; i < b.n; i++, k++) { const q = f(b.P[i * 3], b.P[i * 3 + 1], b.P[i * 3 + 2], b.N[i * 4 + 1] / 127, k); if (q) for (let j = 0; j < 3; j++) b.C[i * 4 + j] = lerp(b.C[i * 4 + j], q[0] >> 16 - j * 8 & 255, clamp(q[1])); } };
+// in a cave, a hall, a tower the light of the sky gets weaker the further in one goes: f(x, y, z) says how much of it is missing there (0 outside, 1 a cellar), for all that was drawn since vertex i
+export const indoors = (b, i, f) => { for (; i < b.n; i++) b.N[i * 4 + 3] = clamp(f(b.P[i * 3], b.P[i * 3 + 1], b.P[i * 3 + 2])) * 127; };
+// the colours of a photographed surface melt into each other from corner to corner, instead of one for each face: for rock and whatever else has no edges. For all that was drawn since vertex i
+export const mellow = (b, i) => { for (; i < b.n; i++) if (b.E[i * 4 + 2] === 127) b.E[i * 4 + 2] = 126; };
 // rain that stands in a hollow of the stones: wet stone round it, the edge sinks into the ground
 export const puddle = (b, x, z, r, y, k = 0) => { const n = 20, o = Array.from({ length: n + 1 }, (_, i) => { const a = i % n / n * T; return r * (.62 + .2 * sin(a * 2 + k) + .13 * sin(a * 3 + k * 2.3) + .07 * sin(a * 5 + k * 1.7)); }), at = (i, m, h) => { const a = -i / n * T; return [x + cos(a) * o[i] * m, y + h, z + sin(a) * o[i] * m * .72]; };
   b.scan('asphaltFine', 0x6b665d, { own: true, rough: .22, wear: 0 }); skin(b, n, 1, (u, v) => at(round(u * n), v ? .96 : 1.45, v ? .004 : -.012)); b.s(0x20292b, .05); skin(b, n, 1, (u, v) => at(round(u * n), v ? 0 : 1, .0042)); };
