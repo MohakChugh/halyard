@@ -75,7 +75,7 @@ function decks(k) {
   k.scan('rust', 0x8a4a2a, { wear: .4 }); for (const s of [1, -1]) k.quad([s * hw, .8, s > 0 ? H[0] : H[1]], [s * hw, .8, s > 0 ? H[1] : H[0]], [s * hw, 4.8, s > 0 ? H[1] : H[0]], [s * hw, 4.8, s > 0 ? H[0] : H[1]]).quad([s * hw, .8, s > 0 ? H[1] : H[0]], [-s * hw, .8, s > 0 ? H[1] : H[0]], [-s * hw, 4.8, s > 0 ? H[1] : H[0]], [s * hw, 4.8, s > 0 ? H[1] : H[0]]);
   if (!k.far) for (let z = 7; z < 18; z += 1.1) for (const s of [1, -1]) k.cb(s * (hw - .07), 1, z, .14, 3.7, .06, .01);
   orange(k.b); k.surf(k.far ? 2 : 8, k.far ? 4 : 14, (u, v) => { const x = lerp(-hw, hw, u), z = lerp(H[0], H[1], v); return [x, heap(x, z), z]; }, (u, v, p) => [p[0], p[2]], { flip: true });
-  if (k.far) return; const R = rng(5); for (let i = 0; i < 46; i++) { const e = i < 30, x = e ? R.range(-3.4, 3.4) : R.range(-5.6, 5.6), z = e ? R.range(6.3, 17.6) : R.range(1.4, 5.6), y = e ? heap(x, z) : DECK; if (!e && abs(x) < 1.4) continue; k.s(blend(0xe07a16, 0xe8a030, R()), .42).turn([[0, -OR * .5], [OR * .36, -OR * .36], [OR * .5, 0], [OR * .36, OR * .36], [0, OR * .5]], 8, [x, y + OR * (e ? .22 : .48), z]); }
+  if (k.far) return; const R = rng(5); for (let i = 0; i < 46; i++) { const e = i < 30, x = e ? R.range(-3.4, 3.4) : R.range(-5.6, 5.6), z = e ? R.range(6.3, 17.6) : R.range(1.4, 5.6), y = e ? heap(x, z) : DECK; if (!e && abs(x) < 1.4) continue; k.s(blend(0xe07a16, 0xe8a030, R()), .42).turn(Array.from({ length: 9 }, (_, j) => [OR * .5 * sin(PI * j / 8), -OR * .5 * cos(PI * j / 8)]), 12, [x, y + OR * (e ? .22 : .48), z]); }
 }
 
 // ---- the orchard on the second hatch: earth, moss, stones to walk on
