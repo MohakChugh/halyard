@@ -2,9 +2,10 @@
 // This file says where everything is; hanlu_karst.js draws the stone.
 import { Mould } from './ravipura_land.js';
 import { U } from '../../render/glsl.js';
-import { lerp, clamp, smooth } from '../../core/util.js';
-import { SEA, PI, sin, cos, min, max, abs, hypot, sqrt, atan2 } from './hanlu_kit.js';
-import { Rock, show } from './hanlu_karst.js';
+import { SEA, PI, sin, cos, min, max, abs, hypot, sqrt, atan2, floor } from './hanlu_kit.js';
+import { rng, lerp, clamp, smooth } from '../../core/util.js';
+import { Rock, show, gap } from './hanlu_karst.js';
+import { LEN, BALCONY, LOOKOUT, NOOK } from './hanlu_rafts.js';
 export const POT = [420, 4180]; // the middle of the pool
 const at = (u, v) => [POT[0] + u, POT[1] + v], deg = PI / 180;
 // the passage: along the line v = 0, its middle at u = GATE. How far each wall is from the middle line at the height y
@@ -28,6 +29,33 @@ export function cooks(k) {
   rocks.forEach((q, i) => { q.solids(k, i < 9 ? 3 : q.r > 11 ? 6 : 8); q.plant(k); });
   // how much sky a point sees: little at the foot of the walls round the pool, nothing in the passage. Kept for the chip
   const shade = ([x, y, z, , room], [nx, , nz]) => { const u = x - X, v = z - Z, r = hypot(u, v), g = abs(u - GATE), into = r < 92 ? max(0, -(nx * u + nz * v) / (r || 1)) : 0; return [lerp(1, lerp(.62, 1, smooth(0, 62, y)), into), room ? .84 * smooth(25, 12, g) : 0]; };
-  k.late.push(P => show(P, land, rocks, shade));
+  k.late.push(P => show(P, land, rocks, shade)); wood(k, rocks.slice(0, 9));
   return rocks;
+}
+
+// how far one can go towards the stone. raw(i): what is free at the place i. The line may come nearer by g from one place to the next and no faster, so it goes round every nose in time; then it is smoothed over n places
+const even = (raw, g, n) => { const m = new Map(), l = new Map(), r = i => m.get(i) ?? (m.set(i, raw(i)), m.get(i)), low = i => { let q = l.get(i); if (q === undefined) { q = 1e3; for (let b = -44; b <= 44; b++) q = min(q, r(i + b) + g * max(0, abs(b) - n)); l.set(i, q); } return q; }, f = i => { let s = 0; for (let a = -n; a <= n; a++) s += low(i + a); return s / (2 * n + 1); }; return t => { const i = floor(t); return lerp(f(i), f(i + 1), t - i); }; };
+
+// what is made of wood: a walk from the village through the passage and along the northern wall to the beach; from there stairs up the southern wall to a balcony and on to a lookout
+function wood(k, ring) {
+  const [X, Z] = POT, EDGE = .96, R = rng(6107), put = (n, p, y, a, o) => k.put(n, p[0], y, p[1], a, o), // along the wall of the pool, in degrees: the height there is y at a0 and grows by g from one degree to the next
+    round = (a0, y, g, e) => { const f = even(i => { const h = y + (i - a0) * g; return gap(ring, X, Z, cos(i * deg), sin(i * deg), h - .3 - g * 1.5, h + 2.6 + g * 3, .5); }, .15, 3); return a => { const d = f(a) - e; return at(cos(a * deg) * d, sin(a * deg) * d); }; };
+  // pieces of LEN metres along pos(t, y) from t0 on, until t1 or until there are n. Each one climbs by rise
+  const lay = (kind, pos, t0, t1, y, rise = 0, n = 999, start) => { let t = t0, [x, z] = start ?? pos(t, y), a = 0; const out = []; for (let i = 0; i < n && t < t1; i++) { let u = t, v = t + 9; for (let q = 0; q < 18; q++) { const m = (u + v) / 2, p = pos(m, y); hypot(p[0] - x, p[1] - z) < LEN ? u = m : v = m; } const p = pos(v, y); a = atan2(p[0] - x, p[1] - z); const c = [(x + p[0]) / 2, (z + p[1]) / 2], far = gap(ring, c[0], c[1], cos(a), -sin(a), y - 2.2, y - .2, .3) > 2.5; put(far && kind === 'cwDeck' ? 'cwSpan' + i % 2 : far && kind === 'cwStep' ? 'cwHigh0' : kind + i % 3, c, y + rise / 2, a); k.ramp([x, y, z], [p[0], y + rise, p[1]], 1.7, .5); out.push([x, y, z, a]); [x, z] = p; y += rise; t = v; } out.end = [x, y, z, a, t]; return out; };
+  const lampAt = ([x, y, z, a]) => { put('cwLamp', [x - cos(a) * .70, z + sin(a) * .70], y, a); k.lamp(x - cos(a) * .13, y + 1.95, z + sin(a) * .13, .5, 11); };
+  // the level part
+  const side = even(u => min(9.6, gap(ring, X + u, Z, 0, -1, -.7, 2.1, .5)), .22, 3), level = round(0, -.5, 0, EDGE), line = [...Array.from({ length: 53 }, (_, i) => at(i - 97, -(side(i - 97) - EDGE))), ...Array.from({ length: 138 }, (_, i) => level(i - 168))], along = t => { const i = clamp(floor(t), 0, line.length - 2), f = t - i; return [lerp(line[i][0], line[i + 1][0], f), lerp(line[i][1], line[i + 1][1], f)]; };
+  const up = lay('cwUp', along, 0, 1e3, -1.08, .58, 1), flat = lay('cwDeck', along, up.end[4], line.length - 3, -.5, 0, 999, [up.end[0], up.end[2]]), down = lay('cwDown', along, flat.end[4], 1e3, -.5, -.5, 1, [flat.end[0], flat.end[2]]);
+  flat.forEach((p, i) => { const u = p[0] - X; if (i === 1 || u > GATE + 24 && i % 7 === 3) lampAt(p); }); put('cwPost', [down.end[0] - cos(down.end[3]) * .77, down.end[2] + sin(down.end[3]) * .77], down.end[1], down.end[3]);
+  // the stairs, and the two floors
+  const foot = round(23, 0, .44, 1.15)(23), y0 = k.h(...foot) + .03, one = lay('cwStep', round(23, y0, .44, 1.15), 23, 1e3, y0, 1.44, 11), [bx, by, bz, , ba] = one.end, L = BALCONY[2] / 2, d1 = hypot(bx - X, bz - Z), B = ba * deg + Math.asin(L / d1), bd = d1 * cos(B - ba * deg) - .5, deck = (c, d, a, x, z) => [X + cos(c) * d + cos(a) * x + sin(a) * z, Z + sin(c) * d - sin(a) * x + cos(a) * z];
+  const b = (x, z) => deck(B, bd, -B, x, z), floorAt = (p, x0, x1, l, y, a) => { const [x, z] = p((x0 + x1) / 2, 0); k.box(x, z, x1 - x0, l, a, y - .5, y); }; put('cwBalcony', b(0, 0), by, -B); floorAt(b, ...BALCONY, by, -B); put('cwSpoon', b(0, 0), by, -B); one.forEach((p, i) => { if (i % 4 === 1) lampAt(p); });
+  { const [x, z] = b(-3.2, 0); k.box(x, z, 10.4, .86, -B, by, by + .30); const [u, v] = b(-8.7, 0); k.disc(u, v, 1.0, by - .3, by + .02, 10); for (const [x, z, a] of [[1.25, .16, 0], [1.9, -.42, 1], [1.95, .5, 2]]) { put('cwJar', b(x, z), by + (abs(z) < .3 ? .40 : 0), a); const p = b(x, z); k.disc(p[0], p[1], .42, by, by + 1.0, 8); } }
+  const far = b(.4, L), a2 = atan2(far[1] - Z, far[0] - X) / deg, two = lay('cwStep', round(a2, by, .44, 1.15), a2, 1e3, by, 1.44, 8), [lx, ly, lz, , la] = two.end, W = LOOKOUT[1], d2 = hypot(lx - X, lz - Z), C = la * deg + Math.asin(W / d2), cd = d2 * cos(C - la * deg) + LOOKOUT[2] / 2 - 1, l = (x, z) => deck(C, cd, -C - PI / 2, x, z); put('cwLookout', l(0, 0), ly, -C - PI / 2); floorAt(l, ...LOOKOUT, ly, -C - PI / 2); two.forEach((p, i) => { if (i % 4 === 2) lampAt(p); });
+  // the hollow behind the balcony
+  const V = 59.4 * deg, nook = (x, z) => deck(V, 46.4, -V, x, z); put('cwNook', nook(0, 0), by - .03, -V); floorAt(nook, ...NOOK, by - .03, -V);
+  k.marks = { start: up[0], beach: down.end, foot: [foot[0], y0, foot[1]], balcony: [...b(0, 0), by, B / deg, bd], lookout: [...l(0, 0), ly, C / deg, cd], tip: [...b(-8.7, 0), by + .02], flat, b, l, nook };
+  // nothing grows through the boards
+  const on = ([x, y, z], t = 0) => [[b, by, B, BALCONY[2] / 2, ...BALCONY], [nook, by, V, NOOK[2] / 2, ...NOOK], [l, ly, C + PI / 2, LOOKOUT[2] / 2, ...LOOKOUT]].some(([f, Y, a, w, x0, x1]) => { const [x0w, z0w] = f(0, 0), u = x - x0w, v = z - z0w, p = u * cos(a) + v * sin(a), q = -u * sin(a) + v * cos(a); return y > Y - 2.4 - t && y < Y + 1.2 && p > x0 - .5 - t && p < x1 + .4 + t && abs(q) < w + .5 + t; }) || [...flat, ...one, ...two].some(f => hypot(f[0] - x, f[2] - z) < 1.7 + t && y > f[1] - 1.5 - t && y < f[1] + 1.8);
+  k.shrubs = k.shrubs.filter(s => !on(s)); k.trees = k.trees.filter(s => !on(s, 1.6));
 }
