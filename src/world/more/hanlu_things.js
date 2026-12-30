@@ -5,7 +5,7 @@ import { M } from '../prefabs.js';
 import { add, pen, glow, blend, skin, tube, ball, curve, plate, boards, nrm, cross, pelt, sprig, flowerBush, chance, sin, cos, abs, min, max, sqrt, floor, hypot, PI, TAU } from './hanlu_kit.js';
 import { fruit, card, stool } from './hanlu_shops.js';
 const GOLD = 0x9a7226, ROSE = 0x4a2a1e, ring = (r, n, f) => Array.from({ length: n }, (_, j) => { const a = -j / n * TAU; return f(cos(a) * r, sin(a) * r, a); });
-const granite = (b, c = 0xb4afa3, o) => b.scan('granite', c, { moss: .38, wear: .65, size: .8, ...o }), brass = (b, c = 0x8f6c30) => b.s(c, .28, .7), dark = b => b.s(0x15110e, .9);
+const granite = (b, c = 0xb4afa3, o = {}) => b.scan('granite', blend(c, 0x38342e, .4), { wear: .65, size: .8, ...o, moss: (o.moss ?? .38) * .36 }) /* on level faces moss grows by itself: a little is a lot */, brass = (b, c = 0x8f6c30) => b.s(c, .28, .7), dark = b => b.s(0x15110e, .9);
 // both: the fine and the plain version of one thing out of one drawing
 const both = (n, range, fn, o = {}) => add(n, range, b => fn(b, 1, rng(o.seed ?? 5)), { near: 32, ...o, far: b => fn(b, 0, rng(o.seed ?? 5)) });
 

@@ -1,5 +1,5 @@
 // Footpaths, trodden yards and cart tracks in the open country. Whoever builds there pushes them into country.paths while the land is made:
-// { p: [[x, z], ...], w: metres wide, k: 0 trodden earth, 1 gravel, 2 sand, 3 two ruts with grass between them }. A single point is a round place, w metres across.
+// { p: [[x, z], ...], w: metres wide, k: 0 trodden earth (up to .45: damp and darker, for soil in the shade), 1 gravel, 2 sand, 3 two ruts with grass between them }. A single point is a round place, w metres across.
 // They lie on the very triangles the ground is drawn with; their edges break up into crumbs and pebbles by the relief of the photographs, and grass grows right up to them,
 // because the same strips are stamped into its small map (flora.js). Trees and bushes are kept off with country.plots.push([x, z, r, 1]).
 import * as THREE from 'three';
@@ -27,7 +27,7 @@ void main(){ vec2 p=vP.xz; vec3 V=uCam-vP,N=normalize(vN); float d=length(V),e=e
  float cov=e/.42+(a.g-.5)*1.5+(b.r-.5)*1.7+(h-1.0)*.35; if(cov<.5+(ign(gl_FragCoord.xy)-.5)*min(.9,.12+d*.012)) discard;
  // feet go in the middle: it is lighter, smoother and dry; loose stones roll to the edges
  float mid=smoothstep(.1,.65,e/(vW.w>2.5?.4:vW.y)),w=vW.w>.5&&vW.w<1.5?.35+.5*smoothstep(.3,.6,b.g)+.3*(1.0-mid):smoothstep(.60,.80,b.g)*.55+.28*(1.0-mid); float A=(1.0-w)*(.05+h*h),B=w*(.05+q*q),k=B/(A+B);
- vec3 al=mix(sand?c:mix(vec3(luma(c)),c,.5)*vec3(1.12,1.0,.86),g*vec3(.62,.60,.56),k),ph=textureLod(tLC,vec3(ldM(p),0),2.0).rgb; al*=(.86+.28*a.r)*mix(.80,1.12,mid); { float wd=smoothstep(.04,.32,texture(tLM,ldM(p)).r); al*=1.0-.58*wd*(sand?0.0:1.0-.40*k); ph=mix(ph,luma(ph)*vec3(1.25,1.0,.70),wd*.8); } /* in a wood it is damp and dark */ al=mix(al,ph*luma(al)/max(luma(ph),.01),.22); al=mix(ph*.8,al,.35+.65*smoothstep(.5,1.5,cov));
+ vec3 al=mix(sand?c:mix(vec3(luma(c)),c,.5)*vec3(1.12,1.0,.86),g*vec3(.62,.60,.56),k),ph=textureLod(tLC,vec3(ldM(p),0),2.0).rgb; al*=(.86+.28*a.r)*mix(.80,1.12,mid); { float mud=vW.w<.5?vW.w*2.0:0.0,wd=max(smoothstep(.04,.32,texture(tLM,ldM(p)).r),mud); al*=(1.0-.58*wd*(sand?0.0:1.0-.40*k))*mix(vec3(1),vec3(.70,.57,.41),mud); ph=mix(ph,luma(ph)*vec3(1.25,1.0,.70),wd*.8); } /* in a wood it is damp and dark, and where k says so */ al=mix(al,ph*luma(al)/max(luma(ph),.01),.22); al=mix(ph*.8,al,.35+.65*smoothstep(.5,1.5,cov));
  vec3 t=mix(n,m,k),Ns=normalize(N+vec3(t.x,0,-t.y)*mix(1.0,.6,mid)); float ro=t.z,wet=.75*uWet*uWet,pool=smoothstep(.44,.32,a.r+.12*(h-1.0))*mid*sat(uWet*1.3-.3); al*=mix(1.0,.55,max(wet,pool)); ro=mix(mix(ro,.36,wet*.8),.05,pool); Ns=normalize(mix(Ns,N,pool));
  Surf s=surf(vP,Ns,V); s.alb=min(al,vec3(.8)); s.rough=clamp(ro,.05,1.0); s.spec=mix(.025,.04,max(wet,pool)); emit(shade(s,N),Ns,s.rough,vec2(0),0.0); }`;
 

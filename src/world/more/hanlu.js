@@ -12,13 +12,14 @@ import { hush } from './hanlu_hush.js';
 import { garden } from './hanlu_garden.js';
 import { readWalls } from './carillon_town.js';
 import { survey, town } from './hanlu_town.js';
+import { kiosks } from './hanlu_kiosk.js';
 import { villages } from './hanlu_village.js';
 import { Alive } from './hanlu_live.js';
 export default {
   build(c) { c.walls = readWalls(c.C); const k = c.more = new Kit(c); k.own(() => { const body = dragon(k); market(k); bank(k); kiteHill(k); oldNod(k); moonGate(k); cloudleaf(k); rope(k); lake(k); springs(k); patience(k); hush(k); garden(k, body); }); },
   street(st, c) {
     const k = c.more; for (let x = -540; x < -292; x += 9) k.sweep(st, x, quay(x) + 3, 7, /^(rail|bench|pit)$/);
-    k.sweep(st, MARKET[0], quay(MARKET[0]) - 2, 7); k.sweep(st, BARGE[0], BARGE[1], 40); const seen = survey(st, c); town(k, st, c, seen); villages(k, st, c, seen); k.street(st);
+    k.sweep(st, MARKET[0], quay(MARKET[0]) - 2, 7); k.sweep(st, BARGE[0], BARGE[1], 40); const seen = survey(st, c); town(k, st, c, seen); kiosks(k, st); villages(k, st, c, seen); k.street(st);
   },
   dress(props, c) { c.more.dress(props); },
   live(G) { return new Alive(G); }

@@ -10,6 +10,8 @@ export const { sin, cos, atan2, hypot, min, max, abs, sqrt, floor, ceil, round, 
 export const TAU = PI * 2, SEA = -1.7, tone = h => packRGB(lin(h));
 export const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 export const nrm = a => { const l = hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+// how far (x, z) is from a line of points
+export const beside = (x, z, line) => { let d = 1e9; for (let i = 1; i < line.length; i++) { const [a, c] = line[i - 1], X = line[i][0] - a, Z = line[i][1] - c, t = clamp(((x - a) * X + (z - c) * Z) / (X * X + Z * Z || 1)); d = min(d, hypot(x - a - X * t, z - c - Z * t)); } return d; };
 // between two colours written as 0xrrggbb
 export const blend = (a, b, t) => { const q = s => round(lerp(a >> s & 255, b >> s & 255, t)) << s; return q(16) | q(8) | q(0); };
 // a new kind of prop. near, mid: up to where the full version and (if there is one) the plainer one are drawn, far: the plainest, up to range
@@ -264,9 +266,9 @@ export class Kit {
   under(P, y0, wrap = 0, skip) { const m = P[0].length; for (let i = 0; i < P.length - 1; i++) for (let j = 0; j < (wrap ? m : m - 1); j++) { if (skip?.(i, j)) continue; const a = P[i][j], b = P[i][(j + 1) % m], c = P[i + 1][(j + 1) % m], d = P[i + 1][j], y = typeof y0 === 'function' ? y0(i, j) : y0; this.tri(a, b, c, y); this.tri(a, c, d, y); } }
   // a ramp or stairs from the middle of one end to the middle of the other, w wide; deep: how thick
   ramp(a, b, w, deep = 1) { const l = hypot(b[0] - a[0], b[2] - a[2]), sx = -(b[2] - a[2]) / l * w / 2, sz = (b[0] - a[0]) / l * w / 2, g = (b[1] - a[1]) / l; return this.slab([[a[0] + sx, a[1], a[2] + sz], [a[0] - sx, a[1], a[2] - sz], [b[0] - sx, b[1], b[2] - sz], [b[0] + sx, b[1], b[2] + sz]], g * (b[0] - a[0]) / l, g * (b[2] - a[2]) / l, min(a[1], b[1]) - deep); }
-  // a way of stone slabs over the land along a few given points: level pieces that turn into stairs where it is steep. w: how wide, rail: with a rope on posts at one side, lit: a stone lantern every so many metres
-  trail(pts, w = 1.7, { rail = 0, lit = 0, lift = .05, smoothly = 12, kind = 'slab', step = .54, over, deep = .9, edge = over ? 0 : .34 } = {}) {
-    if (!over) { over = (x, z) => this.h(x, z); (this.c.paths ??= []).push({ p: curve(pts, 5).map(p => [p[0], p[1]]), w: w + .9, k: 0 }); } /* the stones lie in trodden earth */
+  // a way of stone slabs over the land along a few given points: level pieces that turn into stairs where it is steep. w: how wide, rail: with a rope on posts at one side, lit: a stone lantern every so many metres, damp: 0 to .45, how dark the earth beside it is
+  trail(pts, w = 1.7, { rail = 0, lit = 0, lift = .05, smoothly = 12, kind = 'slab', step = .54, over, deep = .9, edge = over ? 0 : .34, damp = .34 } = {}) {
+    if (!over) { over = (x, z) => this.h(x, z); (this.c.paths ??= []).push({ p: curve(pts, 5).map(p => [p[0], p[1]]), w: w + .9, k: damp }); } /* the stones lie in trodden earth */
     const L = curve(pts, smoothly), out = []; let [x, z] = L[0], y = null, d = 0, run = 0, i = 0, lamp = lit * .5, post = 0, from = null;
     const top = (x, z, ux, uz) => max(...[[0, 0], [w * .4, 0], [-w * .4, 0], [0, .2], [0, -.2]].map(([a, c]) => over(x - uz * a + ux * c, z + ux * a + uz * c))) + lift;
     while (i < L.length - 1) {
