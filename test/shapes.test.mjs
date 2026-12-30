@@ -22,3 +22,8 @@ test('the stone whale of Carillon is solid wherever it is drawn as rock, and its
   for (let x = -14.5; x < 18; x++) for (let z = -40.5; z < 19; z++) for (let y = .6; y < 19; y++) if (rock(x, y, z) < -.7) { all++; if (!solid(x, y, z)) hollow++; }
   assert.ok(all > 2000 && hollow < all * .01, `${hollow} of ${all} cubic metres of rock let people in`); for (let z = 20; z > HOLE[1]; z -= .5) assert.ok(!solid(3, 1.2, z), `the way in is shut ${z} m from the middle`); });
 
+test('nobody walks through the house of the keeper in the Yard of Hours', async () => {
+  const { build } = await import('../src/world/more/ravipura_hours.js'), P = [], homes = [];
+  build({ plots: [], spots: [], prop(n, ...at) { if (n.startsWith('home')) homes.push(at); }, C: { perch: [], prism(poly, y0, y1) { const p = { poly, y0, y1 }; P.push(p); return p; } } }); assert.equal(homes.length, 1);
+  for (const [x, y, z] of homes) for (const u of [-2, 0, 2]) for (const v of [-2, 0, 2]) assert.ok(P.some(({ poly, y0, y1 }) => y0 < y + 1 && y1 > y + 5 && inside(poly, x + u, z + v)), `hollow at ${u}, ${v}`);
+});
