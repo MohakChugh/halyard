@@ -47,7 +47,7 @@ export class WorldMap {
   // cx, cz: the middle of the city, half: from there to its southern end
   land(id, o) {
     const { at, from } = PLACE[id], c = CHART[id], [x0, z0, x1, z1] = c.box, dx = o[0] + at[0] - from[0], dz = o[1] + at[1] - from[1];
-    const lines = c.ways.map(([kind, , w, p]) => { const l = new Path2D(); for (let i = 0; i < p.length; i += 2) l.lineTo(p[i], p[i + 1]); return [kind === 'road', w, l]; });
+    const lines = c.ways.filter(([kind]) => kind !== 'metro' /* the picture of the town has it */).map(([kind, , w, p]) => { const l = new Path2D(); for (let i = 0; i < p.length; i += 2) l.lineTo(p[i], p[i + 1]); return [kind === 'road', w, l]; });
     return {
       id, dx, dz, home: id === here.id, ...c, x: c.at[0] + dx, z: c.at[1] + dz,
       cx: (x0 + x1) / 2 + dx, cz: (z0 + z1) / 2 + dz, half: (z1 - z0) / 2, name: PLACES[id].name, lines };

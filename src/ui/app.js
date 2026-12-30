@@ -1,6 +1,6 @@
 // The game as an app of its own: an icon on the home screen or the desktop, no browser around it, and a start that needs no connection. core/util.js keeps the files, sw.js hands out the page.
 // Progress stays in the browser it was made in, and to an iPhone its home screen is another browser. A code carries it over, also to another device.
-import { clear, clips, extra, haul, missing, settle, shelved, web, weigh } from '../core/util.js'; import { decode } from '../game/save.js';
+import { clear, clips, extra, haul, holds, missing, settle, shelved, web, weigh } from '../core/util.js'; import { decode } from '../game/save.js';
 const on = q => matchMedia(q).matches, THUMB = on('(pointer:coarse)'), APPLE = THUMB && 'standalone' in navigator, WHY = 'An icon of its own, no browser around it, and it starts without a connection.';
 // started from its own icon. bare: and there is nothing around it that could be put away
 export const bare = THUMB && (!!navigator.standalone || on('(display-mode:fullscreen)')), app = bare || on('(display-mode:standalone)');
@@ -8,7 +8,7 @@ export class App {
   constructor(ui) { this.ui = ui; this.size = 0; addEventListener('beforeinstallprompt', e => { e.preventDefault(); this.offer = e; this.look(); }); addEventListener('appinstalled', () => { this.offer = null; this.look(); }); }
   // Chrome and its relatives say when they can do it. On an iPhone or iPad only the player can, from the Share menu
   get can() { return web && !app && !!(this.offer || APPLE); }
-  get note() { return this.size ? `${Math.round(this.size / 1e6)} MB are kept on this device: the game starts without a connection.` : ''; }
+  get note() { return this.size ? `${Math.round(holds() / 1e6)} MB are kept on this device: the game starts without a connection.` : ''; }
   look() {
     const r = this.ui.r, n = r.querySelector('#own'); for (const e of r.querySelectorAll('.inst')) e.hidden = !this.can; if (n) n.textContent = this.note;
     for (const [z, l] of Object.entries(this.room)) { const e = r.querySelector(`[data-z=${z}]`); if (!e) continue; e.hidden = !l; if (l && !(z === 'free' && this.sure)) { e.firstChild.textContent = l[0]; e.lastChild.textContent = l[1]; } }

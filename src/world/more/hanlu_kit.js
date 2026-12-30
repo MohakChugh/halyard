@@ -311,7 +311,7 @@ export class Kit {
   // no street tree and no tree pit in the middle of what people sit under or stand at: half its width, how far it reaches back, how far to the front
   unplant(st) {
     const room = { kiosk: [1.9, 1.4, 1.9], shelter: [2.6, 1.3, 2], cafe: [1.3, 1.3, 1.3] }, spots = []; for (const [n, l] of st.lists) if (room[kind(n)]) for (let i = 0; i < l.length; i += 9) spots.push([l[i], l[i + 2], l[i + 3], ...room[kind(n)]]);
-    const hit = (x, z) => spots.some(([u, v, a, w, back, front]) => { const p = x - u, q = z - v; if (abs(p) > 4 || abs(q) > 4) return false; const t = sin(a) * p + cos(a) * q; return abs(cos(a) * p - sin(a) * q) < w && t > -back && t < front; });
+    const hit = (x, z) => spots.some(s => { /* asked a million times: no list is taken apart before it is close */ const p = x - s[0], q = z - s[1]; if (abs(p) > 4 || abs(q) > 4) return false; const [, , a, w, back, front] = s, t = sin(a) * p + cos(a) * q; return abs(cos(a) * p - sin(a) * q) < w && t > -back && t < front; });
     st.trees = st.trees.filter(t => !hit(t[0], t[2])); const pit = st.lists.get('pit'); for (let i = 0; i < (pit?.length ?? 0); i += 9) if (hit(pit[i], pit[i + 2])) pit[i + 4] = pit[i + 5] = pit[i + 6] = 0;
   }
   // takes away what the streets had put where something of ours stands now: small props and planted trees within r of (x, z). A lamp stays in its list, without a size: the lamps know their number
