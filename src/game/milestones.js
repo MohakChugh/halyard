@@ -266,7 +266,7 @@ const CITY = {
       call: 'The Moor Road\'s all empty up north, miles and miles of it. The coal man goes along it like a snail, and that\'s right, he\'s got coal. You\'re the only one who could do it properly fast.' },
     { id: 'c_leap', g: 'drive', n: 'All four wheels in the air', when: 'leap', of: .2, near: 'car', at: [1168, 62, -1555, 180], max: 99,
       call: 'There\'s a bump on Moor Road. The bread van creeps over it, so the bread doesn\'t notice. You\'re the only one whose car could fly over it and come down on its wheels.' },
-    { id: 'c_tunnel', g: 'drive', n: 'The hole in the hill', near: 'car', at: [1578, 121, -8101, 45], run: 90,
+    { id: 'c_tunnel', g: 'drive', n: 'The hole in the hill', near: 'car', at: [1745, 108, -8407, 45], run: 90,
       call: 'There\'s a hole in the hill at the end of the North Road, with a proper gate round it. You go in and it\'s autumn, and you come out and somebody\'s cooking noodles. I\'ve asked what it is in the middle. Nobody knows.' },
 
     { id: 'c_spire', g: 'see', n: 'The Guild Spire', at: [-73, 15, -665, 120], to: [-45.2, .16, -729.7, -.39, .62],
