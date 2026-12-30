@@ -28,7 +28,12 @@ in vec3 vP,vN; in vec2 vS; flat in vec4 vQ;
 float bar(float x,float a,float b){ float w=fwidth(x)*.75+1e-4; return smoothstep(a-w,a+w,x)*(1.0-smoothstep(b-w,b+w,x)); }
 float line(float x,float h,float w){ return sat((h-abs(x))/w+.5)*min(1.0,2.0*h/w+.15); } // a painted line or a seam 2h wide, w = what a pixel covers
 // what years did to a road: cracks, sealed ones, crazed patches, stains. q = metres along and across it, old = 0 fresh .. 1 worn out
-void worn(vec2 q,float old,vec4 mac,inout Surf s){ vec3 a=texture(tCol,vec3(q/12.0,ROOM+4.0),uMip.x).rgb,b=texture(tCol,vec3(q.yx/19.0+.37,ROOM+4.0),uMip.x).rgb; float ma=smoothstep(.42,.58,mac.g+(old-.5)*.9),mb=smoothstep(.46,.62,mac.r+(old-.5)*.9),t=max(a.g*ma,b.g*mb*.9); s.alb*=(1.0-.82*max(a.r*ma,b.r*mb))*max(.2,1.0+1.25*(a.b+b.b-1.0)); s.alb=mix(s.alb,vec3(.019,.019,.021),t*.8); s.rough=mix(s.rough,.45,t); }
+void worn(vec2 q,float old,vec4 mac,inout Surf s){ vec3 a=texture(tCol,vec3(q/12.0,ROOM+4.0),uMip.x).rgb,b=texture(tCol,vec3(q.yx/19.0+.37,ROOM+4.0),uMip.x).rgb; float ma=smoothstep(.42,.58,mac.g+(old-.5)*.9),mb=smoothstep(.46,.62,mac.r+(old-.5)*.9),t=max(a.g*ma,b.g*mb*.9); s.alb*=(1.0-.82*max(a.r*ma,b.r*mb))*max(.2,1.0+1.25*(a.b+b.b-1.0)); s.alb=mix(s.alb,vec3(.019,.019,.021),t*.8); 
+#ifdef LAND
+ s.rough=mix(s.rough,.64,t); s.spec=mix(s.spec,.022,t); /* years old and dull: else it mirrors the bright houses and looks like chalk */ }
+#else
+ s.rough=mix(s.rough,.45,t); }
+#endif
 
 #ifdef LAND
 #define ROUND &&uCity!=0
