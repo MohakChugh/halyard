@@ -7,6 +7,11 @@ const CODE = LIST ? new URL(ME).searchParams.get('v') : '', inside = n => docume
 if (LIST) LIST['game.js'] = [CODE, 0];
 // the single file has everything inside except the walkthrough clips, which are too large to embed. It asks the published copy for them
 export const web = !!LIST, solo = () => !!inside('hero.bin');
+// For up to ten minutes after a release the network can still hand out the page, the code or a file of the version before. A page takes no code but its own (integrity, tools/build.mjs), and only files with the right fingerprint are used.
+// So nothing gets mixed, but it cannot begin either: the page is loaded anew, at once, and if that was no help every quarter of a minute. Gives what to say meanwhile. index.html does the same when its code does not fit
+export const anew = () => { setTimeout(() => location.reload(), performance.getEntriesByType('navigation')[0]?.type === 'reload' ? 15000 : 0); return 'A new version is just being put up. It begins by itself in a moment.'; };
+// this code has come to a page of a version that did not look yet what it gets
+export const stale = web && !document.currentScript.integrity;
 const at = new Map(), full = n => { let u = at.get(n); if (!u) at.set(n, u = new URL(n + (LIST?.[n] ? '?v=' + LIST[n][0] : ''), solo() ? SITE : document.baseURI).href); return u; };
 const size = n => LIST?.[n]?.[1] ?? 0;
 export const weigh = l => l.reduce((s, n) => s + size(n), 0);
@@ -126,7 +131,7 @@ function carrier(tell, unpack) {
 }
 
 // ---- the other end of it. jobs: what is on its way. z: its size, k: how much of it is here, home: becomes true once it is on the shelf, false if it never will be, data: its contents, for whoever waits
-const jobs = new Map(), waits = new Map() /* number or address: [who is told, what was asked] */, was = new Set(), late = n => new Error(`${n.split('/').pop()} did not arrive. Check the connection and reload.`);
+const jobs = new Map(), waits = new Map() /* number or address: [who is told, what was asked] */, was = new Set(), late = (n, bad) => Object.assign(new Error(`${n.split('/').pop()} did not arrive. Check the connection and reload.`), { old: bad === 'old' });
 let post = null, wide = 6;
 // how it is going, for whoever shows it. lost: no line. full: no room. left: files still to come. part: bytes that are here of files that are not complete yet
 export const haul = { lost: false, full: '', get left() { return jobs.size; }, get part() { let n = 0; for (const j of jobs.values()) n += Math.min(j.k, j.z); return n; } };
@@ -151,7 +156,7 @@ function heard(m) {
   if (m.data) { j.k = j.z; j.tick?.(j.z); j.given = true; return j.give(m.data); }
   if (m.bad && !m.said && j.data && !j.given && j.calm?.()) { j.k = 0; return post(order(m.name, j)); }
   jobs.delete(m.name); if (m.ok) { S.has.add(full(m.name)); was.add(m.name); note(); } j.end(m.ok);
-  if (j.data && !j.given) m.bad ? j.fail(late(m.name)) : get(m.name, j).then(j.give, j.fail); // it was here before anybody waited, or could not be kept
+  if (j.data && !j.given) m.bad ? j.fail(late(m.name, m.bad)) : get(m.name, j).then(j.give, j.fail); // it was here before anybody waited, or could not be kept
 }
 // one file from the network. how, if somebody waits for it: { calm: asked when the line is gone, do they know and go on waiting?; tick: told how many bytes are here }
 const ask = (n, how, next) => {

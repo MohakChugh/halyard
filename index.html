@@ -141,4 +141,4 @@ html.tall,.tall body{height:300vh;overflow:visible}.touch.swipe{touch-action:pan
 .ob{color:var(--dim);font-size:.96rem;line-height:1.45;max-width:38rem;margin:.35rem 0 0}
 /* no word in Explore about how anything works */#ui.roam :is(#hint,#hp,#foc,#fh,#kit,#aim p),#ui.roam #pad .t4{display:none}.fing #ui[data-m=play].roam #pad:not(.min)~#max{right:calc(var(--sr) + 3*max(48px,52*var(--u)))}
 </style></head>
-<body><canvas id="view" tabindex="-1"></canvas><div id="ui" data-m="load"><p id="pre">Loading</p></div><script src="game.js" onerror="pre.textContent='The game did not arrive. Check the connection and reload.'"></script></body></html>
+<body><canvas id="view" tabindex="-1"></canvas><div id="ui" data-m="load"><p id="pre">Loading</p></div><script src="game.js" onerror="fetch(this.src,{cache:'reload'}).then(r=>{if(!r.ok)throw 0;setTimeout(()=>location.reload(),performance.getEntriesByType('navigation')[0]?.type==='reload'?15000:0);pre.textContent='A new version is just being put up. It begins by itself in a moment.'}).catch(()=>{pre.textContent='The game did not arrive. Check the connection and reload.'})"></script></body></html>
