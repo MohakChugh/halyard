@@ -2,7 +2,7 @@
 // Metres, y is up, +z looks at whoever stands before a thing. f = 1: for whoever stands beside it, f = 0: from some thirty metres on.
 import { rng } from '../../core/util.js';
 import * as G from '../poly.js';
-import { M } from '../prefabs.js';
+import '../prefabs.js';
 import { write } from './craft.js';
 import { add, pen, glow, skin, tube, ball, curve, leaves, flowerBush, blend, plate, sin, cos, atan2, hypot, min, max, abs, floor, ceil, round, PI, TAU } from './hanlu_kit.js';
 import { sheet, shirt } from './hanlu_yard.js';
@@ -58,7 +58,7 @@ thing('lwBars', 200, (b, f) => {
 });
 
 // ---- bicycles in a rack. +z is where they ride to
-function bike(b, f, x, z, a, c, k) {
+export function bike(b, f, x, z, a, c, k) {
   const at = p => [x + p[0] * cos(a) + p[2] * sin(a), p[1], z - p[0] * sin(a) + p[2] * cos(a)], bar = (p, q, r, n = 7) => b.cyl(at(p), at(q), r, r, f ? n : 3, 0), pipe = (P, r) => tube(b, P.map(at), r, f ? 7 : 3), W = [[0, .33, -.52], [0, .33, .54]];
   for (const w of W) { b.s(0x1c1c1e, .8); tube(b, Array.from({ length: (f ? 24 : 8) + 1 }, (_, i) => { const g = i / (f ? 24 : 8) * TAU; return at([0, .33 + sin(g) * .315, w[2] + cos(g) * .315]); }), .021, f ? 7 : 3, [cos(a), 0, -sin(a)]); steel(b, 0xc0c4c6); if (f) { tube(b, Array.from({ length: 25 }, (_, i) => { const g = i / 24 * TAU; return at([0, .33 + sin(g) * .288, w[2] + cos(g) * .288]); }), .011, 5, [cos(a), 0, -sin(a)]); for (let i = 0; i < 14; i++) { const g = i / 14 * TAU, s = i & 1 ? .03 : -.03; b.bar(at([s, .33, w[2]]), at([0, .33 + sin(g) * .285, w[2] + cos(g) * .285]), .003); } b.cyl(at([-.05, .33, w[2]]), at([.05, .33, w[2]]), .022, .022, 9, 3); } }
   coat(b, c, { rough: .3 }); const S = [0, .29, -.08], T = [0, .74, -.215], H = [0, .82, .335], E = [0, .66, .385]; bar(S, T, .016); if (k) { bar(T, [0, .79, .345], .016); bar(S, E, .018); } else { pipe(curve([[0, .50, -.145], [0, .47, .10], [0, .60, .30], [0, .72, .365]], 3), .017); pipe(curve([S, [0, .33, .12], [0, .48, .32], [0, .64, .39]], 3), .017); } bar([0, .62, .398], [0, .90, .308], .019); both(s => { bar([s * .045, .33, -.52], [s * .02, .29, -.08], .009); bar([s * .045, .33, -.52], [s * .015, .70, -.205], .008); pipe(f ? curve([[s * .02, .62, .40], [s * .045, .52, .435], [s * .045, .33, .54]], 3) : [[s * .02, .62, .40], [s * .045, .33, .54]], .011); });

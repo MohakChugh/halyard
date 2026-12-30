@@ -20,6 +20,7 @@ export const plaster = (b, t = 0xe9dfc8, o) => scan(b, 'stucco', t, { wear: .5, 
 // painted on lime a hundred years ago: the more wear, the more of it has come off
 export const fresco = (b, t, o) => scan(b, 'fresco', t, { wear: .3, ...o }, [t, .9]);
 export const gravel = (b, t = 0xf0e8d8, o) => scan(b, 'gravel', t, { wear: 0, ...o }, [t, .95, 0, M.rock]);
+export const moss = (b, t = 0xc4cc8c, o) => scan(b, 'grass', t, { wear: 0, ...o }, [t, .98, 0, M.rock]);
 export const soil = (b, t = 0xe8dccb, o) => scan(b, 'dirt', t, { wear: 0, ...o }, [t, .98, 0, M.rock]);
 // ---- snow and ice
 export const snowy = (b, t = 0xffffff, o) => scan(b, 'snow', t, { wear: 0, ...o }, [t, .82]);
@@ -42,4 +43,9 @@ export const leather = (b, t = 0x6b4226) => b.s(t, .55);
 export const glow = (b, t = 0xffd59a, e = 1) => b.s(t, .3, 0, M.lamp, 0, e);
 export const jar = (b, t = 0xffffff) => b.s(t, .2, 0, M.neon, 1, .5);
 export const mirror = b => b.s(0xffffff, .05, 0, M.glass);
+// everything f draws is inside a room: only so much (1 - k) of the sky's light gets there, lamps and sun as everywhere
+export const inside = (b, k, f) => {
+  const { s, scan } = b; b.s = (c, r, m, n = 0, t, e) => s.call(b, c, r, m, n, t, n < 2 && !e ? k : e); if (scan) b.scan = (n, t, o) => scan.call(b, n, t, { room: k, ...o });
+  try { f(); } finally { b.s = s; b.scan = scan; }
+};
 export { M };
