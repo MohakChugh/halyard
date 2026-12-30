@@ -9,10 +9,10 @@ import { Glow } from './glow.js';
 const { max, min, round, ceil, abs, PI } = Math;
 
 export class Site {
-  // c: what the hooks of more/index.js get; id: seed of its own random row; y: the ground; near: how far f is seen, far: how far the rest
-  constructor(c, id, x, y, z, yaw = 0, { near = 170, mid = 460, far = 5000 } = {}) {
+  // c: what the hooks of more/index.js get; id: seed of its own random row; y: the ground; near: how far f is seen, far: how far the rest. deep: it lies below the ground, where only layer 1 is drawn and the lamps are others (cellar.js); lid: it is a roof there, whose shadow nobody wants
+  constructor(c, id, x, y, z, yaw = 0, { near = 170, mid = 460, far = 5000, deep = false, lid = false } = {}) {
     let seed = 7; for (const k of id) seed = seed * 31 + k.charCodeAt(0) | 0;
-    Object.assign(this, { c, id, x, y, z, yaw, near, mid, far, co: cos(yaw), si: sin(yaw), R: rng(seed), b: new PB(), f: new PB(), g: new PB(), folk: [], lamps: [], soft: [] }); (c.city.plots ??= []).push(this);
+    Object.assign(this, { c, id, x, y, z, yaw, near, mid, far, deep, lid, co: cos(yaw), si: sin(yaw), R: rng(seed), b: new PB(), f: new PB(), g: new PB(), folk: [], lamps: [], soft: [] }); (c.city.plots ??= []).push(this);
   }
   // a row of random numbers of one's own
   static row(seed) { return rng(seed); }
@@ -45,7 +45,7 @@ export class Site {
   perch(x, y, z) { this.c.city.perch.push(this.spot(x, y, z).slice(0, 3)); }
   tree(x, z, kind, s = 1, y = 0) { const [X, Y, Z] = this.spot(x, y, z); (this.c.trees ??= []).push([X, Y, Z, kind, s]); this.round(x, z, .32 * s, y - .5, y + 3, 6); this.hold(x, y + 7 * s, z); }
   // one of many alike: fn draws it. fn.far: the same with few triangles, fn.near: up to where fn itself is shown, fn.max: how far the other
-  put(fn, x, y, z, yaw = 0, { s = 1, tint = 0xffffff, v = this.R() } = {}) { const L = this.c.city.alike ??= new Map(), [X, Y, Z, A] = this.spot(x, y, z, yaw); let a = L.get(fn); if (!a) L.set(fn, a = []); a.push(X, Y, Z, A, s, s, s, tint, v); }
+  put(fn, x, y, z, yaw = 0, { s = 1, tint = 0xffffff, v = this.R() } = {}) { const L = this.c.city[this.deep ? 'alikeBelow' : 'alike'] ??= new Map(), [X, Y, Z, A] = this.spot(x, y, z, yaw); let a = L.get(fn); if (!a) L.set(fn, a = []); a.push(X, Y, Z, A, s, s, s, tint, v); }
   plant(x, z, kind, s = 1, y = 0) { const [X, Y, Z] = this.spot(x, y, z); (this.c.plants ??= []).push([X, Y, Z, kind, s]); }
   // somebody who is always there. clip: see crowd.js; look: { type, top, bot, sc } where it matters
   person(x, y, z, yaw, clip = 'idle', look) { const [X, Y, Z, A] = this.spot(x, y, z, yaw); this.folk.push({ x: X, y: Y, z: Z, yaw: A, clip, look, a: null, shy: 0, busy: 0 }); }
@@ -72,18 +72,20 @@ export class Site {
   draw(props) {
     const { b, f, g, x, y, z, yaw } = this, k = props.P.lod, fix = (q, near, far) => props.fixed(q, x, y, z, 0, 0, 0, { yaw, near, far }); this.near *= k; this.mid = g.n ? this.mid * k : this.far;
     if (b.n) this.B = fix(b, 0, this.mid); if (f.n) this.F = fix(f, 0, this.near); if (g.n) this.G = fix(g, this.mid, this.far); this.b = this.f = this.g = null;
+    if (this.deep) for (const o of [this.B, this.F, this.G]) if (o) { o.layers.set(1); o.pane?.layers.set(1); o.twin.layers.mask = this.lid ? 0 : 2; }
   }
 }
 
 // everything the sites have collected: lamps and railings go to the streets, single meshes and rows of alike things to the props
-export const toStreet = (st, city) => { for (const s of city.plots ?? []) { st.lamps.push(...s.lamps); st.soft.push(...s.soft); } st.solids.push(...city.fences ?? []); };
-export const toProps = (props, city) => { for (const s of city.plots ?? []) s.draw(props); for (const [fn, a] of city.alike ?? []) props.add(fn, a, fn.far ? [[fn, fn.near ?? 70], [fn.far, fn.max ?? 600]] : [[fn, fn.near ?? 150]]); };
+export const toStreet = (st, city) => { for (const s of city.plots ?? []) if (!s.deep) { st.lamps.push(...s.lamps); st.soft.push(...s.soft); } st.solids.push(...city.fences ?? []); };
+export const toProps = (props, city) => { const rows = L => [...L ?? []].map(([fn, a]) => props.add(fn, a, fn.far ? [[fn, fn.near ?? 70], [fn.far, fn.max ?? 600]] : [[fn, fn.near ?? 150]])); for (const s of city.plots ?? []) s.draw(props); rows(city.alike);
+  for (const T of rows(city.alikeBelow)) { for (const { mesh, pane } of T.L) { mesh.layers.set(1); pane?.layers.set(1); } if (T.S) T.S.mesh.layers.mask = T.name.lid ? 0 : 2; } };
 
 // Everything that is awake at the sites while somebody is near: fine meshes, machines, people
 export class Stage {
   constructor(G) { this.G = G; this.sites = G.city.plots ?? []; this.o = {}; this.folk = this.sites.flatMap(s => s.folk); this.max = G.touch ? 8 : 18; this.here = this.i = this.t = this.beat = 0; this.moving = []; this.R = rng(77);
     // every lamp of every site is a point of light for whoever is far away
-    this.far = new Glow(G, { x: 0, y: 0, z: 0 }, this.sites.flatMap(s => s.lamps.map(([x, y, z, k]) => [x, y, z, 0xffc98a, .14 + k * .22])), { from: 170 }); }
+    this.far = new Glow(G, { x: 0, y: 0, z: 0 }, this.sites.filter(s => !s.deep).flatMap(s => s.lamps.map(([x, y, z, k]) => [x, y, z, 0xffc98a, .14 + k * .22])), { from: 170 }); }
   // fn(dt, t, d) runs while the camera is within r of the site; dyn: the streams of props it fills
   at(site, r, fn, ...dyn) { this.moving.push({ site, r, fn, dyn, on: false }); }
   update(dt) {
