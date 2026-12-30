@@ -1,7 +1,8 @@
 // The Perpetua, a freighter that ran on a sandbank with four thousand young trees on board. Everything is drawn as if she stood upright: x towards the bow, y up from the sand, z to starboard; tilt() lays her over at the end, and S() says where a point of the ship is then.
 import { sin, cos, hypot, atan2, pow } from '../../core/exact.js';
 import { rng, lerp, clamp, smooth } from '../../core/util.js';
-import { TAU, slab, post, beam, surf, turn, tube, ring, ball, chain, hang, leaf, write, wide, rivets, ladder, boards } from './craft.js';
+import { TAU, slab, post, beam, surf, turn, tube, ring, ball, chain, hang, leaf, write, rivets, ladder, boards } from './craft.js';
+import { letters } from './letters.js';
 import * as pen from './pens.js';
 import { M } from '../prefabs.js';
 const { PI, max, min, abs, round } = Math;
@@ -31,8 +32,9 @@ export const PAINT = 0x3d6f7c;
 export function hull(b, f, far = false) {
   const nu = far ? 26 : 84, R = rng(41); for (const s of [-1, 1]) {
     const cut = s < 0 && !far; pen.hull(b, 0x8f4a38); strake(b, s, keel, line, nu, far ? 1 : 3, cut); pen.hull(b, 0xe4ded0); strake(b, s, line, line + .22, nu, 1, cut); pen.hull(b, PAINT); strake(b, s, line + .22, x => deckY(x) + .02, nu, far ? 2 : 6, cut);
-    { // her name, also seen from afar
-      const x = 33.5, y = 6.5, a = atan2(half(x + 3, y) - half(x - 3, y), 6), str = 'PERPETUA', h = 1.35; for (let i = 0; i < str.length; i++) { const k = (i - 3.5) * h * 6 / 7 * (s > 0 ? 1 : -1), X = x + k * cos(a), g = atan2(half(X + .4, y) - half(X - .4, y), .8); b.at(X, y - .6, s * half(X, y - .6) + s * .05, s > 0 ? -g : PI + g, atan2(half(X, y) - half(X, y - 1.2), 1.2)); pen.plain(b, 0xf0ead8, .6); write(b, str[i], 0, 0, 0, h); b.t = null; } }
+    { // her name, also seen from afar: plates cut out and welded on
+      const x = 33.5, y = 5.9, a = atan2(half(x + 3, y) - half(x - 3, y), 6), o = s > 0 ? 1 : -1, name = far ? {} : { t: .035 }; pen.plain(b, 0xf0ead8, .6);
+      letters(b, 'PERPETUA', 0, 0, 0, 1.35, { ...name, w: .17, gap: .24, on: (u, v, d) => { const X = x + o * u * cos(a), Y = y + v, g = atan2(half(X + .4, Y) - half(X - .4, Y), .8), q = d + (far ? .09 : .02); return [X - sin(g) * q, Y, s * (half(X, Y) + cos(g) * q)]; } }); }
     if (far) continue;
     // the edge of the deck: a thick plate, and a half-round fender below it
     pen.hull(b, 0xe4ded0); strake(b, s, x => deckY(x) - .10, x => deckY(x) + .06, nu, 1); for (const [y, r] of [[-.12, .13], [-1.7, .09]]) { pen.hull(b, y < -1 ? PAINT : 0xe4ded0); tube(b, Array.from({ length: 70 }, (_, i) => side(s, i / 69, x => deckY(x) + y)), r, 7); }
@@ -46,49 +48,17 @@ export function hull(b, f, far = false) {
   }
   if (far) return; // stern: name and home port
   const aft = (y, z) => { let a = -52, c = -40; for (let i = 0; i < 30; i++) { const m = (a + c) / 2; half(m, y) <= abs(z) ? a = m : c = m; } return c; };
-  for (const [t, y, h] of [['PERPETUA', 6.9, .7], ['OF NO FIXED ADDRESS', 6.3, .3]]) { pen.plain(b, 0xf0ead8, .6); const n = t.length, at = w => aft(y, w); let z = 0; const P = []; for (let i = 0; i < n; i++) P.push((i - (n - 1) / 2) * h * 6 / 7); for (let i = 0; i < n; i++) { const w = P[i], X = at(w), g = atan2(at(w + .12) - at(w - .12), .24); b.at(X - .11, y, w, -PI / 2 + g, atan2(aft(y, w) - aft(y + h, w), h)); write(b, t[i], 0, 0, 0, h); } b.t = null; void z; }
+  for (const [t, y, h] of [['PERPETUA', 6.9, .7], ['OF NO FIXED ADDRESS', 6.25, .3]]) { pen.plain(b, 0xf0ead8, .6); letters(b, t, 0, 0, 0, h, { t: .02, gap: .24, on: (u, v, d) => [aft(y + v, u) - .05 - d, y + v, u] }); }
 }
 // a round profile that looks along +z: [radius, out]
 export function turnZ(b, pr, n) { const keep = b.t, t = keep ?? [0, 0, 0, 1, 0, 1, 0]; b.at(t[0], t[1], t[2], atan2(t[4], t[3]), atan2(t[6], t[5]) + PI / 2); turn(b, pr, n); b.t = keep; }
 
-// ---- the torn edge of the hole: bent plates, ribs, and roots that have come out to see the sea
-export function wound(b, f) {
-  const { x0, x1, y0, y1 } = HOLE, R = rng(9), z = (x, y) => -half(x, y), edge = [...Array.from({ length: 8 }, (_, i) => [lerp(x0, x1, i / 7), y1]), ...Array.from({ length: 6 }, (_, i) => [x1, lerp(y1, y0, (i + 1) / 6)]), ...Array.from({ length: 5 }, (_, i) => [x0, lerp(y0, y1, i / 5)]).reverse()];
-  for (const [i, [x, y]] of edge.entries()) { const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, dx = mx - x, dy = my - y, l = hypot(dx, dy), ux = dx / l, uy = dy / l, k = .35 + R() * .9, w = .55 + R() * .35, bend = (R() - .3) * .7; pen.hull(b, i % 3 ? PAINT : 0x7a4a3a); const P = (a, c) => [x + ux * k * c - uy * w * a * (1 - c * .55) - ux * .12, y + uy * k * c + ux * w * a * (1 - c * .55) - uy * .12, z(x, y) - bend * c * c - .012]; for (const e of [1, -1]) surf(b, (u, v) => { const q = P((u - .5) * 2, v); return [q[0], q[1], q[2] + (e > 0 ? 0 : .02)]; }, 2, 4, { flip: e > 0 }); }
-  // her ribs behind it
-  pen.rust(b, 0xc9a892); for (const x of [x0 + 1.3, (x0 + x1) / 2 + .2, x1 - 1.2]) { const p = Array.from({ length: 9 }, (_, i) => { const y = lerp(-1.6, 6.2, i / 8); return [x, y, z(x, y) + .28]; }); for (let i = 0; i < 8; i++) if (i !== 3 || x < x0 + 2) beam(b, p[i], p[i + 1], .1, .22, .008); }
-  // roots
-  for (let i = 0; i < 17; i++) { const x = lerp(x0 + .3, x1 - .3, R()), y = y1 - R() * .5, n = 9, out = .5 + R() * 2.6, dn = 2.0 + R() * 3.2, a = (R() - .5) * 3.4, p = Array.from({ length: n + 1 }, (_, k) => { const t = k / n; return [x + a * t * t + .22 * sin(k * 1.7 + i), y + .6 * (1 - t) - dn * pow(t, 1.35) + .12 * sin(k * 2.3 + i * 2), z(x, y) + 1.2 - 1.2 * smooth(0, .4, t) - out * pow(t, 1.2)]; }).map(q => [q[0], max(-.15, q[1]), q[2]]), r = .06 + R() * .11; root(i < 8 ? b : f, p, r); }
-}
-const root = (b, p, r) => { b.scan('bark', 0xb9a58c, { wear: .2, moss: .3 }); tube(b, p, p.map((_, i) => r * (1.25 - .95 * i / (p.length - 1))), 7); };
-export { root };
 
 // ---- the room below the after hold: roots of a whole wood, like ribs. x0..x1, floor y 0 (sand), ceiling y H. Drawn upright, stays upright
 export const CAVE = { x0: -17.6, x1: 1.6, z: 7.1, h: 5.0 };
-export function cave(b, f) {
-  const { x0, x1, z: Z, h } = CAVE, R = rng(77), dark = { room: .8 };
-  // walls of the hold with their ribs, bulkheads, and the underside of the soil
-  for (const s of [-1, 1]) { pen.hull(b, 0x6a5148, dark); const Q = (u, v) => { const x = lerp(x0, x1, u), y = lerp(-1, h + .6, v); return [x, y, s * (half(x, max(y, -1.4)) - .22)]; }; if (s > 0) surf(b, Q, 12, 4); else for (const [a, c] of [[x0, HOLE.x0 - .1], [HOLE.x1 + .1, x1]]) surf(b, (u, v) => { const x = lerp(a, c, u), y = lerp(-1, h + .6, v); return [x, y, s * (half(x, y) - .22)]; }, 6, 4, { flip: true }); if (s < 0) surf(b, (u, v) => { const x = lerp(HOLE.x0 - .1, HOLE.x1 + .1, u), y = lerp(HOLE.y1 - .1, h + .6, v); return [x, y, s * (half(x, y) - .22)]; }, 4, 1, { flip: true });
-    pen.rust(f, 0x9a7a68, dark); for (let x = x0 + 1; x < x1; x += 2.1) { if (s < 0 && x > HOLE.x0 - .2 && x < HOLE.x1 + .2) continue; for (let i = 0; i < 4; i++) { const y = -1 + i * 1.6, q = y + 1.6; beam(f, [x, y, s * (half(x, y) - .36)], [x, q, s * (half(x, q) - .36)], .1, .28, .008); } } }
-  for (const [x, d] of [[x0, 1], [x1, -1]]) { pen.hull(b, 0x5d4a42, dark); const g = Z + 1; d > 0 ? b.quad([x, -1, g], [x, -1, -g], [x, h + .8, -g], [x, h + .8, g]) : b.quad([x, -1, -g], [x, -1, g], [x, h + .8, g], [x, h + .8, -g]); }
-  b.scan('dirt', 0x6f5a45, { wear: 0, room: .85 }); surf(b, (u, v) => { const x = lerp(x0, x1, u), z = lerp(-Z - .9, Z + .9, v); return [x, h + .35 * sin(x * .9) * cos(z * .8) + .18 * sin(x * 2.3 + z * 1.9), z]; }, 26, 16);
-  // roots hang from above, lean on the floor and part again: columns of a church. Fine ones like rain between them
-  const thick = (p, r) => { f.scan('bark', 0xa8937a, { wear: .2, moss: .25, room: .55 }); tube(f, p, p.map((_, i) => { const t = i / (p.length - 1); return r * (1.5 - 1.1 * t + 1.3 * max(0, t - .72)); }), 9); };
-  for (const [cx, cz, n, r] of [[-14.6, 3.4, 7, .24], [-14.8, -3.8, 6, .22], [-9.8, 4.4, 7, .26], [-4.6, 4.2, 7, .24], [-4.2, -3.9, 7, .27], [-.4, .6, 6, .2]]) for (let k = 0; k < n; k++) { const a = k / n * TAU + cx, q = 1.6 + R() * 1.1, e = 1.1 + R() * 1.2, w = .30; thick(Array.from({ length: 11 }, (_, i) => { const t = i / 10, g = t < .5 ? lerp(q, w, smooth(0, .5, t)) : lerp(w, e, smooth(.5, 1, t)), h2 = a + t * 1.5 + .2 * sin(i * 1.3 + k); return [cx + cos(h2) * g, h * (1 - t) + (t > .97 ? -.05 : 0) + (1 - t) * .3, cz + sin(h2) * g]; }), r * (.45 + R() * .7)); }
-  for (let i = 0; i < 90; i++) { const x = lerp(x0 + .5, x1 - .5, R()), z = lerp(-6.4, 6.4, R()), l = .3 + R() ** 2 * 1.9, a = R() * TAU; f.scan('bark', 0x9d8a74, { wear: .1, room: .6 }); tube(f, [[x, h + .3, z], [x + cos(a) * .05, h - l * .5, z + sin(a) * .05], [x + cos(a) * .16, h - l, z + sin(a) * .16]], [.022, .014, .004], 4, false, false); }
-}
-// what lies level down there: sand that has come in, a carpet, and what somebody needs for an evening
-export function den(b, f) {
-  const { x0, x1, z: Z } = CAVE; b.scan('seasand', 0xb8a88e, { wear: 0, room: .5 }); surf(b, (u, v) => { const x = lerp(x0, x1, u), z = lerp(-Z - .5, Z + .6, v); return [x, .03 + .03 * sin(x * .7 + 1) * cos(z * .6), z]; }, 20, 14, { flip: true });
-  pen.plain(b, 0x8a3a30, 1); slab(b, -11.2, .04, -1.5, -7.6, .085, 1.5, .01); pen.plain(b, 0xd9b878, 1); for (const s of [-1, 1]) { slab(b, -11.05, .08, s * 1.32 - .05, -7.75, .092, s * 1.32 + .05, .004); slab(b, -9.4 + s * 1.62 - .05, .08, -1.3, -9.4 + s * 1.62 + .05, .092, 1.3, .004); }
-  for (const s of [-1, 1]) for (let i = 0; i < 40; i++) { const z = -1.47 + i * .0754; f.bar([-9.4 + s * 1.8, .06, z], [-9.4 + s * 1.95, .05, z + .02 * sin(i * 3)], .018); }
-  // a chest for a table, books on it, a cup, a lamp that hangs from a root
-  pen.oldwood(b, 0xb08a60, { room: .4 }); slab(b, -10.9, .08, .2, -10.1, .5, .85, .02); pen.iron(b); for (const x of [-10.75, -10.25]) slab(b, x - .03, .08, .18, x + .03, .52, .87, .006); pen.brass(b); slab(b, -10.55, .36, .85, -10.45, .46, .89, .01);
-  for (const [y, c, w, a] of [[.5, 0x7a2f2a, .24, .2], [.55, 0x2f5d6c, .22, -.3], [.6, 0xc9a24a, .2, .5]]) { b.at(-10.7, y, .5, a); pen.plain(b, c, .7); slab(b, -w / 2, 0, -.09, w / 2, .048, .09, .006); pen.plain(b, 0xf2ead6); slab(b, -w / 2 + .008, .006, -.082, w / 2 - .004, .042, .094, .003); b.t = null; }
-}
 
 // ---- soil in a hatch: x0..x1, half width w, seen from above. y: the ground, a little higher in the middle
-export function bed(b, x0, x1, w, y, seed) { const g = (x, z) => .28 * sin(x * .7 + seed) * cos(z * .8) + .16 * sin(x * 1.9 + z * 1.3 + seed) + .30 * (1 - (z / w) ** 2); b.scan('dirt', 0x9a7c5c, { wear: 0, moss: .75 }); surf(b, (u, v) => { const x = lerp(x0, x1, u), z = lerp(-w, w, v); return [x, y + g(x, z), z]; }, round((x1 - x0) / .8), round(w * 2 / .8), { flip: true }); return (x, z) => y + g(x, z); }
+export function bed(b, x0, x1, w, y, seed) { const g = (x, z) => .28 * sin(x * .7 + seed) * cos(z * .8) + .16 * sin(x * 1.9 + z * 1.3 + seed) + .30 * (1 - (z / w) ** 2); b.scan('dirt', 0x9a7c5c, { wear: 0, moss: .42 }); surf(b, (u, v) => { const x = lerp(x0, x1, u), z = lerp(-w, w, v); return [x, y + g(x, z), z]; }, round((x1 - x0) / .8), round(w * 2 / .8), { flip: true }); return (x, z) => y + g(x, z); }
 // the rim of a hatch: high plates with a rounded top, brackets outside
 export function coaming(b, x0, x1, w, y, h) {
   for (const [ax, az, cx, cz] of [[x0, -w, x1, -w], [x1, w, x0, w], [x1, -w, x1, w], [x0, w, x0, -w]]) { const l = hypot(cx - ax, cz - az), a = atan2(-(cz - az), cx - ax), Y = t => y(lerp(ax, cx, t)); const n = max(1, round(l / 4)); for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, q = [lerp(ax, cx, t0), lerp(az, cz, t0)], r = [lerp(ax, cx, t1), lerp(az, cz, t1)], y0 = Y(t0), y1 = Y(t1); pen.hull(b, 0xd8cdb8); beam(b, [q[0], y0 + h / 2 - .2, q[1]], [r[0], y1 + h / 2 - .2, r[1]], .14, h + .4, .01); pen.hull(b, 0xc9803a); beam(b, [q[0], y0 + h, q[1]], [r[0], y1 + h, r[1]], .3, .12, .03); } void a; pen.hull(b, 0xb9ae9a); for (let k = 1; k < l / 1.6; k++) { const t = k * 1.6 / l, X = lerp(ax, cx, t), Z = lerp(az, cz, t), nx = (cz - az) / l, nz = -(cx - ax) / l, yy = Y(t); for (const e of [1, -1]) { const A = [X + nx * .07, yy + h - .12, Z + nz * .07], B = [X + nx * .42, yy, Z + nz * .42], C = [X + nx * .07, yy, Z + nz * .07]; e > 0 ? b.tri(A, B, C) : b.tri(A, C, B); } } }
@@ -132,6 +102,9 @@ reed.near = 70;
 // grass that grows on sand
 export function marram(b) { const R = rng(8); for (let i = 0; i < 26; i++) { const a = R() * TAU, d = R() * .22, h = .45 + R() * .5, o = .2 + R() * .45, x = cos(a) * d, z = sin(a) * d; pen.plain(b, [0x9a9a5c, 0x7f8a4c, 0xb0a868, 0x6e7c44][i & 3], .95); const m = [x + cos(a) * o * .35, h * .75, z + sin(a) * o * .35]; leaf(b, [x, -.05, z], [m[0] - x, m[1], m[2] - z], .022); leaf(b, m, [cos(a) * o * .6, h * .12, sin(a) * o * .6], .016); } }
 marram.near = 75;
+// short grass between the trees
+export function tuft(b) { const R = rng(12); for (let i = 0; i < 20; i++) { const a = R() * TAU, d = R() * .17, h = .08 + R() * .2, o = .05 + R() * .16, x = cos(a) * d, z = sin(a) * d; pen.plain(b, [0x4a6a2a, 0x5b7a30, 0x6f8a3c, 0x8a8f48][i & 3], .9); leaf(b, [x, -.03, z], [cos(a) * o, h, sin(a) * o], .011); } }
+tuft.near = 48;
 // the captain: green, round, in a white cap with an anchor of gold. Sits on y 0, looks along +z
 export function frog(b) { b.s(0x5d8a3a, .35, 0, M.paint); const E = (x, y, z, a, h, c, g = 16) => surf(b, (u, v) => { const p = u * TAU, t = (v - .5) * PI; return [x + cos(p) * cos(t) * a, y + sin(t) * h, z + sin(p) * cos(t) * c]; }, g, g >> 1, { flip: true }); E(0, .17, -.02, .17, .16, .2); E(0, .33, .1, .145, .105, .14); for (const s of [-1, 1]) { E(s * .16, .1, -.05, .085, .1, .16, 12); E(s * .2, .025, .12, .06, .025, .1, 10); tube(b, [[s * .11, .2, .12], [s * .15, .1, .2], [s * .12, .015, .25]], [.035, .03, .035], 7); E(s * .12, .02, .27, .045, .018, .05, 8); E(s * .085, .425, .12, .05, .05, .05, 12); b.s(0xf2d060, .1, 0, M.paint); E(s * .098, .43, .15, .036, .036, .03, 10); pen.plain(b, 0x0c0c0c, .1); E(s * .102, .43, .172, .022, .013, .012, 8); b.s(0x5d8a3a, .35, 0, M.paint); } b.s(0xd8dca0, .5); E(0, .15, .1, .12, .12, .1, 12); pen.plain(b, 0x3a5a24, .6); tube(b, [[-.12, .315, .195], [-.05, .30, .235], [.05, .30, .235], [.12, .315, .195]], .006, 4); pen.canvas(b, 0xf4f0e4); turn(b, [[.09, .46], [.095, .5], [.15, .55], [.145, .58], [0, .6]], 18, 0, .05); pen.plain(b, 0x1a2430, .3); turn(b, [[.098, .455], [.098, .5]], 18, 0, .05); surf(b, (u, v) => { const a = u * PI, r = .098 + v * .06; return [cos(a) * r, .465 - v * .02, .05 + sin(a) * r]; }, 10, 1, { flip: true }); pen.brass(b); ball(b, 0, .52, .148, .018, 7); }
 // ---- the same thing leaning with her, for rows of alike things: turned by a first

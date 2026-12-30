@@ -146,7 +146,8 @@ void main(){ GRID(vP.xz) bool gone=vF<.99&&ign(gl_FragCoord.xy+7.0)>vF;
  if(m>=64){ scan(m,tint,nz,nf,N,s); s.room=float(int(vK.z*255.0+.5)>>6)*.31; } /* the two bits above wear and moss: inside a room */
 #endif
 #ifdef RIG
- else if(m>38&&m<64) gear(m,tint,v,lit,nz,nf,N,s,clear,gone);
+
+ else if(m==39||m==40||m==63||m>44&&m<60) gear(m,tint,v,lit,nz,nf,N,s,clear,gone); /* the others in this row are cloth, sand, fruit: they have had their turn */
 #endif
 #ifdef CAR
 CARMAIN#endif
