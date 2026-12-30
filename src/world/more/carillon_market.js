@@ -42,7 +42,7 @@ const wreath = (b, R, x, y, z, r, C) => {
   for (let i = 0; i < 16; i++) { const a = i * 2.4, k = r * (1 + (R() - .5) * .22); b.s(R.pick(C), .5); turn(b, [[0, -.012], [.013, 0], [0, .012]], 6, x + cos(a) * k, y + sin(a) * k, z + .026); }
 };
 // onions or garlic in a plait
-const plait = (b, R, x, y, z, n, C, r) => { hemp(b, 0xb8a26a); b.bar([x, y, z], [x, y - n * r * .8, z], .01); for (let i = 0; i < n; i++) { const a = i * 2.4, k = r * .62; b.s(vary(C, R, .12), .4); turn(b, [[0, 1.5], [.14, 1.15], [.72, .66], [1, .05], [.7, -.66], [0, -.9]].reverse(), 7, x + cos(a) * k, y - .07 - i * r * .78, z + sin(a) * k, r); } };
+const plait = (b, R, x, y, z, n, C, r) => { hemp(b, 0xb8a26a); b.bar([x, y, z], [x, y - n * r * .8, z], .01); for (let i = 0; i < n; i++) { const a = i * 2.4, k = r * .62; b.s(vary(C, R, .12), .4); turn(b, [[0, 1.5], [.14, 1.15], [.72, .66], [1, .05], [.7, -.66], [0, -.9]].reverse(), 10, x + cos(a) * k, y - .07 - i * r * .78, z + sin(a) * k, r); } };
 
 const greens = (b, q, R) => {
   booth(b, R, q, 0x5c6a4c); const L = [['potato', 'onion', 'turnip', 'egg'], ['apple', 'pear', 'orange', 'damson']];

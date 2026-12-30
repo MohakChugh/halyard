@@ -1,6 +1,6 @@
 // Facade shader: windows are carved into flat walls by ray-tracing two recess levels, with traced rooms behind the glass
 // and reflections that march the real skyline height map.
-import * as THREE from 'three'; import { surface } from '../render/mats.js'; import { U } from '../render/glsl.js'; import { CH } from './mesh.js'; import { K as KIND } from './city.js'; import { RELIEF, PARTS, BITS } from './lands/relief.js'; import { INSIDE } from './lands/inside.js'; import { shed } from '../core/util.js';
+import * as THREE from 'three'; import { surface } from '../render/mats.js'; import { U } from '../render/glsl.js'; import { CH, clearDesk } from './mesh.js'; import { K as KIND } from './city.js'; import { RELIEF, PARTS, BITS } from './lands/relief.js'; import { INSIDE } from './lands/inside.js'; import { shed } from '../core/util.js';
 const FAR = 2 ** 26, HERE = '#ifdef LAND\n#define uCity CITY\n#endif\n' /* which city it is, is known when the program is made (buildFacades) */, VS = HERE + /* glsl */`in vec3 position; in vec4 aN,aK,aC; out vec3 vP; out vec2 vC; flat out vec3 vN; flat out vec4 vK; flat out vec3 vB;
 #if defined LAND && defined MAINPASS && PART==2
 ${BITS}
@@ -326,16 +326,26 @@ void main(){ GRID(vP.xz) id=int(vB.y+.5); int kind=int(vK.x+.5); N=normalize(vN)
 const PAINT = { hanlu: [[.085, .19, .135], [.27, .105, .06], [.33, .35, .34], [.14, .17, .085]], ravipura: [[.58, .56, .50], [.33, .145, .075], [.20, .31, .40], [.42, .29, .14]], carillon: [[.15, .16, .175], [.19, .10, .075], [.24, .24, .22], [.12, .15, .13]], valdorne: [[.28, .30, .30], [.30, .13, .08], [.36, .33, .27], [.13, .18, .13]] };
 // A call costs the main thread as much as ten blocks cost the chip. So blocks lie one behind the other in a few large shapes, and one call draws the wanted parts of all blocks in sight. In each block the triangles are sorted:
 // walls, shops and lobbies, large bits, thin bits (ledges and sills: three fifths of all triangles, and thinner than a pixel a few blocks away). all: every block of the city, for whoever asks what is in sight
-function shape(cs, all) {
-  let n = 0, m = 0, v = 0, i = 0; for (const c of cs) { n += c.n; m += c.m; }
-  const g = new THREE.BufferGeometry(), cut = g.userData.cut = [] /* walls, shops, large bits of every block (more/small.js) */, P = new Float32Array(n * 3), N = new Int8Array(n * 4), K = new Uint8Array(n * 4), C = new Float32Array(n * 4), I = new Uint32Array(m);
+// They go to the graphics chip block by block and are never all here: two copies of 130 MB were more than some phones have. big: what of them is kept, see large()
+function shape(gl, cs, all, big) {
+  let n = 0, m = 0, v = 0, i = 0, ix = new Uint32Array(1 << 16); for (const c of cs) { n += c.n; m += c.m; } const A = gl.ARRAY_BUFFER, E = gl.ELEMENT_ARRAY_BUFFER, room = (T, bytes) => { const b = gl.createBuffer(); gl.bindBuffer(T, b); gl.bufferData(T, bytes, gl.STATIC_DRAW); return b; }, put = (T, b, at, a) => { gl.bindBuffer(T, b); gl.bufferSubData(T, at, a); };
+  const g = new THREE.BufferGeometry(), cut = g.userData.cut = [] /* walls, shops, large bits of every block (more/small.js) */, P = room(A, n * 12), N = room(A, n * 4), K = room(A, n * 4), C = room(A, n * 16), I = room(E, m * 4);
   for (const c of cs) {
     const w = c.whole(), k = w.K, sort = v => { const q = k[v * 4]; return q === KIND.trim ? k[v * 4 + 1] === 9 ? 2 : 3 : q === KIND.shop || q === KIND.lobby ? 1 : q > KIND.trim && q < KIND.plain || q >= KIND.deck ? 2 : 0; }, n = [0, 0, 0, 0];
-    P.set(w.P, v * 3); N.set(w.N, v * 4); K.set(k, v * 4); C.set(w.C, v * 4); for (let j = 0; j < c.m; j += 3) n[sort(w.I[j])] += 3;
-    const a = i + n[0], b = a + n[1], body = b + n[2], end = i + c.m, at = [i, a, b, body]; all.push({ g, box: new THREE.Box3().setFromArray(w.P), at: i, a, b, body, end, d: 0, on: false }); cut.push([i, a, b, body]);
-    for (let j = 0; j < c.m; j += 3) { const q = sort(w.I[j]), o = at[q]; I[o] = w.I[j] + v; I[o + 1] = w.I[j + 1] + v; I[o + 2] = w.I[j + 2] + v; at[q] += 3; } v += c.n; i = end; }
-  for (const [k, a, s, f] of [['position', P, 3], ['aN', N, 4, true], ['aK', K, 4, true], ['aC', C, 4]]) g.setAttribute(k, new THREE.BufferAttribute(a, s, f)); /* aK as well: whole numbers have to be turned into fractions for Apple's chips, and take four times the room there */
-  g.setIndex(new THREE.BufferAttribute(I, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); return g; }
+    put(A, P, v * 12, w.P); put(A, N, v * 4, w.N); put(A, K, v * 4, k); put(A, C, v * 16, w.C); for (let j = 0; j < c.m; j += 3) n[sort(w.I[j])] += 3;
+    const a = n[0], b = a + n[1], body = b + n[2], at = [0, a, b, body]; all.push({ g, box: new THREE.Box3().setFromArray(w.P), at: i, a: i + a, b: i + b, body: i + body, end: i + c.m, d: 0, on: false }); cut.push([i, i + a, i + b, i + body]);
+    if (ix.length < c.m) ix = new Uint32Array(c.m * 1.5 | 0); for (let j = 0; j < c.m; j += 3) { const q = sort(w.I[j]), o = at[q]; ix[o] = w.I[j] + v; ix[o + 1] = w.I[j + 1] + v; ix[o + 2] = w.I[j + 2] + v; at[q] += 3; } put(E, I, i * 4, ix.subarray(0, c.m)); if (big) large(w, ix, v, [0, a, b, body], big); v += c.n; i += c.m; }
+  for (const [k, b, t, s, f] of [['position', P, 'FLOAT', 3], ['aN', N, 'BYTE', 4, true], ['aK', K, 'UNSIGNED_BYTE', 4, true], ['aC', C, 'FLOAT', 4]]) g.setAttribute(k, new THREE.GLBufferAttribute(b, gl[t], s, t === 'FLOAT' ? 4 : 1, n, f)); /* aK as well: whole numbers have to be turned into fractions for Apple's chips, and take four times the room there */
+  g.setIndex(new THREE.GLBufferAttribute(I, gl.UNSIGNED_INT, 1, 4, m)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); return g; }
+// Of a block the walls and roofs of more than `least` square metres, and smaller ones high up: what is left of 1700 houses when a tower is as high as a cup (more/small.js). ix: its corner numbers, v too large, sorted; cut: where walls, shops and large bits begin
+function large(w, ix, v, cut, big) {
+  const X = w.P, map = new Int32Array(X.length / 3).fill(-1), used = [], tri = [[], [], []];
+  for (let q = 0; q < 3; q++) for (let i = cut[q], e = cut[q + 1]; i < e; i += 3) {
+    const a = (ix[i] - v) * 3, b = (ix[i + 1] - v) * 3, c = (ix[i + 2] - v) * 3, x = X[b] - X[a], y = X[b + 1] - X[a + 1], z = X[b + 2] - X[a + 2], u = X[c] - X[a], s = X[c + 1] - X[a + 1], t = X[c + 2] - X[a + 2], nx = y * t - z * s, ny = z * u - x * t, nz = x * s - y * u;
+    const top = Math.max(X[a + 1], X[b + 1], X[c + 1]) / 50, m = 2 * big.least / (1 + top * top); if (nx * nx + ny * ny + nz * nz < m * m) continue; /* what is high up stands before the sky: a spire keeps its needle */ for (let j = 0; j < 3; j++) { const p = ix[i + j] - v; if (map[p] < 0) { map[p] = big.n++; used.push(p); } tri[q].push(map[p]); }
+  }
+  const some = (A, s) => { const o = new A.constructor(used.length * s); used.forEach((p, i) => { for (let j = 0; j < s; j++) o[i * s + j] = A[p * s + j]; }); return o; };
+  big.l.push({ P: some(X, 3), N: some(w.N, 4), K: some(w.K, 4), C: some(w.C, 4), tri: tri.map(t => Uint32Array.from(t)) }); }
 // the small parts of the houses lie behind the records, in the same texture, sorted by squares of 64 m
 function small(pr, B, all) {
   if (!B?.n) return pr; const D = B.d, W = pr.w, M = new Map(), first = Math.ceil(W * pr.h / 3), h = Math.ceil((first + B.n) * 3 / W), data = new Float32Array(W * h * 4), v = new THREE.Vector3(), key = i => Math.floor((D[i] + D[i + 4]) / 128) * 4096 + Math.floor((D[i + 2] + D[i + 6]) / 128);
@@ -352,7 +362,7 @@ export function buildFacades(P, city, tex) {
   const hm = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'in vec3 position; uniform mat4 viewMatrix,projectionMatrix; out float h; void main(){ h=position.y; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.0); }', fragmentShader: 'precision highp float; in float h; out vec4 o; void main(){ o=vec4(h,0,0,1); }', side: THREE.DoubleSide }), hs = new THREE.Scene();
   // The houses close by hide most of the city, and the chip works out every wall it is given, seen or not. So their bare depth goes first: then each pixel of a wall (and of the ground, the cars, the trees behind it) is worked out only where it shows. A fifth to a half of the whole picture's time in the streets of a land; New Meridian's walls are cheap enough to do without. Close: 80 m, and further from high up, where one looks over the roofs
   const first = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: hm.vertexShader, fragmentShader: 'precision highp float; void main(){}', colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 });
-  const all = [], shapes = []; { let l = [], n = 0; for (const c of city.mesh.chunks.values()) { const s = c.n * 36 + c.m * 4; if (l.length && n + s > 2 ** 26) { shapes.push(shape(l, all)); l = []; n = 0; } l.push(c); n += s; } shapes.push(shape(l, all)); }
+  const all = [], shapes = [], gl = P.r.getContext(), big = CITY < 0 ? city.large = { least: P.lean ? 240 : 100, n: 0, l: [] } : null; gl.bindVertexArray(null); { let l = [], n = 0; for (const c of city.mesh.chunks.values()) { const s = c.n * 36 + c.m * 4; if (l.length && n + s > 2 ** 26) { shapes.push(shape(gl, l, all, big)); l = []; n = 0; } l.push(c); n += s; } shapes.push(shape(gl, l, all, big)); } P.r.resetState(); clearDesk();
   // what the camera of this moment sees, nearest first: worked out once for everything that is drawn with it
   const F = new THREE.Frustum(), M = new THREE.Matrix4(), at = new THREE.Vector3(); let now = -1;
   const look = (r, cam) => { if (now === r.info.render.frame) return; now = r.info.render.frame; F.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), THREE.WebGLCoordinateSystem, cam.reversedDepth); at.setFromMatrixPosition(cam.matrixWorld);

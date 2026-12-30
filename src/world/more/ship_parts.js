@@ -115,7 +115,7 @@ export function pipes(b, p, h = 1.0, step = 1.75) { pen.steel(b, 0xf0ece2); for 
 export function belt(b) { pen.gloss(b, 0xf2ecdc); turnZ(b, [[.24, 0], [.31, -.055], [.385, 0], [.31, .055], [.24, 0]], 18); pen.gloss(b, 0xd9402e); for (let i = 0; i < 4; i++) { const g = i / 4 * TAU + .4; tube(b, [-.22, 0, .22].map(e => [cos(g + e) * .312, sin(g + e) * .312, 0]), .078, 7); } }
 belt.near = 90;
 // ---- a whole thing set down somewhere: fn draws it about its own foot, whatever pens and turns it uses
-export function place(b, fn, x, y, z, ry = 0) { const q = new b.constructor(), c = cos(ry), s = sin(ry), o = b.n; fn(q); for (let i = 0; i < q.P.length; i += 3) b.P.push(x + q.P[i] * c + q.P[i + 2] * s, y + q.P[i + 1], z - q.P[i] * s + q.P[i + 2] * c); for (let i = 0; i < q.N.length; i += 4) b.N.push(q.N[i] * c + q.N[i + 2] * s, q.N[i + 1], q.N[i + 2] * c - q.N[i] * s, q.N[i + 3]); for (const k of ['C', 'K', 'U', 'E']) for (const v of q[k]) b[k].push(v); for (const i of q.I) b.I.push(o + i); b.n += q.n; b.scans ||= q.scans; }
+export function place(b, fn, x, y, z, ry = 0) { const q = new b.constructor(), c = cos(ry), s = sin(ry), o = b.n; fn(q); for (let i = 0; i < q.n; i++) { const j = b.twin(q, i), { P, N } = q, p = i * 3, m = i * 4; b.P[j * 3] = x + P[p] * c + P[p + 2] * s; b.P[j * 3 + 1] = y + P[p + 1]; b.P[j * 3 + 2] = z - P[p] * s + P[p + 2] * c; b.N[j * 4] = N[m] * c + N[m + 2] * s; b.N[j * 4 + 2] = N[m + 2] * c - N[m] * s; } for (const i of q.I) b.I.push(o + i); b.scans ||= q.scans; q.drop(); }
 
 // ---- the decks: planks in the middle, a painted gutter along her side, everything round the two hatches
 export const HATCH = [{ x0: -17.4, x1: 1.4, w: 5 }, { x0: 10, x1: 29, w: 5 }];

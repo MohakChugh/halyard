@@ -41,10 +41,10 @@ test('every surface fits every shape', () => {
       for (let i = 0; i < n; i++) { assert.equal(d.K[i * 4 + 3] & 63, q.at, name); assert.equal(d.K[i * 4 + 2] >> 6, 0, name + ' stands outside'); }
       if (!q.joints) continue;
       // a lath shows one board and no gap
-      const s = new PB(), across = q.lie > 2 ? 1 : 0;
+      const across = q.lie > 2 ? 1 : 0;
       for (let i = 0; i < 20; i++) {
-        s.scan(name, 0xffffff, { seed: i }).quad([0, 0, 0], [.05, 0, 0], [.05, 2, 0], [0, 2, 0]);
-        const u = [...s.data().U].slice(-8).filter((_, k) => k % 2 === across), lo = Math.min(...u), hi = Math.max(...u);
+        const s = new PB(); s.scan(name, 0xffffff, { seed: i }).quad([0, 0, 0], [.05, 0, 0], [.05, 2, 0], [0, 2, 0]);
+        const u = [...s.data().U].filter((_, k) => k % 2 === across), lo = Math.min(...u), hi = Math.max(...u);
         assert.ok(q.joints.some((j, k) => j <= lo + 1e-6 && hi <= q.joints[k + 1] + 1e-6), `${name}: ${lo} to ${hi}`);
       }
     }

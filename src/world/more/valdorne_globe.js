@@ -88,7 +88,7 @@ export function build(c) {
 export function live(G) {
   const [X, Y, Z, yaw] = AT.globe, un = { uAt: { value: new THREE.Vector3(X, Y + CY, Z) }, uGo: { value: new THREE.Vector2(0, 0) }, uYaw: { value: yaw } };
   const b = new PB(), n = 40, m = 26, y0 = asin((P - CY) / R0); for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const a = lerp(y0, Math.PI / 2, j / m), t = i / n * TAU, p = [cos(a) * cos(t), sin(a), cos(a) * sin(t)]; b.v([p[0] * R0, p[1] * R0, p[2] * R0], p); if (i && j) { const q = b.n - 1; b.I.push(q, q - 1, q - n - 1, q - 1, q - n - 2, q - n - 1); } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.P, 3)); g.setIndex(b.I);
+  const g = new THREE.BufferGeometry(), d = b.data(); g.setAttribute('position', new THREE.BufferAttribute(d.P, 3)); g.setIndex(new THREE.BufferAttribute(d.I, 1));
   const glass = G.fx.mk(g, `in vec3 position; uniform vec3 uAt; uniform float uYaw; out vec3 vP,vN,vL; out float vW; void main(){ vL=position; float c=cos(uYaw),s=sin(uYaw); vN=vec3(position.x*c+position.z*s,position.y,-position.x*s+position.z*c)/${R0.toFixed(1)}; vP=vN*${R0.toFixed(1)}+uAt; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1); vW=gl_Position.w; }`,
     `in vec3 vP,vN,vL; in float vW; uniform sampler2D tNoise; void main(){ if(abs(vL.x)<2.7&&vL.y<-6.4&&vL.z>0.0) discard; vec3 V=normalize(uCam-vP),N=normalize(vN); float s=soft(vW,.02),c=abs(dot(N,V)),f=pow(1.0-c,2.6),far=smoothstep(3600.0,2200.0,distance(uCam,vP)); bool out_=dot(N,V)>0.0;
      vec3 day=max(uSunL,vec3(0)),R=reflect(-V,N); vec3 sky=mix(vec3(.62,.72,.80),vec3(.42,.60,.92),sat(R.y)); vec3 c3=sky*day*f*.62; float a=f*.34;

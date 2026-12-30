@@ -49,10 +49,9 @@ const COAST = {
   rivers: [
     [3, 330, SEA, SEA, [[31.6, 16.2], [31.45, 16.9], [31.1, 17.7], [30.95, 18.8], [31.2, 20.2], [31, 21.4], [31.4, 22.1], [32, 22.45]]],
     [330, 420, SEA, SEA, [[45.29, 30], [45.62, 30.5], [45.7, 31], [46.05, 31.5], [46.1, 32.2]]],
-    [46, 60, -81, -81, [[24, 11.43], [23.85, 11.4], [23.7, 11.5]]], [90, 420, -81, -81, [[23.86, 10.5], [23.74, 10.62], [23.62, 10.85], [23.56, 11.15]]],
-      [420, 560, -81, -81, [[23.56, 11.1], [23.5, 11.3], [23.52, 11.55]]],
-    [560, 240, -81, -81, [[23.52, 11.5], [23.44, 11.75], [23.5, 12.05], [23.42, 12.3]]], [240, 60, -81, -81, [[23.42, 12.3], [23.5, 12.5], [23.62, 12.6]]],
-      [260, 50, -81, -81, [[23.5, 11.35], [23.3, 11.25], [23.2, 11.05], [23.05, 11]]],
+    [46, 60, -81, -81, [[24, 11.43], [23.85, 11.4], [23.72, 11.5]]], [90, 340, -81, -81, [[23.7, 10.42], [23.67, 10.62], [23.62, 10.85], [23.6, 11.15]]],
+      [340, 420, -81, -81, [[23.6, 11.1], [23.57, 11.3], [23.58, 11.55]]],
+    [420, 220, -81, -81, [[23.58, 11.5], [23.53, 11.75], [23.57, 12.05], [23.5, 12.3]]], [220, 60, -81, -81, [[23.5, 12.3], [23.55, 12.5], [23.64, 12.6]]],
     [46, 60, -63.8, -7.5, [[28.26, 14], [28.4, 14.35], [28.9, 14.6], [29.7, 14.75], [30.8, 14.7], [32, 14.85], [33.2, 14.6], [34.6, 14.75], [35.9, 14.4], [36.7, 14.2]]]],
 };
 // the light that the water of a land throws back and the light it swallows per metre: as in land.js
@@ -156,14 +155,16 @@ async function around(L) {
   const P = await sharp(dir + 'c.png').resize(n, n).removeAlpha().raw().toBuffer();
   // water outside: the sea by height and colour, lakes where the survey is perfectly level. blank: no photograph there
   let wet = new Uint8Array(all);
-  const lev = new Float32Array(all).fill(SEA), blank = new Uint8Array(all), lake = L.id === 'valdorne', sum = k => P[k * 3] + P[k * 3 + 1] + P[k * 3 + 2], e = round(48 / R);
+  const lev = new Float32Array(all).fill(SEA), blank = new Uint8Array(all), lake = L.id === 'valdorne' || L.id === 'carillon', sum = k => P[k * 3] + P[k * 3 + 1] + P[k * 3 + 2], e = round(48 / R);
   for (let k = 0; k < all; k++) if (sum(k) < 6) for (let b = -e; b <= e; b += e) for (let a = -e; a <= e; a += e) { const i = k + b * n + a; if (i >= 0 && i < all) blank[i] = 1; }
   for (let j = 2; j < n - 2; j++) for (let i = 2; i < n - 2; i++) {
     const k = j * n + i, y = h[k] + G.base, r = P[k * 3], g = P[k * 3 + 1], b = P[k * 3 + 2];
-    if (G.sea) wet[k] = y < .45 || y < 2.6 && b > r * 1.1 || y < 40 && (b > r * 1.35 && b > g * 1.12 || blank[k]) || y < 120 && b > r * 1.55 && g > r * 1.5 && g > 95 ? 1 : 0;
+    if (G.sea) wet[k] = y < .45 || y < 2.6 && b > r * 1.1 || y < 1.5 && blank[k] ||
+      !lake && (y < 40 && (b > r * 1.35 && b > g * 1.12 || blank[k]) || y < 120 && b > r * 1.55 && g > r * 1.5 && g > 95) ? 1 : 0;
     // the survey has ground in places where the camera saw the sea, or a reef
     if (REEF[L.id] && inside(REEF[L.id], G0[0] + (i - o + .5) * R, G0[1] + (j - o + .5) * R)) wet[k] = 1;
-    if (lake && sum(k) < 190 && abs(h[k + 2] - h[k]) + abs(h[k - 2] - h[k]) + abs(h[k + 2 * n] - h[k]) + abs(h[k - 2 * n] - h[k]) < .05) { wet[k] = 1; lev[k] = h[k]; }
+    if (lake && (!G.sea || h[k] > 2) && sum(k) < (G.sea ? 230 : 190) && abs(h[k + 2] - h[k]) + abs(h[k - 2] - h[k]) + abs(h[k + 2 * n] - h[k]) + abs(h[k - 2 * n] - h[k]) < .05)
+      { wet[k] = 1; lev[k] = h[k]; }
   }
   for (let r = 0; r < 4; r++) { // single points go, small gaps close
     const a = wet.slice();
@@ -227,15 +228,16 @@ function blunt(h, w) {
   const n = WN / 4, r = round(80 / R), A = new Float32Array(n * n); for (let k = 0; k < n * n; k++) { const q = ((k / n | 0) * 4 + 2) * WN + (k % n) * 4 + 2; A[k] = max(h[q], w[q]); }
   return mean(mean(A, n, r), n, r);
 }
-// how steep it is thereabouts (metres per metre), out of the means of squares of 125 m -> a function of the place in points
-function steep(h, w, nx, nz) {
-  const q = 125 / R, n = nx / q, m = nz / q, S = new Float32Array(n * m), e = round(32 / R), y = (i, j) => { const k = clamp(j, 0, nz - 1) * nx + clamp(i, 0, nx - 1); return max(h[k], w[k]); };
+// how steep it is thereabouts (metres per metre), out of the means of squares of 125 m -> a function of the place in points. closed: the sheet is the whole world and goes on at its other side
+function steep(h, w, nx, nz, closed) {
+  const q = 125 / R, n = nx / q, m = nz / q, S = new Float32Array(n * m), e = round(32 / R), on = closed ? mod : (v, l) => clamp(v, 0, l - 1);
+  const y = (i, j) => { const k = on(j, nz) * nx + on(i, nx); return max(h[k], w[k]); };
   for (let k = 0; k < n * m; k++) for (let t = 0; t < 16; t++) {
     const i = (k % n) * q + ((t & 3) + .5) * q / 4 | 0, j = (k / n | 0) * q + ((t >> 2) + .5) * q / 4 | 0; S[k] += hypot(y(i + e, j) - y(i - e, j), y(i, j + e) - y(i, j - e)) / (32 * e * R);
   }
   return (u, v) => {
-    u = clamp(u / q - .5, 0, n - 1.001); v = clamp(v / q - .5, 0, m - 1.001); const i = u | 0, j = v | 0, k = j * n + i;
-    return lerp(lerp(S[k], S[k + 1], u - i), lerp(S[k + n], S[k + n + 1], u - i), v - j);
+    u = u / q - .5; v = v / q - .5; const i = floor(u), j = floor(v), a = on(i, n), b = on(i + 1, n), c = on(j, m) * n, d = on(j + 1, m) * n;
+    return lerp(lerp(S[c + a], S[c + b], u - i), lerp(S[d + a], S[d + b], u - i), v - j);
   };
 }
 // ---- the land's own pictures (heights, water, photograph, mask) continued over the country around it, for shoot-land.mjs: the same points as in the game, and EXT points of the mask more on every
@@ -476,9 +478,12 @@ function streams() {
     }
     for (let r = 0; r < 60; r++) for (let i = 1; i < at.length - 1; i++) for (const e of [0, 1]) at[i][e] = at[i][e] * .5 + (at[i - 1][e] + at[i + 1][e]) * .25; // rounder bends
     at.forEach(([x, z], i) => {
-      const t = i / at.length, hw = lerp(w0, w1, t) / 2 * (1 + .5 * fbm(x / S, z / S, 4, 95)), y = lerp(y0, y1, t);
+      const t = i / at.length, hw = max(26, lerp(w0, w1, t) / 2 * (1 + .5 * fbm(x / S, z / S, 4, 95))), y = lerp(y0, y1, t),
+        [ex, ez] = (at[i + 1] ?? at[i]).map((v, e) => v - at[i][e]), l = ex * ex + ez * ez || 1;
       for (let b = -reach; b <= reach; b++) for (let a = -reach; a <= reach; a++) {
-        const q = floor(x) + a, r = floor(z) + b, k = (mod(r, NZ) * NX + mod(q, NX)) * 3, d = max(0, hypot(q + .5 - x, r + .5 - z) * R + rag[mod(r, NZ) * NX + mod(q, NX)] * hw);
+        // however ragged its banks are, a river stays open: 40 m of it are always water
+        const q = floor(x) + a, r = floor(z) + b, k = (mod(r, NZ) * NX + mod(q, NX)) * 3, px = q + .5 - x, pz = r + .5 - z, u = clamp((px * ex + pz * ez) / l),
+          d = max(0, hypot(px - ex * u, pz - ez * u) * R + min(rag[k / 3] * hw, hw - 20));
         if (d - hw < o[k] - o[k + 1]) { o[k] = d; o[k + 1] = hw; o[k + 2] = y; }
       }
     });
@@ -530,15 +535,17 @@ const mean3 = (A, n, m) => {
   return o;
 };
 // what grows where no land can say it: meadows, woods in the hollows, rock on the ridges and where it is steep, snow high up. The ground itself decides, so that it follows every gully
-const WILD = { meadow: [.074, .104, .034, .05, 0], woods: [.030, .045, .018, .9, 0], scree: [.190, .176, .154, 0, .8], rock: [.140, .127, .108, 0, 1], snow: [.62, .65, .70, 0, .6] };
+const WILD = { meadow: [.074, .104, .034, .05, 0], woods: [.030, .045, .018, .9, 0], scree: [.205, .190, .152, 0, .8], rock: [.142, .131, .106, 0, 1], snow: [.62, .65, .70, 0, .6] };
 function wild(h, i, j, s) {
   const X = (i + .5) * KM, Z = (j + .5) * KM, e = round(32 / R), g = 3 * e, y = (a, b) => h[mod(j + b, NZ) * NX + mod(i + a, NX)], y0 = y(0, 0),
     f = lerp(hypot(y(e, 0) - y(-e, 0), y(0, e) - y(0, -e)) / (2 * e * R), s, .35);
   const low = (y(g, 0) + y(-g, 0) + y(0, g) + y(0, -g)) / 4 - y0, n1 = fbm(X, Z, 5, 327, 4), n2 = fbm(X, Z, 23, 331, 3), n3 = fbm(X, Z, 60, 335, 2); // low: above zero in a hollow
-  const line = 760 + 420 * n1, t1 = smooth(.40, .60, .54 + 1.2 * n1 + .7 * n2 + low * .012 + (400 - y0) * 3e-4) * smooth(line + 120, line - 120, y0),
-    t2 = smooth(.76, 1.12, f + .8 * n2 + .5 * n3 - low * .012 + smooth(500, 1200, y0) * .24), t3 = smooth(850, 1250, y0 + 500 * n1 + low * 5) * smooth(1.25, .8, f + .5 * n2);
+  const one = hash(i, j, 343) + hash(i >> 1, j >> 1, 344) - 1; // no edge is a line: single trees stand before the woods, single boulders in the grass
+  const line = 760 + 420 * n1, t1 = smooth(-.04, .04, .04 + 1.2 * n1 + .7 * n2 + .5 * n3 + .13 * one + low * .012 + (400 - y0) * 3e-4) * smooth(line + 60, line - 60, y0 + 400 * n3 + 90 * one),
+    t2 = smooth(.84, 1.10, f + .9 * n1 + n2 + n3 + .24 * one - low * .014 + smooth(500, 1200, y0) * .24) * clamp(.86 + 2.2 * n3 + .3 * one),
+    t3 = smooth(850, 1250, y0 + 500 * n1 + low * 5) * smooth(1.25, .8, f + .5 * n2);
   const r = WILD.rock.map((v, t) => lerp(v, WILD.scree[t], smooth(-6, 14, low + 30 * n3))), c = WILD.meadow.map((v, t) => lerp(lerp(lerp(v, WILD.woods[t], t1), r[t], t2), WILD.snow[t], t3)),
-    l = .86 + .28 * noise1(X, Z, 47, 325) + n1 * .3;
+    l = .86 + .28 * noise1(X, Z, 47, 325) + n1 * .3 + one * lerp(.10, .22, max(t1, t2)) + n2 * .5 * t2;
   return c.map((v, t) => t < 3 ? v * l : v);
 }
 async function build() {
@@ -550,27 +557,28 @@ async function build() {
     sheet = (L, x, z) => (floor((z - PLACE[L.id].at[1]) / R) + OUT) * WN + floor((x - PLACE[L.id].at[0]) / R) + OUT;
   const far = (i, j) => { let d = 1e9; for (const [a, b] of mid) d = min(d, hypot(max(0, abs(near(i + .5 - a, NX)) - half), max(0, abs(near(j + .5 - b, NZ)) - half))); return d * R; };
   let lie = null; // first round: the heights; second round: the colours, for which one must know how steep it became
-  for (let turn = 0; turn < 2; turn++) { if (turn) { soften(h, w, far); lie = steep(h, w, NX, NZ); } for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
+  for (let turn = 0; turn < 2; turn++) { if (turn) { soften(h, w, far); lie = steep(h, w, NX, NZ, true); } for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
     const k = j * NX + i, X = (i + .5) * KM, Z = (j + .5) * KM, m5 = hypot(max(0, abs(near(X - 7, 48)) - 7), max(0, abs(near(Z - 23, 32)) - 7)) * 1000 - 350; // New Meridian lies in the open sea
     let e = min(max(e1[k], e2[k]), m5); const cont = smooth(-300, 500, e1[k]), moor = smooth(-700, 200, e2[k]); let sw = 0, sc = 0, ss = 0, bh = 0, bt = 0, bb = 0, dm = 1e9, top = 0, tw = DRY, th = 0;
     // bh ground or bed, bt what is to be seen, bb the lie of the land
     for (let n = 0; n < 4; n++) way[n] = fbm(X, Z, 1, 230 + n * 10, 3) * 9;
-    let sb = 1e-11, dry = 1, fw = 0, sea = 0; c.fill(0); cw.fill(0); for (let t = 0; t < 3; t++) { back[t] = [.013, .029, .031][t] * sb; eat[t] = .5 * sb; }
+    let sb = 1e-11, dry = 1, fw = 0, sea = 0, by = 0; c.fill(0); cw.fill(0); for (let t = 0; t < 3; t++) { back[t] = [.013, .029, .031][t] * sb; eat[t] = .5 * sb; }
     for (let n = 0; n < 4; n++) {
       let a = near(i - mid[n][0], NX), b = near(j - mid[n][1], NZ);
-      const F = FAR[LANDS[n]], d = hypot(max(0, abs(a + .5) - half), max(0, abs(b + .5) - half)) * R, gb = (n < 3 ? 1 : 1 - smooth(300, 1200, d)) / (d + 200) ** 3;
-      // d: from the square. The Vahini's mud does not reach the ocean
+      const F = FAR[LANDS[n]], d = hypot(max(0, abs(a + .5) - half), max(0, abs(b + .5) - half)) * R; // from the square
+      // the Vahini's mud stays in front of its mouth: it does not reach the ocean, and there is none along the coasts beside it
+      const gb = (n < 3 || !d ? 1 : smooth(1500, 200, d + 900 * fbm(X, Z, 1, 381, 4)) * (X > 46 || Z > 30 ? smooth(600, 50, rv[k * 3] - rv[k * 3 + 1]) : 1)) / (d + 200) ** 3;
       sb += gb; for (let t = 0; t < 3; t++) { back[t] += F.back[t] * gb; eat[t] += F.eat[t] * gb; }
       if (!n && a < 2 - wide) a = max(3 - wide, -WN - 1 - a); // Carillon's islands go on mirrored, far out in the ocean
       if (abs(a + .5) > wide - 1 || abs(b + .5) > wide - 1) continue;
       const q = (b + wide) * WN + a + wide, L = land[n],
         g = d ? 1 / (d + 30) ** 2.5 * exp(way[n] * smooth(0, 900, d) * smooth(2600, 1700, d)) * (n ? cont * (1 - smooth(7000, 8900, d)) : moor) + 1e-14 * (3000 / (d + 30)) ** 4 : 1e9;
       at[n] = q; G[n] = g; D[n] = d; if (L.V[q] > -9e3) dry = 0;
-      sw += g; bh += L.H[q] * g; bt += max(L.H[q], L.V[q]) * g; if (d) bb += bi(L.B, WN / 4, (a + wide) / 4, (b + wide) / 4) * g; if (abs(L.V[q] - SEA) < .5) ss += g; if (d < dm) dm = d;
+      sw += g; bh += L.H[q] * g; bt += max(L.H[q], L.V[q]) * g; if (d) bb += bi(L.B, WN / 4, (a + wide) / 4, (b + wide) / 4) * g; if (abs(L.V[q] - SEA) < .5) ss += g; if (d < dm) { dm = d; by = n; }
       if (g > top) { top = g; tw = L.V[q]; th = L.H[q]; }
     }
     // the first stretch beyond a square, now more of it, now less, looks like that land, whatever its ground has become there: nothing new begins where the square ends
-    const late = lie && dm > 0 ? smooth(40, 200, dm - 420 * clamp(.5 + 1.6 * fbm(X, Z, 2, 341, 3))) : 1;
+    const late = lie && dm > 0 && land[by].V[at[by]] < -9e3 ? smooth(40, 200, dm - 420 * clamp(.5 + 1.6 * fbm(X, Z, 2, 341, 3))) : 1;
     const s = lie?.(i, j); let fit = 0, val = 0; for (let n = 0; n < 4; n++) if (G[n]) { // colours: one land or the other, and no straight line where they meet. c: of dry ground, cw: of water
       const d = D[n], f = dry && d < 2600 ? smooth(0, 500, d) * smooth(2600, 1700, d) * late : 0, q = at[n] * 5, S = land[n].C, own = lie && d ? land[n].S(at[n] % WN, at[n] / WN | 0) : 0;
       const up = lie && d ? lerp(1, exp(-16 * max(0, s - own - .03) - 3 * max(0, own - s - .12) - smooth(0, 1500, abs(h[k] - land[n].H[at[n]])) * 3), d === dm ? late : 1) : 1;
@@ -585,19 +593,24 @@ async function build() {
     let y = bh, lv = tw > -9e3 && (abs(tw - SEA) > .5 || bh < SEA) ? tw : DRY, old = lv; // old: there the colour is that of water already
     if (dm > 0) {
       if (lv < -9e3 && bh < SEA && ss > sw * .5) old = lv = SEA; // where one sea fades into another
+      const d = rv[k * 3], hw = rv[k * 3 + 1], b = rv[k * 3 + 2], low = d < 1400 && b < SEA - 1; // low: beside a lake that lies deeper than the sea, which therefore ends at its coast
+      if (low) e = min(e, D[0] - 320, D[0] - 640 + 1300 * fbm(X, Z, 1, 391, 5)); // Carillon's sea goes on for a while beyond its square
+      if (low && e > 0 && abs(lv - SEA) < .5) { lv = old = DRY; fit = 0; }
       // mountains come down to the coast: the lie of the land does, their ridges and gullies stay and run out into the sea
       if (bh > 5 && m5 > 0) e = max(e, 380 - dm * .8);
       const f = e > 0 ? max(smooth(0, 2600, e), e * e / (e * e + dm * dm)) : 0;
       if (lv < -9e3 || abs(lv - SEA) > .5) {
         y = bb * f + (bh - bb) * lerp(.45, 1, f) + (e < 0 ? e * .25 : 0);
-        if (lv > -9e3 && th - y > 3) { lv = old = DRY; y = bb * f + (bt - bb) * lerp(.45, 1, f); [.085, .100, .036, .15, 0].forEach((v, t) => { c[t] = v; }); } // no lake hangs on a slope
+        // no lake hangs on a slope; the one between Carillon and Valdorne would lie half on it
+        if (lv > -9e3 && (th - y > 3 || X > 23.2 && X < 23.95 && Z > 5.3 && Z < 6.4)) { lv = old = DRY; y = bb * f + (bt - bb) * lerp(.45, 1, f); fit = 0; }
       }
       if (lv < -9e3 && e > 0) y = lerp(y, max(y, .4 + 2.4 * smooth(0, 300, e)), (1 - smooth(900, 1800, e)) * smooth(0, 900, dm));
       if (lie) { // Valdorne's snow and rock stay up there; what no land has the right colour for grows as the ground says
         const l = luma(c[0], c[1], c[2]), o = mid[1], d1 = hypot(max(0, abs(near(i + .5 - o[0], NX)) - half), max(0, abs(near(j + .5 - o[1], NZ)) - half)) * R;
-        const v = max(smooth(.3, .06, fit),
+        const v = max(smooth(.3, .06, fit) * (X > 46 && X < 47.6 ? 1 - smooth(14.6, 15.6, Z) * smooth(31, 29.6, Z) : 1),
           (sc > 1e-30 ? val / sc : 0) * smooth(.55, .25, (c[1] - c[2]) / l) * smooth(.07, .14, l) * smooth(1000, 650, h[k] + 300 * fbm(X, Z, 3, 321, 4)) * smooth(200, 900, d1));
-        const u = v * late;
+        // it ends in an edge, ragged like that of real woods, and does not fade over the fields
+        const t = v * late, u = smooth(.38, .62, t + 6 * t * (1 - t) * fbm(X, Z, 19, 351, 3));
         if (u > .004) { wild(h, i, j, s).forEach((q, t) => { c[t] = lerp(c[t], q, u); }); T[k] *= 1 - u; }
       }
       if (X > 46 && X < 47.6 && Z > 14.6 && Z < 31 && e > -20) { // hills along Ravipura's coast: two pieces of its Buttes, one after the other, as large as they are
@@ -608,11 +621,11 @@ async function build() {
       }
       if (e < 0 && (lv > -9e3 || y < 4 || e < -260)) {
         y = lerp(y, min(y, -3 - smooth(0, 900, -e) * 26), smooth(0, 60, dm)); lv = SEA;
-      } else if (lv < -9e3 && y < SEA && bh > SEA && e < 1500) lv = SEA;
-      const d = rv[k * 3], hw = rv[k * 3 + 1], b = rv[k * 3 + 2];
-      if (d < 1400 && (lv < -9e3 || lv > b + 1)) { // a valley as deep as the river needs it, and its banks
-        const l = b + .8 + max(0, d - hw) * lerp(.10, .42, smooth(0, 500, d - hw)) * (1 + 1.5 * fbm(X, Z, 2, 271)); if (y > l) y = lerp(l, y, smooth(60, 1300, d - hw));
-        if (d > hw) y = lerp(max(y, b + .8), y, smooth(hw + 60, hw + 400, d)); else { lv = b; y = b - .5 - 5 * (1 - (d / hw) ** 2); }
+      } else if (lv < -9e3 && y < SEA && bh > SEA && e < 1500 && !low) lv = SEA;
+      if (d < 1400 && (lv < -9e3 || lv > b + 1 && abs(lv - SEA) > .5)) { // a valley as deep as the river needs it, and its banks. If it lies deeper than the sea, a dry rim keeps that out
+        const own = y, rim = low ? 2.8 - max(0, e - 120) * .3 : DRY, l = max(rim, b + .8 + max(0, d - hw) * lerp(.10, .42, smooth(0, 500, d - hw)) * (1 + 1.5 * fbm(X, Z, 2, 271)));
+        if (y > l) y = lerp(l, y, smooth(60, 1300, d - hw));
+        if (d > hw || rim > b) y = lerp(own, max(rim, lerp(max(y, b + .8), y, smooth(hw + 60, hw + 400, d))), smooth(0, 300, dm)); else { lv = b; y = b - .5 - 5 * (1 - (d / hw) ** 2); }
       }
       const y5 = X < 14 && Z > 16 && Z < 30 ? meridian(X * 1000 - M5.at[0] + M5.from[0], Z * 1000 - M5.at[1] + M5.from[1], c) : null;
       if (y5 !== null) { y = y5; lv = y < SEA ? SEA : DRY; old = DRY; who[k] = 5; }
@@ -622,6 +635,12 @@ async function build() {
     if (w[k] > -9e3) { // the light has a longer way here than in the picture
       if (sea && who[k] !== 5) c.set(cw); const m = lv - y - (old > -9e3 ? max(0, old - bh) : 0);
       if (m > 0) for (let t = 0; t < 3; t++) c[t] = lerp(back[t], c[t] * (old > -9e3 ? 1 : .5), exp(-eat[t] * m * 2.6)); c[3] = c[4] = 0;
+      // Beyond the squares all water follows one rule, sand near the shore and dark further out: next to a square, where a photograph shows water, that fades into it
+      if (dm > 0) {
+        let near = 0; for (let b = -8; b <= 8; b += 4) for (let a = -8; a <= 8; a += 4) if (w[mod(j + b, NZ) * NX + mod(i + a, NX)] < -9e3) near += .04;
+        const own = sea ? smooth(700, 100, dm + 500 * fbm(X, Z, 3, 371, 3)) : 0, sand = .5 * smooth(0, .5, near);
+        for (let t = 0; t < 3; t++) c[t] = lerp(lerp(back[t], [.15, .14, .095][t], sand), c[t], own);
+      }
       const deep = smooth(5, 14, lv - y) * smooth(0, 1500, dm), g = (hash(i, j, 9) - .5) / 330; for (let t = 0; t < 3; t++) c[t] = lerp(c[t], back[t], deep) + g * sqrt(c[t]);
       // and a trace of grain, or one would see the steps between 256 shades
     }
@@ -811,8 +830,9 @@ async function files(M, boxes) {
     const s = NX / n, m = NZ / s, Q = new Int32Array(n * m), hi = Buffer.alloc(n * m), lo = Buffer.alloc(n * m), wet = Buffer.alloc(n * m / 8); let deep = 1e9;
     for (let k = 0; k < N; k++) deep = min(deep, max(M.h[k], M.w[k])); deep = floor(deep);
     for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
-      let y = 0, t = 0; for (let b = 0; b < s; b++) for (let a = 0; a < s; a++) { const k = (j * s + b) * NX + i * s + a; y += max(M.h[k], M.w[k]); t += M.w[k] > -9e3 ? 1 : 0; }
-      const k = j * n + i; Q[k] = round((y / s / s - deep) / step); if (t * 2 > s * s) wet[k >> 3] |= 1 << (k & 7);
+      let y = 0, t = 0, l = 0; // l: the water alone. Where most of a point is water, it is as high as the water, whatever stands beside it
+      for (let b = 0; b < s; b++) for (let a = 0; a < s; a++) { const k = (j * s + b) * NX + i * s + a, v = M.w[k] > -9e3; y += v ? M.w[k] : M.h[k]; if (v) { l += M.w[k]; t++; } }
+      const k = j * n + i, on = t * 2 > s * s; Q[k] = round(((on ? l / t : y / s / s) - deep) / step); if (on) wet[k >> 3] |= 1 << (k & 7);
       const p = (i ? Q[k - 1] : 0) + (j ? Q[k - n] : 0) - (i && j ? Q[k - n - 1] : 0), e = Q[k] - p, z = (e << 1 ^ e >> 31) & 65535; hi[k] = z >> 8; lo[k] = z & 255;
     }
     let head = JSON.stringify({ w: n, h: m, lo: deep, step, boxes: B.map(b => b.length / 8) }); head = head.padEnd(ceil((head.length + 4) / 4) * 4 - 4); const len = Buffer.alloc(4);

@@ -167,7 +167,7 @@ export function track(b, f, at, len) {
 // ---- the workshop of the people who build it: brick below, boards above, the front all glass. It looks along +z, its floor is y = 0
 export const SHOP = { W: 4.2, D: 2.8, H: 3.05, rise: 1.75 };
 // draws with fn and puts what came where m says: m(x, y, z) for points, the same without its shift for directions
-const moved = (b, [dx, dy, dz], rot, fn) => { const p = b.P.length, was = b.t; b.t = null; fn(); for (let i = p; i < b.P.length; i += 3) { const v = rot(b.P[i], b.P[i + 1], b.P[i + 2]), n = rot(b.N[i], b.N[i + 1], b.N[i + 2]); for (let k = 0; k < 3; k++) { b.P[i + k] = v[k] + [dx, dy, dz][k]; b.N[i + k] = n[k]; } } b.t = was; };
+const moved = (b, [dx, dy, dz], rot, fn) => { const from = b.n, was = b.t; b.t = null; fn(); for (let i = from; i < b.n; i++) { const p = i * 3, q = i * 4, v = rot(b.P[p], b.P[p + 1], b.P[p + 2]), n = rot(b.N[q], b.N[q + 1], b.N[q + 2]); for (let k = 0; k < 3; k++) { b.P[p + k] = v[k] + [dx, dy, dz][k]; b.N[q + k] = n[k]; } } b.t = was; };
 // a house for the small city, still in one piece: w x d, h high, with rows of dark windows
 function piece(b, x, y, z, w, h, d, tint, rows = round(h / .14)) {
   pen.plaster(b, tint, { wear: .1 }); slab(b, x - w / 2, y, z - d / 2, x + w / 2, y + h, z + d / 2, .004, 'b'); slab(b, x - w / 2 - .01, y + h - .025, z - d / 2 - .01, x + w / 2 + .01, y + h + .008, z + d / 2 + .01, .004);
