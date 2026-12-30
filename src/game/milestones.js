@@ -266,7 +266,7 @@ const CITY = {
       call: 'The Moor Road\'s all empty up north, miles and miles of it. The coal man goes along it like a snail, and that\'s right, he\'s got coal. You\'re the only one who could do it properly fast.' },
     { id: 'c_leap', g: 'drive', n: 'All four wheels in the air', when: 'leap', of: .2, near: 'car', at: [1168, 62, -1555, 180], max: 99,
       call: 'There\'s a bump on Moor Road. The bread van creeps over it, so the bread doesn\'t notice. You\'re the only one whose car could fly over it and come down on its wheels.' },
-    { id: 'c_tunnel', g: 'drive', n: 'The hole in the hill', near: 'car', at: [1578, 121, -8101, 45], run: 90,
+    { id: 'c_tunnel', g: 'drive', n: 'The hole in the hill', near: 'car', at: [1745, 108, -8407, 45], run: 90,
       call: 'There\'s a hole in the hill at the end of the North Road, with a proper gate round it. You go in and it\'s autumn, and you come out and somebody\'s cooking noodles. I\'ve asked what it is in the middle. Nobody knows.' },
 
     { id: 'c_spire', g: 'see', n: 'The Guild Spire', at: [-73, 15, -665, 120], to: [-45.2, .16, -729.7, -.39, .62],
@@ -444,7 +444,7 @@ const CITY = {
       call: 'The jets at the airfield are so fast that the pilots arrive before their lunch does. Then they stand there and wait for their lunch.' },
     { id: 'r_airliner', g: 'drive', n: 'An airliner', ride: 'airliner', air: 4,
       call: 'An airliner is just a metro with no stations, I always say. The pilots do not find that funny. But they say that you may sit in front. Only you.' },
-    { id: 'r_fast', g: 'drive', n: 'Fast, up in the empty hills', when: 'fast', of: 130, near: 'car', at: [2442, 67, -4679, 850], max: 99,
+    { id: 'r_fast', g: 'drive', n: 'Fast, up in the empty hills', when: 'fast', of: 130, near: 'car', at: [2730, 59, -4755, 740], max: 99, // between the Stone Herd and Dhara: nobody is about there on foot
       call: 'Up in the hills there is a road with nobody on it. Everybody else still drives slowly there, because of the potholes. You are the only one who sees them before they see you.' },
     { id: 'r_leap', g: 'drive', n: 'All four wheels in the air', when: 'leap', of: .2, near: 'car', at: [868, 78, -4512, 150], from: [690, -4690, .79], max: 99,
       call: 'The hills north of the city have humps like a camel. I go over them at walking pace and hold my tea. You are the only one who could fly over one and land on four wheels.' },

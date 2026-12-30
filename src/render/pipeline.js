@@ -53,7 +53,7 @@ float billow(vec2 q){ return uFog.z*((vnoise(q*.0062+uTime*.012)-.5)*3.4+(vnoise
 
  for(int i=0;i<uSt;i++){ float x=(float(i)+1.0)/float(uSt),t1=D*x*x*mix(1.0,x,.35),t=mix(t0,t1,j),dt=t1-t0; t0=t1; vec3 P=uCam+d*t; float h=max(P.y,0.0); float n=b*(exp(-h*.0052)+lo*exp(-h*.045)*(.35+.9*vnoise(P.xz*.006+uTime*.02))); vec2 wu=(P.xz-uWorld.xy)/uWorld.zw; float inW=step(0.0,wu.x)*step(wu.x,1.0)*step(0.0,wu.y)*step(wu.y,1.0); if(i%3==0) cs=cloudShade(P);
 #ifdef LAND
- vec4 ls=textureLod(tLS,ldM(P.xz),0.0); float sh=skyline(P)*cs,hg=max(P.y-ls.b,0.0); vec4 g=mix(vec4(mix(ls.a,1.0,smoothstep(0.0,120.0,hg))),textureLod(tGI,vec3(wu,pow(sat(max(hg,1.0)/uGIH),.588)),0.0),inW);
+ vec4 ls=textureLod(tLS,lsM(P.xz),0.0); float sh=skyline(P)*cs,hg=max(P.y-ls.b,0.0); vec4 g=mix(vec4(mix(ls.a,1.0,smoothstep(0.0,120.0,hg))),textureLod(tGI,vec3(wu,pow(sat(max(hg,1.0)/uGIH),.588)),0.0),inW);
 #else
  float sh=mix(1.0,skyline(P),inW)*cs; vec4 g=mix(vec4(1),textureLod(tGI,vec3(wu,pow(sat(max(h,1.0)/uGIH),.588)),0.0),inW);
 #endif
