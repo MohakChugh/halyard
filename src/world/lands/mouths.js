@@ -1,15 +1,17 @@
 // Where a road or a railway leaves a land through a tunnel: the hill it goes into, the gate, and what stands before it. Which ways these are is written in ../atlas.js.
-// raise() runs before the ground is cut for the roads, clear() before anything is built outside the towns, gates() when the streets are done.
+// raise() cuts the ground for the roads, settle() builds what stands outside the towns, gates() comes when the streets are done.
 import { EDGE, LINKS, link } from '../atlas.js';
 import { hypot } from '../../core/exact.js';
 import * as THREE from 'three';
 import { surface } from '../../render/mats.js';
 import { rng, shed } from '../../core/util.js';
 import { atan2 } from '../../core/exact.js';
-import { SPAN, NH as N } from './geo.js';
+import { GEO, SPAN, NH as N } from './geo.js';
 import { gate } from './mouthshapes.js';
+import { Ways } from './ways.js';
+import { Country } from './country.js';
 const { min, max, abs, floor, ceil, round, PI } = Math, CELL = SPAN / N;
-const DEEP = 165, TRACK = 120; // metres of tunnel behind a mouth; metres of new track between the last station and the mouth
+const DEEP = 165, TRACK = 120; // metres of tunnel behind a mouth; metres of new way between a station or a village at the end of the old one and the mouth
 const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), lerp = (a, b, t) => a + (b - a) * t, step = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 // soft hills and hollows, about one per metre of x and z, from -1 to 1
 const dice = (i, j) => { let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 2147483648 - 1; };
@@ -19,10 +21,10 @@ const waves = (x, z) => { const i = floor(x), j = floor(z), u = step(0, 1, x - i
 const mine = id => LINKS.flat().filter(e => e[0] === id).map(e => e[1]);
 // metres along a way, at each of its points
 const along = ({ n, p }) => { const L = [0]; for (let i = 1; i < n; i++) L.push(L[i - 1] + hypot(p[i * 4] - p[i * 4 - 4], p[i * 4 + 2] - p[i * 4 - 2])); return L; };
-// the track goes straight on behind the last station
-function longer(w, l) {
-  const { n, p } = w, k = 6, a = (n - 1) * 4, b = a - k * 4, m = hypot(p[a] - p[b], p[a + 2] - p[b + 2]), ux = (p[a] - p[b]) / m, uz = (p[a + 2] - p[b + 2]) / m, q = ceil(l / 9);
-  const P = new Float32Array((n + q) * 4); P.set(p); for (let i = 1; i <= q; i++) P.set([p[a] + ux * i * l / q, p[a + 1], p[a + 2] + uz * i * l / q, 0], a + i * 4);
+// the way goes straight on behind its end. A track stays level, a road comes to the ground there, if that is not too steep
+function longer(land, w, l) {
+  const { n, p } = w, k = 6, a = (n - 1) * 4, b = a - k * 4, m = hypot(p[a] - p[b], p[a + 2] - p[b + 2]), ux = (p[a] - p[b]) / m, uz = (p[a + 2] - p[b + 2]) / m, q = ceil(l / 9), y = p[a + 1], to = w.kind === 'road' ? clamp(land.h(p[a] + ux * TRACK, p[a + 2] + uz * TRACK) + .3, y - 6, y + 6) : y;
+  const P = new Float32Array((n + q) * 4); P.set(p); for (let i = 1; i <= q; i++) { const s = i * l / q; P.set([p[a] + ux * s, lerp(y, to, step(0, TRACK, s)), p[a + 2] + uz * s, 0], a + i * 4); }
   w.p = P; w.n = n + q;
 }
 // which point of the way is the mouth: far enough from its end and from the border, where the way runs straightest
@@ -44,26 +46,43 @@ function hill(land, { n, p }, L, m) {
     const top = y + 11.5 + 12 * step(6, 78, a) * (1 - .3 * step(20, 90, d)) + (4 * far + 3 * big + 1.4 * waves(x / 21, z / 21 + 9)) * step(6, 40, max(a, d - 8)); H[k] = max(H[k], lerp(H[k], top, g));
   }
 }
-// before the ground is cut for the roads: the last stretch of each of these ways goes underground. A railway ends at a station, so it gets some more track first
+// cuts the ground for the roads. Before that the last stretch of each of these ways goes underground; one that ends at a station or in a village goes on for a while first, so that they stay as they are. What the ground and the ways would be without tunnels is kept for settle()
 export function raise(land) {
+  const { H } = land, raw = H.slice(), ways = land.ways.map(w => ({ ...w, p: w.p.slice() })), y = new Map(); land.carve(); const old = H.slice(); H.set(raw);
   land.mouths = mine(land.id).map(name => {
-    const w = land.ways.find(q => q.name === name); if (w.kind !== 'road') longer(w, TRACK + DEEP); const L = along(w), m = mouth(w, L, EDGE[land.id]), a = m * 4; let n = m + 1; while (n < w.n && L[n - 1] - L[m] < DEEP) n++;
+    const w = land.ways.find(q => q.name === name); const e = w.n * 4 - 4; if (w.kind !== 'road' || GEO[land.id].villages.some(v => hypot(v.x - w.p[e], v.z - w.p[e + 2]) < 160)) longer(land, w, TRACK + DEEP); const L = along(w), m = mouth(w, L, EDGE[land.id]), a = m * 4; let n = m + 1; while (n < w.n && L[n - 1] - L[m] < DEEP) n++;
     const p = w.p = w.p.slice(0, n * 4); w.n = L.length = n; for (let i = m; i < n; i++) p[i * 4 + 3] = 2; hill(land, w, L, m);
     return { ...link(land.id, name), way: name, kind: w.kind, h: w.w / 2, s: L[m], len: L[n - 1], x: p[a], y: p[a + 1], z: p[a + 2] };
   });
+  land.carve(); for (let k = 0; k < H.length; k++) if (H[k] !== old[k]) y.set(k, old[k]); land.was = { ways, y };
 }
 
 // a point u metres in front of a mouth and t metres to the side; right is where somebody has the ditch who drives in
 const front = (ways, m, u, t, o = {}) => { ways.pos(m.l, clamp(m.s + m.d * u, 0, m.l.len), -m.d * t, o); o.tx = o.nz * m.d; o.tz = -o.nx * m.d; return o; };
 
-// before anything is built outside the towns: no house on the hill, none on the last stretch of the way, no plant on the lid behind the gate
-export function clear(country) {
-  const { land, ways } = country, o = {};
-  for (const m of ways.mouths) {
-    for (let u = -190; u <= 170; u += 24) { front(ways, m, u, 0, o); country.take(o.x, o.z, u > 90 ? 12 : u > 0 ? 24 : 38, 0); }
-    for (let t = -m.h - 16; t <= m.h + 16; t += 5) for (const u of [-13, -7, -1, 4]) { front(ways, m, 0, t, o); country.plots.push([o.x + m.tx * u, o.z + m.tz * u, 4.5]); }
-    land.homes = land.homes.filter(([x, z]) => (x - m.x) ** 2 + (z - m.z) ** 2 > 60 ** 2);
+// Everything outside the towns is laid out as it was before there were tunnels, on the ground and along the ways of that time: one row of numbers says where it all stands, and one house less would move everything that comes after it.
+// Then the hills rise: lone houses and small things go up with the ground, only what stands in the way of a mouth is taken away
+export function settle(id, plan, land, ways, city) {
+  const { H, was, x0, z0 } = land, first = city.prisms.length, up = [], gone = new Set(), key = (x, z) => x * 1e5 + z, o = {};
+  const turn = () => { [land.ways, was.ways] = [was.ways, land.ways]; for (const [k, y] of was.y) { was.y.set(k, H[k]); H[k] = y; } };
+  const cell = (x, z) => clamp(round((z - z0) / CELL - .5), 0, N - 1) * N + clamp(round((x - x0) / CELL - .5), 0, N - 1);
+  // how low and how high the ground is within r metres to each side
+  const span = (x, z, r) => { let lo = 1e9, hi = -1e9; for (const a of [-r, 0, r]) for (const b of [-r, 0, r]) { const y = land.h(x + a, z + b); lo = min(lo, y); hi = max(hi, y); } return [lo, hi]; };
+  turn(); const old = new Ways(land, plan), country = new Country(id, plan, land, old); country.build(city);
+  for (const [k, l] of country.lists) { const r = k.startsWith('home') ? 5 : 0; for (let i = 0; i < l.length; i += 9) if (was.y.has(cell(l[i], l[i + 2]))) up.push([l, i, r, span(l[i], l[i + 2], r)[1]]); }
+  turn(); ways.list.forEach((l, i) => { l.stops = old.list[i].stops; }); country.ways = ways;
+  const near = ways.mouths.flatMap(m => Array.from({ length: 16 }, (_, i) => { const u = i * 24 - 190, { x, z } = front(ways, m, u, 0); return [x, z, u > 90 ? 12 : u > 0 ? 24 : 38]; }));
+  for (const [l, i, r, y] of up.reverse()) {
+    const x = l[i], z = l[i + 2], [lo, hi] = span(x, z, r), d = hi - y; if (!r) { l[i + 1] += d; continue; }
+    let k = city.prisms.length - 1; while (k >= first && abs(city.prisms[k].bb[0] + city.prisms[k].bb[2] - 2 * x) + abs(city.prisms[k].bb[1] + city.prisms[k].bb[3] - 2 * z) > .1) k--;
+    const p = city.prisms[k]; if (hi - lo > 2.6 || near.some(q => hypot(q[0] - x, q[1] - z) < q[2] + 6)) { gone.add(key(x, z)); l.splice(i, 9); city.prisms.splice(k, 1); continue; }
+    l[i + 1] += d; p.y0 += d; p.y1 += d; p.roof += d; if (p.slope) p.slope.y += d;
   }
+  land.homes = land.homes.filter(([x, z]) => !gone.has(key(x, z))); delete land.was;
+  // from here on nobody builds on the last stretch of the way, and nothing grows on the lid behind the gate
+  for (const [x, z, r] of near) country.take(x, z, r, 0);
+  for (const m of ways.mouths) for (let t = -m.h - 16; t <= m.h + 16; t += 5) for (const u of [-13, -7, -1, 4]) { front(ways, m, 0, t, o); country.plots.push([o.x + m.tx * u, o.z + m.tz * u, 4.5]); }
+  return country;
 }
 
 // what a sign looks like in each land: ground, letters, a second colour, typeface
@@ -120,7 +139,7 @@ export function gates(P, country, st, name) {
       const L = id === 'carillon' || id === 'ravipura' ? 'lampOld' : 'lamp'; for (const [u, s] of [[17, 1], [43, -1]]) { put(L, m, u, s * (h + 1.5), s * PI / 2, { free: 1 }); }
     }
     // a line of poles that brings the current, down to an iron box on the wall
-    if (!neon) { const at = []; for (let u = 12; u < 150; u += 33) { front(ways, m, u, -h - 5.2, q); if (land.water(q.x, q.z) > -90 || land.h(q.x, q.z) - m.y > 9) break; const y = land.h(q.x, q.z); at.push([q.x, y, q.z]); country.prop('wirepole', q.x, y, q.z, atan2(m.tx, m.tz), { v: .5 }); } if (at.length > 1) { front(ways, m, 0, -h - .7 - 4.2, q); const o = at[0], line = (a, b, sag) => Array.from({ length: 9 }, (_, i) => { const t = i / 8; return [a[0] + (b[0] - a[0]) * t - o[0], a[1] + (b[1] - a[1]) * t - o[1] - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t - o[2]]; });
+    if (!neon) { const at = []; for (let u = 12; u < 120; u += 33) { front(ways, m, u, -h - 5.2, q); if (land.water(q.x, q.z) > -90 || land.h(q.x, q.z) - m.y > 9) break; const y = land.h(q.x, q.z); at.push([q.x, y, q.z]); country.prop('wirepole', q.x, y, q.z, atan2(m.tx, m.tz), { v: .5 }); } if (at.length > 1) { front(ways, m, 0, -h - .7 - 4.2, q); const o = at[0], line = (a, b, sag) => Array.from({ length: 9 }, (_, i) => { const t = i / 8; return [a[0] + (b[0] - a[0]) * t - o[0], a[1] + (b[1] - a[1]) * t - o[1] - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t - o[2]]; });
       const nx = m.nx, nz = m.nz, L = []; at.forEach((a, i) => { for (const e of [-.62, 0, .62]) { const up = e ? 7.0 : 7.55, top = [a[0] + nx * e, a[1] + up, a[2] + nz * e]; if (i) { const b = at[i - 1]; L.push(line([b[0] + nx * e, b[1] + up, b[2] + nz * e], top, .55)); } else L.push(line(top, [q.x + m.tx * .7 + nx * e * .5, m.y + 7.0, q.z + m.tz * .7 + nz * e * .5], .16)); } }); country.fixed.push([b => wires(b, L), ...o, 420]); } }
     // the board: on the right of those who go in, with a lamp of its own
     if (m.to) { const b = put('mouthsign', m, road ? 74 : 62, h + 3.1, 0, { free: 1 }); S.board(row, b); own(b.x + b.tx * 1.1, b.y + 4.1, b.z + b.tz * 1.1, .35, 9); }
