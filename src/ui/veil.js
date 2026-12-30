@@ -5,7 +5,7 @@ import { PLACES } from '../game/cast.js';
 import { picture } from './pick.js';
 import { assetImage, clamp, lerp, smooth, rng } from '../core/util.js';
 
-const { sin, cos, max, min, round, hypot, PI } = Math, PUFF = 512, OPEN = 1200;
+const { sin, cos, max, min, abs, round, hypot, PI } = Math, PUFF = 512, OPEN = 1200, LATE = .8; // LATE: seconds until the end of a tunnel has come near, see #veil.out in index.html
 // tunnels of each land: walls below and above, their colours, and the light of the lamps
 const BORE = { hanlu: ['facadeTile', 'concrete', [205, 226, 218], [176, 180, 178], [.88, 1, 1.02]], carillon: ['ashlar', 'brickMix', [138, 128, 114], [150, 128, 112], [1, .66, .32]], valdorne: ['granite', 'concrete', [160, 158, 152], [172, 170, 164], [1, .84, .60]], ravipura: ['sandstone', 'concrete', [214, 176, 142], [214, 200, 176], [1, .78, .48]], meridian: ['facadeTile', 'concrete', [236, 226, 204], [196, 190, 176], [1, .88, .66]] };
 const el = (tag, cls = '') => Object.assign(document.createElement(tag), { className: cls });
@@ -84,7 +84,7 @@ export class Veil {
     const strip = (a, b, draw, n) => {
       const l = hypot(b[0] - a[0], b[1] - a[1]), W = max(8, round(l * U)), H = GAP * Z, one = el('canvas'), g = one.getContext('2d'), nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, side = (0 - (a[0] + b[0]) / 2) * nx + (3 - (a[1] + b[1]) / 2) * ny > 0 ? 1 : -1; one.width = W; one.height = H;
       g.save(); g.scale(U, Z); draw(g, l); g.restore();
-      const t = el('canvas'), q = t.getContext('2d'), A = max(2, round(l * 4)), B = 36, im = q.createImageData(A, B); t.width = A; t.height = B; for (let j = 0; j < B; j++) for (let i = 0; i < A; i++) { const k = (i + .5) / A, t = n && bow(n - 1 + k), c = n && hypot(cos(t) / w, sin(t) / 3.1), e = lit(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, (j + .5) / B * GAP, n ? -cos(t) / w / c : nx * side, n ? -sin(t) / 3.1 / c : ny * side), o = (j * A + i) * 4; for (let c = 0; c < 3; c++) im.data[o + c] = 255 * (1 - Math.exp(-e * lamp[c] * 7.5)); im.data[o + 3] = 255; } q.putImageData(im, 0, 0);
+      const t = el('canvas'), q = t.getContext('2d'), A = max(2, round(l * 4)), B = 36, im = q.createImageData(A, B); t.width = A; t.height = B; for (let j = 0; j < B; j++) for (let i = 0; i < A; i++) { const k = (i + .5) / A, t = n && bow(n - 1 + k), c = n && hypot(cos(t) / w, sin(t) / 3.1), e = lit(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, (j + .5) / B * GAP, n ? -cos(t) / w / c : nx * side, n ? -sin(t) / 3.1 / c : ny * side), o = (j * A + i) * 4; for (let c = 0; c < 3; c++) im.data[o + c] = 255 * (1 - Math.exp(-e * lamp[c] * 11)); im.data[o + 3] = 255; } q.putImageData(im, 0, 0);
       g.globalCompositeOperation = 'multiply'; g.drawImage(t, 0, 0, W, H); g.globalCompositeOperation = 'source-over';
       const c = el('canvas'), f = c.getContext('2d'); c.width = W; c.height = H * N; for (let i = 0; i < N; i++) f.drawImage(one, 0, i * H); lay(c, a, b); return [f, H];
     };
@@ -92,9 +92,12 @@ export class Veil {
     const dark = (g, a, x, z, W, H) => { g.fillStyle = `rgba(0,0,0,${a})`; g.fillRect(x, z, W, H); }, R = rng(5); let run = 0;
     strips.forEach(([a, b], i) => {
       const wall = i === 0 || i === strips.length - 1, up = i === 0; strip(a, b, (g, l) => {
-        fill(g, wall ? pics[0] : pics[1], l, wall ? tint : tone, 2.4, wall ? 0 : run); if (!wall) run += l; for (const z of [0, 4, 8]) dark(g, .5, 0, z, l, .09);
+        fill(g, wall ? pics[0] : pics[1], l, wall ? tint : tone, 2.4, wall ? 0 : run); if (!wall) run += l; const y = v => up ? v : l - v;
+        // slabs, or courses of stone
+        if (!wall || low === 'facadeTile') for (const z of [0, 4, 8]) dark(g, .5, 0, z, l, .09);
+        else for (let v = 0, n = 0; v < l; v += .4, n++) { for (let z = n % 2 * .4; z < GAP; z += .8) { dark(g, .34 * R(), min(y(v), y(v + .4)), z, .4, .8); dark(g, .55, min(y(v), y(v + .4)), z, .4, .055); } dark(g, .6, min(y(v), y(v + .035)), 0, .035, GAP); }
         // water has run down here and there; at its foot a wall is dirty; the cables lie in a tray at three metres
-        for (let k = 0; k < 5; k++) { const z = R() * GAP; dark(g, .10 + .16 * R(), 0, z, l, .10 + .35 * R()); } if (wall) { const y = v => up ? v : l - v; for (let k = 0; k < 7; k++) dark(g, .09, min(y(0), y(.16 * k)), 0, .16 * k, GAP); dark(g, .82, min(y(3.02), y(3.16)), 0, .14, GAP); dark(g, .35, min(y(2.8), y(3.02)), 0, .22, GAP); }
+        for (let k = 0; k < 5; k++) { const z = R() * GAP; dark(g, .10 + .16 * R(), 0, z, l, .10 + .35 * R()); } if (wall) { for (let k = 0; k < 7; k++) dark(g, .09, min(y(0), y(.16 * k)), 0, .16 * k, GAP); dark(g, .82, min(y(3.02), y(3.16)), 0, .14, GAP); dark(g, .35, min(y(2.8), y(3.02)), 0, .22, GAP); }
       }, wall ? 0 : i);
     });
     const [f, H] = strip([-w, 0], [w, 0], (g, l) => {
@@ -105,7 +108,7 @@ export class Veil {
     // the lamps shine back from the worn road; their own glass, and the glow around it
     f.globalCompositeOperation = 'lighter'; for (let i = 0; i < N; i++) for (const q of [-1, 1]) { const x = (w + q * w * .62) * U, z = (i + .5) * H, k = f.createRadialGradient(0, 0, 0, 0, 0, 1); k.addColorStop(0, `rgba(${rgb(lamp, 90).join()},.75)`); k.addColorStop(1, 'rgba(0,0,0,0)'); f.save(); f.translate(x, z); f.scale(.5 * U, H * .62); f.fillStyle = k; f.fillRect(-1, -1, 2, 2); f.restore(); }
     for (let i = 0; i < N; i++) for (const q of [-1, 1]) { const b = el('b', 'lamp'), z = 72 * vm + GAP * m - (i + .5) * GAP * m, r = 1.5 * m; Object.assign(b.style, { width: 2 * r + 'px', height: 2 * r + 'px', transform: `translate3d(${(q * L[0] * .95 - eye[0]) * m - r}px,${(eye[1] - L[1] + .15) * m - r}px,${z}px)`, background: `radial-gradient(circle,#fff 0 4%,rgba(${rgb(lamp, 255).join()},.75) 7%,rgba(${rgb(lamp, 230).join()},.22) 22%,transparent 62%)` }); tube.append(b); }
-    tube.style.setProperty('--gap', GAP * m + 'px'); this.sky.append(tube, el('div', 'gloom'), this.exit(w, h, eye));
+    tube.style.setProperty('--gap', GAP * m + 'px'); this.stand = [...eye, w]; this.sky.append(tube, el('div', 'gloom'), this.exit(w, h, eye));
   }
   // The end of the tunnel, for the moment when the screen clears: the arch with the open air in it, brighter than the eye can take, and its light on walls and road, less the further in they are.
   // w: half the width between the walls, h: of the road, eye: where one is in it. In metres; the vanishing point is the middle of the picture, and a place t times nearer than the exit lies t times further out
@@ -127,7 +130,7 @@ export class Veil {
     if (this.on) return this.shut;
     this.on = true; this.to = P ? text : null; clearTimeout(this.gone); this.small = !!this.G.touch; this.progress(0, '');
     const tones = this.tones(), s = clamp(150 / max(20, fast), 1.6, 5), [t, m, l] = tones.map(c => css(rgb(c)));
-    this.sky.replaceChildren(); this.sky.style.background = kind === 'tunnel' ? '#050505' : `linear-gradient(${t},${m} 48%,${l})`; this.el.dataset.k = kind; this.el.style.setProperty('--s', s + 's');
+    this.stand = null; for (const n of ['--dx', '--dy', '--z']) this.sky.style.removeProperty(n); this.sky.replaceChildren(); this.sky.style.background = kind === 'tunnel' ? '#050505' : `linear-gradient(${t},${m} 48%,${l})`; this.el.dataset.k = kind; this.el.style.setProperty('--s', s + 's');
     const dark = kind === 'cloud' || kind === 'fog' ? smooth(120, 165, tones[1][0] * .3 + tones[1][1] * .59 + tones[1][2] * .11) > .5 : false; this.el.classList.toggle('ink', dark);
     const draw = () => this[kind](tones, s, kind === 'plain' ? text : o), turn = this.turn = (this.turn ?? 0) + 1;
     if (kind === 'cloud' || kind === 'fog') this.ready().then(() => { if (this.on && this.turn === turn && this.got) draw(); }); else draw();
@@ -135,9 +138,15 @@ export class Veil {
     return this.shut = new Promise(r => setTimeout(r, o.now ? 60 : 700));
   }
   progress(k, text) { this.k = k = k ? max(this.k, clamp(k)) : 0; this.bar.firstChild.style.transform = `scaleX(${k})`; this.bar.classList.toggle('run', k > 0); if (text !== undefined) this.note.textContent = text; }
-  // Whoever still has something to put right behind it sets `hold` and calls hide() when that is done
-  hide() {
-    if (!this.on || this.hold) return; this.on = false; this.el.classList.remove('now'); this.el.classList.add('out'); this.el.classList.remove('on');
+  // The light at the end grows until it lies over the mouth one comes out of, and the whole tunnel turns along with it. What counts is where that mouth will be when this picture fades
+  aim(g, v) {
+    const { camera: c } = this.G.P, p = c.position.clone().set(g.x - g.tx * v * LATE, g.y, g.z - g.tz * v * LATE).applyMatrix4(c.matrixWorldInverse), k = c.projectionMatrix.elements[5] * innerHeight / -2 / p.z /* pixels to a metre there */, [ex, ey, w] = this.stand, S = this.sky.style;
+    const x = (p.x + ex) * k, y = innerHeight * .04 - (p.y + ey) * k, on = p.z < -4 && abs(x) < innerWidth * .15 && abs(y) < innerHeight * .2; // otherwise somebody looks elsewhere
+    S.setProperty('--dx', on ? x + 'px' : '0px'); S.setProperty('--dy', on ? y + 'px' : '0px'); S.setProperty('--z', on ? k * 36 / .46 / max(innerWidth, innerHeight) / 1.3 * (g.h + .7) / w : 0);
+  }
+  // Whoever still has something to put right behind it sets `hold` and calls hide() when that is done. g: the mouth of the tunnel one comes out of, v: how fast somebody comes towards it
+  hide(g, v = 0) {
+    if (!this.on || this.hold) return; if (g && this.stand) this.aim(g, v); this.on = false; this.el.classList.remove('now'); this.el.classList.add('out'); this.el.classList.remove('on');
     this.gone = setTimeout(() => { this.sky.replaceChildren(); this.el.classList.remove('out'); }, OPEN + 250);
   }
 }

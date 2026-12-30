@@ -110,7 +110,7 @@ export class Border {
 
   // ---- in the new land. put() sets the hero down, before the light of the place is worked out. arrive() is called when it runs, before anybody sees it
   put(how) {
-    const { G } = this; how.put = this.going = true; if (how.seen) G.wheel.seen = how.seen; // nobody is told again how to drive what they have been driving
+    const { G } = this; how.put = this.going = true; this.door = []; if (how.seen) G.wheel.seen = how.seen; // nobody is told again how to drive what they have been driving
     if (how.way) { const { at: a, from: b } = PLACE[here.id], [x, z, y] = how.way; G.way = { x: x - a[0] + b[0], z: z - a[1] + b[1], y }; } // where it lies on the chart
     const m = how.mast && G.world.masts.find(m => m.D === how.mast); if (m) how.spot = [...m.at, this.look(m.at)];
     if (how.spot) G.place(how.spot.slice(0, 3), how.spot[3]); else if (!how.at) G.place(here.start, here.yaw); else { const g = here.gates?.find(g => g.way === how.mouth); g ? this.emerge(how, g) : this.set(how); this.k = how.mouth ? 0 : 1; }
@@ -122,7 +122,7 @@ export class Border {
     for (let n = 0; n < (done ? 2 : 4) || !done && P.rush && performance.now() - t0 < 2500; n++) await pause(90);
     if (how.at && this.k) { await Promise.race([this.bank.ready(), pause(3000)]); this.bank.k = 1; } // out of the same clouds
     G.scale = was; S.v.copy(v); if (!w) S.p.copy(at); P.hid = false; cam.fresh = true; P.flags.cut = 1; await pause(60);
-    veil.hide(); this.going = false; this.at = null; this.vx = v.x; this.vz = v.z;
+    veil.hide(...this.door); this.going = false; this.at = null; this.vx = v.x; this.vz = v.z;
   }
   // which way to look at a place: where the view is wide, and rather towards the city
   look([x, y, z]) {
@@ -172,9 +172,9 @@ export class Border {
     else this.board(how, x, y, z, yaw, sp, ground);
     cam.yaw = yaw + clamp(how.turn ?? 0, -1.2, 1.2); cam.pitch = how.pitch ?? -.12; cam.fresh = true; G.safe = ground; S.f.set(hx, 0, hz); S.prev.copy(S.p);
   }
-  // out of a tunnel: on the right-hand side of its road, thirty metres before the daylight. A train is the one that runs on that line
+  // out of a tunnel: on the right-hand side of its road, some way before the daylight, so that one sees it come. A train is the one that runs on that line
   emerge(how, g) {
-    const { G } = this, { S, cam, wheel, rails } = G, R = how.ride, sp = hypot(how.v[0], how.v[2]), D = 30, W = here.ways, off = g.h * .5, yaw = atan2(g.tx, g.tz);
+    const { G } = this, { S, cam, wheel, rails } = G, R = how.ride, sp = min(34, hypot(how.v[0], how.v[2])), D = R ? 30 + .7 * sp : 28 /* two metres further in the way back begins, see update() */, W = here.ways, off = g.h * .5, yaw = atan2(g.tx, g.tz);
     const o = g.l ? W.pose(g.l, g.s - g.d * D, 1.4, g.d * off, g.d, {}) : { x: g.x - g.tx * D - g.tz * off, y: g.y, z: g.z - g.tz * D + g.tx * off, yaw }, go = (o, v) => S.v.set(sin(o.yaw) * v, 0, cos(o.yaw) * v);
     G.place([o.x, o.y, o.z], o.yaw); const t = R?.kind === 'train' && rails.trains.filter(t => t.l === g.l).sort((a, b) => abs(a.s - g.s) - abs(b.s - g.s))[0];
     if (t) {
@@ -182,9 +182,9 @@ export class Border {
       if (R.roof >= 0) { const c = t.cars[min(R.roof, t.cars.length - 1)]; t.s += g.d * ((g.x - c.x) * g.tx + (g.z - c.z) * g.tz - 8); rails.pull(t); S.reset(c.x, c.y + c.shape[0][4] + .02, c.z); S.set('ground'); go({ yaw }, t.v); }
       else { const h = wheel.head(t); S.reset(h.x, h.y + 1, h.z); wheel.enter(['train', h]); wheel.v.f = t.v; wheel.v.far = true; }
     } else if (R?.kind === 'car') {
-      const it = wheel.park({ type: R.type, x: o.x, y: o.y + .02, z: o.z, yaw: o.yaw, tint: R.tint }); S.reset(o.x, o.y, o.z); wheel.enter(['car', it]); const v = wheel.v, s = min(sp, 34); v.vx = sin(o.yaw) * s; v.vz = cos(o.yaw) * s; v.f = s; go(o, s);
+      const it = wheel.park({ type: R.type, x: o.x, y: o.y + .02, z: o.z, yaw: o.yaw, tint: R.tint }); S.reset(o.x, o.y, o.z); wheel.enter(['car', it]); const v = wheel.v; v.vx = sin(o.yaw) * sp; v.vz = cos(o.yaw) * sp; v.f = sp; go(o, sp);
     } else { S.reset(o.x, o.y, o.z); S.set('ground'); go(o, min(sp, 30)); }
-    cam.yaw = o.yaw + clamp(how.turn ?? 0, -1.2, 1.2); cam.pitch = how.pitch ?? -.12; cam.fresh = true; S.f.set(sin(o.yaw), 0, cos(o.yaw)); S.prev.copy(S.p);
+    cam.yaw = o.yaw + clamp(how.turn ?? 0, -1.2, 1.2); cam.pitch = how.pitch ?? -.12; cam.fresh = true; S.f.set(sin(o.yaw), 0, cos(o.yaw)); S.prev.copy(S.p); this.door = [g, t ? t.v : sp];
   }
   // the same vehicle, at the same speed
   board(how, x, y, z, yaw, sp, ground) {
