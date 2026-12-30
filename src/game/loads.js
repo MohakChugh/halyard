@@ -49,4 +49,5 @@ export class Loads {
   // what lies around is in the way of the hero, and of the traffic
   boxes(x, z, r, out) { for (const L of this.list) if (L.on === 'rest' && !L.thin && !L.film && abs(L.p.x - x) < r + L.r && abs(L.p.z - z) < r + L.r) { const t = this.tall(L), flat = abs(Y.y) > .7, l = L.half[2], n = ceil(l / 5), u = t - l * abs(Z.y) * (1 - 1 / n); /* a long thing that lies aslant is a row of short boxes */ for (let i = 0; i < n; i++) { const s = l * ((2 * i + 1) / n - 1), B = obb(L.p.x + Z.x * s, L.p.z + Z.z * s, atan2(Z.x, Z.z), l / n, flat ? L.half[0] : L.half[1], L.p.y + Z.y * s - u, L.p.y + Z.y * s + u); B.load = L; out.push(B); } } return out; }
   block(l) { for (const L of this.list) if (L.on === 'rest') l.push({ x: L.p.x, z: L.p.z, r: L.r * .8 }); }
+  stands(l) { for (const L of this.list) if (L.on === 'rest') l.push({ x: L.p.x, z: L.p.z, yaw: 0, L: L.r * .8, W: L.r * .8 }); }
 }

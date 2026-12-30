@@ -26,7 +26,7 @@ const masonry = (b, q, foot, ends) => { const M = q ? 18 : 7, top = -1.45, stone
 
 // six metres of what one sees from the towpath: flagstones, kerb, coping, railing, brackets under the cornice, ferns in the joints
 const bit = kind => (b, q) => { if (!q) { iron(b); for (const y of [1.55, 1.1]) b.box(-3, y - .025, -3.53, 3, y + .025, -3.48, 'lr'); return; } const S = rng(50 + kind);
-  for (let r = 0; r < 2; r++) { let x = -3; while (x < 2.99) { const w = min(3 - x, 1.05 + S() * .75), z0 = r ? -1.92 : -3.3, z1 = r ? -.62 : -1.94, t = .3 + (S() - .5) * .014; slab(b, [0xa59f92, 0x9a958a, 0xb0a99b, 0x928d83][S() * 4 | 0], { seed: x + r, wear: .9, moss: .25 }); b.box(x + .012, .1, z0 + .012, x + w - .012, t, z1 - .012, 'b'); x += w; } }
+  for (let r = 0; r < 2; r++) { let x = -3; while (x < 2.99) { const w = min(3 - x, 1.05 + S() * .75), z0 = r ? -1.92 : -3.3, z1 = r ? -.62 : -1.94, t = .3 + (S() - .5) * .014; slab(b, [0xa59f92, 0x9a958a, 0xb0a99b, 0x928d83][S() * 4 | 0], { seed: x + r, wear: .9, moss: .08 }); b.box(x + .012, .1, z0 + .012, x + w - .012, t, z1 - .012, 'b'); x += w; } }
   for (let i = 0; i < 5; i++) { const x = -3 + i * 1.2; slab(b, [0xb4ad9e, 0xa8a193, 0xaea698][i % 3], { seed: i, wear: 1 }); b.box(x + .01, -.2, -.6, x + 1.19, .335 + S() * .012, -.28, 'b'); b.box(x + .01, .18, 3.26, x + 1.19, .335 + S() * .01, W + .07); b.box(x + .01, .4, -W - .07, x + 1.19, .585 + S() * .01, -3.28); }
   // grooves the ropes have worn, water that stands in a hollow
   for (const [x, z, r] of kind ? [[-1.4, -1.5, .42]] : []) puddle(b, x, z, r, .305, kind + x);

@@ -8,6 +8,8 @@ import { Hills } from './hanlu_moon.js';
 import { Lake } from './hanlu_lake.js';
 import { Springs } from './hanlu_springs.js';
 import { Rolling } from './hanlu_landing.js';
+import { Hush } from './hanlu_hush.js';
+import { Garden } from './hanlu_garden.js';
 const WHITE = packRGB(lin('#ffffff')), CELL = 80;
 
 export class Alive {
@@ -15,7 +17,7 @@ export class Alive {
     Object.assign(this, { G, k: G.country.more, t: 0, paths: {}, acts: {}, calls: {}, hard: [] });
     this.calm(); const { rails } = G, old = rails.boxes; // what moves and carries somebody is asked for together with the boats and trains
     rails.boxes = (x, z, r, out) => { old.call(rails, x, z, r, out); for (const o of this.hard) if (hypot(o.x - x, o.z - z) < r + o.r) out.push(o); return out; };
-    this.parts = [Turtle, Kites, Ferries, Hills, Lake, Springs, Rolling, Bells, Steam].map(P => new P(G, this));
+    this.parts = [Turtle, Kites, Ferries, Hills, Lake, Springs, Rolling, Hush, Garden, Bells, Steam].map(P => new P(G, this));
   }
   // the boats of the bay keep out of the new places; whoever has started in one of them starts further out
   calm() {
@@ -77,9 +79,10 @@ class Ferries {
 }
 
 // ---- bells and gongs: k.bell() has put up the frame, here they swing after a press. [id of the thing to do, prefab, x, y, z, yaw]
+const SWING = { gongDisc: [2.6, 1], hcBell: [2.1, .05], hcLog: [2.1, .24] }; /* how fast, how far: a bell of two tons hardly moves, the log that strikes it does */
 class Bells {
   constructor(G, A) { this.G = G; this.d = {}; this.l = A.k.bells.map(([id, n, x, y, z, yaw]) => ({ id, n, q: [x, y, z, yaw], was: 0 })); for (const o of this.l) this.d[o.n] ??= G.props.dynamic(o.n, null, this.l.filter(e => e.n === o.n).length); }
-  update(dt, t, c) { const { G, d } = this; for (const o of this.l) { if (hypot(c.x - o.q[0], c.z - o.q[2]) > 420) continue; const a = G.doings?.sway(o.id, o.n === 'gongDisc' ? 2.6 : 3.4) ?? 0; d[o.n].push(o.q, o.q, WHITE, .5, false, 1, a, 0); } for (const n in d) d[n].flush(); }
+  update(dt, t, c) { const { G, d } = this; for (const o of this.l) { if (hypot(c.x - o.q[0], c.z - o.q[2]) > 420) continue; const [w, m] = SWING[o.n] ?? [3.4, 1], a = (G.doings?.sway(o.id, w) ?? 0) * m; d[o.n].push(o.q, o.q, WHITE, .5, false, 1, a, 0); } for (const n in d) d[n].flush(); }
 }
 
 // ---- steam over pots, kettles and hot water. Every spot: [x, y, z, how wide, how much]

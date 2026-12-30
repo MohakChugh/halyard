@@ -14,6 +14,7 @@ import { lid, outline, thin, wall } from './valdorne_solid.js';
 import { otter, placed } from './valdorne_animals.js';
 import { bow, drop, mist, sheet } from './valdorne_water.js';
 import { film } from './valdorne_calc.js';
+import { guide } from './valdorne_guide.js';
 const { TAU, bev, beam, boards, clamp, cos, lerp, noise, sin, skin, smooth } = F, { put } = Q;
 const hyp = (x, z) => Math.sqrt(x * x + z * z), C = 9, FLOOR = 6.2, LIP = 12.4;
 // lanterns under the roof of the gallery: they also shine into the water
@@ -167,9 +168,6 @@ function door(b, R) {
   put(b, -5.3, FLOOR, 1.7, .5, () => {
     P.larch(b, 0x8a7458); beam(b, [0, -.1, 0], [0, 1.5, 0], .07, .07, .01);
     P.painted(b, 0x2f5a6e); bev(b, -.32, .98, .035, .32, 1.5, .065, .008);
-    b.s(0xf6efdc, .7);
-    const n = 10, o = b.v([0, 1.2, .068], [0, 0, 1]); for (let i = 0; i <= n; i++) { const a = i / n * Math.PI; b.v([cos(a) * .19, 1.2 + sin(a) * .19, .068], [0, 0, 1]); if (i) b.I.push(o, o + i, o + i + 1); }
-    b.box(-.01, 1.05, .066, .01, 1.2, .07, 'k'); b.box(.01, 1.05, .066, .06, 1.07, .07, 'k');
   });
 }
 // a deck of boards out in the spray, with a box to start from; over it the frame the wire comes out of
@@ -294,6 +292,7 @@ export function build(c) {
   for (const x of [5.4, 12.6]) { s.box(x, 3.4, 2.7, .4, FLOOR, FLOOR + .46); s.box(x, 3.12, 2.5, .1, FLOOR + .4, FLOOR + .92); } s.box(9.1, -5.6, 1.9, .8, FLOOR, FLOOR + .76); s.disc(-4.6, 1.5, .32, FLOOR, FLOOR + .8, 8);
   s.ramp(STAIR[0][0], STAIR[0][2], STAIR[0][1], STAIR[1][0], STAIR[1][2], STAIR[1][1], 2.3, 2); s.disc(CREST[0], CREST[2], 3.35, 8, CREST[1], 12); s.box(CREST[0] + .2, CREST[2] + 1.3, 2.2, .42, CREST[1], CREST[1] + .46, TAU / 8);
   s.curve(CREST[0], CREST[2], 3.05, 3.55, -5.3, -1.2, CREST[1] - 2, CREST[1] + .7, 9);
+  s.sign('umbrellas', -5.3 + .069 * F.sin(.5), FLOOR + 1.24, 1.7 + .069 * F.cos(.5), .5, .6, { room: .6 }); guide(s, CREST[0] - 2.1, CREST[1], CREST[2] - .5, 2.3, [['Hut', 'summit'], ['Hall', 'ice'], ['Basins', 'basins']], { seed: 61 });
   LIGHTS.forEach(([x, h, z]) => s.lamp(x, h - .3, z, .8, 12)); s.lamp(CREST[0] + 1.85, CREST[1] + 2.1, CREST[2] - 1.9, .9, 14);
   s.body(9.4, FLOOR, 8.7, .1, 'look'); s.body(12.2, FLOOR + .02, 3.55, 0, 'sitBack', 'sit'); s.body(-2.6, FLOOR, 3.2, 1.2, 'point'); s.body(CREST[0] - .9, CREST[1], CREST[2] - 1.6, .9, 'look');
   const f = new Spot(c, ...AT.raft); f.draw(steps(66, [raft]), b => { P.larch(b, 0xa08a6c); b.box(-4.6, .3, -3.8, 4.6, .62, 3.8); P.dark(b); for (const s of [1, -1]) b.bar([s * 1.5, .6, -3.3], [s * .45, 3.6, -3.5], .16); P.cloth(b, 0xc23a2c); b.box(-1.05, .97, -3.05, 1.05, 2.67, -2.8); }, 8, { split: 130 });
