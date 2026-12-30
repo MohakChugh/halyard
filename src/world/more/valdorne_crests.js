@@ -19,7 +19,7 @@ function arm(b, l = 1.12) {
 // n: its name, f: draws the figure upright in the plane z = 0, about .6 m across; c: its colour from far away
 const crest = (n, f, c = GOLD, far = [.26, .28]) => known('vc' + n, b => { arm(b); set(b, 0, -.39, .7, PI / 2, 0, 0, 1, () => f(b)); }, b => {
   b.s(IRON, .7); b.box(-.03, -.6, -.36, .03, .18, -.3, 'b'); b.box(-.015, -.015, -.33, .015, .015, 1.16); b.bar([0, -.5, -.3], [0, -.02, .3], .022); b.s(c, .4, c === GOLD ? .8 : 0); const [w, h] = far, p = [[0, h], [-.8 * w, .5 * h], [-w, -.1 * h], [-.45 * w, -h], [.45 * w, -h], [w, -.1 * h], [.8 * w, .5 * h]].map(([z, y]) => [0, y - .39, z + .7]);
-  for (let i = 1; i < 6; i++) b.tri(p[0], p[i], p[i + 1]); }, 52, 210);
+  for (let i = 1; i < 6; i++) b.tri(p[0], p[i], p[i + 1]); }, 210, 0);
 // two rods from the rings of the arm down to the figure: they end at height y, x to the left and right of its middle, each with an eye at the end
 const ears = (b, y = .3, x = .18) => { P.iron(b, IRON); for (const s of [1, -1]) { b.cyl([s * x, y, 0], [s * .18, .325, 0], .0065, .0065, 5, 0); hoop(b, s * x, y, 0, .015, .005, 8, 4, 0); } };
 

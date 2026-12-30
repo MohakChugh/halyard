@@ -4,20 +4,25 @@ import { ShapeUtils, Vector2 } from 'three';
 import { rng } from '../../core/util.js';
 import { PREFABS as D } from '../prefabs.js';
 import { LOD, RANGE } from '../props.js';
+import { coarse } from './valdorne_coarse.js';
 import * as F from './valdorne_fine.js';
 import * as P from './valdorne_pens.js';
 import * as Q from './valdorne_parts.js';
-import { letters, width } from './letters.js';
+import { letters as words, width } from './letters.js';
 import { ball, disc, hoop, loft, ring, tube, turned } from './valdorne_shapes.js';
 import { cat, cow, goat, hen, marmot, bear, placed } from './valdorne_animals.js';
 const { sin, cos, TAU, lerp, vary, bev, beam, skin, hypot } = F, { put } = Q, { PI, max, min, abs, floor } = Math;
 
-// name, what it looks like, boxes for the distance [x0, y0, z0, x1, y1, z1, colour], from how many metres on, how far
-export function known(name, fn, boxes, from = 46, range = 240) {
-  D[name] = fn; RANGE[name] = range;
+// name, what it looks like, boxes for the distance [x0, y0, z0, x1, y1, z1, colour], how far it is drawn, and mid: how coarse it may be at twenty metres (0: it has so few triangles that it stays as it is).
+// Up to forty metres every single one is looked at before it goes to the graphics chip, farther out whole blocks of the town: so the fine ones end there
+export function known(name, fn, boxes, range = 240, mid = .05) {
+  D[name] = fn; RANGE[name] = range; if (mid) D[name + 'Mid'] = coarse(fn, mid);
   D[name + 'Far'] = typeof boxes === 'function' ? boxes : b => { for (const [x0, y0, z0, x1, y1, z1, c] of boxes) { b.s(c, .85); b.box(x0, y0, z0, x1, y1, z1, 'b'); } };
-  LOD[name] = [[name, from], [name + 'Far', range]];
+  LOD[name] = mid ? [[name, 17], [name + 'Mid', 38], [name + 'Far', range]] : [[name, 38], [name + 'Far', range]]; if (mid) LOD[name].small = [[name + 'Mid', 30], [name + 'Far', range]];
 }
+
+// writing stays whole even in the version for twenty metres (coarse leaves these corners alone)
+export const letters = (b, ...a) => { const i = b.n; words(b, ...a); (b.whole ??= []).push([i, b.n]); };
 
 // ---- flat pieces
 // a point of an outline moved inwards by e
@@ -314,8 +319,23 @@ known('vgCafe', b => {
 // ---- a hotel: a brass cart with trunks, a box tree in a tub
 const trunk = (b, x, y, z, w, h, d, turn, c, R) => put(b, x, y, z, turn, () => { P.leather(b, vary(c, R, .1)); bev(b, -w / 2, 0, -d / 2, w / 2, h, d / 2, .014); P.leather(b, 0x4a2c1a); for (const s of [1, -1]) { const q = s * w * .3; bev(b, q - .016, -.002, -d / 2 - .003, q + .016, h + .003, d / 2 + .003, .002); } P.brass(b); for (const s of [1, -1]) for (const e of [1, -1]) for (const y1 of [.012, h - .012]) ball(b, [s * (w / 2 - .012), y1, e * (d / 2 - .012)], .018, 6, 4); bev(b, -.03, h * .55, d / 2, .03, h * .75, d / 2 + .008, .002); P.leather(b, 0x4a2c1a); hoop(b, 0, h, 0, .055, .009, 10, 5, 0, 0, PI);
   for (let i = 0; i < 3; i++) { b.s([0xd8b04a, 0x3a7a9a, 0xb8453a, 0xf0e8d8][R() * 4 | 0], .8); const X = (R() - .5) * w * .5, Y1 = h * (.2 + R() * .3); b.quad([X - .035, Y1, d / 2 + .0015], [X + .035, Y1 + .008, d / 2 + .0015], [X + .032, Y1 + .055, d / 2 + .0015], [X - .038, Y1 + .047, d / 2 + .0015]); } });
+const unit = v => { const l = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+// the clipped crown of a box tree: dark inside, and around it leaf beside leaf, each as long as a finger nail. From twenty metres it is a round green thing
+const crown = (b, y, r, R) => {
+  P.moss(b, b.coarse ? 0x86a850 : 0x4e6a30, { size: .5 });
+  const f = b.coarse ? 1 : .93, bump = (x, e, z) => r * f * (1 + .05 * F.noise(x * 3 + 7, e * 4 + 5, z * 3 + 3));
+  skin(b, 20, 12, (u, v) => { const a = -u * TAU, e = (v - .5) * PI, q = bump(cos(a), sin(e), sin(a)); return [cos(a) * cos(e) * q, y + sin(e) * q, sin(a) * cos(e) * q]; });
+  if (b.coarse) return;
+  for (let i = 0, n = Math.round(26000 * r * r); i < n; i++) {
+    const v = 1 - (i + .5) / n * 2, q = Math.sqrt(1 - v * v), a = i * 2.39996, d = [cos(a) * q, v, sin(a) * q], young = R() < .22, j = young ? .5 : .95, N = unit(d.map(k => k + (R() - .5) * j)), m = bump(d[0], v, d[2]) / f * (.955 + R() * .07);
+    const c = Math.abs(N[1]) < .8 ? unit([N[2], 0, -N[0]]) : unit([0, -N[2], N[1]]), g = [N[1] * c[2] - N[2] * c[1], N[2] * c[0] - N[0] * c[2], N[0] * c[1] - N[1] * c[0]], h = R() * TAU, ch = cos(h), sh = sin(h);
+    const s = c.map((k, i) => k * ch + g[i] * sh), t = c.map((k, i) => g[i] * ch - k * sh), l = .013 + R() * .006, w = l * .62;
+    b.s(vary(young ? 0x9cba56 : 0x64883a, R, .2), .42); const o = b.n, at = (g, h, k) => b.v([d[0] * m + s[0] * g + t[0] * h + d[0] * k, y + d[1] * m + s[1] * g + t[1] * h + d[1] * k, d[2] * m + s[2] * g + t[2] * h + d[2] * k], unit([N[0] + s[0] * g * 20, N[1] + s[1] * g * 20 + .15, N[2] + s[2] * g * 20]));
+    at(-l, 0, 0); at(-.001, -w, .003); at(l, 0, -.002); at(-.001, w, .003); b.I.push(o, o + 1, o + 2, o, o + 2, o + 3);
+  }
+};
 export const boxtree = (b, x, z, R, { h = 1.25, balls = 1, tub = 0x8a6440 } = {}) => put(b, x, 0, z, R() * 3, () => { for (let i = 0; i < 12; i++) { P.larch(b, vary(tub, R, .13)); const a = i / 12 * TAU, e = (i + 1) / 12 * TAU; skin(b, 1, 1, (u, v) => { const t = lerp(e, a, u), q = lerp(.19, .23, v); return [cos(t) * q, .02 + v * .38, sin(t) * q]; }); } P.iron(b); for (const [r, y] of [[.2, .08], [.225, .33]]) turned(b, [[r + .002, y - .016], [r + .006, y - .012], [r + .006, y + .012], [r + .002, y + .016]], 24); P.soil(b, 0x8a7a68); disc(b, 0, .36, 0, .22, 14); P.barked(b, 0x8a765c); b.cyl([0, .34, 0], [.01, h - .1, 0], .024, .018, 8, 0);
-  for (let k = 0; k < balls; k++) { const y = h - k * .42 + .06, r = .24 + k * .05; P.moss(b, 0x7a9a4e, { size: .6 }); skin(b, 20, 12, (u, v) => { const a = -u * TAU, e = (v - .5) * PI, q = r * (1 + .05 * F.noise(cos(a) * 3 + 7, sin(e) * 4 + 5, sin(a) * 3 + 3) + .02 * sin(a * 11 + e * 9)); return [cos(a) * cos(e) * q, y + sin(e) * q, sin(a) * cos(e) * q]; }); Q.leaves(b, Array.from({ length: 70 }, (_, i) => { const a = i * 2.4, v = 1 - (i + .5) / 35, q = Math.sqrt(1 - v * v); return [cos(a) * q * r * 1.03, y + v * r * 1.03, sin(a) * q * r * 1.03]; }), R, { size: .09, light: .9 }); } });
+  for (let k = 0; k < balls; k++) crown(b, h - k * .42 + .06, .24 + k * .05, R); });
 known('vgTrunks', b => {
   const R = rng(31); put(b, .1, 0, .46, .05, () => { P.brass(b); for (const s of [1, -1]) tube(b, F.curve([[s * .56, .2, -.27], [s * .56, 1.3, -.27], [s * .5, 1.55, -.18], [s * .42, 1.62, 0], [s * .5, 1.55, .18], [s * .56, 1.3, .27], [s * .56, .2, .27]], 4), .016, 8); b.cyl([-.42, 1.62, 0], [.42, 1.62, 0], .016, .016, 8); b.cyl([-.58, .2, -.27], [.58, .2, -.27], .018, .018, 8); b.cyl([-.58, .2, .27], [.58, .2, .27], .018, .018, 8); for (const s of [1, -1]) b.cyl([s * .56, .2, -.27], [s * .56, .2, .27], .018, .018, 8); P.wool(b, 0x7a1e2a); bev(b, -.56, .19, -.26, .56, .225, .26, .006);
     for (const s of [1, -1]) for (const z of [.2, -.2]) { b.s(0x1c1c1e, .7); b.cyl([s * .5 - .016, .08, z], [s * .5 + .016, .08, z], .08, .08, 14); P.brass(b); b.cyl([s * .5 - .02, .08, z], [s * .5 + .02, .08, z], .03, .03, 9); } trunk(b, -.16, .226, 0, .68, .3, .42, 0, 0x7a4a28, R); trunk(b, .36, .226, .02, .3, .4, .4, 0, 0x3a4a3a, R); trunk(b, -.18, .53, .01, .54, .2, .36, .08, 0xa87a4a, R); b.s(0xd8ccb8, .7); turned(b, [[.15, .74], [.155, .745], [.155, .86], [.165, .862], [.165, .9], [.001, .905]], 20, -.2, 0); b.s(0xb8453a, .7); turned(b, [[.157, .79], [.157, .81]], 20, -.2, 0); P.leather(b, 0x7a4a28); b.cyl([.36, .69, -.14], [.36, .69, .16], .062, .062, 12); });
