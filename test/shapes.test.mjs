@@ -22,6 +22,14 @@ test('the stone whale of Carillon is solid wherever it is drawn as rock, and its
   for (let x = -14.5; x < 18; x++) for (let z = -40.5; z < 19; z++) for (let y = .6; y < 19; y++) if (rock(x, y, z) < -.7) { all++; if (!solid(x, y, z)) hollow++; }
   assert.ok(all > 2000 && hollow < all * .01, `${hollow} of ${all} cubic metres of rock let people in`); for (let z = 20; z > HOLE[1]; z -= .5) assert.ok(!solid(3, 1.2, z), `the way in is shut ${z} m from the middle`); });
 
+test('the water tank on a roof is solid where it is drawn and nowhere else: in the lands an invisible block hung over it, and masts stood on that', async () => {
+  const { City } = await import('../src/world/city.js'), { LandCity } = await import('../src/world/lands/landcity.js');
+  for (const id of [undefined, 'hanlu', 'carillon', 'valdorne', 'ravipura']) {
+    const c = Object.assign(Object.create((id ? LandCity : City).prototype), { id, props: new Map(), prisms: [], perch: [], R: () => .5 }); c.tank(0, 10, 0, 1, 0, 0); assert.equal(c.props.size + c.prisms.length + c.perch.length, 3);
+    const [[name, at]] = c.props, { P } = buildPrefab(name), [{ poly, y0, y1 }] = c.prisms, [[, tip, , up]] = c.perch; let top = 0, r = 0; for (let i = 0; i < P.length; i += 3) { top = Math.max(top, 10 + P[i + 1] * at[4]); r = Math.max(r, Math.hypot(P[i], P[i + 2]) * at[4]); }
+    assert.ok(y0 >= 10 && y1 < top + .05 && y1 > top - 2 && poly.every(([x, z]) => Math.hypot(x, z) < r + .05), `${id ?? 'meridian'}: ${name} is drawn up to ${top.toFixed(1)} m, solid from ${y0} to ${y1}`); assert.ok(up ? Math.abs(tip - up - 10) < .01 : Math.abs(tip - top) < .5, `${id ?? 'meridian'}: whoever sits on it sits at ${tip}`);
+  }
+});
 test('nobody walks through the house of the keeper in the Yard of Hours', async () => {
   const { build } = await import('../src/world/more/ravipura_hours.js'), P = [], homes = [];
   build({ plots: [], spots: [], prop(n, ...at) { if (n.startsWith('home')) homes.push(at); }, C: { perch: [], prism(poly, y0, y1) { const p = { poly, y0, y1 }; P.push(p); return p; } } }); assert.equal(homes.length, 1);
