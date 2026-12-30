@@ -1,6 +1,6 @@
 // The Stone Herd: seven elephants of white stone, nine metres high, walk one behind the other along a ridge in the north. The last but one is hollow: its trunk is a stair, and somebody lives in it.
 // The eighth never came out of its stone, see ravipura_quarry.js. An elephant is measured from the ground between its feet, it looks along +z
-import { M, TAU, room, glow, brass, wood, skin, tube, ball, turn, rope, carpet, script, known, raise } from './ravipura_kit.js'; import { SITE, ROW, pace as by } from './ravipura_spots.js';
+import { M, TAU, room, glow, brass, wood, skin, tube, ball, turn, rope, carpet, script, known, raise, lane } from './ravipura_kit.js'; import { SITE, ROW, pace as by } from './ravipura_spots.js';
 import { sin, cos, atan2 } from '../../core/exact.js';
 const { abs, max, min, PI, sqrt } = Math;
 const pale = (b, seed = 0, o) => b.scan('marble', 0xece4d4, { wear: .55, moss: .25, rough: .86, seed, ...o }), old = (b, seed = 0, o) => b.scan('marble', 0xd9ccb4, { wear: .85, moss: .5, rough: .92, seed, ...o });
@@ -147,6 +147,8 @@ const slab = known('rvHerdStone', b => { b.solid(-1.5, -.4, -.3, 1.5, 1.2, .3); 
 // ---- where they walk: along the crest, from the north down to the south-east, the calf close behind its mother (ROW in ravipura_spots.js)
 const [X, Y, Z] = SITE.herd, S = 1.25;
 export function build(c) {
+  // the path the goats have made: from the Hill Road up the slope in bends, to the stone with the writing
+  lane(c, [[1973, -4685], [1992, -4730], [2010, -4778], [2042, -4826], [2064, -4868], [2085, -4909], [2073, -4937], [2046, -4984], [2057, -4993], [2093, -5009], [2105, -5017], [2109, -5025], [2097, -5027], [2073, -5041], [2085, -5049], [2097, -5081], [2097, -5093], [2089, -5117], [2073, -5139], [2069, -5129], [2061, -5117], [2052, -5114], [2042, -5118]], 1.5, 0);
   for (const [d, k, s] of ROW) { const [x, y, z, a] = by(d, s); raise(c, 'rvEleph' + k, k === 'Home' ? house : KIND[k], x, y, z, a, { s }); c.plots.push([x, z, 9, 1]); }
   raise(c, 'rvHerdStone', slab, X + 46.2, c.land.h(X + 46.2, Z + 93.6), Z + 93.6, .46); c.plots.push([X + 57, Z + 100, 13, 1]);
   const at = (n, d, x, z, a = 0, o) => { const q = by(d, 1, x, 0, z); c.prop(n, q[0], c.land.h(q[0], q[2]), q[2], q[3] + a, { v: (d * .37 + x * .11) % 1, ...o }); }, who = (d, x, z, a, clip, m = 'stand', y = 0) => { const q = by(d, 1, x, y, z); c.spots.push([q[0], q[1], q[2], q[3] + a, clip, m]); };
