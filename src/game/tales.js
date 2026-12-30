@@ -10,7 +10,7 @@ export const VOICE = {
   meridian: { radio: 'Dot', gang: 'Magpies', loot: ['cell', 'cells'] },
   hanlu: { radio: 'Auntie Bo', gang: 'Skein', loot: ['powerpack', 'packs'], call: {
     ledge: ['A painter\'s cradle has slipped off a roof at %. One rope left. Please do not admire the view.', 'Somebody at % is hanging from a cradle by half a knot. Who ties a knot like that?'],
-    blaze: ['Fire on a roof at %. A stove and a washing line, if I know roofs. There are people up there.', 'Smoke over %. Two people on the roof, and the stairs are burning.'],
+    blaze: ['Fire on a roof at %. A stove and a washing line, if I know roofs. There are people up there.', 'Smoke over %. Two people on the roof, and the stairs are no use.'],
     roof: ['Skein is cutting a relay off a roof at %. Three villages hang on that relay.', 'There are crews on a roof near %. Nobody up there has a permit, I asked.'],
     street: ['Skein crews are leaning on the night stalls at %. They call it a coverage fee.', 'Somebody is getting shoved around at %. Grey jackets. You know whose.'],
     car: ['A Skein van just took a shop\'s radio mast, with the radio still talking. Near %.', 'Grey van leaving % in a hurry. I hear our own beacon in the back of it.'] } },
@@ -19,16 +19,16 @@ export const VOICE = {
     blaze: ['Chimney fire by %, and it\'s got into the roof. There\'s folk up there.', 'Roof\'s alight near %. The engine\'s stuck behind the coal carts.'],
     roof: ['There\'s Lanterns on the slates by %. They\'re not up there for the view.', 'Hooks and lamps on a roof near %. I\'d go round. You won\'t.'],
     street: ['The Vestry\'s got somebody cornered by %. Out after hours, they say. It\'s not even late.', 'Lanterns at %, asking for papers. Nobody here has papers.'],
-    car: ['Black van away from %, no lamps lit. Somebody was knocking from the inside.', 'The Vestry\'s taken a van from the coal yard near %. It isn\'t coal they\'re carrying.'] } },
+    car: ['Black van away from %, no lamps lit. Something was ringing on the inside.', 'The Vestry\'s taken a van from the coal yard near %. It isn\'t coal they\'re carrying.'] } },
   valdorne: { radio: 'Emil', gang: 'The Grey Guard', loot: ['starlens', 'lenses'], call: {
     ledge: ['The roofers at % have lost a rope. One of them is still on the cradle.', 'There is somebody outside a window at %, and no floor under them.'],
     blaze: ['Fire on the roofs by %. Two people waved at my train. They were not greeting me.', 'A stove has set a roof alight near %. The ladders here are all for apple trees.'],
-    roof: ['Grey coats on a roof by %. They are setting up a rifle, and there is a market below.', 'The Guard is up on the tiles near %. They have a list with them.'],
+    roof: ['Grey coats on a roof by %. They have a dazzler with them, and there is a market below.', 'The Guard is up on the tiles near %. They have a list with them.'],
     street: ['The Guard has closed the street at %. There are people still inside it.', 'Grey coats by %, breaking a clock out of a shop. An old one.'],
-    car: ['A Guard car is leaving % with somebody\'s whole cellar in it. Bottles, lenses, the cat.', 'Grey car, no plates, away from %. The baker is chasing it with a tray.'] } },
+    car: ['A Guard car is leaving % with somebody\'s whole cellar in it. Apples, lenses, the cat.', 'Grey car, no plates, away from %. The baker is chasing it with a tray.'] } },
   ravipura: { radio: 'Meher', gang: 'The Ashmen', loot: ['suncell', 'sun cells'], call: {
     ledge: ['A whitewasher\'s cradle broke at %. They are holding the rope and singing. Badly. Hurry.', 'Somebody is hanging off a wall at %. The whole street is holding up a bedsheet. It is a small bedsheet.'],
-    blaze: ['A transformer burst on a roof at %. Two people are cut off up there.', 'Fire on a roof by %. The kites went first. Now it wants the people.'],
+    blaze: ['A transformer burst on a roof at %. Two people are cut off up there.', 'Fire on a roof by %. The kites flew off. Two people would like to.'],
     roof: ['Ashmen on a roof near %. They are stealing the panels off a school.', 'I can see smoke on a roof by %. That is no cooking fire.'],
     street: ['Ashmen at %. They want the bazaar to pay for its own shade.', 'Trouble by %. Masks and soot. The tea man is throwing cups at them.'],
     car: ['The Ashmen took a battery van from %. Half a street just went dark.', 'A van with no windows is running from %. It is dripping acid on my crossing.'] } } };
