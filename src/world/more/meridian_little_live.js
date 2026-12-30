@@ -7,13 +7,14 @@ import { KIND } from '../../game/fx.js';
 import { Small } from './small.js';
 import { solid, Over } from './small_solid.js';
 import { Tiny } from './small_life.js';
+import { hoop } from './little_hoop.js';
 import { BRIDGES } from '../landmarks.js';
 import * as L from './little_parts.js';
 const { PI, min, abs } = Math, WHITE = 0xffffff, [ox, , oz] = SMALL.o;
 
 export function littleLive(G, stage, gulls) {
   const by = id => stage.sites.find(s => s.id === id), M = by('little'), K = by('lsky'), D = (n, f, k = 1) => G.props.dynamic(n, f, k); if (!M) return {};
-  const [x0, z0, x1, z1] = POND, small = G.small = new Small(G, { ...SMALL, pond: POND }), hard = solid(G.col, { ...SMALL, box: [ox + x0, oz + z0, ox + x1, oz + z1], over: (x, z, r = 0) => inPond(x - ox, z - oz) < r, top: 21 }), over = new Over(G, hard.over), tiny = small.tiny = new Tiny(G, small, { ...SMALL, over: hard.over, shut: BRIDGES.find(b => b.z > 0) }); G.cam.col = hard.eye;
+  const [x0, z0, x1, z1] = POND, small = G.small = new Small(G, { ...SMALL, pond: POND }), hard = solid(G.col, { ...SMALL, box: [ox + x0, oz + z0, ox + x1, oz + z1], over: (x, z, r = 0) => inPond(x - ox, z - oz) < r, top: 21 }), over = new Over(G, hard.over), tiny = small.tiny = new Tiny(G, small, { ...SMALL, over: hard.over, shut: BRIDGES.find(b => b.z > 0) }), ring = hoop(G, small); G.cam.col = hard.eye;
   const q = [0, 0, 0, 0], p = [0, 0, 0, 0];
 
   // ---- the garden railway: it waits at its only stop, goes round once with whoever sits down on it, and by itself while nobody is near
@@ -44,7 +45,7 @@ export function littleLive(G, stage, gulls) {
   return {
     paths: { gardenline(t) { if (t > dur + .4) return null; trip = -1; rest = 20; s = when(t); ride = .3; const [x, y, z, a] = line(s); return [x, y + .02, z, a]; } },
     on: { gardenline(n) { if (!n) return; const c = { x: home.x, y: home.y + 1, z: home.z }; for (const [k, f] of [[0, 880], [.02, 1109], [.5, 880], [.52, 1109]]) G.later(k, () => G.audio.note('pipe', f, .34, { v: .3, at: c })); } },
-    run: { smallnight() { small.day.turn(); G.audio.note('gong', 196, 2.4, { v: .5, at: K }); } },
-    update(dt) { small.day.update(dt); tiny.update(dt); over.update(dt); },
+    run: { threecities: () => ring.run(), smallnight() { small.day.turn(); G.audio.note('gong', 196, 2.4, { v: .5, at: K }); } },
+    update(dt) { small.day.update(dt); ring.update(dt); tiny.update(dt); over.update(dt); },
   };
 }

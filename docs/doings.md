@@ -24,7 +24,7 @@ export const DOINGS = [
   { id: 'wish', k: 'free', n: 'Wish lanterns', at: [3, 1, 9], what: 'lantern', many: 6 },
   // a telescope. to is what it points at here; names light up when the view rests on them
   { id: 'glass', k: 'look', n: 'Old telescope', at: [0, 60, 0], to: [400, 90, 300], names: [['Cloud Needle', 400, 90, 300], ['The ferry', 150, 2, 260]] },
-  // a seat: at is the ground below it, high its height (.45; the bench of prefabs.js: .62), yaw where one looks. Time passes quickly. wet: true in a bath, pose: 'lie' in a hammock (yaw: where the feet are)
+  // a seat: at is the ground below it, high its height (.45; the bench of prefabs.js: .62), yaw where one looks. Time passes quickly. wet: true in a bath, pose: 'lie' in a hammock (yaw: where the feet are), 'bath' in a tub that is too short, knees up
   { id: 'bench', k: 'sit', n: 'Bench at the pier', at: [7, 1, 7], yaw: 1.6 },
   // anything else: calls run(id, G) of the city's live part. It may return { update(dt) → true when it is over, stop() }
   { id: 'organ', k: 'own', n: 'The steam organ', at: [9, 1, 9], ask: 'Play the organ' } ];

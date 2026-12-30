@@ -134,7 +134,7 @@ const KIND = {
 
   // sits down, and time passes quickly
   sit: { ask: 'Sit down',
-    start(D, o) { const c = D.take(o, o.pose === 'lie' ? 'lie' : 'sit', { d: 5, h: .8, k: 0, p: -.06 }); c.held = D.G.sky.hold; c.run = c.go = 0; c.view = D.roomy(o, o.yaw ?? c.yaw0); },
+    start(D, o) { const c = D.take(o, o.pose ?? 'sit', { d: 5, h: .8, k: 0, p: -.06 }); c.held = D.G.sky.hold; c.run = c.go = 0; c.view = D.roomy(o, o.yaw ?? c.yaw0); },
     move(D, c, dt) {
       const { o } = c, { sky, cam, input: I } = D.G, go = hypot(I.mx, I.my) > .4;
       D.put(c, o.x, o.y + (o.high ?? .45) - .45, o.z, o.yaw ?? c.yaw0, 0, 0, dt); cam.yaw += .045 * smooth(4, 8, cam.idle) * smooth(2.6, 3.6, cam.clip) * dt;

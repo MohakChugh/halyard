@@ -17,7 +17,7 @@ export class Small {
     // all: the small city with everything in it, own: what only the small one has; few: what one still sees of it when it is as large as a table; me: the hero, folk: whoever stands beside them
     this.n = -1; this.all = scene(); this.own = scene(); this.few = scene(); this.me = scene();
     const m = new M4().makeScale(k, k, k).setPosition(new V3(...o)), mm = m.clone().multiply(m), up = m.clone().invert(), step = (m, k, list, o = {}) => ({ m, k, i: m.clone().invert(), list, e: new V3(), ...o });
-    this.city = step(m, k, this.all, { live: true }); this.second = step(mm, k * k, this.few); this.third = step(mm.clone().multiply(m), k ** 3, this.few); this.giant = step(up, 1 / k, this.me); this.big = 0;
+    this.city = step(m, k, this.all, { live: true }); this.second = step(mm, k * k, this.few); this.third = step(mm.clone().multiply(m), k ** 3, this.few); this.giant = step(up, 1 / k, this.me); this.top = up.elements[13]; this.big = 0; // 0: under water, 1: there
     this.ball = new THREE.Sphere(new V3(o[0] + (x0 + x1) / 2, o[1], o[2] + (z0 + z1) / 2), hypot(x1 - x0, z1 - z0) / 2 + 6);
     this.balls = [m, mm].map((m, i) => new THREE.Sphere(this.ball.center.clone().applyMatrix4(m), this.ball.radius * k ** (i + 1)));
     // lists of props for the giant's eye. Whatever they would add to the shadows, the dark spots or the headlights of the real world goes nowhere
@@ -70,8 +70,12 @@ export class Small {
     for (const T of G.props.types) for (const L of T.L) not.add(L.mesh); for (const D of [G.rails.dyn, G.traffic.dyn]) for (const k in D) for (const o of D[k].meshes) not.add(o);
     const L = S.filter(o => !o.userData.stay && !o.userData.one && !not.has(o)), here = o => o.parent === P.scene;
     this.near = [...L, this.water, this.wood]; this.far = [...L.filter(o => !o.geometry.userData.cut), this.water, this.wood, ...this.table]; this.alone = [...L, ...this.own.children];
-    this.me.children = (G.view?.m?.meshes ?? []).filter(here); this.with = [...this.alone, ...this.me.children, ...G.crowd.sets.flatMap(s => s.all.map(l => l.o)).filter(here)];
+    // the largest: the hero, and the board, the hoop and the rim they lie on (meridian_little.js, here)
+    const body = (G.view?.m?.meshes ?? []).filter(here); this.bed = (G.city.plots ?? []).filter(s => s.id === 'lhere' || s.id === 'lgiant').flatMap(s => [s.F, s.B]).filter(Boolean); this.me.children = [...body, ...this.bed];
+    this.with = [...this.alone, ...body, ...G.crowd.sets.flatMap(s => s.all.map(l => l.o)).filter(here)];
   }
+  // the largest one comes up out of the sea, and goes back down
+  rise() { const g = this.giant, y = this.top - (1 - this.big) ** 2 * 56, e = g.m.elements; if (y !== e[13]) { e[13] = y; g.i.copy(g.m).invert(); } }
   // the giant's eye: the camera c in the measure of one of the steps
   see(c, { m, i, e } = this.city) {
     const q = this.cam; e.copy(c.position).applyMatrix4(i); q.projectionMatrix.copy(c.projectionMatrix); q.projectionMatrixInverse.copy(c.projectionMatrixInverse); q.matrixWorldInverse.multiplyMatrices(c.matrixWorldInverse, m); q.matrixWorld.copy(q.matrixWorldInverse).invert(); q.position.copy(e); return q;
@@ -80,7 +84,7 @@ export class Small {
   // called by the pipeline right after the main picture
   draw(r, c) {
     const { G, keep: K, ball, balls: [b2, b3], fr } = this, C = c.position, H = U.uHero.value; fr.setFromProjectionMatrix(this.t.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
-    const L = []; if (this.off) return; if (fr.intersectsSphere(ball)) { L.push(this.city); if (C.distanceTo(b2.center) < 150 && fr.intersectsSphere(b2)) L.push(this.second); if (C.distanceTo(b3.center) < 7 && fr.intersectsSphere(b3)) L.push(this.third); } if (this.big > .01) L.push(this.giant); if (!L.length) return; this.gather();
+    const L = []; if (this.off) return; if (fr.intersectsSphere(ball)) { L.push(this.city); if (C.distanceTo(b2.center) < 150 && fr.intersectsSphere(b2)) L.push(this.second); if (C.distanceTo(b3.center) < 7 && fr.intersectsSphere(b3)) L.push(this.third); } if (this.big > .01) { this.rise(); L.push(this.giant); } if (!L.length) return; this.gather();
     const { value: vp } = U.uVP, { value: pvp } = U.uPrevVP, { value: view } = U.uView, { value: cam } = U.uCam, sh = U.uShM.value, sr = U.uShR.value, wood = G.flora.im.main.uniforms.uF.value;
     K.cam.copy(cam); K.hero.copy(H); K.vp.copy(vp); K.pvp.copy(pvp); K.view.copy(view); sh.forEach((q, i) => { K.sh[i].copy(q); K.r[i].copy(sr[i]); }); K.nz = U.uNite.value.z; K.n = U.uLampN.value; K.f.copy(wood);
     U.uNite.value.z = 0; U.uLampN.value = 0; wood.set(-2, -1, 1e7, 2e7); const plots = G.city.plots ?? [], was = plots.map(s => [s.F, s.B, s.G].map(o => o?.visible));
@@ -90,7 +94,7 @@ export class Small {
       const q = this.see(c, s), { m, k, i: back, e } = s, own = s === this.giant; if (own && this.day.on) this.day.swap(false);
       U.uMini.value = 1 / k; cam.copy(e); H.copy(K.hero); if (!own) H.applyMatrix4(back); vp.multiplyMatrices(K.vp, m); pvp.multiplyMatrices(K.pvp, m); view.multiplyMatrices(K.view, m); sh.forEach((x, j) => { x.multiplyMatrices(K.sh[j], m); sr[j].copy(K.r[j]); sr[j].x /= k; sr[j].w /= k; });
       if (s.live) this.props.update(q); if (!own) { isleLook(G.ground, e, this.P.lod); for (const s of plots) { const d = hypot(s.x - e.x, s.y - e.y, s.z - e.z); if (s.F) s.F.visible = d < s.near; if (s.B) s.B.visible = d < s.mid; if (s.G) s.G.visible = d > s.mid * .85; } }
-      r.render(s.list, q); if (own && this.day.on) this.day.swap(true);
+      if (own) for (const o of this.bed) o.visible = true; r.render(s.list, q); if (own && this.day.on) this.day.swap(true);
     }
     if (this.day.on) this.day.swap(false); plots.forEach((s, i) => [s.F, s.B, s.G].forEach((o, j) => { if (o) o.visible = was[i][j]; })); isleLook(G.ground, C, this.P.lod);
     U.uMini.value = 0; cam.copy(K.cam); H.copy(K.hero); vp.copy(K.vp); pvp.copy(K.pvp); view.copy(K.view); sh.forEach((q, i) => { q.copy(K.sh[i]); sr[i].copy(K.r[i]); }); U.uNite.value.z = K.nz; U.uLampN.value = K.n; wood.copy(K.f);

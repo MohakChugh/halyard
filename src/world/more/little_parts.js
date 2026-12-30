@@ -4,6 +4,7 @@ import { sin, cos, atan2 } from '../../core/exact.js';
 import { TAU, slab, post, beam, surf, turn, tube, hang, ball, mix, write, ladder, boards } from './craft.js';
 import { roof, chimney } from './house.js';
 import { sign } from './meridian_fair.js';
+import { cat } from './valdorne_animals.js';
 import * as pen from './pens.js';
 import { RED, CREAM, GREEN } from './pens.js';
 const { PI, sqrt, max, min, abs, round, floor } = Math;
@@ -256,3 +257,6 @@ export function stop(s) {
   pen.oldwood(f, 0xd8c3a0); for (let i = 0; i < 4; i++) slab(f, -1.35, y + .4, .16 + i * .085, 1.35, y + .43, .235 + i * .085, .006); pen.iron(f); for (const x of [-1.2, 0, 1.2]) slab(f, x - .02, y, .2, x + .02, y + .4, .46, .006); s.box(0, y, .33, 2.75, .43, .36);
   s.lamp(0, top - .5, .8, .55); pen.gloss(b, GREEN); turn(b, [[.16, top - .52], [.12, top - .44], [.03, top - .36], [.02, top]], 14, 0, .8); pen.lit(b, 0xffdca0); ball(b, 0, top - .5, .8, .045, 8); s.hold(0, top + 1, .8); s.perch(-1.6, top + .3, .8);
 }
+
+// ---- she has found the only place in the small city where the sun lies on a warm floor: a cat, asleep, 0.5 m long, which is twelve metres over there
+export const sleeper = b => cat(b, { pose: 1, c: [0x6f6a66, 0x4a4643, 0xe9e4da] });

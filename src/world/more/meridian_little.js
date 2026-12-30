@@ -91,6 +91,8 @@ function here(c) {
   pen.canvas(f, RED); f.at(0, y + .022, -.72); P.cushion(f, .34, .05, .22); f.t = null;
   pen.brass(b); tube(b, Array.from({ length: 24 }, (_, i) => [cos(i / 24 * TAU) * .085, sin(i / 24 * TAU) * .085, 0]), .007, 6, true); tube(b, [[0, -.085, 0], [0, -.4, 0]], .008, 6);
   notice(s, 1.15, 1.96 - s.y, z0 - 1.1, PI, 1.35, .52, .62, [['LIE DOWN', .13], ['AND LOOK THROUGH THE RING', .075]]); notice(s, -1.35, -.4, -1.5, .5, 1.1, .3, .5, [['YOU ARE HERE. AND HERE. AND HERE.', .055]]);
+  // the same rim twenty-five times larger, for somebody twenty-five times larger (small.js): nobody of the usual size ever sees it
+  const u = new Site(c, 'lgiant', ...AT.lhere, { near: 0, mid: 0, far: 0 }); for (let i = -7; i <= 7; i++) { u.b.at(i * P.STONE, 1.96 - u.y, -4.83, PI); P.coping(u.b); } u.b.t = null;
 }
 
 // ---- the machine that makes night over the small city, at the rim beside the gate
