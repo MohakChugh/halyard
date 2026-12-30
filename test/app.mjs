@@ -39,7 +39,9 @@ const PC = { viewport: { width: 1280, height: 720 } }, PHONE = { viewport: { wid
 // line: what the browser says about its connection. home: opened from the home screen of an iPhone, or not. app: installed on a computer. js: something else to do before the page begins
 const guests = new Set(), visit = async (o, { line, home, app, js } = {}) => {
   const c = await visitor(b, o), p = await c.newPage(); guests.add(c); Object.assign(net, { up: true, rate: 0, gone: null, log: [] });
+  line ??= kind === 'chrome' ? { effectiveType: '4g', saveData: false } : null; // a computer that has much to do looks to Chrome like a slow line, and then the game asks and nobody answers
   if (line) await c.addInitScript(v => { Object.defineProperty(Navigator.prototype, 'connection', { get: () => v, configurable: true }); }, line);
+  await c.addInitScript(() => { const W = window.Worker; window.Worker = class extends W { postMessage(m, l) { if (m?.wrap) (window.__made ??= []).push(m.wrap[0].replace(/.*made.|[?].*/g, '')); super.postMessage(m, l ?? []); } }; }); // what has been worked out and is put away
   if (home !== undefined) await c.addInitScript(v => { Object.defineProperty(Navigator.prototype, 'standalone', { get: () => v }); }, home);
   if (app) await c.addInitScript(() => { const m = matchMedia.bind(window); window.matchMedia = q => /standalone/.test(q) ? { matches: true, addEventListener() { } } : m(q); });
   if (js) await c.addInitScript(js);
@@ -85,13 +87,14 @@ const parts = {
   },
   async slow() {
     const { c, p, G, until, title, pick, press, shot, says, whole, short, kept } = await visit(PHONE, { line: { effectiveType: '3g', saveData: false } });
-    await p.goto(url); await until(`G?.ui?.m==='pick'`, 20000); await nap(1200); ok(!files().some(f => !/pick_|map_|woff2/.test(f)), 'on a slow line nothing of a city comes before it has been chosen'); await pick(2); await until(`document.querySelector('#stock [data-a=one]')`, 30000); await nap(400); await shot('ask'); ok(/slow, or paid by the megabyte/.test(await says()), `it asks once: ${(await says()).split(' | ').slice(3).join(' | ')}`);
+    net.rate = .45; /* the code itself has to come in slowly, too */ await p.goto(url); await until(`G?.ui?.m==='pick'`, 20000); await nap(1200); ok(!files().some(f => !/pick_|map_|woff2/.test(f)), 'on a slow line nothing of a city comes before it has been chosen'); net.rate = 0; await pick(2); await until(`document.querySelector('#stock [data-a=one]')`, 30000); await nap(400); await shot('ask'); ok(/slow, or paid by the megabyte/.test(await says()), `it asks once: ${(await says()).split(' | ').slice(3).join(' | ')}`);
     await press('#stock [data-a=one]'); await title('"Only Carillon"'); await nap(1500); const one = mb(files()); ok(!files().some(f => /land_(hanlu|valdorne|ravipura)|h_(isobar|orrery|noontide)|clips/.test(f)), `only what Carillon needs: ${one.toFixed(0)} MB`);
     net.log = []; await p.reload(); await title('second visit'); await nap(1200); ok(!files().length && !await G('G.ui.stock.el'), 'it does not ask again, and nothing is fetched again');
     await press('#title [data-a=set]'); await until(`document.querySelector('[data-z=fetch]')`, 9000); await nap(600); await p.locator('[data-z=fetch]').scrollIntoViewIfNeeded(); await shot('set1'); ok(/\d+ of \d+ MB/.test(await p.textContent('[data-z=fetch]')), 'the settings say what is here: ' + await p.textContent('[data-z=fetch]')); await press('[data-z=fetch]');
     ok(await whole(120000) > 80 && !(await short()).length && !twice(files()).length, `and fetch the rest: ${await G('G.ui.app.note')}`); await nap(700); ok(!await p.isVisible('[data-z=fetch]'), 'then that row is gone'); await shot('set2');
     await press('[data-z=free]'); await nap(200); ok(/Press again/.test(await p.textContent('[data-z=free]')), 'giving the room back asks once more'); await press('[data-z=free]'); let l; for (let i = 0; i < 40 && (l = await kept()).length; i++) await nap(500); ok(!l.length, `everything is off the device again, ${l.length} things are left`);
     net.log = []; await p.reload(); await title('the next visit'); await nap(1500); ok(Math.abs(mb(files()) - one) < 8, `fetches what this city needs and no more: ${mb(files()).toFixed(0)} MB`); await c.close();
+    { const { c, p, G, until, pick } = await visit(PC, { line: { effectiveType: '3g', saveData: false } }); await p.goto(url); await pick(1); await until('G.ui.stock.up', 9000); await nap(500); ok(!await G('G.ui.stock.ask'), 'a fast line that the browser takes for a slow one is not asked about'); await c.close(); }
   },
   async home() {
     const { c, p, G, until, title, pick, press, shot, whole, short } = await visit(PHONE, { home: true }); net.rate = 25;

@@ -10,8 +10,12 @@ export const web = !!LIST, solo = () => !!inside('hero.bin');
 const at = new Map(), full = n => { let u = at.get(n); if (!u) at.set(n, u = new URL(n + (LIST?.[n] ? '?v=' + LIST[n][0] : ''), solo() ? SITE : document.baseURI).href); return u; };
 const size = n => LIST?.[n]?.[1] ?? 0;
 export const weigh = l => l.reduce((s, n) => s + size(n), 0);
-// a slow line, or one that is paid by the megabyte
-export const thin = () => { const n = globalThis.navigator?.connection; return !!n && (n.saveData || /[23]g/.test(n.effectiveType)); };
+// A slow line, or one that is paid by the megabyte. Found out once, before anything is fetched: later our own downloads make every line look slow to the browser.
+// So does a busy device, therefore how fast this program itself has come in counts for more than what the browser believes: from half a megabyte a second on the line is good
+let slow; export const thin = () => slow ??= (() => {
+  const n = globalThis.navigator?.connection, e = ME && performance.getEntriesByName(ME)[0], v = e?.transferSize > e?.encodedBodySize ? e.encodedBodySize / (e.responseEnd - e.responseStart) : 0;
+  return !!n && (n.saveData || /[23]g/.test(n.effectiveType) && v < 500);
+})();
 
 // ---- the shelf: what the browser keeps for us. S stays null in a browser without storage, or one that will not give any to a private window. S.has: the addresses of all that is on it
 // To ask the browser for those takes a phone seconds, so they are noted down for the next visit. S.sure: they have been counted. Until then there may be more here than the note says, or less
@@ -250,6 +254,8 @@ export async function had(key) {
 export const keep = (key, o) => { if (S) tell({ wrap: [spot(key), packed(o)] }); };
 // how many bytes that takes
 export const extra = () => Object.values(learnt('made') ?? {}).reduce((a, b) => a + b, 0);
+// how many bytes of everything are kept here
+export const holds = () => { const l = Object.keys(LIST); return weigh(l) - weigh(missing(l)) + extra(); };
 // both in one: read, or worked out now and kept
 export async function made(key, make) { let o = await had(key); if (!o) keep(key, o = await make()); return o; }
 // Small things this version of the game has found out about this device: read with one argument (null if there is nothing yet), noted with two
@@ -292,7 +298,7 @@ export async function settle(all) {
       }
     }
   } catch { /* no connection: what is here stays as it is */ }
-  return S.has.has(here) && S.has.has(code) ? weigh(Object.keys(LIST)) - weigh(missing(Object.keys(LIST))) + extra() : 0;
+  return S.has.has(here) && S.has.has(code) ? holds() : 0;
 }
 // gives all the room back. What is in use now stays in memory
 export async function clear() {
