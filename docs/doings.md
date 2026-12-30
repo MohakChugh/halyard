@@ -14,7 +14,7 @@ export const DOINGS = [
   // down a line of points at v m/s, faster when leaning forward. pose: sit (as it is), stand, or hang (the line is where the feet are; you draw the rope 2.1 m above it, the wheels and the bar come by themselves). wet: true where water runs down with them: it sprays, and they stay wet for a while.
   // The line is where they sit, so it runs on the surface, not in it. The camera comes 5 m behind, 1 to 3 m over the line: keep that air free, also of solids nobody sees
   { id: 'banister', k: 'slide', n: 'Long banister', at: [5, 20, 5], line: [[5, 21, 5], [15, 14, 5], [22, 8, 12]], v: 11 },
-  // from high up into water, or hay: true. pool: middle of the surface and its radius (3 or more). Also counts for whoever jumps without asking
+  // from high up into water, or hay: true (hay: 'orange' into oranges). pool: middle of the surface and its radius (3 or more). Also counts for whoever jumps without asking
   { id: 'harbour', k: 'dive', n: 'Harbour jump', at: [0, 38, 0], pool: [9, 0.4, 0, 5] },
   // throws whoever lands on it into the air, no button. up: 16 m/s is about 5 m high, 24 is 12 m, 34 is 25 m; r: its radius
   { id: 'awning', k: 'spring', n: 'Red awning', at: [30, 4, 8], r: 2, up: 22 },
@@ -22,7 +22,7 @@ export const DOINGS = [
   { id: 'chimney', k: 'lift', n: 'Warm chimney', at: [60, 30, 8], r: 10, h: 90, up: 9 },
   // lets something go: lantern kite dove balloon boat petal. many: how many at once, the others from people around. A boat needs water within 9 m; a kite is tied to a peg when they walk away
   { id: 'wish', k: 'free', n: 'Wish lanterns', at: [3, 1, 9], what: 'lantern', many: 6 },
-  // a telescope. to is what it points at here; names light up when the view rests on them
+  // a telescope. to is what it points at here; names light up when the view rests on them. Give the point of each that can be seen from here: what a hill hides is left out
   { id: 'glass', k: 'look', n: 'Old telescope', at: [0, 60, 0], to: [400, 90, 300], names: [['Cloud Needle', 400, 90, 300], ['The ferry', 150, 2, 260]] },
   // a seat: at is the ground below it, high its height (.45; the bench of prefabs.js: .62), yaw where one looks. Time passes quickly. wet: true in a bath, pose: 'lie' in a hammock (yaw: where the feet are)
   { id: 'bench', k: 'sit', n: 'Bench at the pier', at: [7, 1, 7], yaw: 1.6 },

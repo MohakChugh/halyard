@@ -152,6 +152,8 @@ export class Rides {
       if (l === this.extra) l.splice(i, 1); else l[i] = { ...c, ...c.home, tint: T.tint(c.type, this.R), y: .012, stand: 1, keep: 0, dead: false, pitch: 0, roll: 0, v: 0, hold: 0 };
     }
     const w = G.way?.ride; if (w && hypot(w.x - p.x, w.z - p.z) < (w.it.t ? 1e9 : 90)) this.hold(w, 3);
+    // cars that stand on a country road: the others go round them (world/lands/movers.js)
+    if (G.here.ways) G.rails.rest = T.cars.flatMap(c => { const o = c.ext && abs(c.v) < .5 && G.rails.on(c.x, c.y, c.z); return o ? { ...o, L: c.L, W: c.W, own: c === G.wheel.v?.it } : []; });
   }
   // a bus or rickshaw at its stop is part of the traffic only while somebody is near; one that has driven out of sight is there again
   wake(c) { const { cars } = this.G.traffic; if (!cars.includes(c)) { if (c.stand) c.ext = c.out = 1; c.dead = false; this.G.traffic.enter(c); } }

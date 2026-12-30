@@ -99,7 +99,7 @@ function solid(k) {
   // the hatches: walls round the oranges, earth in the other one
   for (const s of [1, -1]) block(s > 0 ? 3.55 : -3.78, 5.9, s > 0 ? 3.78 : -3.55, 18.1, 1, 4.86); for (const z of [5.9, 17.88]) block(-3.78, z, 3.78, z + .22, 1, 4.86); rect(-3.7, -13.5, 3.7, -.9, 4.85, D);
   const grid = (f, x0, z0, x1, z1, n, m) => Array.from({ length: m + 1 }, (_, j) => Array.from({ length: n + 1 }, (_, i) => { const x = lerp(x0, x1, i / n), z = lerp(z0, z1, j / m); return on(x, f(x, z), z); }));
-  k.under(grid((x, z) => heap(x, z) - .05, -3.62, 5.95, 3.62, 18.05, 4, 7), D); k.under(grid((x, z) => sandy(x, z) - .02, -5.9, 20.1, 6.0, 28, 6, 5), D);
+  k.under(grid((x, z) => heap(x, z) - .05, -3.6, 6, 3.6, 18, 8, 14), D); /* the same corners as in the drawing: what falls on it lies on it, not in it */ k.under(grid((x, z) => sandy(x, z) - .02, -5.9, 20.1, 6.0, 28, 6, 5), D);
   // the mast, its platform, the winches, the net's drum
   block(-1.55, 1.45, 1.55, 4.05, DECK - .1, 6.36); { const [x, , z] = on(0, 8, 2.7); k.disc(x, z, .42, on(0, 6, 2.7)[1], on(0, 18, 2.7)[1], 8); } block(-1.3, 2.16, 1.3, 5.04, 12.7, 12.9); for (const s of [1, -1]) block(s * 2.6 - .5, 2.6, s * 2.6 + .5, 3.4, DECK - .1, DECK + .86);
   // the house: kitchen with stove, table and counter, the cabins with the captain's in front, the bridge, the funnel
