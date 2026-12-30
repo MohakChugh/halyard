@@ -26,7 +26,7 @@ export const SECRETS = [
 ];
 
 export const DOINGS = [
-  { id: 'wheel', k: 'ride', n: 'The Slow Giant', at: at('wheel', 0, 1.25, -3.6), r: 3.6, ask: 'Take a cabin', path: 'wheel', pose: 'sit', far: 7, to: on('wheel', 0, 1.25, -4.4), call: 'The Slow Giant takes a hundred seconds to go round once. You will want to do nothing for a hundred seconds. That is the ride.' },
+  { id: 'wheel', k: 'ride', n: 'The Slow Giant', at: at('wheel', 0, 1.25, -3.6), r: 3.6, ask: 'Take a cabin', path: 'wheel', pose: 'sit', far: 7, to: on('wheel', 0, 1.25, -3.9), call: 'The Slow Giant takes a hundred seconds to go round once. You will want to do nothing for a hundred seconds. That is the ride.' },
   { id: 'snails', k: 'ride', n: 'The snail derby', at: at('derby', 0, .17, -8.7), r: 3.4, ask: 'Ride a snail', path: 'snail', pose: 'sit', far: 6, to: on('derby', 0, 0, -11.6), call: 'They are racing snails on Sunday Island. Everybody finishes at the same time. The prize is one lettuce, and they share it.' },
   { id: 'corkscrew', k: 'slide', n: 'The Corkscrew', at: at('cork', -.75, 15.73, -2.05), r: 2.2, ask: 'Slide down', line: down, v: 8.5, to: on('cork', -.9, 15.73, -1.95, Math.PI), call: 'There is a tower on Sunday Island with a slide wrapped round it three times. Your stomach takes the outside lane.' },
   { id: 'pillow', k: 'spring', n: "The giant's pillow", at: at('pillow', 0, 1.05, 0), r: 5.4, up: 19, to: on('pillow', -8.6, 0, -6.6, .8), call: 'Somebody left a giant pillow on the south lawn of Sunday Island. Jump on it. Then jump higher. The giant has not complained.' },
