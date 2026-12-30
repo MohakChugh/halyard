@@ -2,6 +2,7 @@
 // computer: everything arrives once, the second start asks for nothing, the third has no connection and goes through all five cities, an update fetches only what changed, and one that breaks off leaves the old version working.
 // line: it breaks off and comes back, the page is loaded again in the middle, "Play now" with a gamepad. slow: a slow line is asked about first, then the settings fetch everything and give the room back.
 // home: a phone, from the home screen, with every city, hero and clip on board. room: a device that is full, and browsers that keep nothing or lose it. app: the buttons that install it.
+// busy: a device with far too much to do, which needs long to look at what it has. That is waited for, and nothing is fetched or worked out a second time.
 // release: from the published version (what is on origin/main, or OLD=<a revision, or the folder of a dist/web>) to this one, with a line that breaks in the middle, and with a network that still hands out parts of the version before.
 import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { createHash } from 'node:crypto'; import { execFileSync } from 'node:child_process'; import { kind, loud, open, visitor } from './browser.mjs';
 const only = process.argv.slice(2), nap = ms => new Promise(r => setTimeout(r, Math.max(0, ms)));
@@ -120,6 +121,17 @@ const parts = {
     }
     { const { c, p, title, pick, G } = await visit(PC, { js: () => { delete window.caches; Object.defineProperty(window, 'caches', { get: () => undefined }); } }); await p.goto(url); await pick(); await title('a browser that keeps nothing'); ok(!await G('G.ui.stock.el') && !twice(files()).length && !await G('G.ui.app.size'), 'starts like before, with what the city needs: ' + mb(files()).toFixed(0) + ' MB'); await c.close(); }
     { const { c, p, title, pick, G, until, whole, short } = await visit(PC); await p.goto(url); await pick(); await title('a browser that clears up'); await whole(); await p.evaluate(() => caches.delete('halyard')); net.log = []; await p.reload(); await title('the next visit'); await whole(); ok(!(await short()).length, `fetches it anew: ${mb(files()).toFixed(0)} MB`); await c.close(); }
+  },
+  async busy() {
+    // once the test says so, counting the storage takes 25 s, and what was worked out before comes 9 s late, with a sign of life every second
+    const { c, p, G, until, title, pick, whole } = await visit(PC, { js: () => {
+      if (!localStorage.getItem('test.late')) return; const { keys } = Cache.prototype, W = window.Worker; Cache.prototype.keys = async function () { await new Promise(r => setTimeout(r, 25000)); return keys.call(this); };
+      window.Worker = class extends W { set onmessage(f) { super.onmessage = e => { if (typeof e.data?.opened !== 'string') return f(e); let n = 9; const t = setInterval(() => { if (n--) return f({ data: { busy: 1 } }); clearInterval(t); f(e); }, 1000); }; } };
+    } });
+    const away = () => until(`window.__made?.length && Object.keys(JSON.parse(localStorage.getItem('halyard.device')).made ?? {}).length>=window.__made.length`, 120000); // all that was worked out is on the shelf
+    await p.goto(url); await pick(); await title('first visit'); await whole(); await away(); await G(`localStorage.setItem('test.late','1')`);
+    update('/assets/leaves.webp'); net.log = []; await p.reload(); await title('after an update, and the storage takes 25 s to count'); ok([...new Set(files())].join() === '/assets/leaves.webp', `only what changed is fetched: ${files().length} file(s)`);
+    await whole(); await away(); net.log = []; await p.reload(); await title('the next visit, and everything kept comes 9 s late'); await nap(1500); const made = await p.evaluate(() => window.__made ?? []); ok(!made.length && !files().length, 'nothing is worked out or fetched again ' + made.join(' ')); await c.close();
   },
   async release() {
     const was = before(); if (!was || sum(was.get('/game.js')) === sum(fresh.get('/game.js'))) return ok(true, 'there is no other version to come from'); const mine = sum(fresh.get('/game.js')), theirs = sum(was.get('/game.js'));
