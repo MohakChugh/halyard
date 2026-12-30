@@ -17,10 +17,11 @@ const { sin, cos, TAU, lerp, vary, bev, beam, skin, hypot } = F, { put } = Q, { 
 // Up to forty metres every single one is looked at before it goes to the graphics chip, farther out whole blocks of the town: so the fine ones end there.
 // Every kind that is in sight is one more thing to draw, however few there are: on phones they end sooner. And farther than 28 m from the hero the plain version throws the shadow, or none does
 export function known(name, fn, boxes, range = 180, mid = .05) {
-  D[name] = fn; RANGE[name] = range; if (mid) D[name + 'Mid'] = coarse(fn, mid);
+  D[name] = fn; if (mid) D[name + 'Mid'] = coarse(fn, mid);
   D[name + 'Far'] = typeof boxes === 'function' ? boxes : b => { for (const [x0, y0, z0, x1, y1, z1, c] of boxes) { b.s(c, .85); b.box(x0, y0, z0, x1, y1, z1, 'b'); } };
-  const far = name + 'Far', large = range > 310, sign = /^vc/.test(name), small = range * (large ? .7 : .54); SHADE[name] = [far, large ? 175 : mid ? 120 : 0, large ? 70 : sign ? -1 : 0];
-  LOD[name] = mid ? [[name, 17], [name + 'Mid', 38], [far, range]] : [[name, 38], [far, range]]; LOD[name].small = mid ? [[name + 'Mid', 30], [far, small]] : [[name, 26], [far, small]];
+  // only four different distances: what ends equally far away shares a material (props.js, same)
+  const far = name + 'Far', end = range > 310 ? 420 : range > 230 ? 260 : range > 140 ? 180 : 120, large = end > 400; SHADE[name] = [far, large ? 175 : mid ? 120 : 0, large ? 70 : /^vc/.test(name) ? -1 : 0]; RANGE[name] = end;
+  LOD[name] = mid ? [[name, 17], [name + 'Mid', 38], [far, end]] : [[name, 38], [far, end]]; LOD[name].small = [[mid ? name + 'Mid' : name, 30], [far, end * (large ? .7 : .54)]];
 }
 
 // writing stays whole even in the version for twenty metres (coarse leaves these corners alone)
