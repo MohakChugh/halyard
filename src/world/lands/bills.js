@@ -38,7 +38,7 @@ void sheet(vec2 p,vec2 b,int k,float id,vec4 h,float old,float w,vec4 mid,inout 
  s.alb=mix(s.alb,i,k1); s.rough=mix(s.rough,.80,k1); s.metal*=1.0-k1; s.N=normalize(mix(s.N,N+dn,k1)); }
 // how much wall is free between the edge of column c (e: -1 its left edge, 1 its right one) and the window or the door in it
 float free(float c,float e){ if(blind(c)) return cS.x*.5; if(isDoor(vec2(c,-1.0),3)) return doorway().x-.64; vec4 w=win(c); return (e<0.0?w.x:cS.x-w.z)-BAND[int(lk)].x-(bd==3.0?(w.z-w.x)*.5:0.0); }
-void bills(vec2 q,float yg,float px,vec4 mid,inout Surf s){ float B=floor(q.x/cS.x+.5); vec3 r=hash32(vec2(B+3.0,cQ*67.0)); if(r.x>.36||B<.5||(B+.5)*cS.x>nW) return;
+void bills(vec2 q,float yg,float px,vec4 mid,inout Surf s){ float B=floor(q.x/cS.x+.5); vec3 r=hash32(vec2(B+3.0,cQ*67.0)); if(r.x>.55||B<.5||(B+.5)*cS.x>nW) return;
  float l=free(B-1.0,1.0),R=free(B,-1.0),n=min(floor((l+R-.12)/.47),1.0+floor(r.y*2.999)); if(n<1.0) return; float x=q.x-B*cS.x-(R-l)*.5,y=yg-max(1.44,.16+PLIN[int(lk)].x+.37),u=x/.47+n*.5,i=floor(u),k=r.z*13.7; vec4 h=vec4(hash32(vec2(B,cQ*31.0+1.0)),r.z);
  for(int j=0;j<2;j++){ vec2 p=vec2(x,y)-(h.xy-.5)*vec2(.34,.22); vec4 g=h.zxyw; float old=1.0; if(j==0){ if(r.z>.7) continue; k+=.27; } else { if(i<0.0||i>=n) break; k-=r.z>.7?0.0:.27; g.xyz=hash32(vec2(i+B*7.0,cQ*53.0)); g.w=fract(g.x*61.7+g.y*13.3); p=vec2((u-i-.5)*.47,y+(g.y-.5)*.03); old=.08+.5*g.z*g.w; }
   sheet(p,vec2(.215,.305),int(fract(k)*3.999),fract(k*3.1),g,old,max(px*.7,.0006),mid,s); } }
