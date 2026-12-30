@@ -74,7 +74,19 @@ brush.far = b => { b.s(0xc83c2c, .4); for (let i = 0; i < BRUSH.length - 1; i++)
 const cake = (b, l, w, h, e, nu, nv, dent = 0) => surf(b, (u, v) => { const a = -u * TAU, q = (v - .5) * PI, c = cos(q), k = 2 / e, X = sgn(cos(a)) * P(abs(cos(a)), k) * P(c, k), Z = sgn(sin(a)) * P(abs(sin(a)), k) * P(c, k), Y = sgn(sin(q)) * P(abs(sin(q)), k); return [X * l / 2, h / 2 + Y * h / 2 - dent * (Y > .6 ? (1 - X * X) * (1 - Z * Z) : 0), Z * w / 2]; }, nu, nv);
 export function soap(b) { b.s(0xe89ab0, .22, 0, M.paint); b.k[3] = 0; cake(b, 6.4, 4.2, 1.9, 4.5, 44, 22, .16); }
 export const SPONGE = { l: 6.6, w: 4.6, h: 2.3 };
-export function sponge(b) { const { l, w, h } = SPONGE, R = rng(91); pen.plain(b, 0xe8b93a, .95); cake(b, l, w, h, 5, 48, 26); for (let i = 0; i < 230; i++) { const top = R() < .5, side = R() < .5, r = .05 + R() ** 2 * .22, s = R() < .5 ? -1 : 1, x = (R() - .5) * (l - 2.0), z = (R() - .5) * (w - 1.7), y = .55 + R() * (h - 1.1); b.s(0x8a5f14, 1); const c = top ? [x, h + .004 - .02 * (abs(x) / l * 2) ** 6, z] : side ? [x, y, s * (w / 2 + .004)] : [s * (l / 2 + .004), y, z], n = 7, o = b.n; const d = top ? 1 : side ? 2 : 0; b.v(c, [d === 0 ? s : 0, d === 1 ? 1 : 0, d === 2 ? s : 0]); for (let k = 0; k <= n; k++) { const a = k / n * TAU, p = r * (.8 + .35 * sin(k * 2.4 + i)), e = [cos(a) * p, sin(a) * p]; b.v(d === 1 ? [c[0] + e[0], c[1], c[2] + e[1]] : d === 2 ? [c[0] + e[0], c[1] + e[1], c[2]] : [c[0], c[1] + e[0], c[2] + e[1]], [d === 0 ? s : 0, d === 1 ? 1 : 0, d === 2 ? s : 0]); } for (let k = 1; k <= n; k++) (d === 1 ? 1 : d === 2 ? s < 0 : s < 0) ? b.I.push(o, o + k + 1, o + k) : b.I.push(o, o + k, o + k + 1); } }
+export function sponge(b) {
+  const { l, w, h } = SPONGE, R = rng(91); pen.plain(b, 0xe8b93a, .95); cake(b, l, w, h, 5, 48, 26);
+  // holes, no two alike: a worn rim, a slope, and dark in the middle. d: the axis they look along. The body is all points with |X|^5 + |Y|^5 + |Z|^5 = 1, so each point of a rim is laid onto it along that axis
+  const lay = (a, b) => P(max(0, 1 - P(abs(a), 5) - P(abs(b), 5)), .2);
+  for (let i = 0; i < 230; i++) {
+    const top = R() < .5, side = R() < .5, r = .045 + R() ** 2 * .2, s = R() < .5 ? -1 : 1, x = (R() - .5) * (l - 2.0), z = (R() - .5) * (w - 1.7), y = .55 + R() * (h - 1.1), d = top ? 1 : side ? 2 : 0;
+    const N = [d === 0 ? s : 0, d === 1 ? 1 : 0, d === 2 ? s : 0], n = r > .1 ? 13 : 8, up = .005 + i % 9 * .002, q = R() * TAU, oval = R() * .22, wob = R() * TAU;
+    const at = (e, g) => d === 1 ? [x + e, h / 2 + h / 2 * lay((x + e) * 2 / l, (z + g) * 2 / w) + up, z + g] : d === 2 ? [x + e, y + g, s * (w / 2 * lay((x + e) * 2 / l, (y + g) * 2 / h - 1) + up)] : [s * (l / 2 * lay((y + e) * 2 / h - 1, (z + g) * 2 / w) + up), y + e, z + g], Q = (k, t) => { const a = k / n * TAU, m = r * t * (1 + .07 * sin(3 * a + wob)), u = cos(a) * m * (1 + oval), v = sin(a) * m * (1 - oval), e = u * cos(q) - v * sin(q), g = u * sin(q) + v * cos(q); return at(e, g); };
+    const flip = d === 1 ? 1 : d === 2 ? s < 0 : s < 0, rings = r > .1 ? [[1, .84, 0xf0c95c], [.84, .6, 0xb98420], [.6, .34, 0x7d5512]] : [[1, .55, 0xb07c1c]];
+    for (const [t0, t1, col] of rings) { b.s(col, 1); for (let k = 0; k < n; k++) { const o = b.n; for (const p of [Q(k, t0), Q(k + 1, t0), Q(k + 1, t1), Q(k, t1)]) b.v(p, N); flip ? b.I.push(o, o + 2, o + 1, o, o + 3, o + 2) : b.I.push(o, o + 1, o + 2, o, o + 2, o + 3); } }
+    b.s(0x4a320c, 1); const o = b.n, t = rings[rings.length - 1][1]; b.v(at(0, 0), N); for (let k = 0; k <= n; k++) b.v(Q(k, t), N); for (let k = 1; k <= n; k++) flip ? b.I.push(o, o + k + 1, o + k) : b.I.push(o, o + k, o + k + 1);
+  }
+}
 sponge.far = b => { pen.plain(b, 0xdcae36, .95); cake(b, SPONGE.l, SPONGE.w, SPONGE.h, 5, 14, 8); };
 
 // ---- a slipper of felt, seven metres long, toe to +z. What it is trodden down for is the heel

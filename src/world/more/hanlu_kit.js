@@ -14,14 +14,14 @@ export const nrm = a => { const l = hypot(...a) || 1; return [a[0] / l, a[1] / l
 export const beside = (x, z, line) => { let d = 1e9; for (let i = 1; i < line.length; i++) { const [a, c] = line[i - 1], X = line[i][0] - a, Z = line[i][1] - c, t = clamp(((x - a) * X + (z - c) * Z) / (X * X + Z * Z || 1)); d = min(d, hypot(x - a - X * t, z - c - Z * t)); } return d; };
 // between two colours written as 0xrrggbb
 export const blend = (a, b, t) => { const q = s => round(lerp(a >> s & 255, b >> s & 255, t)) << s; return q(16) | q(8) | q(0); };
-// a new kind of prop. near, mid: up to where the full version and (if there is one) the plainer one are drawn, far: the plainest, up to range
+// a new kind of prop. near, mid: up to where the full version and (if there is one) the plainer one are drawn, far: the plainest, up to range. shade: the plainest is good enough for the shadow
 export function add(n, range, fn, o = {}) {
   D[n] = fn; RANGE[n] = range;
   if (o.flat) NOSH.add(n);
   if (o.big) BIG.add(n);
   if (!o.far) return;
   const l = LOD[n] = [[n, o.near ?? 160]];
-  if (o.mid) { D[n + 'Mid'] = o.mid; l.push([n + 'Mid', o.upto ?? 110]); }
+  if (o.mid) { D[n + 'Mid'] = o.mid; l.push([n + 'Mid', o.upto ?? 110]); if (o.shade) l.shade = n + 'Far'; }
   D[n + 'Far'] = o.far; l.push([n + 'Far', range]);
 }
 
