@@ -1,6 +1,6 @@
 // Another land in place of the one that is open, while the page stays. What every land starts from is noted here once, and what one leaves behind is taken away again:
 // off the graphics chip, out of the scenes, out of the numbers all shaders share, and out of the few modules that remember where they are.
-import { EventDispatcher, Material, Mesh, RawShaderMaterial, Scene } from 'three'; import { U, DEF } from '../render/glsl.js'; import { home } from './here.js'; import { propGrid } from './props.js'; import { PREFABS } from './prefabs.js'; import { T } from '../game/tuning.js';
+import { EventDispatcher, Material, Mesh, RawShaderMaterial, Scene } from 'three'; import { U, DEF } from '../render/glsl.js'; import { things } from '../render/pass.js'; import { home } from './here.js'; import { propGrid } from './props.js'; import { PREFABS } from './prefabs.js'; import { T } from '../game/tuning.js';
 // three.js listens for 'dispose' on everything it has given to the graphics chip: that is how all of it is found again, whoever made it
 const refs = new Set(), known = new WeakSet(), listen = EventDispatcher.prototype.addEventListener;
 EventDispatcher.prototype.addEventListener = function (type, f) {
@@ -58,7 +58,7 @@ export function lands(G) {
       if (!!DEF.LAND === land) return;
       const set = d => { d.LAND = land && 1; }; set(DEF); both = true;
       for (const m of this.stay) { set(m.defines); m.needsUpdate = true; }
-      const s = new Scene(), o = new Mesh(); s.children = this.stay.map(m => new Mesh(o.geometry, m)); P.r.compile(s, P.camera); /* all at once and now: the browser does it on the side while the land is being built */
+      for (const p of P.hand(things(this.stay))) P.passes.add(p); /* all at once and now: the browser does it on the side while the land is being built */
     },
     settle() { for (const m of old) m.dispose(); old = []; },
     // somebody comes near a place of the other kind for the first time, or looks at it in the menu: its shaders are compiled one by one while the game goes on, so that already the first way over is a short one
