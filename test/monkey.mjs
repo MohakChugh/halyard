@@ -198,13 +198,13 @@ const play = async ({ by, seed, from, to, kinds, foes, home, trace, watchful, sh
       c.s = g.s + g.d * range(30, 100); here.ways.pose(g.l, c.s, 1.35, c.off, -g.d, c); up(c, c.shape[0][4], c.v); } };
   const tunnel = (g, how) => {
     const rail = !!g.l && g.l.kind !== 'road'; how ??= pick(rail ? ['train', 'train', 'top', 'foot'] : ['car', 'car', 'car', 'foot', 'air', 'top', 'chased']);
-    INTO[how](g); trip = { ...trip, how, rail, g: true, left: trip?.left ?? pick([0, 1, 1, 2]), still: how === 'top' && R() < .7 ? f + 9000 / C.ms : 0 }; log.push(`${f}:${how} into ${g.way}`); };
+    INTO[how](g); trip = { ...trip, how, rail, g: true, gate: g.to, left: trip?.left ?? pick([0, 1, 1, 2]), still: how === 'top' && R() < .7 ? f + 9000 / C.ms : 0 }; log.push(`${f}:${how} into ${g.way}`); };
   // at the wheel of something that flies or floats, or in a car, on the way out of the land
   const leaving = how => {
     how ??= pick(['car', 'boat', 'boat', 'heli', 'jet', 'airliner'].filter(k => k === 'car' || RIDE.includes(k))); let i = floor(R() * 4), t = R(), x, z;
     if (how === 'boat') { const [a, b, c, d] = pick(sea[here.id]); x = a + (c - a) * t; z = b + (d - b) * t; const l = [x - x0, z - z0, x1 - x, z1 - z]; i = l.indexOf(min(...l)); }
     else { const u = { car: 90, heli: range(150, 500), jet: range(400, 1200), airliner: range(400, 1000) }[how]; x = i & 1 ? x0 + (x1 - x0) * t : i ? x1 - u : x0 + u; z = i & 1 ? i > 1 ? z1 - u : z0 + u : z0 + (z1 - z0) * t; }
-    const [dx, dz] = [[-1, 0], [0, -1], [1, 0], [0, 1]][i], yaw = Math.atan2(dx, dz); trip = { ...trip, how, g: false, left: trip?.left ?? pick([0, 1, 1, 2]) }; log.push(`${f}:${how} to the ${['west', 'north', 'east', 'south'][i]}`);
+    const [dx, dz] = [[-1, 0], [0, -1], [1, 0], [0, 1]][i], yaw = Math.atan2(dx, dz); trip = { ...trip, how, g: false, gate: null, left: trip?.left ?? pick([0, 1, 1, 2]) }; log.push(`${f}:${how} to the ${['west', 'north', 'east', 'south'][i]}`);
     if (how === 'car') { const p = G.border.firm(x, z); return drive(pick(Object.keys(G.traffic.dyn)), { x: p[0], y: p[1], z: p[2], yaw }, 15); }
     const it = pick(moving(o => o.ride === how)); if (!it) return put(street()); put([it.x + 3, it.y + 1, it.z], yaw); wheel.enter([how, it]); const v = wheel.v, sp = { boat: 12, heli: 45, jet: 100, airliner: 85 }[how]; if (!v) return;
     Object.assign(it, { x, z, yaw, y: how === 'boat' ? wheel.sea(x, z) : max(120, min(1250, G.border.ridge(x, z, dx, dz, 1500) + range(60, 300))) }); G.cam.yaw = yaw; v.vx = dx * sp; v.vz = dz * sp; v.f = sp;
@@ -216,7 +216,7 @@ const play = async ({ by, seed, from, to, kinds, foes, home, trace, watchful, sh
     const t = trip, v = wheel.v, p = v ? v.it : S.p, s = (f - t.f) * C.ms / 1000; if (!t.rest) { t.rest = true; rest(); if (t.who !== 'on a train') go(0, 1); t.p = null; } if (s < .2) return true;
     if (!t.p) { t.p = [p.x, p.z]; t.v = v ? hypot(v.vx, v.vz) || abs(v.f ?? 0) : hypot(S.v.x, S.v.z); } if (s < 1.7) return true;
     const m = hypot(p.x - t.p[0], p.z - t.p[1]), q = what(), more = `${t.who} at ${t.v0.toFixed(0)} m/s from ${t.from}: ${q} at ${t.v.toFixed(0)} m/s, ${m.toFixed(1)} m in 1.5 s`; t.f = t.rest = 0; led[t.how] = (led[t.how] ?? 0) + 1; if (show) want = `${n}_${t.how}_${t.from}_${here.id}_${f}`;
-    if (t.to && t.to !== here.id) fail('another land than the one that was named', `${t.to}, ${more}`); if (q !== t.who) fail('not in what they came in', more); if (m < min(3, .5 * t.v)) fail('no way on after the border', more);
+    if (t.to && ![t.to, t.gate /* flung past its mouth: no time to name it */, t.from /* given up: another app came in front */].includes(here.id)) fail('another land than the one that was named', `${t.to}, ${more}`); if (q !== t.who) fail('not in what they came in', more); if (m < min(3, .5 * t.v)) fail('no way on after the border', more);
     if (!t.g && (v ? /heli|jet|liner/.test(wheel.kind) : /air|fly|sail|coat/.test(S.state))) { const h = p.y - G.border.top(p.x, p.z); if (h < 30) fail('close to the ground right after the border', `${h.toFixed(0)} m, ${more}`); }
     if (t.left-- > 0) t.turn = f + range(0, 3000) / C.ms; long = f * C.ms / 1000 + 14; };
   const travel = () => {
@@ -353,9 +353,9 @@ const play = async ({ by, seed, from, to, kinds, foes, home, trace, watchful, sh
       // out of a vehicle anybody gets, at any time, and away from every thing to do
       if (leave) {
         const on = wheel.on ? 'the ' + wheel.kind : G.doings?.on && G.doings.cur.o.id; let_();
-        if (!on || --leave === 0) { if (on) fail('no way out of ' + on); leave = 0; end(); } else if (leave % 12 === 6) press(leave % 24 > 12 || wheel.on ? 'use' : 'zip', 2);
+        if (!on || --leave === 0) { if (on) fail('no way out of ' + on, glassy ? `fingers on ${[...G.touch.f.values()].map(o => o.a ?? (o.stick ? 'the stick' : 'the picture'))}` : ''); leave = 0; end(); } else if (leave % 12 === 6) press(leave % 24 > 12 || wheel.on ? 'use' : 'zip', 2);
         return; }
-      if (over || f * C.ms / 1000 > long && !free) { if (over || !wheel.on && !G.doings?.on || G.mode !== 'play') return end(); rest(); leave = 200; return; }
+      if (over || f * C.ms / 1000 > long && !free) { if (over || !wheel.on && !G.doings?.on || G.mode !== 'play') return end(); rest(); if (child) lift_(true); /* a palm left on the button would hold it down */ leave = 200; return; }
       if (child && kid()) return; if (m === 'busy' || trip && G.mode === 'play' && travel()) return;
       if (!['play', 'pause', 'photo'].includes(G.mode)) { fail('left the game', G.mode); G.setMode('play'); }
       if (G.mode !== 'play') return menu();
