@@ -61,7 +61,8 @@ export const run = (b, P, n, N = [0, 1, 0]) => { const q = b.lay(P, N), i0 = b.n
 // lie: a photographed surface goes along with the skin instead of being laid on from the sides (1: an open skin, 2: closed in u, so that the picture meets itself)
 export const skin = (b, nu, nv, f, lie = 0) => { const P = [], i0 = b.n, w = nu + 1; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) P.push(f(i / nu, j / nv));
   let ku = 1, kv = 1, z = 0; if (lie && b.k[3] >= M.scan) { let lu = 0, lv = 0; P.forEach((p, i) => { if (i % w < nu) lu += hypot(...sub(P[i + 1], p)); if (i + w < P.length) lv += hypot(...sub(P[i + w], p)); }); ku = lu / (nv + 1) / b.q.m; kv = lv / w / b.q.m; if (lie > 1) ku = max(1, round(ku)); z = b.luck(); b.on = true; }
-  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const a = P[j * w + min(nu, i + 1)], c = P[j * w + max(0, i - 1)], d = P[min(nv, j + 1) * w + i], e = P[max(0, j - 1) * w + i]; b.v(P[j * w + i], nrm(cross(sub(a, c), sub(d, e))), i / nu * ku + z, j / nv * kv + z * 1.7); } b.on = false;
+  // where a whole row or column runs together in one point (the middle of a disc, the end of a loaf), the one beside it says which way is out
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { let N; for (const [k, m] of [[j, i], [j ? j - 1 : 1, i], [min(nv, j + 1), i], [j, i ? i - 1 : 1], [j, min(nu, i + 1)]]) { N = cross(sub(P[k * w + min(nu, i + 1)], P[k * w + max(0, i - 1)]), sub(P[min(nv, j + 1) * w + m], P[max(0, j - 1) * w + m])); if (hypot(...N) > 1e-12) break; } b.v(P[j * w + i], nrm(N), i / nu * ku + z, j / nv * kv + z * 1.7); } b.on = false;
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = i0 + j * w + i; b.I.push(a, a + 1, a + w + 1, a, a + w + 1, a + w); } };
 // something round that is not a whole circle: profile [[r, y] ...] from angle a0 to a1 (0 = along x, towards z); inside: seen from the middle
 export const round3 = (b, pr, n, a0 = 0, a1 = T, inside = false, x = 0, z = 0) => skin(b, n, pr.length - 1, (u, v) => { const [r, y] = pr[round(v * (pr.length - 1))], a = inside ? lerp(a0, a1, u) : lerp(a1, a0, u); return [x + cos(a) * r, y, z + sin(a) * r]; });
@@ -99,7 +100,7 @@ export const mellow = (b, i) => {
 };
 // rain that stands in a hollow of the stones: wet stone round it, the edge sinks into the ground
 export const puddle = (b, x, z, r, y, k = 0) => { const n = 20, o = Array.from({ length: n + 1 }, (_, i) => { const a = i % n / n * T; return r * (.62 + .2 * sin(a * 2 + k) + .13 * sin(a * 3 + k * 2.3) + .07 * sin(a * 5 + k * 1.7)); }), at = (i, m, h) => { const a = -i / n * T; return [x + cos(a) * o[i] * m, y + h, z + sin(a) * o[i] * m * .72]; };
-  b.scan('asphaltFine', 0x6b665d, { own: true, rough: .22, wear: 0 }); skin(b, n, 1, (u, v) => at(round(u * n), v ? .96 : 1.45, v ? .004 : -.012)); b.s(0x20292b, .05); skin(b, n, 1, (u, v) => at(round(u * n), v ? 0 : 1, .0042)); };
+  b.scan('asphaltFine', 0x35322d, { own: true, rough: .35, wear: 0 }); skin(b, n, 1, (u, v) => at(round(u * n), v ? .96 : 1.3, v ? .004 : -.012)); b.s(0x20292b, .05); skin(b, n, 1, (u, v) => at(round(u * n), v ? 0 : 1, .0042)); };
 // cloth that hangs or lies: seen from both sides
 export const drape = (b, nu, nv, f) => { skin(b, nu, nv, f); skin(b, nu, nv, (u, v) => f(1 - u, v)); };
 // a line of washing from a to c: shirts, trousers, sheets, socks, each with its pegs

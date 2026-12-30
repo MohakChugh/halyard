@@ -8,7 +8,7 @@ import { boot, chair, lamp } from './carillon_wares.js';
 import { cat } from './valdorne_animals.js';
 import { bike } from './ravipura_goods.js';
 import { rng, packRGB, lin } from '../../core/util.js';
-const { sin, cos, PI, abs, max, min, floor, sqrt } = Math, K = .16; // K: things that are set down at y = 0 stand on the pavement
+const { sin, cos, PI, abs } = Math, K = .16; // K: things that are set down at y = 0 stand on the pavement
 
 // cast iron under many coats of dark green
 const green = (b, c = 0x25382f) => b.scan('paintedMetal', c, { own: true, wear: .28, size: .5, rough: .34, metal: .2 });
@@ -48,7 +48,7 @@ street('terrace', [24, 74, 210], (b, q) => {
     if (q > 1) { for (const [u, w, a] of [[.17, .1, .5], [-.18, -.08, 3]]) put(b, X + u, y + .73, w, a, 1, () => { dish(b); cup(b); }); put(b, X - .02, y + .73, .2, 0, .8, () => { b.s(0xe8e2d2, .5); turn(b, [[.03, 0], [.034, .06], [.026, .1], [.03, .12]], 12); grows(b, rng(5 + s), 'daisy', .1, .03, .16); }); }
     // the umbrella: eight ribs, the cloth hangs through between them, a hem with points
     oak(b, 0x8a6f50); b.cyl([X, y + .7, 0], [X, 2.74, 0], .021, .017, q > 1 ? 9 : 4, 0); if (q > 1) { turn(b, [[.017, 2.72], [.03, 2.75], [.02, 2.79], [0, 2.82]], 9, X); brass(b); turn(b, [[.022, 0], [.03, .01], [.03, .05], [.022, .06]], 9, X, 2.2, 0); }
-    const n = q > 1 ? 32 : 8, F = (u, v, d = 0) => { const a = -u * T, k = q > 1 ? sin(((u * 8) % 1) * PI) : 0, r = 1.28 * v * (1 - .035 * k * v), h = 2.72 - .5 * v ** 1.25 - .05 * k * v + d; return [X + sin(a) * r, h, cos(a) * r]; };
+    const n = q > 1 ? 32 : 8, F = (u, v, d = 0) => { const a = -u * T, k = q > 1 ? sin(((u * 8) % 1) * PI) : 0, r = (q > 1 ? 1.28 : 1.23) * v * (1 - .035 * k * v), h = 2.72 - .5 * v ** 1.25 - (q > 1 ? .05 * k * v : .07) + d; return [X + sin(a) * r, h, cos(a) * r]; };
     b.s(0xffffff, .92, 0, M.canvas, 1); skin(b, n, q > 1 ? 4 : 1, (u, v) => F(u, 1 - v)); if (q) skin(b, n, 1, (u, v) => { const p = F(u, 1), k = q > 1 ? sin(((u * 16) % 1) * PI) : 0; return v ? p : [p[0], p[1] - .13 - .05 * k, p[2]]; });
     if (q > 1) { oak(b, 0x8a6f50); for (let i = 0; i < 8; i++) { b.bar(F(i / 8, .1, -.03), F(i / 8, .98, -.02), .014); b.bar([X + sin(-i / 8 * T) * .03, 2.23, cos(i / 8 * T) * .03], F(i / 8, .5, -.03), .01); } }
   }
@@ -65,7 +65,7 @@ street('bin', [20, 60, 150], (b, q) => {
 for (const k of [0, 1]) street('cans' + k, [20, 60, 150], (b, q) => {
   const R = rng(50 + k), y = K, can = (x, z, r, h, on) => { zinc(b, vary(0x98a2a4, R, .08)); if (!q) { b.cyl([x, y, z], [x, y + h + .05, z], r * .9, r, 6, 2); return; } const n = q > 1 ? 24 : 8; if (q > 1) skin(b, 48, 1, (u, v) => { const a = -u * T, e = lerp(.88, 1, v) * r * (1 + .022 * sin(a * 24)); return [x + cos(a) * e, y + .03 + (h - .06) * v, z + sin(a) * e]; }); else b.cyl([x, y, z], [x, y + h, z], r * .88, r, n, 0); turn(b, [[r * .9, 0], [r * .92, .035]], n, x, y, z); turn(b, [[r * 1.0, h - .04], [r * 1.04, h - .02], [r * 1.0, h]], n, x, y, z);
     if (q > 1) { iron(b, 0x70787a, { metal: .7 }); for (const s of [-1, 1]) tube(b, curve([[x + s * r * .97, y + h * .7, z - .06], [x + s * r * 1.2, y + h * .66, z], [x + s * r * .97, y + h * .7, z + .06]], 3), .008, 5); zinc(b); }
-    const lid = () => { turn(b, [[r * 1.06, -.03], [r * 1.07, 0], [r * .8, .035], [r * .3, .06], [0, .065]], n); if (q > 1) tube(b, curve([[-.06, .06, 0], [-.05, .1, 0], [.05, .1, 0], [.06, .06, 0]], 3), .008, 5); }; if (on) put(b, x, y + h, z, R() * 6, 1, lid); else { const i = b.n; lid(); for (let j = i; j < b.n; j++) { const p = j * 3, m = j * 4, Y = b.P[p + 1], Z = b.P[p + 2], v = b.N[m + 1], w = b.N[m + 2]; b.P[p] += x + r * .3; b.P[p + 1] = y + r * 1.02 - Z * .96 + Y * .28; b.P[p + 2] = z + r * 1.12 + Y * .96 + Z * .28; b.N[m + 1] = v * .28 - w * .96; b.N[m + 2] = v * .96 + w * .28; } } };
+    const lid = () => { if (q > 1) b.scan('paintedMetal', 0x868f90, { own: true, wear: .5, size: .3, rough: .62, metal: .3 }); turn(b, q > 1 ? [[r * 1.02, -.03], [r * 1.06, -.028], [r * 1.07, 0], [r * .98, .012], [r * .93, .006], [r * .86, .02], [r * .6, .033], [r * .55, .028], [r * .5, .036], [r * .2, .044], [0, .046]] : [[r * 1.06, -.03], [r * 1.07, 0], [0, .05]], n); if (q > 1) tube(b, curve([[-.06, .06, 0], [-.05, .1, 0], [.05, .1, 0], [.06, .06, 0]], 3), .008, 5); }; if (on) put(b, x, y + h, z, R() * 6, 1, lid); else { const i = b.n; lid(); for (let j = i; j < b.n; j++) { const p = j * 3, m = j * 4, Y = b.P[p + 1], Z = b.P[p + 2], v = b.N[m + 1], w = b.N[m + 2]; b.P[p] += x + r * .3; b.P[p + 1] = y + r * 1.02 - Z * .96 + Y * .28; b.P[p + 2] = z + r * 1.12 + Y * .96 + Z * .28; b.N[m + 1] = v * .28 - w * .96; b.N[m + 2] = v * .96 + w * .28; } } };
   can(-.42, 0, .24, .62, 1); can(.12, .04, .22, .56, k); if (!k && q > 1) { b.s(0x3a3632, .95); turn(b, [[.2, .5], [.1, .57], [0, .59]], 14, .12, y, .04); }
   if (k) { basket(b, .62, y, .04, .22, .34, q); if (q > 1) { b.s(0xd8cfba, .92); for (let i = 0; i < 4; i++) put(b, .6 + (R() - .5) * .16, y + .22 + i * .03, .04 + (R() - .5) * .14, R() * 6, 1, () => { b.box(-.1, 0, -.07, .1, .07, .07, 'b'); }); } } else { const box = (x, z, w, h, d, a) => put(b, x, y, z, a, 1, () => { b.scan('stucco', vary(0xb08d5e, R, .1), { own: true, size: .3, wear: .3, rough: .95 }); b.bev(-w / 2, 0, -d / 2, w / 2, h, d / 2, .008, 'b'); if (q > 1) { b.s(0xe8dfc8, .9); b.box(-w / 2 - .003, h * .48, -d / 2 - .003, w / 2 + .003, h * .5, d / 2 + .003, 'tb'); b.box(-.006, 0, -d / 2 - .003, .006, h + .003, d / 2 + .003, 'b'); } }); box(.66, 0, .4, .3, .34, .15); box(.64, .02, .3, .22, .24, -.3); }
   if (k === 0 && q > 1) sack(b, R, -.86, y, .06, .19, .5, q, 0x8f7a56);
@@ -100,7 +100,7 @@ street('rack', [22, 70, 180], (b, q) => {
 
 // ---- crates, a sack, a coil: somebody will come for them
 street('crates', [22, 70, 180], (b, q) => {
-  const R = rng(77), y = K; if (!q) { b.s(0x84704f, .85); b.box(-.72, y, -.36, .1, y + .5, .34, 'b'); b.box(-.6, y + .5, -.3, -.02, y + .95, .26, 'b'); b.box(.2, y, -.24, .74, y + .42, .28, 'b'); return; }
+  const R = rng(77), y = 0; if (!q) { b.s(0x84704f, .85); b.box(-.72, y, -.36, .1, y + .5, .34, 'b'); b.box(-.6, y + .5, -.3, -.02, y + .95, .26, 'b'); b.box(.2, y, -.24, .74, y + .42, .28, 'b'); return; }
   for (const [x, h, z, w, d, e, a] of [[-.36, 0, 0, .7, .56, .46, .04], [-.32, .47, -.02, .56, .5, .4, -.12], [.46, 0, -.04, .52, .46, .36, .2]]) put(b, x, y + h, z, a, 1, () => { crate(b, R, w, d, e, [0x8f7550, 0x9a8058, 0x7f6746][R() * 3 | 0]); if (q > 1) { oak(b, 0x86704e); for (let i = 0; i < 4; i++) plank(b, [-w / 2, e + .008, -d / 2 + (i + .5) * d / 4], [w / 2, e + .008 + (R() - .5) * .006, -d / 2 + (i + .5) * d / 4], d / 4 - .012, .016); } });
   sack(b, R, .5, y + .38, -.04, .17, .36, q, 0x9a8660); if (q > 1) { sack(b, R, .02, y, .48, .17, .34, q, 0xa08c66); b.s(0xb09a6c, .9); for (let i = 0; i < 4; i++) ring(b, [.52, y + .02 + i * .034, .42], [.02 * i, 1, .03], .15 - (i & 1) * .012, .018, 18, 5); }
 });
@@ -126,7 +126,7 @@ export const DOORS = DOOR.length; DOOR.forEach((fn, i) => street('door' + i, [20
 export function fit(st, R) {
   const L = st.lists, old = [], swap = (name, to) => { const l = L.get(name); if (!l) return; old.push([name, l]); L.delete(name); if (typeof to === 'string') { L.set(to, l); return; } for (let i = 0; i < l.length; i += 9) { const k = to(l, i); let a = L.get(k); if (!a) L.set(k, a = []); for (let j = 0; j < 9; j++) a.push(l[i + j]); } };
   const C = [0xa8402e, 0x2f5a52, 0xd8b04a, 0x34507a, 0xd8cfb8].map(h => packRGB(lin(h))), l = L.get('cafe') ?? []; for (let i = 7; i < l.length; i += 9) l[i] = R.pick(C); // the umbrellas
-  for (const [a, b] of [['lampOld', 'lamp'], ['bench', 'bench'], ['cafe', 'terrace'], ['trash', 'bin'], ['mailbox', 'post'], ['news', 'papers'], ['rack', 'rack'], ['crates', 'crates'], ['kiosk', 'kiosk'], ['shelter', 'shelter'], ['fountain', 'fountain']]) swap(a, 'cr_' + b);
-  swap('bags', () => 'cr_cans' + R.int(0, 1)); swap('stall', () => 'cr_stall' + R.pick([0, 0, 1, 1, 2, 3]));
-  return () => { for (const k of [...L.keys()]) if (/^cr_(lamp|bench|terrace|bin|post|papers|rack|crates|kiosk|shelter|fountain|cans\d|stall\d)$/.test(k)) L.delete(k); for (const [k, l] of old) L.set(k, l); };
+  for (const [a, b] of [['lampOld', 'lamp'], ['bench', 'bench'], ['cafe', 'terrace'], ['trash', 'bin'], ['mailbox', 'post'], ['news', 'papers'], ['rack', 'rack'], ['crates', 'crates'], ['kiosk', 'kiosk'], ['shelter', 'shelter'], ['fountain', 'fountain'], ['clothesline', 'line'], ['signal', 'signal']]) swap(a, 'cr_' + b);
+  swap('bags', (l, i) => { if (l[i + 1] > .1) l[i + 1] -= K; return 'cr_cans' + R.int(0, 1); }); swap('stall', () => 'cr_stall' + R.pick([0, 0, 1, 1, 2, 3]));
+  return () => { for (const k of [...L.keys()]) if (/^cr_(lamp|bench|terrace|bin|post|papers|rack|crates|kiosk|shelter|fountain|line|signal|cans\d|stall\d)$/.test(k)) L.delete(k); for (const [k, l] of old) L.set(k, l); };
 }
