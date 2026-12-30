@@ -34,7 +34,7 @@ function ground(g) { g.fillStyle = '#1a2228'; g.beginPath(); for (let z = -2790;
 // the islands round New Meridian, all of them or those in a square piece
 export const isles = (g, x, z, q) => { for (const i of ISLES) if (!q || i.x1 > x && i.x0 < x + q && i.z1 > z && i.z0 < z + q) { g.save(); g.translate(i.x, i.z); g.lineJoin = 'round'; g.beginPath(); poly(g, i.ring); g.fillStyle = '#26302f'; g.fill(); g.strokeStyle = '#4a5450'; g.lineWidth = 9; g.stroke(); g.strokeStyle = '#59666a'; for (const [w, ...p] of i.ways ?? []) { g.lineWidth = w * 1.3; g.beginPath(); p.forEach(([a, b], k) => k ? g.lineTo(a, b) : g.moveTo(a, b)); g.stroke(); } g.restore(); } };
 // A line that runs through a town on a bridge of its own: bright, with a dark edge and a dot wherever it stops. A railway is a broken line instead. way(): lays its path, stops: [x, z] of each, w: how wide
-export const metro = (g, way, stops, w = 6) => {
+export const metro = (g, way, stops, w = 8) => {
   g.setLineDash([]); g.lineCap = g.lineJoin = 'round'; g.beginPath(); way(); for (const [c, s] of [['#0f171b', w + 5], [COL.rail, w]]) { g.strokeStyle = c; g.lineWidth = s; g.stroke(); }
   g.fillStyle = COL.bone; g.strokeStyle = '#0f171b'; g.lineWidth = w * .5; for (const [x, z] of stops) { g.beginPath(); g.arc(x, z, w * 1.6, 0, 7); g.fill(); g.stroke(); }
 };

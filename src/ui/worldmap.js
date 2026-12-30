@@ -47,7 +47,7 @@ export class WorldMap {
   // cx, cz: the middle of the city, half: from there to its southern end
   land(id, o) {
     const { at, from } = PLACE[id], c = CHART[id], [x0, z0, x1, z1] = c.box, dx = o[0] + at[0] - from[0], dz = o[1] + at[1] - from[1];
-    const lines = c.ways.map(([kind, , w, p]) => { const l = new Path2D(); for (let i = 0; i < p.length; i += 2) l.lineTo(p[i], p[i + 1]); return [kind, w, l]; });
+    const lines = c.ways.filter(([kind]) => kind !== 'metro' /* the picture of the town has it */).map(([kind, , w, p]) => { const l = new Path2D(); for (let i = 0; i < p.length; i += 2) l.lineTo(p[i], p[i + 1]); return [kind === 'road', w, l]; });
     return {
       id, dx, dz, home: id === here.id, ...c, x: c.at[0] + dx, z: c.at[1] + dz,
       cx: (x0 + x1) / 2 + dx, cz: (z0 + z1) / 2 + dz, half: (z1 - z0) / 2, name: PLACES[id].name, lines };
@@ -103,8 +103,8 @@ export class WorldMap {
       const [a, b, c, d] = l.box, X = a + l.dx, Z = b + l.dz, in_ = (x, z, X, Z) => x < x0 + cw && X > x0 && z < z0 + ch && Z > z0;
       if (l.home && v.k > .07 || !in_(l.cx - 9000, l.cz - 11000, l.cx + 9000, l.cz + 11000)) continue;
       g.save(); g.translate(l.dx, l.dz); g.lineJoin = g.lineCap = 'round'; if (l.id === 'meridian') isles(g); g.globalAlpha = .35 + .65 * near;
-      for (const [kind, w, line] of l.lines) {
-        const s = max(kind === 'road' ? w * 1.6 : 10, 1.2 / v.k); g.lineWidth = s; g.strokeStyle = { road: '#77858d', metro: COL.rail }[kind] ?? '#c9b48a'; g.setLineDash({ road: [], metro: [] }[kind] ?? [s * 2.6, s * 1.5]); g.stroke(line);
+      for (const [road, w, line] of l.lines) {
+        const s = max(road ? w * 1.6 : 10, 1.2 / v.k); g.lineWidth = s; g.strokeStyle = road ? '#77858d' : '#c9b48a'; g.setLineDash(road ? [] : [s * 2.6, s * 1.5]); g.stroke(line);
       }
       g.restore(); if (in_(X, Z, X + c - a, Z + d - b)) put(this.pic(l.id), X, Z, c - a, d - b);
     }
