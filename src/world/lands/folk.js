@@ -1,5 +1,5 @@
 // People in the towns of the four lands. They share the narrow lanes, stroll over squares and along the water, keep the stalls, sit on benches, at the cafés and on the river steps.
-import { rng, clamp, smooth } from '../../core/util.js'; import * as G from '../poly.js'; import { SPEC } from '../street.js'; import { Walkers } from '../walkers.js'; import { KERB, STEPS } from './landground.js'; import { here } from '../here.js';
+import { rng, clamp, smooth, kind } from '../../core/util.js'; import * as G from '../poly.js'; import { SPEC } from '../street.js'; import { Walkers } from '../walkers.js'; import { KERB, STEPS } from './landground.js'; import { here } from '../here.js';
 const ROAD = .02, BLOCKS = 90, SPOT = 48, NEAR = 92, GONE = 112, SEATS = 72, SITS = ['sit', 'sit', 'sitBack', 'sitPhone'];
 const DENSE = { lantern: 1, saltmarket: 1, quays: .8, cutters: .7, terraces: .55, minster: .95, weavers: .7, northfold: .5, ropery: .55, docks: .35, oldwall: .85, station: .6, gardens: .35, southfield: .4, oldcity: 1, dyers: .9, bazaar: 1, riverside: .6, glassworks: .6, sunfield: .6, cantonment: .3, belt: .45 };
 const key = (i, j) => i * 4096 + j, cell = (m, x, z, c, v) => { const k = key(Math.floor(x / c), Math.floor(z / c)), l = m.get(k); l ? l.push(v) : m.set(k, [v]); };
@@ -7,7 +7,7 @@ const key = (i, j) => i * 4096 + j, cell = (m, x, z, c, v) => { const k = key(Ma
 export const busy = h => .12 + .88 * smooth(4.6, 7.4, h) * (1 - smooth(20.5, 24, h));
 export class Folk extends Walkers {
   // st: what buildLandStreet() returned; parked cars and planted trees are walked around too
-  constructor(crowd, plan, traffic, things, st, ghats) { super(crowd, plan, traffic, [...things, ...st.cars.map(([k, x, z, yaw]) => ({ x, z, c: Math.cos(yaw), s: Math.sin(yaw), hx: SPEC[k].w, hz: SPEC[k].l })), ...st.trees.map(([x, , z, , s]) => ({ x, z, c: 1, s: 0, hx: .3 * s, hz: .3 * s }))], { st, ghats }); this.first = 5; }
+  constructor(crowd, plan, traffic, things, st, ghats) { super(crowd, plan, traffic, things.concat(st.cars.flatMap(([k, x, z, yaw]) => [x, z, Math.cos(yaw), Math.sin(yaw), SPEC[k].w, SPEC[k].l]), st.trees.flatMap(([x, , z, , s]) => [x, z, 1, 0, .3 * s, .3 * s])), { st, ghats }); this.first = 5; }
   low(b) { return b.sw < 2.4 ? -.9 : .5; } deep(b) { return b.kind === 'plaza' ? 9.5 : b.kind === 'belt' && b.wet ? 7 : b.sw - .35; } fit(b, off) { return clamp(off, this.low(b), this.deep(b)); } dense(b) { return DENSE[b.D] ?? .5; }
   level(a) { return a.off + a.sh < -.1 ? ROAD : KERB; } round(b, i, off) { return this.open(b, i) ? this.fit(b, off) || .1 : 0; } open(b, i) { const e = G.edge(b.poly, i); return e.f === 1 && e.l >= 12; }
   lane(b) { const R = this.R; return b.sw < 2.4 ? R.range(-.8, b.sw - .4) || .1 : R.range(1.75, Math.max(1.9, this.deep(b) - .2)); }
@@ -19,7 +19,7 @@ export class Folk extends Walkers {
     a.tm -= dt; if (run && a.tm < 0) return this.go(a, 'back', a.walk, 1e9, .4, this.rate(a)); if (!run && l < .5) return this.go(a, 'stand', q.clip, 1e9); const v = Math.min(l, (run ? 4 : a.vw) * dt), x = p.x + dx / l * v, z = p.z + dz / l * v, y = Math.max(here.land.h(x, z), here.ways.at(x, z)?.y ?? -99); if (here.land.water(x, z) > -90 || Math.abs(y - p.y) > .8) { a.tm = -1; if (!run) { p.x = q.x; p.z = q.z; p.y = q.y; } return; } p.x = x; p.z = z; p.y = y; this.turn(p, dx, dz, dt * 6); }
   // everybody with a place of their own: { x, y, z, yaw, clip, m, h: how early they turn up }
   gather({ st, ghats }) { const R = rng(23), S = this.spotsIn = new Map(), add = (x, y, z, yaw, clip, m = 'stand') => st.keep.some(k => Math.hypot(k[0] - x, k[1] - z) < k[2]) || cell(S, x, z, SPOT, { x, y, z, yaw, clip, m, h: R() }), stand = () => R.pick(['idle', 'idle', 'look', 'look', 'phone']);
-    for (const [t, l] of st.lists) for (let i = 0; i < l.length; i += 9) { const yaw = l[i + 3], k = l[i + 4], c = Math.cos(yaw), s = Math.sin(yaw), y = l[i + 1], go = (x, h, z, w, clip, m) => add(l[i] + x * c + z * s, h, l[i + 2] + z * c - x * s, yaw + w, clip, m);
+    for (const [n, l] of st.lists) for (let i = 0, t = kind(n); i < l.length; i += 9) { const yaw = l[i + 3], k = l[i + 4], c = Math.cos(yaw), s = Math.sin(yaw), y = l[i + 1], go = (x, h, z, w, clip, m) => add(l[i] + x * c + z * s, h, l[i + 2] + z * c - x * s, yaw + w, clip, m);
       if (t === 'bench') { for (const x of [-.6, 0, .6]) if (R() < .36) go(x, y + KERB + .05, -.02, 0, R.pick(SITS), 'sit'); }
       else if (t === 'cafe') { for (const x of [-1.35, 1.35]) for (const q of [1, -1]) if (R() < .6) go(x + q * .66, y + KERB + .05, 0, -q * Math.PI / 2, R.pick(SITS), 'sit'); }
       else if (t === 'stall') { go(R.range(-.5, .5), y, -1.0, 0, R.pick(['idle', 'look', 'point'])); if (R() < .5) go(R.range(-.9, .9), y, 1.35, Math.PI + R.range(-.4, .4), stand()); if (R() < .3) go(R.range(-.9, .9), y, 1.9, Math.PI + R.range(-.6, .6), stand()); }

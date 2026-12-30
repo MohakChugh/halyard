@@ -50,6 +50,8 @@ export class Spot {
   body(x, y, z, turn = 0, clip = 'idle', m = 'stand') { const [X, Z] = this.at(x, z); this.c.spots.push([X, this.y + y, Z, this.yaw + turn, clip, m]); }
   tree(x, z, kind, s = 1) { const [X, Z] = this.at(x, z); this.c.more.trees.push([X, this.c.land.h(X, Z) - .1, Z, kind, s]); }
   bush(x, z, kind = 'bush', s = 1) { const [X, Z] = this.at(x, z); this.c.more.shrubs.push([X, this.c.land.h(X, Z) - .05, Z, kind, s]); }
+  // letters or a picture from valdorne_signs.js: the middle, which way it looks, how wide it is. o: tilt (it leans back), glow (light of its own at night), room (share of the sky's light that does not get here), far (from where on it is not seen)
+  sign(key, x, y, z, turn, w, o) { const [X, Z] = this.at(x, z); this.c.more.signs.push({ key, x: X, y: this.y + y, z: Z, yaw: this.yaw + turn, w, ...o }); }
   // nothing else is built within r metres of here, and nothing grows within plant metres
   free(x, z, r, plant = r) { this.c.take(...this.at(x, z), r, plant); }
   // a way people have walked (lands/paths.js), w metres wide; k: 0 trodden earth, 1 gravel, 2 sand, 3 two ruts. A single point: a round place. Trees stay off

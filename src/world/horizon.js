@@ -16,6 +16,7 @@ import { NM } from './lands/geo.js';
 
 const IDS = ['meridian', 'carillon', 'valdorne', 'hanlu', 'ravipura'];
 const N0 = 128, LV = 8, REACH = 26000; // the finest patch is 109 m wide, the coarsest 14 km; how far one sees
+const NIGH = 260, GROW = 1.1; // the finest is used up to 260 m away like the land's own, each coarser one 2 to the power of 1.1 times as far: distant ridges keep their teeth
 const val = value => ({ value }), mod = (v, m) => ((v % m) + m) % m, wrap = (v, m) => mod(v + m / 2, m) - m / 2;
 const FINE = { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 8 };
 const MW = 1536, MH = 1024, MC = W / MW; // the mask: points across, down, metres from one to the next
@@ -123,14 +124,15 @@ export class Around {
 
 // ---- the ground
 const PLACED = READ + /* glsl */`uniform vec4 uWO; uniform vec2 uFar; // what is added to a place of this land to get the place in the world, size of the world; how far a patch of the finest kind is used, height of the eye over the ground
-float cub(vec2 p){ vec2 u=(p+uWO.xy)*uWH.z-.5,i=floor(u),f=u-i,g=f*f,h=g*f; ivec2 q=ivec2(i); float s=0.0;
+float cub(vec2 p){ vec2 u=(p+uWO.xy)*uWH.z-.5,i=floor(u),f=u-i,g=f*f,h=g*f; ivec2 n=textureSize(tWH,0),q=(ivec2(i)%n+n)%n; float s=0.0;
  vec4 a=vec4(-.5*f.x+g.x-.5*h.x,1.0-2.5*g.x+1.5*h.x,.5*f.x+2.0*g.x-1.5*h.x,-.5*g.x+.5*h.x),b=vec4(-.5*f.y+g.y-.5*h.y,1.0-2.5*g.y+1.5*h.y,.5*f.y+2.0*g.y-1.5*h.y,-.5*g.y+.5*h.y);
- for(int y=0;y<4;y++) s+=b[y]*dot(a,vec4(wh(q+ivec2(-1,y-1)),wh(q+ivec2(0,y-1)),wh(q+ivec2(1,y-1)),wh(q+ivec2(2,y-1)))); return s; }
+ ivec4 X=q.x+ivec4(-1,0,1,2),Y=q.y+ivec4(-1,0,1,2); X+=n.x*(ivec4(lessThan(X,ivec4(0)))-ivec4(greaterThanEqual(X,ivec4(n.x)))); Y+=n.y*(ivec4(lessThan(Y,ivec4(0)))-ivec4(greaterThanEqual(Y,ivec4(n.y))));
+ for(int y=0;y<4;y++) s+=b[y]*dot(a,vec4(texelFetch(tWH,ivec2(X.x,Y[y]),0).r,texelFetch(tWH,ivec2(X.y,Y[y]),0).r,texelFetch(tWH,ivec2(X.z,Y[y]),0).r,texelFetch(tWH,ivec2(X.w,Y[y]),0).r)); return uWH.x+uWH.y*s; }
 `;
 // patches that slide into the next coarser ones, as in land.js. Next to the land they take over its height, and their first row of points lies under its ground or its water: no gap. The land draws water that is far away on its bed (lands/earth.js), so there the row goes down to the bed
 const VS = PLACED + `#ifdef LAND\n${HGT}${WATER.split('\n').slice(1, 3).join('\n')}\n#endif\n` + /* glsl */`in vec2 aG; in vec4 aI; uniform vec4 uSq; uniform float uG; out vec3 vP;
 vec3 place(){ float lv=floor(aI.w),pt=step(.25,aI.w-lv),s=aI.z/uG,st=1.0+pt; vec2 g=aG; if(pt>.5) g-=mod(g,2.0);
- vec2 w=aI.xy+g*s; float r=uFar.x*exp2(lv),d=length(vec3(w.x-uCam.x,uFar.y,w.y-uCam.z)); g-=mod(g,2.0*st)*clamp((d-r*.8)/(r*.2),0.0,1.0); w=aI.xy+g*s;
+ vec2 w=aI.xy+g*s; float r=uFar.x*exp2(lv*${GROW}),d=length(vec3(w.x-uCam.x,uFar.y,w.y-uCam.z)); g-=mod(g,2.0*st)*clamp((d-r*.8)/(r*.2),0.0,1.0); w=aI.xy+g*s;
  vec2 c=clamp(w,uSq.xy,uSq.zw); float o=length(w-c),y=cub(w);
 #ifdef LAND
  if(o<200.0){ y+=(max(land(c,d).x,lvl(c))-cub(c))*(1.0-smoothstep(0.0,200.0,o));
@@ -226,10 +228,11 @@ const HOUSE = /* glsl */`in vec4 iA,iB; uniform vec4 uWO; uniform float uPx; // 
 vec3 foot(){ vec2 o=mod(iA.xy-uWO.xy-uCam.xz+uWO.zw*.5,uWO.zw)-uWO.zw*.5+uCam.xz; return vec3(o.x,iA.z*.05-200.0,o.y); }
 vec3 tint(float v){ vec3 c=vec3(floor(v/2048.0)/31.0,mod(floor(v/32.0),64.0)/63.0,mod(v,32.0)/31.0); return c*c; }
 `;
-// vI: share of window, whether it is all glass, seed, height of the foot. A house is never smaller than a pixel, or it would be hit in one frame and missed in the next; vK: how much of that it really covers
+// vI: share of window, whether it is all glass, seed, height of the foot. A house is never smaller than a pixel, or it would be hit in one frame and missed in the next; vK: how much of that it really covers. Of the walls only the two that face the eye are drawn
 const BVS = HOUSE + /* glsl */`in vec3 aP,aN; out vec3 vP; flat out vec3 vN,vC; flat out vec4 vI; flat out float vK; out vec2 vU;
 vec3 place(){ vec3 f=foot(); float d=distance(f,uCam),win=mod(iB.z,256.0),a=floor(iB.z/256.0)*${(Math.PI / 256).toFixed(8)},c=cos(a),s=sin(a);
- vec3 z=vec3(iA.w*.25,iB.y*.0625,iB.x*.25),b=max(z,vec3(d*uPx*1.25)),p=aP*b; z/=b; vK=z.y*(z.x+z.z)*.5; vN=vec3(aN.x*c-aN.z*s,aN.y,aN.x*s+aN.z*c); vP=f+vec3(p.x*c-p.z*s,p.y,p.x*s+p.z*c);
+ vec2 D=uCam.xz-f.xz,q=vec2(dot(D,vec2(c,s)),dot(D,vec2(-s,c))); float k=aN.y>.5||dot(aN.xz,q)>0.0?1.0:-1.0; vec3 n=aN*vec3(k,1,k),z=vec3(iA.w*.25,iB.y*.0625,iB.x*.25),b=max(z,vec3(d*uPx*1.25)),p=aP*vec3(k,1,k)*b;
+ z/=b; vK=z.y*(z.x+z.z)*.5; vN=vec3(n.x*c-n.z*s,n.y,n.x*s+n.z*c); vP=f+vec3(p.x*c-p.z*s,p.y,p.x*s+p.z*c);
  vC=tint(iB.w); vI=vec4(mod(win,128.0)/127.0,step(127.5,win),fract(dot(iA.xy,vec2(.137,.071))),f.y); vU=vec2(abs(aN.x)>.5?p.z:p.x,p.y); return vP; }`;
 const BFS = LIT + /* glsl */`uniform vec3 uTown; in vec3 vP; flat in vec3 vN,vC; flat in vec4 vI; flat in float vK; in vec2 vU;
 void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; vec2 m=(vP.xz+uWO.xy)/uWO.zw; float up=max(vP.y-max(vI.w,0.0),0.0),top=step(.5,vN.y),open=mix(.42,1.0,smoothstep(0.0,34.0,up)),g=(1.0-top)*vI.x;
@@ -259,7 +262,7 @@ export class Horizon {
     this.meshes = []; this.haze = HAZY[id]; this.sq = new THREE.Vector4(x0, z0, x0 + SIDE, z0 + SIDE);
     // New Meridian has no measured country of its own, only the pictures of it
     const own = land ? land.un : { uAir: val(new THREE.Vector4(84, 78, .8, 128)), uTree: val(1), uMean: val(meanOf(P.r, 14)), uWd: val([0, 1, 2].map(() => new THREE.Vector3(.05, .06, .03))) };
-    const un = this.un = { ...own, ...A.un, uAer: P.mVol.uniforms.uAer, uWO: val(new THREE.Vector4(ox, oz, W, H)), uFar: val(new THREE.Vector2(lean ? 300 : 520, 1)), uG: val(G), uTown: val(new THREE.Vector3()), uPx: val(.002), uGlow: val(new THREE.Vector2(0, lean ? 200 : 60)) };
+    const un = this.un = { ...own, ...A.un, uAer: P.mVol.uniforms.uAer, uWO: val(new THREE.Vector4(ox, oz, W, H)), uFar: val(new THREE.Vector2(NIGH, 1)), uG: val(G), uTown: val(new THREE.Vector3()), uPx: val(.002), uGlow: val(new THREE.Vector2(0, lean ? 200 : 60)) };
     // ground: a grid of G x G for every patch
     const g = new THREE.InstancedBufferGeometry(), v = new Float32Array((G + 1) ** 2 * 2), ix = []; this.g = g;
     for (let j = 0, k = 0; j <= G; j++) for (let i = 0; i <= G; i++) { v[k++] = i; v[k++] = j; }
@@ -275,13 +278,13 @@ export class Horizon {
       const w = this.wide = N0 + 2 * RIM, c = SIDE / N0; this.soak = new Uint8Array(w * w);
       for (let k = 0; k < w * w; k++) { const i = k % w - RIM, j = (k / w | 0) - RIM; if (i < 0 || j < 0 || i >= N0 || j >= N0) for (let v = 4; v < c; v += 14) for (let u = 4; u < c; u += 14) if (A.wet(at[0] + i * c + u, at[1] + j * c + v)) this.soak[k] = 1; }
     }
-    // cities, the furthest houses first; of the one that is open only the lamps
-    const cube = this.cube(), quad = new THREE.BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2), bm = surface({ vs: BVS, fs: BFS, uniforms: un }).main, lm = surface({ vs: LVS, fs: LFS, uniforms: un }).main;
+    // cities, the nearest houses first: what they hide is not drawn, and where the depth picture cannot tell two apart the first one stays. Of the city that is open only the lamps
+    const cube = this.cube(), quad = new THREE.BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2), bm = surface({ vs: BVS, fs: BFS, uniforms: un }).main, lm = surface({ vs: LVS, fs: LFS, uniforms: un }).main; bm.depthFunc = THREE.LessDepth;
     Object.assign(lm, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor });
     this.towns = []; const mx = at[0] + SIDE / 2, mz = at[1] + SIDE / 2;
     IDS.forEach((k, n) => {
       const B = A.boxes[n], far = i => wrap(B[i * 8] - mx, W) ** 2 + wrap(B[i * 8 + 1] - mz, H) ** 2;
-      const list = Array.from({ length: B.length / 8 }, (_, i) => [far(i), i]).filter(([d]) => d < (REACH + SIDE * .7) ** 2).sort((a, b) => b[0] - a[0]);
+      const list = Array.from({ length: B.length / 8 }, (_, i) => [far(i), i]).filter(([d]) => d < (REACH + SIDE * .7) ** 2).sort((a, b) => a[0] - b[0]);
       const make = (tall, set, m, ord) => {
         const l = list.filter(([, i]) => B[i * 8 + 3] > 0 === tall), o = new Uint16Array(l.length * 8); if (!l.length) return;
         l.forEach(([, i], k) => o.set(B.subarray(i * 8, i * 8 + 8), k * 8));
@@ -296,12 +299,12 @@ export class Horizon {
     });
   }
   add(g, m, ord) { const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = ord; this.P.scene.add(o); this.meshes.push(o); return o; }
-  // four walls and a roof
+  // two walls and a roof
   cube() {
     const p = [], n = [], ix = [];
-    for (const [a, b, c] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]]) {
+    for (const [a, b, c] of [[1, 0, 0], [0, 0, 1], [0, 1, 0]]) {
       const o = p.length / 3; ix.push(o, o + 1, o + 2, o, o + 2, o + 3);
-      for (const [s, t] of [[-.5, 0], [.5, 0], [.5, 1], [-.5, 1]]) { p.push(...(b ? [s, 1, .5 - t] : a ? [a / 2, t, -s * a] : [s * c, t, c / 2])); n.push(a, b, c); }
+      for (const [s, t] of [[-.5, 0], [.5, 0], [.5, 1], [-.5, 1]]) { p.push(...(b ? [s, 1, .5 - t] : a ? [.5, t, -s] : [s, t, .5])); n.push(a, b, c); }
     }
     return { p: new THREE.BufferAttribute(new Float32Array(p), 3), n: new THREE.BufferAttribute(new Float32Array(n), 3), i: ix };
   }
@@ -325,12 +328,12 @@ export class Horizon {
   // chooses the patches for this frame: small ones near the edge, larger ones further off, none out of sight
   node(k, i, j) {
     const w = SIDE / N0 * 2 ** k, x = this.x0 + i * w, z = this.z0 + j * w, p = this.eye, dx = Math.max(x - p.x, 0, p.x - x - w), dz = Math.max(z - p.z, 0, p.z - z - w);
-    const d = Math.sqrt(dx * dx + dz * dz + this.alt * this.alt), R = this.un.uFar.value.x; if (d > REACH + 500) return true; if (d > R * 2 ** k) return false;
+    const d = Math.sqrt(dx * dx + dz * dz + this.alt * this.alt), R = this.un.uFar.value.x; if (d > REACH + 500) return true; if (d > R * 2 ** (GROW * k)) return false;
     const [a, b, m] = this.A.mm[clamp(k - 2, 0, this.A.mm.length - 1)], c = W / m, X = x + this.ox, Z = z + this.oz; let y0 = 1e9, y1 = -1e9;
     for (let v = Math.floor(Z / c); v * c < Z + w; v++) for (let u = Math.floor(X / c); u * c < X + w; u++) { const q = mod(v, m * 2 / 3) * m + mod(u, m); if (a[q] < y0) y0 = a[q]; if (b[q] > y1) y1 = b[q]; }
     if (this.P.land == null && y1 < SEA + .5) return true;
     for (const { normal: v, constant: e } of this.pl) if (v.x * (v.x > 0 ? x + w : x) + v.y * (v.y > 0 ? y1 + 9 : y0 - 9) + v.z * (v.z > 0 ? z + w : z) + e < 0) return true;
-    if (!k || d > R * 2 ** (k - 1)) { this.put(x, z, w, k); return true; }
+    if (!k || d > R * 2 ** (GROW * (k - 1))) { this.put(x, z, w, k); return true; }
     for (let q = 0; q < 4; q++) { const a = q & 1, b = q >> 1; if (!this.node(k - 1, i * 2 + a, j * 2 + b)) this.put(x + a * w / 2, z + b * w / 2, w / 2, k + .5); }
     return true;
   }

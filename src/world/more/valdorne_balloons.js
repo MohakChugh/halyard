@@ -12,6 +12,7 @@ import { put, table, bench, mug, sack, lantern, casement, plankdoor, signpost, b
 import { numbers, silk, envelope, sew, shape, puff, sleeve, leaf, flames, PRINT } from './valdorne_silk.js';
 import { fan, wheel, string, blanket, picnic } from './valdorne_basket.js';
 import { cat, hare, dog, placed } from './valdorne_animals.js';
+import { guide, notice } from './valdorne_guide.js';
 
 // ---- the balloons: colour and print of every panel (strip g of 24, row r of 22 from below), what is sewn on to it, and what is solid besides its body
 const dice = (g, r, k) => Math.floor(noise(g * 7.31 + .5, r * 5.17 + .5, k + .5) * 9973), QUILT = [0x1d6a70, 0xdb9f2e, 0xb23a28, 0xf0e2c0, 0x3d6a38, 0x6d3a60, 0x7fb0cc, 0xdf7454, 0x2b3a68, 0xd88a96, 0x8c8b3a, 0x9a84b8];
@@ -221,6 +222,7 @@ function green(s, g) {
     for (let i = 0; i < 6; i++) { b.s(i % 2 ? 0xf4ead4 : 0xd2482a, .9, 0, M.cloth); skin(b, 5, 14, (u, v) => { const t = (i + u) / 6, a = -v * TAU, r = lerp(.28, .13, t), y = 6.35 - .55 * t * t; return [.34 + t * 2.3, y + cos(a) * r, sin(a) * r]; }, { both: 1 }); }
     tuft(b, .1, 0, .1, R, { h: .4 }); tuft(b, -.12, 0, .05, R, { h: .35 });
   }]), b => { P.painted(b, 0xf0e4c8); b.bar([0, 0, 0], [0, 6.6, 0], .1); b.s(0xd2482a, .9, 0, M.cloth); b.cyl([.34, 6.35, 0], [2.5, 5.9, 0], .28, .13, 7); }, 7, { split: 100 }); w.disc(0, 0, .12, -.5, 6.6, 6);
+  notice(s, 'club', 3.6, g(3.6, 55.6), 55.6, -.18, 1.12, { h: 1.5, seed: 21, wood: 0xa88a60 }); guide(s, -6, g(-6, 66), 66, 2.3, [['Isle', 'isle'], ['Veil', 'veil'], ['Basins', 'basins']], { seed: 22 });
   const e = new Spot(s.c, ...s.pos(-6, g(-6, 66), 66), s.yaw); e.draw(steps(793, [(b, R) => { signpost(b, 2.3, R); tuft(b, .1, 0, 0, R, { h: .35 }); for (let i = 0; i < 9; i++) flower(b, (R() - .5) * .7, 0, (R() - .5) * .7, R, { h: .2 + R() * .15, col: [0xf2f0ea, 0xe8c23a, 0x8a6ac8][i % 3] }); }]), null, 3, { split: 90, gone: 1 });
   for (const [x, z, t, k] of [[2.6, 34.6, Math.PI, 'look'], [-3.4, 35.2, 2.7, 'point'], [-5, 24, 2.9, 'look'], [6.5, 21, 3.3, 'phone'], [-30, 6, .4, 'idle'], [24, 2, 3.0, 'look'], [-46, 26, 2.2, 'look'], [40, 27, 1.2, 'point'], [8, 58, 3.0, 'idle']]) s.body(x, g(x, z), z, t, k); for (const [x, z, t] of [[-7.5 - sin(.4) * .8, 55 - cos(.4) * .8, .4], [6.2 - sin(-.5) * .8, 55.6 - cos(-.5) * .8, -.5]]) s.body(x + .35 * cos(t), g(x, z) + .02, z - .35 * sin(t), t, 'sit', 'sit');
 }

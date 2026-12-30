@@ -4,6 +4,7 @@ export const M = { plain: 0, wood: 1, glass: 2, lamp: 3, board: 4, sign: 5, leaf
  hand: 24, dressed: 41, weave: 42, dune: 43,
  cloth: 61, canvas: 62,
  crystal: 44,
+ grow: 32,
  fruit: 60 /* round things heaped up: b.s(colour, rough, how thick one is / 25 cm, M.fruit, 0, how much they differ), aU in metres */,
  scan: 64 /* and everything above it: surfaces.js */ };
 
