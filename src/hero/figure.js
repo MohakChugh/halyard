@@ -59,5 +59,5 @@ export class Figure extends Body {
   show(k, on) { this.hid[k] = !on; for (const o of this.parts[k] ?? []) o.visible = on && this.seen !== false; } setVisible(v) { this.seen = v; super.setVisible(v); if (v) for (const k in this.hid) this.show(k, !this.hid[k]); }
   // a named spot on the outfit, in the world
   spot(n, o) { return this.point(...this.at[n], o); }
-  update(M, pos, q, dt, wind) { if (this.first && this.dress) this.dress.fresh = true; super.update(M, pos, q, dt, wind); this.dress?.update(dt, pos, wind, this.floor ?? -99); } cloth() { }
+  update(M, pos, q, dt, wind) { if (this.first && this.dress) this.dress.fresh = true; super.update(M, pos, q, dt, wind); this.dress?.update(dt, pos, wind, this.floor ?? -99, this.bed); } cloth() { }
 }

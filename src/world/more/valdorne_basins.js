@@ -352,7 +352,7 @@ function solids(s, g, S, small) {
       if (!tiny) s.solid([at(i, -q.b * .2), at(i + 1, -q.b * .2), at(i + 1, 0), at(i, 0)], five ? q.L - 2.6 : base, q.L - .55);
       if (H > 2.5 && !gate && T < .5) s.solid([at(i, .4), at(i + 1, .4), at(i + 1, 1.05), at(i, 1.05)], base - 2, q.L - H * .62);
     }
-    if (q.out) { const [X, Z, u, w] = q.out, turn = atan2(u - X, w - Z), l = hyp(u - X, w - Z), fall = q.L - q.to; for (const [o, v] of [[.75, .05], [1.5, .32], [2.25, .68]]) s.box(X + (u - X) / l * o, Z + (w - Z) / l * o, 2.2, .8, q.to - 2, q.L - fall * v, turn); }
+    if (q.out) { const [X, Z, u, w] = q.out, turn = atan2(u - X, w - Z), l = hyp(u - X, w - Z), fall = q.L - q.to; /* steps that stay below the stone one sees: nothing sticks out of it */ for (let i = 0; i < 8; i++) { const o = .34 + 3.1 * (i + .5) / 8; s.box(X + (u - X) / l * o, Z + (w - Z) / l * o, 2.2, .4, q.to - 2, q.L - fall * smooth(0, 1, (i + 1) / 8), turn); } }
   }
   // the hollow: a leaning floor and walls
   const dx = BACK[0] - MOUTH[0], dz = BACK[2] - MOUTH[2], l2 = dx * dx + dz * dz, k = (S.hi - S.lo) / l2, y0 = S.lo - 4;

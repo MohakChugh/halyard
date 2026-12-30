@@ -43,8 +43,8 @@ export function shipLive(G, stage, gulls) {
   for (const [e, z] of [[-1.05, JETTY.z1 + .3], [1.05, JETTY.z1 + 7.1]]) { const o = level(JETTY.x + e, JETTY.y + 1.07, z, e * 2); seats.push([o.x, o.y, o.z, o.yaw]); }
   gulls.add({ x: T.x, y: T.y + 14, z: T.z, r: 46, h: 17, seats, air: 6 }); { const o = level(JETTY.x + 2.5, 0, JETTY.z1 + 3.5, .04); G.rails.moor?.({ k: 'boat', x: o.x, y: 0, z: o.z, yaw: o.yaw, tint: 0xd8c9a4, ride: 'boat' }); }
   return {
-    // the feet of whoever sits in the hammock and looks out over the port rail
-    paths: { hammock() { ride = .4; const l = HAMMOCK.sag + .40, e = sin(th) * l, o = on(HAMMOCK.x, HAMMOCK.y, HAMMOCK.z); const [X, Z] = [T.w(0, -1)[0] - T.w(0, 0)[0], T.w(0, -1)[1] - T.w(0, 0)[1]]; return [o.x + X * e, o.y - cos(th) * l, o.z + Z * e, T.yaw + PI, -th, 0]; } },
+    // whoever lies in the hammock, with the head on the cushion
+    paths: { hammock() { ride = .4; const l = HAMMOCK.sag + .40, e = sin(th) * l, o = on(HAMMOCK.x - .2, HAMMOCK.y, HAMMOCK.z); const [X, Z] = [T.w(0, -1)[0] - T.w(0, 0)[0], T.w(0, -1)[1] - T.w(0, 0)[1]]; return [o.x + X * e, o.y - cos(th) * l, o.z + Z * e, T.yaw + PI / 2, 0, th]; } },
     on: { hammock(k) { if (k && abs(om) < .4) om = .5; }, shiphorn() { burst = 2.2; steam(26, 9); gulls.scare(T.x, T.z, 90); }, ponddive() { G.later(1.9, () => gulls.scare(T.x, T.z, 24)); } },
     run: { fullahead() { if (busy > 0) return; const [now, later] = SAYS[n++ % SAYS.length]; order = 4; busy = 10.5; beat = 1.5; burst = 7; after = later; for (const k of [0, .28]) G.later(k, () => audio.note('bell', 1180, .7, { at: tube })); G.later(1.1, () => { audio.note('bell', 1560, .5, { v: .6, at: tube }); G.ui.toast?.(now); }); G.later(1.6, () => gulls.scare(T.x, T.z, 60)); } },
   };
