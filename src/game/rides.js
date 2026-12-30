@@ -96,7 +96,7 @@ export class Rides {
     for (let i = 0; i < a.length; i += 9) at.push([a[i], a[i + 2]]);
     at.sort((p, q) => hypot(p[0] - X, p[1] - Z) - hypot(q[0] - X, q[1] - Z));
     for (const [x, z] of at) if (l.length < 10 && !l.some(c => hypot(c.x - x, c.z - z) < 560)) { const c = this.kerb('bus', x, z, 26); if (c) l.push(c); }
-    if (G.traffic.dyn.tuk) for (const [x, z] of at) if (l.length < 20 && !l.some(c => c.type === 'tuk' && hypot(c.x - x, c.z - z) < 480)) { const c = this.kerb('tuk', x, z, 60); if (c) l.push(c); }
+    if (G.traffic.tuks) for (const [x, z] of at) if (l.length < 20 && !l.some(c => c.type === 'tuk' && hypot(c.x - x, c.z - z) < 480)) { const c = this.kerb('tuk', x, z, 60); if (c) l.push(c); }
     return l;
   }
   // a free place at the kerb of the nearest street that is wide enough, with a car for it. It joins the traffic when somebody comes near
