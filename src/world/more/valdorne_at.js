@@ -64,4 +64,4 @@ export const LONGLINE = t => {
   return [u * e, lerp(y[k], y[k + 1], v) - 4 * sag[k] * v * (1 - v), w * e];
 };
 // a point beside the three piles in the lake where the long line ends: z on along the line, y over the water
-export const LAKE = (x, y, z, turn = 0) => { const { dir: [u, w], end, water } = LONG; return at('central', u * end + x * w + z * u, water + y, w * end - x * u + z * w, atan2(u, w) + turn); };
+export const LAKE = (x, y, z, turn) => { const { dir: [u, w], end, water } = LONG; return at('central', u * end + x * w + z * u, water + y, w * end - x * u + z * w, turn === undefined ? turn : atan2(u, w) + turn); };

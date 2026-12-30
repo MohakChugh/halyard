@@ -1,114 +1,233 @@
-// The Giant's Breakfast: a table thirty metres high on the flat mountain in the west, laid for somebody nobody has met. Everything on it is there to climb, jump on or fall into.
-import { hypot } from '../../core/exact.js';
-import { M } from '../prefabs.js';
-import { Spot } from './valdorne_kit.js';
-import { AT } from './valdorne_at.js';
+// The Giant's Breakfast: a table thirty metres high on the flat mountain in the west, laid for somebody nobody has met. The people of the valley have built a stair to it.
+// What stands on the table is in valdorne_dishes.js and valdorne_posy.js, the furniture in valdorne_giant.js; here is where everything stands, what is solid, what people have added, and what moves.
+import { sin, cos, hypot, atan2 } from '../../core/exact.js';
+import { rng } from '../../core/util.js';
 import { KIND } from '../../game/fx.js';
-import { TAU, turned, disc, ball, hoop, tube, holed, archFrame, ring, loft, pane, sin, cos, lerp, smooth, clamp } from './valdorne_shapes.js';
-const T = 30, X = 28, Z = 17, WOOD = 0xa8713f, DARKW = 0x7c4f2b, RED = 0xb52a26, WHITE = 0xf3eee2, PINK = 0xd97a70;
-// ---- the chair: a board back with a heart in it, the way farmhouse chairs have it
-const HY = 37, HS = 4.3, heart = y => { let a = -1, b = -1; for (let x = 0; x <= 1.3; x += .01) { const v = (x * x + y * y - 1) ** 3 - x * x * y * y * y; if (v <= 0) { if (a < 0) a = x; b = x; } } return a < 0 ? null : [a, b]; };
-const wide = y => y < 40 ? lerp(6.6, 9.6, smooth(18, 38, y)) : 9.6 * Math.sqrt(Math.max(.02, 1 - ((y - 40) / 9.4) ** 2)) + (y > 47 ? .8 : 0), lean = y => -29 - (y - 18) * .11;
-function back(b, n) {
-  const put = (x0, x1, y0, y1, X0, X1) => { for (const [d, s] of [[.6, 1], [-.6, -1]]) { const p = [[x0, y0, lean(y0) + d], [x1, y0, lean(y0) + d], [X1, y1, lean(y1) + d], [X0, y1, lean(y1) + d]]; if (s < 0) p.reverse(); b.quad(...p, [x0, y0, x1, y1]); } };
-  const rim = (x, y, X, Y, s) => { const p = [[x, y, lean(y) - .6], [x, y, lean(y) + .6], [X, Y, lean(Y) + .6], [X, Y, lean(Y) - .6]]; if (s < 0) p.reverse(); b.quad(...p, [0, y, 1.2, Y]); };
-  for (let i = 0; i < n; i++) {
-    const y0 = lerp(18, 49, i / n), y1 = lerp(18, 49, (i + 1) / n), w0 = wide(y0), w1 = wide(y1), h0 = heart((y0 - HY) / HS), h1 = heart((y1 - HY) / HS);
-    b.s(i % 5 < 1 ? DARKW : WOOD, .62, 0, M.wood);
-    if (!h0 && !h1) put(-w0, w0, y0, y1, -w1, w1); else { const a = h0 ?? [0, 0], c = h1 ?? [h0[0] * .5 + h0[1] * .5, h0[0] * .5 + h0[1] * .5], k = h0 ? 1 : 0, A = a.map(v => v * HS), C = h1 ? c.map(v => v * HS) : c.map(v => v * HS); if (!k) C[0] = 0; put(A[1], w0, y0, y1, C[1], w1); put(-w0, -A[1], y0, y1, -w1, -C[1]); if (A[0] > .02 || C[0] > .02) put(-A[0], A[0], y0, y1, -C[0], C[0]);
-      b.s(RED, .5); rim(A[1], y0, C[1], y1, -1); rim(-A[1], y0, -C[1], y1, 1); if (C[0] > .02) { rim(A[0], y0, C[0], y1, 1); rim(-A[0], y0, -C[0], y1, -1); } }
-    b.s(DARKW, .6); rim(w0, y0, w1, y1, 1); rim(-w0, y0, -w1, y1, -1);
+import { PREFABS } from '../prefabs.js';
+import { Spot, steps } from './valdorne_kit.js';
+import { AT } from './valdorne_at.js';
+import { TAU, tube, ball, hoop, turned } from './valdorne_shapes.js';
+import { set, plate, round, letters } from './valdorne_goods.js';
+import { notice } from './valdorne_guide.js';
+import { macro } from './valdorne_macro.js';
+import * as F from './valdorne_fine.js';
+import * as P from './valdorne_pens.js';
+import * as Q from './valdorne_parts.js';
+import * as A from './valdorne_animals.js';
+import * as D from './valdorne_dishes.js';
+import * as G from './valdorne_giant.js';
+import { posy, JUG } from './valdorne_posy.js';
+const { put } = Q, { vary, bev, beam, boards, curve, lerp, smooth, clamp, skin } = F, { max, min, abs, PI } = Math, { T, X, Z } = G;
+
+// ---- where everything stands on the table [x, z, which way it is turned]. The giant sits at -z and looks to +z: the knife is on his right
+export const ON = {
+  plate: [0, -8.4], knife: [-8, -8.5], fork: [8, -8.4], bowl: [-14.2, -.5], spoon: [-7.4, 3.8, .5], egg: [6.6, .6], candle: [-1.6, 5, -.5], jug: [10.4, 9.4, .9], board: [18.4, -7.3, .1], bread: [17.6, -.1, .08],
+  cheese: [-15.6, -9.4], honey: [-23.6, 5.4, .5], paper: [19.5, 7.4, -.1]
+};
+const on = (k, x, y, z) => { const [X, Z, a = 0] = ON[k], c = cos(a), s = sin(a); return [X + x * c + z * s, T + y, Z - x * s + z * c]; };
+export const FLAME = [ON.candle[0], T + D.FLAME, ON.candle[1]];
+// the parlour in the cheese, in the axes of the wedge: from there to there, how high, the middle of the door
+export const NEST = { x0: -9.7, x1: -4.6, h: 3.3 }, nest = x => -x * .376 - .42; // half as wide as it is there
+export const BALL = [-19.5, 1.2], ROCK = [-92, -38], SLIP = [[7.2, -9.5, .25], [14.2, -7.6, .62]], PILLOW = [40, -3];
+
+// ---- the stair the carpenters of the valley have built: ten flights, up along the edge of the table. x0..x3: landing, flight, landing; z: two lanes
+export const ST = { x: [-24.4, -22.9, -14.7, -13.2], z: [18.75, 20.15, 21.55], up: 3, n: 10 };
+function stair(b, R, n) {
+  const { x: [x0, x1, x2, x3], z: [z0, z1, z2], up, n: N } = ST, xm = (x1 + x2) / 2, C = [0xb9a383, 0xa8926f];
+  const wood = (k = .14, c = C[0]) => P.larch(b, n > 1 ? vary(c, R, k) : c), bar = (p, q, w = .07, h = w) => n > 1 ? beam(b, p, q, w, h, .008) : b.bar(p, q, w, h);
+  // the poles: young larches with the bark off, each on a slab
+  for (const x of n ? [x0, x1, xm, x2, x3] : [x0, x1, x2, x3]) for (const z of n ? [z0, z1, z2] : [z0, z2]) {
+    const top = x >= x2 && n ? 33.1 : 31.3; wood(.12, 0xc2ab88); if (n > 1) tube(b, Array.from({ length: 9 }, (_, i) => [x + (R() - .5) * .03, lerp(-.2, top, i / 8), z + (R() - .5) * .03]), t => .092 - .03 * t, 8, 2); else b.bar([x, -.2, z], [x, top, z], n ? .16 : .3);
+    if (n > 1) { P.granite(b); bev(b, x - .3, -.12, z - .3, x + .3, .1, z + .3, .03, 'y'); }
   }
-}
-function chair(b, n) {
-  b.s(WOOD, .6, 0, M.wood); b.box(-9, 16.8, -30, 9, 18, -13); for (const [x, z, u, v] of [[-7.4, -28.4, -9, -31.5], [7.4, -28.4, 9, -31.5], [-7.4, -14.6, -8.6, -12.4], [7.4, -14.6, 8.6, -12.4]]) { b.s(DARKW, .6, 0, M.wood); b.cyl([u, -.3, v], [x, 16.9, z], .8, 1.25, n > 20 ? 10 : 6, 0); } back(b, n);
-  b.s(0xc23a34, .9); if (n > 20) { loft(b, [ring(0, 17.95, -21.6, 7.4, 6.4, 20), ring(0, 18.4, -21.6, 7.9, 6.9, 20), ring(0, 18.9, -21.6, 7.4, 6.4, 20), ring(0, 19.1, -21.6, 5, 4.4, 20), ring(0, 18.95, -21.6, .4, .4, 20)]); b.s(WHITE, .8); ball(b, [0, 19, -21.6], [.5, .3, .5], 8, 5); }
-}
-// ---- the cloth: red and white squares, and an edge that hangs in folds
-function cloth(b, sq) {
-  const nx = Math.round(2 * X / sq), nz = Math.round(2 * Z / sq), col = (i, j) => (i & 1) && (j & 1) ? RED : (i & 1) || (j & 1) ? PINK : WHITE;
-  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { b.s(col(i, j), .85); const x = -X + i * 2 * X / nx, z = -Z + j * 2 * Z / nz, u = x + 2 * X / nx, w = z + 2 * Z / nz; b.quad([x, T, w], [u, T, w], [u, T, z], [x, T, z], [0, 0, 2, 2]); }
-  for (const [n, L, W, f] of [[nx, X, Z, (u, o) => [u, Z + o]], [nx, X, Z, (u, o) => [-u, -Z - o]], [nz, Z, X, (u, o) => [X + o, -u]], [nz, Z, X, (u, o) => [-X - o, u]]]) for (let i = 0; i < n; i++) for (let j = 0; j < (sq > 4 ? 1 : 3); j++) {
-    const m = sq > 4 ? 1 : 3, a = -L + i * 2 * L / n, c = -L + (i + 1) * 2 * L / n, h = k => T - k / m * (5 + .7 * sin((k ? 1 : 0) * 9)), o = (u, k) => .12 + k / m * (.55 + .55 * sin(u * 1.35)), p = (u, k) => { const [x, z] = f(u, o(u, k)); return [x, h(k) - (k === m ? .5 * Math.abs(sin(u * .79)) : 0), z]; }; b.s(col(i, j + 1), .85); b.quad(p(a, j + 1), p(c, j + 1), p(c, j), p(a, j), [0, 0, 2, 2]); void W;
+  for (let i = 0; i < N; i++) {
+    const out = i % 2 === 0, a = out ? z1 + .08 : z0 + .08, c = a + 1.24, y = i * up, p = out ? x2 : x1, q = out ? x1 : x2, s = Math.sign(q - p), rail = out ? c + .02 : a - .02;
+    if (!n) { wood(0); b.bar([p, y, (a + c) / 2], [q, y + up, (a + c) / 2], 1.2, .2); b.bar([p, y + 1.05, rail], [q, y + up + 1.05, rail], .16); } else {
+      for (const z of [a + .03, c - .03]) { wood(); bar([p - s * .1, y - .1, z], [q + s * .1, y + up - .03, z], .055, .26); }
+      if (n > 1) for (let k = 0; k < 15; k++) { const x = lerp(p, q, (k + .5) / 15), h = y + (k + 1) * .2; wood(.2, 0xc4a87e); bev(b, x - .27, h - .045, a + .05, x + .27, h, c - .05, .008); } else { wood(); b.bar([p, y + .02, (a + c) / 2], [q, y + up + .02, (a + c) / 2], 1.12, .05); }
+      wood(); bar([p, y + 1.05, rail], [q, y + up + 1.05, rail], .06, .09); bar([p, y + .56, rail], [q, y + up + .56, rail], .045, .07); if (n > 1) for (const t of [.17, .33, .67, .83]) bar([lerp(p, q, t), y + up * t - .1, rail], [lerp(p, q, t), y + up * t + 1.05, rail], .05);
+    }
+    // the landing at its end
+    const l = out ? x0 : x2, Y = y + up, e = out ? x0 : x3; if (!n) { b.box(l, Y - .14, z0, l + 1.5, Y, z2); continue; }
+    boards(b, [l - .06, Y, z2 + .06], [1.62, 0, 0], [0, 0, z0 - z2 - .12], n > 1 ? .2 : .95, .045, R, { pen: () => wood(.18, 0xc4a87e) }); for (const z of [z0, z1, z2]) { wood(); bar([l - .15, Y - .12, z], [l + 1.65, Y - .12, z], .07, .14); }
+    for (const h of [.56, 1.05]) { wood(); bar([e, Y + h, z0], [e, Y + h, z2], .05, .08); if (Y < 29 || out) bar([l, Y + h, z0], [l + 1.5, Y + h, z0], .05, .08); if (i < N - 1 || h) bar([l, Y + h, z2], [l + 1.5, Y + h, z2], .05, .08); }
+    if (n > 1) { put(b, e + (out ? -.12 : .12), Y + 2.2, z1, 0, () => Q.lantern(b, { k: 1.25 })); P.iron(b); tube(b, curve([[e, Y + 1.9, z1], [e + (out ? -.02 : .02), Y + 2.2, z1], [e + (out ? -.12 : .12), Y + 2.24, z1]], 4), .011, 5); }
   }
+  // struts across, wedges of felt where it leans on the table
+  for (let i = 0; i < N; i++) { wood(.1, C[1]); const y = i * up, s = i % 2 ? 1 : -1; for (const z of n ? [z2 + .1, z0 - .1] : [z2]) bar([s > 0 ? x1 : x2, y + .2, z], [xm, y + up - .1, z], .05, .1); if (n) bar([s > 0 ? x2 : x1, y + .2, z2 + .1], [xm, y + up - .1, z2 + .1], .05, .1); }
+  if (!n) { P.shake(b); b.bar([x2 - .4, 33.2, (z0 + z2) / 2], [x3 + .4, 33.2, (z0 + z2) / 2], z2 - z0 + .8, .5); return; }
+  // the last few steps lead over the edge of the cloth
+  boards(b, [x2 + .08, T + .1, z0 + .1], [0, 0, -2.6], [x3 - x2 - .16, 0, 0], n > 1 ? .22 : .7, .05, R, { pen: () => wood(.18, 0xc4a87e) }); P.wool(b, 0xb3241f); for (const x of [x2 + .3, x3 - .3]) bev(b, x - .14, T + .0, 16.2, x + .14, T + .06, 16.9, .02);
+  for (const x of [x2 + .04, x3 - .04]) { wood(); bar([x, T + .1, 16.4], [x, T + 1.15, 16.4], .07); bar([x, T + 1.12, 16.4], [x, T + 1.05, z0], .055, .08); bar([x, T + .62, 16.4], [x, T + .56, z0], .045, .07); }
+  // a roof over the top landing, with a pennant
+  const r0 = z0 - .5, r2 = z2 + .5, m = (z0 + z2) / 2, y = 32.75, h = 1.15; for (const s of [1, -1]) { const e = s > 0 ? r2 : r0; for (const x of [x2 - .3, x3 + .3]) { wood(); bar([x, y - .06, e], [x, y + h, m], .07, .12); } F.shingles(b, [s > 0 ? x2 - .5 : x3 + .5, y, e], [s * (x3 - x2 + 1), 0, 0], [0, h, m - e], R, { pen: () => P.shake(b, n > 1 ? vary(0x9a917f, R, .16) : 0x9a917f), row: n > 1 ? .24 : .7, w: n > 1 ? .2 : .9, t: .02, lift: .02 }); }
+  wood(); bar([x2 - .5, y + h + .03, m], [x3 + .5, y + h + .03, m], .1, .12); P.painted(b, 0xf0ece0); b.cyl([x3, y + h, m], [x3, y + h + 2.6, m], .035, .02, 7); put(b, x3, y + h + 1.8, m, .5, () => Q.flag(b, 1.5, .8, [0xb3241f, 0xf4eee0, 0xb3241f])); P.brass(b); ball(b, [x3, y + h + 2.65, m], .06, 9, 7);
 }
-const LEGS = [[-24, -13], [24, -13], [24, 13], [-24, 13]];
-function legs(b, n) { b.s(DARKW, .55, 0, M.wood); for (const [x, z] of LEGS) turned(b, n > 8 ? [[1.5, -.4], [1.5, 2], [1.9, 2.6], [1.3, 3.6], [1.1, 8], [1.5, 14], [1.9, 19], [1.5, 22], [1.9, 23], [1.9, 28.6]] : [[1.4, -.4], [1.4, 28.6]], n, x, z); b.s(WOOD, .6, 0, M.wood); b.box(-26, 26, -15, 26, 28.4, 15, 't'); }
-// ---- what is on it
-const BOWL = [9, 3], PLATE = [-9, 3], CHEESE = [-20.5, -8];
-function bowl(b, n) {
-  const [x, z] = BOWL; b.s(0x2f62a3, .18); turned(b, [[2.9, T], [3.1, T + .3], [2.7, T + .7], [4.2, T + 1.6], [5, T + 3], [5.2, T + 4.4]], n, x, z); b.s(WHITE, .2); turned(b, [[5.2, T + 4.4], [5.15, T + 4.62], [4.85, T + 4.62], [4.75, T + 4.3], [4.5, T + 3.4]], n, x, z); if (n > 16) for (let i = 0; i < 22; i++) { const a = i / 22 * TAU, k = i & 1; ball(b, [x + cos(a) * (k ? 4.62 : 5.06), T + (k ? 2.2 : 3.5), z + sin(a) * (k ? 4.62 : 5.06)], [.3, .34, .3], 7, 5); }
-  b.s(0x4a2412, .12); disc(b, x, T + 3.75, z, 4.62, n); b.s(0x2f62a3, .18); hoop(b, x - 6.1, T + 2.9, z, 1.35, .38, n > 16 ? 16 : 8, 7, 0, .5, TAU - .5);
-  if (n > 16) { b.s(0xfbf6ee, .9); for (const [u, v, r] of [[-2.9, 1.4, .7], [-2.2, 2.7, .6], [-3.2, -.3, .55]]) turned(b, [[r * .8, T + 3.6], [r, T + 3.75], [r, T + 4.2], [r * .8, T + 4.4], [.02, T + 4.42]], 10, x + u, z + v); b.s(0x8a5a35, .3); hoop(b, x, T + 3.78, z, 4.45, .12, n, 5); }
+
+// ---- small things of people on the table
+function tent(b, R, col) {
+  const w = .85, h = 1.25, l = 1.2, at = (s, u, v) => [s * w * (1 - v), h * v - .07 * sin(v * PI) - .05 * sin(u * PI) * v, lerp(-l, l, u)]; P.canvas(b, col); for (const s of [1, -1]) skin(b, 8, 6, (u, v) => at(s, s > 0 ? 1 - u : u, v), { both: 1 });
+  P.canvas(b, F.blend(col, 0xffffff, .25)); b.tri([-w, 0, -l], [0, h - .02, -l], [w, 0, -l]); b.tri([w, 0, -l], [0, h - .02, -l], [-w, 0, -l]); skin(b, 5, 5, (u, v) => { const x = lerp(-w * (1 - v), -.12 * (1 - v) - .3 * (1 - v) * u, u); return [x, h * v - .02, l + .3 * sin(u * 2) * (1 - v)]; }, { both: 1 }); P.canvas(b, 0x7a6a50); b.quad([-w, .012, l], [w, .012, l], [w, .012, -l], [-w, .012, -l]);
+  P.planed(b, 0xb08a5a); for (const e of [1, -1]) b.cyl([0, 0, e * l], [0, h + .06, e * l], .022, .018, 7); P.wool(b, 0xd8cdb4); for (const [x, z] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { tube(b, F.sag([0, h, z * l], [x * 1.25, .04, z * 1.75], .05, 5), .008, 4, 0); P.planed(b, 0x9a7a50); b.bar([x * 1.25, 0, z * 1.75], [x * 1.3, .16, z * 1.8], .03); P.wool(b, 0xd8cdb4); }
+  P.cloth(b, F.blend(col, 0x20304a, .7)); tube(b, [[-.32, .15, -.85], [-.34, .19, -.2], [-.34, .17, .5], [-.34, .14, .8]], t => .20 + .05 * sin(t * PI), 10, 3); P.cloth(b, 0xe8dcc0); ball(b, [-.33, .2, -.98], [.2, .09, .13], 9, 6); put(b, .32, .36, .3, 0, () => Q.lantern(b, { k: .8 }));
 }
-function pancakes(b, n) {
-  const [x, z] = PLATE; b.s(WHITE, .2); turned(b, [[3.6, T], [3.8, T + .2], [6.6, T + .75], [7.2, T + .95], [7.1, T + 1.05], [4.4, T + .5], [.02, T + .45]], n, x, z); b.s(0x2f62a3, .2); hoop(b, x, T + 1.02, z, 6.7, .09, n, 5);
-  for (let i = 0; i < 5; i++) { const y = T + .55 + i * .72, r = 5.3 - (i % 2) * .25, u = x + .18 * sin(i * 2.3), v = z + .18 * cos(i * 1.7); b.s(0xe7b768, .8); turned(b, [[r - .3, y], [r, y + .2], [r, y + .46], [r - .3, y + .68]], n, u, v); b.s(0xb8742e, .7); turned(b, [[r - .3, y + .68], [r - .9, y + .74], [.02, y + .74]], n, u, v); }
-  const y = T + 4.17; b.s(0x9c5110, .08); const drip = Array.from({ length: n * 2 }, (_, i) => 3.6 + .7 * sin(i * 1.9) + .5 * sin(i * .7)); loft(b, [drip.map((r, i) => [x + cos(i / n / 2 * TAU) * r, y + .02, z + sin(i / n / 2 * TAU) * r]), drip.map((r, i) => [x + cos(i / n / 2 * TAU) * (r - .2), y + .13, z + sin(i / n / 2 * TAU) * (r - .2)]), ring(x, y + .13, z, .1, .1, n * 2)]);
-  if (n > 16) for (let i = 0; i < 9; i++) { const a = i * .71 + .2, l = .9 + (i * 37 % 10) * .24; tube(b, [[x + cos(a) * 4.7, y + .02, z + sin(a) * 4.7], [x + cos(a) * 5.35, y - .25, z + sin(a) * 5.35], [x + cos(a) * 5.42, y - l, z + sin(a) * 5.42]], t => .2 + .16 * smooth(.6, 1, t), 7); }
-  b.s(0xf6d86a, .35); b.at(x, y + .1, z, .5); b.box(-1.25, 0, -1.1, 1.25, 1, 1.1, 'b'); b.t = null;
+function camp(b, R) { // under the honey, because it is light there all night
+  const [hx, hz] = ON.honey; put(b, hx - .9, T + .02, hz + 6.2, .5, () => tent(b, R, 0xe08a2a)); put(b, hx + 2.7, T + .02, hz + 5.6, -.35, () => tent(b, R, 0x3a7a8a)); put(b, hx + 1.0, T + .02, hz + 8.2, .2, () => { Q.stool(b, R, {}); }); put(b, hx + 1.9, T + .02, hz + 8.5, .9, () => Q.stool(b, R, { col: 0xb89060 }));
+  put(b, hx + 1.4, T + .02, hz + 7.6, .3, () => { Q.crate(b, .6, .42, .36, R); Q.mug(b, -.16, .375, .02); Q.mug(b, .1, .375, -.06, 0x2f5f9a); }); put(b, hx + 3.6, T + .02, hz + 7.6, 1.1, () => Q.boots(b, R)); put(b, hx - 2.3, T + .02, hz + 7.5, .4, () => Q.sack(b, R));
 }
-// a wedge of cheese with holes; behind the largest lives somebody
-const W0 = [[-5.4, 3.4], [5.6, 3.4], [-5.4, -3.6]], CH = 5.6;
-function cheese(b, full) {
-  const [x, z] = CHEESE; b.at(x, T, z); b.s(0xf0c24a, .5); if (full) holed(b, -5.4, 5.6, 0, CH, 3.4, -2.2, 2, 2.5, 10); else b.quad([-5.4, 0, 3.4], [5.6, 0, 3.4], [5.6, CH, 3.4], [-5.4, CH, 3.4]);
-  b.quad([5.6, 0, 3.4], [-5.4, 0, -3.6], [-5.4, CH, -3.6], [5.6, CH, 3.4]); b.tri([-5.4, CH, 3.4], [5.6, CH, 3.4], [-5.4, CH, -3.6]); b.s(0xc9722c, .6); b.quad([-5.4, 0, -3.6], [-5.4, 0, 3.4], [-5.4, CH, 3.4], [-5.4, CH, -3.6]);
-  b.s(0xb98a22, .8); for (const [u, v, r] of [[1.2, 3.9, .8], [2.7, 1.5, .55], [.3, 1.1, .34], [3.6, 3.6, .45], [-4.4, 4.5, .4], [-3.9, 1, .3]]) { const o = b.v([u, v, 3.32], [0, 0, 1]); for (let i = 0; i <= 12; i++) { const a = i / 12 * TAU; b.v([u + cos(a) * r, v + sin(a) * r, 3.42], [0, -.3, .95]); if (i) b.I.push(o, o + i, o + i + 1); } }
-  if (!full) { b.t = null; return; }
-  // the parlour: floor, walls, a round rug, a bed made of a matchbox, a lamp, a picture of the moon
-  b.s(0xd9a63a, .7); archFrame(b, -2.2, 0, 3.4, 2, 2.5, .22, .18, 10); b.s(0xe9bd52, .8); const f = [[-4.9, 3.3], [.2, 3.3], [-1, -.4], [-4.9, -2.8]]; b.s(0xb07a3c, .7, 0, M.wood); b.quad([f[0][0], .04, f[0][1]], [f[1][0], .04, f[1][1]], [f[2][0], .04, f[2][1]], [f[3][0], .04, f[3][1]], [0, 0, 5, 5], [0, 1, 0]); b.s(0xf2cf6e, .8);
-  for (let i = 1; i < 4; i++) { const p = f[i], q = f[(i + 1) % 4]; b.quad([p[0], 0, p[1]], [q[0], 0, q[1]], [q[0], 3.3, q[1]], [p[0], 3.3, p[1]]); } holed(b, -4.9, .2, 0, 3.3, 3.25, -2.2, 2, 2.5, 10, true); b.quad([f[0][0], 3.3, f[0][1]], [f[3][0], 3.3, f[3][1]], [f[2][0], 3.3, f[2][1]], [f[1][0], 3.3, f[1][1]]);
-  b.s(0xa83a32, .95); disc(b, -2.5, .07, 1.5, 1.05, 18); b.s(WHITE, .95); disc(b, -2.5, .08, 1.5, .8, 18, 1, .68); b.s(0x3f6fae, .8); b.box(-4.7, .05, -1.6, -3.3, .5, .6); b.s(WHITE, .9); b.box(-4.6, .5, -1.5, -3.4, .72, -.9); b.s(0xc23a34, .9); b.box(-4.65, .5, -.9, -3.35, .66, .55); b.s(DARKW, .6); b.cyl([-1.3, .05, .3], [-1.3, .62, .3], .07, .07, 6); disc(b, -1.3, .64, .3, .5, 12); b.s(0xffd27a, .3, 0, M.lamp, 0, 1); ball(b, [-1.3, .95, .3], .17, 8, 6); b.s(0xffe9b8, .3, 0, M.lamp, 0, .8); ball(b, [-2.4, 2.9, .9], .2, 10, 6); b.s(0x26345a, .7); b.box(-4.86, 1.2, 1.2, -4.8, 2.3, 2.4); b.s(0xffe9a8, .5, 0, M.lamp, 0, .35); ball(b, [-4.79, 1.85, 1.8], [.04, .3, .3], 10, 6);
-  // the mouse, in an armchair
-  b.s(0x5f8a6a, .9); b.box(-2.9, .05, -1.5, -1.9, .45, -.7); b.box(-2.9, .45, -1.6, -1.9, 1.15, -1.35); for (const u of [-2.95, -1.95]) b.box(u, .45, -1.5, u + .12, .7, -.75); b.s(0x8d8378, .9); ball(b, [-2.4, .72, -1.05], [.22, .3, .2], 10, 7); ball(b, [-2.4, 1.1, -.98], [.17, .16, .19], 10, 7); for (const e of [1, -1]) { ball(b, [-2.4 + e * .15, 1.27, -1.05], [.11, .12, .03], 8, 5); b.s(0x15110e, .3); ball(b, [-2.4 + e * .07, 1.14, -.81], .022, 5, 4); b.s(0x8d8378, .9); } b.s(0xe7a3a0, .6); ball(b, [-2.4, 1.07, -.78], .028, 5, 4); b.t = null;
+function climbers(b, R) { // somebody has been up on the butter: a flag, a rope down over the pancakes
+  const y = T + D.STACK + D.BUTTER, [px, pz] = ON.plate; P.painted(b, 0xf0ece0); b.cyl([px + .8, y - .2, pz - .3], [px + .86, y + 2.3, pz - .3], .03, .022, 7); put(b, px + .86, y + 1.5, pz - .3, .7, () => Q.flag(b, 1.15, .72, [0x2f5f9a, 0xf4eee0])); P.brass(b); ball(b, [px + .86, y + 2.34, pz - .3], .05, 8, 6);
+  const l = [[px + .8, y + .05, pz - .1], [px + .75, y + .03, pz + .9], [px + .7, y - .5, pz + 1.12], [px + .7, y - 1.18, pz + 1.3], [px + .75, y - 1.28, pz + 3.2]]; for (let i = 0; i < 9; i++) l.push([px + .8 + sin(i * 1.7) * .06, y - 1.5 - i * .5, pz + 4.5 + .12 * abs(sin(i * 2.1))]); l.push([px + .9, T + .78, pz + 5.6], [px + 1.3, T + 1.0, pz + 6.1], [px + 1.4, T + .5, pz + 6.4], [px + 1.6, T + .03, pz + 6.9], [px + 2.3, T + .03, pz + 7.3], [px + 2.0, T + .03, pz + 7.8]);
+  F.rope(b, curve(l, 4), .022, { pen: () => P.cloth(b, 0xd2452f), step: .2 }); put(b, px + 1.9, T + .02, pz + 8.2, .5, () => { Q.sack(b, R, { col: 0x6b7a4a }); }); P.steel(b); set(b, px + 1.2, T + .03, pz + 7.6, .8, PI / 2, 0, 1, () => { P.planed(b, 0xa87c50); b.cyl([0, 0, 0], [0, .8, 0], .018, .016, 7); P.steel(b); beam(b, [-.18, .78, 0], [.16, .82, 0], .03, .035, .006); });
 }
-function candle(b, n) {
-  b.s(0x9aa3a8, .3, .9, 0); turned(b, [[2.6, T], [2.7, T + .3], [1.4, T + .7], [1.3, T + 1.3], [1.5, T + 1.5]], n, 0, -11); b.s(0xf6efdc, .4); turned(b, [[1.05, T + 1.4], [1.05, T + 10], [.9, T + 10.2], [.3, T + 9.9]], n, 0, -11); if (n > 10) for (let i = 0; i < 6; i++) { const a = i * 1.1; tube(b, [[cos(a) * .9, T + 10.05, -11 + sin(a) * .9], [cos(a) * 1.12, T + 9.7, -11 + sin(a) * 1.12], [cos(a) * 1.14, T + 9.2 - i % 3 * .8, -11 + sin(a) * 1.14]], t => .13 + .07 * t, 6); }
-  b.s(0x222222, .9); b.cyl([0, T + 9.9, -11], [0, T + 10.9, -11], .07, .05, 5); b.s(0xffb648, .3, 0, M.lamp, 0, 1); turned(b, [[.05, T + 10.6], [.5, T + 11.2], [.52, T + 11.7], [.28, T + 12.6], [.02, T + 13.4]], 10, 0, -11);
+function bakers(b, R) { // they saw their slice off with a saw for trees, and a ladder leans at the loaf
+  put(b, ON.board[0], T + D.PLANK.h, ON.board[1], ON.board[2], () => {
+    const x = lerp(-D.SPAN, D.SPAN, D.CUT) - .56, y = D.LOAF; P.steel(b, 0xaab0b4); set(b, x, y - .52, .1, PI / 2, .0, .06, 1, () => { const l = [[-1.3, .3], [-1.3, .1]]; for (let i = 0; i <= 26; i++) l.push([-1.25 + i * .096, i % 2 ? -.02 : .06]); l.push([1.3, .1], [1.3, .3], [.6, .38], [-.6, .38]); plate(b, l, .012, .002); P.planed(b, 0xb98a5a); for (const s of [1, -1]) { b.cyl([s * 1.3, .1, 0], [s * 1.36, .62, 0], .026, .022, 9); } });
+    const a = [-1.6, 0, 3.6], c = [-1.6, 3.5, 1.75]; P.larch(b, 0xc4a87e); for (const s of [.24, -.24]) beam(b, [a[0] + s, a[1], a[2]], [c[0] + s * .9, c[1] + .3, c[2] - .16], .05, .07, .01); for (let i = 1; i < 12; i++) { const p = F.mix(a, c, i / 12); P.larch(b, vary(0xc4a87e, R, .1)); b.cyl([p[0] - .23, p[1], p[2]], [p[0] + .23, p[1], p[2]], .018, .018, 6); }
+    put(b, 5.2, 0, 3.1, .5, () => { Q.crate(b, .8, .55, .4, R, { full: 0 }); b.s(0xe9d3a0, .9); for (let i = 0; i < 16; i++) ball(b, [(R() - .5) * .6, .36 + R() * .1, (R() - .5) * .36], .08 + R() * .05, 6, 4); });
+  });
 }
-function pots(b, full) {
-  const n = full ? 24 : 9; // honey, an egg with a woollen hat, a jug of milk
-  b.s(0xf0a020, .15, 0, M.lamp, 0, .3); turned(b, [[2.3, T], [2.6, T + .4], [2.6, T + 3.6], [2.1, T + 4.2]], n, 20, -9.5); b.s(0xd8c08a, .8, 0, M.wood); turned(b, [[2.3, T + 4.2], [2.4, T + 4.3], [2.4, T + 4.8], [.02, T + 5]], n, 20, -9.5);
-  b.s(0x3f7f6a, .25); turned(b, [[1.5, T], [1.5, T + .2], [.6, T + .7], [.6, T + 1.1], [1.9, T + 2.2], [2, T + 2.6]], n, 13, -11); b.s(0xf3dfc4, .5); ball(b, [13, T + 3.9, -11], [1.75, 2.4, 1.75], n, 10); b.s(0xb8322a, .95); turned(b, [[1.72, T + 4.6], [1.85, T + 4.75], [1.8, T + 5.2], [1.35, T + 6.1], [.6, T + 6.8], [.1, T + 7]], n, 13, -11, full ? .05 : 0); b.s(WHITE, .95); turned(b, [[1.9, T + 4.45], [1.98, T + 4.7], [1.9, T + 4.95]], n, 13, -11); ball(b, [13, T + 7.3, -11], .55, 9, 6);
-  b.s(0xf1ece0, .2); turned(b, [[2, T], [2.3, T + 1], [2.2, T + 3], [1.4, T + 4.6], [1.5, T + 5.6], [1.35, T + 5.6], [1.2, T + 4.7]], n, 23, 10.5); hoop(b, 25.2, T + 2.9, 10.5, 1.3, .22, full ? 14 : 7, 6, 0, -1.5, 1.5);
-  if (full) { b.s(0x2f62a3, .2); for (const y of [1.9, 2.3]) hoop(b, 23, T + y, 10.5, 2.28, .07, 24, 5); b.s(0xd8a052, .9); for (const [x, z, r] of [[-20, 10, .7], [-18, 11.5, .4], [-22.4, 8.8, .5], [1.6, 12, .5], [-24, 12, .34], [3, 9.8, .3]]) ball(b, [x, T + r * .6, z], [r, r * .75, r * .9], 6, 4); }
+// ---- the parlour in the cheese. Whoever lives here has furnished it with what fell off the table
+function parlour(b, R) {
+  const { x0, x1, h } = NEST, w0 = nest(x0), w1 = nest(x1), Y = .05, wall = c => P.plaster(b, c, { wear: .15, size: 1.6 });
+  for (let i = 0; i < 17; i++) { const x = lerp(x0, x1, i / 17), e = lerp(x0, x1, (i + 1) / 17); P.planed(b, vary(0xb08a58, R, .16)); b.quad([x + .004, Y, nest(x)], [e - .004, Y, nest(e)], [e - .004, Y, -nest(e)], [x + .004, Y, -nest(x)]); }
+  const [dx, dw, dh] = [-D.WEDGE.door * cos(D.WEDGE.a) + .15, 1.25, 2.0], slope = (w0 - w1) / (x1 - x0), side = (s, l) => { for (const [p, q, y0, y1] of l) { const a = [p, s * nest(p)], c = [q, s * nest(q)]; s > 0 ? b.quad([c[0], y0, c[1]], [a[0], y0, a[1]], [a[0], y1, a[1]], [c[0], y1, c[1]]) : b.quad([a[0], y0, a[1]], [c[0], y0, c[1]], [c[0], y1, c[1]], [a[0], y1, a[1]]); } };
+  wall(0xf3d27a); side(-1, [[x0, x1, 0, h]]); side(1, [[x0, dx - dw / 2, 0, h], [dx + dw / 2, x1, 0, h], [dx - dw / 2, dx + dw / 2, dh, h]]); b.quad([x0, 0, w0], [x0, 0, -w0], [x0, h, -w0], [x0, h, w0]); b.quad([x1, 0, -w1], [x1, 0, w1], [x1, h, w1], [x1, h, -w1]); wall(0xf7de96); b.quad([x0, h, -w0], [x1, h, -w1], [x1, h, w1], [x0, h, w0]);
+  // the doorway is as thick as the rind of the bread
+  const t = .5, n = F.nrm([slope, 0, 1]); wall(0xe6bf60); for (const [x, s] of [[dx - dw / 2, 1], [dx + dw / 2, -1]]) { const p = [x, 0, nest(x)], q = F.add(p, F.mul(n, t)); s > 0 ? b.quad(q, p, [p[0], dh, p[2]], [q[0], dh, q[2]]) : b.quad(p, q, [q[0], dh, q[2]], [p[0], dh, p[2]]); } { const p = [dx - dw / 2, dh, nest(dx - dw / 2)], q = [dx + dw / 2, dh, nest(dx + dw / 2)], e = F.mul(n, t); b.quad(q, p, F.add(p, e), F.add(q, e)); }
+  // holes in the walls are shelves: a book, jam, a nut for later
+  const hole = (x, y, r, s, f) => put(b, x, y, s * (nest(x) - .012), s > 0 ? PI - atan2(slope, 1) : atan2(slope, 1), () => { b.s(0xa87a28, .9); const o = b.v([0, 0, .004], [0, 0, 1]); for (let i = 0; i <= 18; i++) { const a = i / 18 * TAU; b.v([cos(a) * r, sin(a) * r, .004], [-cos(a) * .5, -sin(a) * .5, .7]); if (i) b.I.push(o, o + i, o + i + 1); } f?.(r); });
+  hole(-6.2, 1.7, .4, -1, r => { P.planed(b, 0x9a6a3c); bev(b, -r * .98, -.16, 0, r * .98, -.12, .22, .008); for (let i = 0; i < 6; i++) { P.cloth(b, [0xb3241f, 0x2f5f9a, 0x5a7a3a, 0xd8a030, 0x6a4a7a, 0x3a3a40][i]); bev(b, -.27 + i * .075, -.12, .02, -.205 + i * .075, .1 + (i * 5 % 3) * .03, .17, .006); } }); hole(-8.4, 2.3, .34, -1, r => { P.planed(b, 0x9a6a3c); bev(b, -r * .98, -.14, 0, r * .98, -.1, .2, .008); for (const [x, c] of [[-.14, 0xb03028], [.03, 0xe09a20], [.18, 0x6a2a4a]]) { b.s(c, .12); turned(b, [[.055, -.1], [.062, -.09], [.062, .04], [.05, .06]], 10, x, .1); P.cloth(b, 0xf0e6d0); turned(b, [[.066, .05], [.062, .08], [.001, .085]], 10, x, .1); } });
+  hole(-5.4, 2.7, .22, -1); hole(-9.0, 1.2, .2, 1); hole(-5.3, 1.6, .26, 1, () => { P.barked(b, 0xb07a48, { size: .6 }); ball(b, [0, -.1, .06], [.13, .14, .12], 10, 7); });
+  put(b, -7.0, Y + .004, -.1, 0, () => Q.rug(b, 1.15, [0xb3241f, 0xf0e6d0, 0x2f5f9a, 0xe0a83a], R));
+  // the bed: the drawer of a matchbox, a quilt sewn from stamps
+  put(b, x0 + 1.0, Y, -1.5, PI / 2, () => {
+    P.painted(b, 0x3a68a0, { wear: .3 }); for (const s of [1, -1]) { bev(b, s * .62 - .02, 0, -1, s * .62 + .02, .42, 1, .006); bev(b, -.62, 0, s * 1 - .02, .62, .42, s * 1 + .02, .006); } P.wool(b, 0xf2ead8); Q.put(b, 0, .2, -.02, 0, () => skin(b, 8, 8, (u, v) => [lerp(-.58, .58, u), .16 + .1 * sin(u * PI) ** .4, lerp(.96, -.96, v)])); P.cloth(b, 0xf7f2e6); ball(b, [0, .52, -.72], [.42, .1, .2], 12, 7);
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 7; j++) { P.cloth(b, [0xb3241f, 0xf0e6d0, 0x2f5f9a, 0xe0a83a, 0x5a8a5a, 0xd88a90][(i * 2 + j * 3) % 6]); skin(b, 3, 3, (u, v) => { const x = -.66 + (i + u) * .22, z = .98 - (j + v) * .2, e = .10 * sin((x + .66) / 1.32 * PI) ** .5; return [x, .43 + e + .018 * sin(u * PI) * sin(v * PI) - .16 * smooth(.56, .66, abs(x)), z]; }); }
+  });
+  // the armchair: half a walnut shell, stood on end
+  put(b, -5.75, Y, -.85, -.75, () => {
+    P.barked(b, 0xb98a58, { size: .8 }); const shell = (s, k) => (u, v) => { const a = lerp(-1.62, 1.62, u), e = lerp(-1.45, 1.45, v), q = cos(e), r = k * (1 + .03 * sin(a * 9) * q); return [sin(a) * .62 * q * r, .72 + sin(e) * .74 * r, -cos(a) * .5 * q * r + .06]; }; skin(b, 22, 14, (u, v) => shell(1, 1)(1 - u, v)); P.planed(b, 0xc99a62); skin(b, 18, 12, (u, v) => shell(1, .92)(u, v));
+    P.cloth(b, 0xb3241f); skin(b, 10, 10, (u, v) => { const x = lerp(-1, 1, u), z = lerp(1, -1, v), k = max(0, 1 - x ** 4) * max(0, 1 - z ** 4); return [x * .46, .4 + .14 * k ** .5, .1 + z * .34]; }, { both: 1 }); P.planed(b, 0x8a5a34); for (const [x, z] of [[-.3, .3], [.3, .3], [-.25, -.2], [.25, -.2]]) b.cyl([x * 1.1, 0, z * 1.1], [x, .3, z], .035, .045, 8);
+    put(b, 0, .46, .08, 0, () => mouse(b, R));
+  });
+  // the table is a reel of cotton, its top a button; on it a thimble full of tea and a crumb of cake
+  put(b, -7.2, Y, .55, .4, () => { P.planed(b, 0xc99a62); turned(b, [[.42, 0], [.44, .03], [.44, .1], [.36, .16], [.3, .17]], 22); turned(b, [[.3, .62], [.36, .64], [.44, .7], [.44, .77], [.42, .8]], 22); P.wool(b, 0x2f7a5a); for (let i = 0; i < 9; i++) hoop(b, 0, .2 + i * .05, 0, .315, .029, 20, 6); b.s(0xf4efe2, .22); turned(b, [[.62, .8], [.66, .82], [.66, .87], [.6, .9], [.5, .86], [.001, .86]], 26); b.s(0x6a5a48, .5); for (const [x, z] of [[.09, .09], [-.09, .09], [.09, -.09], [-.09, -.09]]) turned(b, [[.04, .862], [.001, .863]], 8, x, z);
+    P.steel(b, 0xc8ccd0); turned(b, [[.1, .9], [.115, .92], [.105, 1.1], [.11, 1.115], [.095, 1.115], [.09, 1.06]], 16, -.3, .2); b.s(0x8a4a1c, .1); turned(b, [[.092, 1.07], [.001, 1.071]], 14, -.3, .2); b.s(0xd9a45a, .9); ball(b, [.34, .93, -.12], [.11, .08, .09], 7, 5); b.s(0x8a4a24, .7); ball(b, [.33, 1.0, -.1], [.08, .03, .07], 7, 4); put(b, .1, 1.35, -.34, 0, () => Q.lantern(b, { k: 1.0 })); });
+  // a stamp for a picture, a safety pin for a coat stand, bunting made of petals
+  put(b, x0 + .02, 1.9, .9, PI / 2, () => { b.s(0xf4ecd8, .85); const l = []; for (const [i, j, k, m] of [[1, 0, 9, 0], [0, 1, 11, 1], [-1, 0, 9, 2], [0, -1, 11, 3]]) for (let q = 0; q < k * 2; q++) { const t = q / (k * 2), a = .5 - .02 * (q % 2), c = .62 - .02 * (q % 2); l.push([[-a + 2 * a * t, -c], [a, -c + 2 * c * t], [a - 2 * a * t, c], [-a, c - 2 * c * t]][m]); } plate(b, l, .01, .002); b.s(0x24406a, .7); bev(b, -.4, -.5, .005, .4, .5, .009, .001, 'z'); b.s(0xf6e3a0, .6); put(b, .06, .12, .0095, 0, () => plate(b, round(.2, 24), .002, 0)); b.s(0x24406a, .7); put(b, .15, .17, .0105, 0, () => plate(b, round(.17, 24), .002, 0)); b.s(0xf4ecd8, .8); put(b, 0, -.42, .01, 0, () => letters(b, '2', -.28, 0, 0, .15, { t: .002 })); });
+  P.steel(b, 0xcfd3d6); put(b, x1 - .35, Y, .55, .9, () => { tube(b, curve([[-.18, .0, 0], [-.2, 1.3, 0], [-.12, 1.55, 0], [.02, 1.5, 0], [.02, 1.36, 0], [-.1, 1.34, 0], [-.1, 1.48, 0], [.12, 1.52, 0], [.2, 1.3, 0], [.18, .0, 0]], 5), .018, 7); P.brass(b); turned(b, [[.26, 0], [.27, .03], [.2, .05], [.001, .05]], 14); }); put(b, x1 - .42, 1.28, .5, 2.4, () => Q.coat(b, R, 0x2f5f9a, .5));
+  const y = 2.95; P.wool(b, 0xd8cdb4); const line = F.sag([x0 + .05, y, -w0 + .1], [x1 - .05, y, w1 - .1], .22, 14); tube(b, line, .006, 4, 0); for (let i = 1; i < 14; i++) { const p = line[i], c = [0xd8281a, 0xf8f5ec, 0x3a5fdc, 0xf2b01a][i % 4]; put(b, p[0], p[1], p[2], .62, () => { P.cloth(b, c); skin(b, 3, 4, (u, v) => { const q = lerp(-1, 1, u), t = 1 - v; return [q * .1 * sin(PI * (.12 + t * .84)), -t * .26, .02 * sin(t * 4 + i)]; }, { both: 1 }); }); }
 }
-// sugar: a staircase of cubes to the rim of the bowl
-const CUBE = 1.6, SUGAR = Array.from({ length: 8 }, (_, i) => [27 - i * CUBE, 3, i + 1]);
-function sugar(b, full) { b.s(0xfbfaf6, .75); for (const [x, z, n] of SUGAR) for (let j = full ? 0 : n - 1; j < n; j++) { const e = full ? .03 : 0; b.box(x - .8 + e, T + (full ? j * CUBE + e : 0), z - .8 + e, x + .8 - e, T + (j + 1) * CUBE - e, z + .8 - e, 'b'); } if (full) for (const [x, z, a] of [[25, 6.4, .4], [22.6, 6, 1.1], [24.2, -.4, .8]]) { b.at(x, T, z, a); b.box(-.8, 0, -.8, .8, 1.6, .8, 'b'); } b.t = null; }
-// a wooden spoon from the edge of the table to the ground: the way down. line: where whoever slides sits
-export const SPOON = Array.from({ length: 13 }, (_, i) => { const t = i / 12; return [lerp(27.4, 66, t), i === 12 ? 1 : lerp(T + 1.1, .9, 1 - (1 - t) ** 1.35), 11]; });
-function spoon(b, n) {
-  const l = SPOON, rows = []; for (let i = 0; i < l.length; i++) { const t = i / 12, w = t < .74 ? lerp(1.5, 1.15, t / .74) : 1.15 + 3.2 * sin(Math.PI * clamp((t - .74) / .27)), deep = t < .74 ? .5 : .5 + 1.1 * sin(Math.PI * clamp((t - .74) / .27)), p = l[i], q = []; for (let k = 0; k <= n; k++) { const u = lerp(-1, 1, k / n); q.push([p[0], p[1] - .1 + deep * (u * u) * .9, p[2] + u * w]); } for (let k = n; k >= 0; k--) { const u = lerp(-1, 1, k / n); q.push([p[0] - .1, p[1] - .55 + deep * (u * u) * .7, p[2] + u * w * .96]); } rows.push(q); }
-  b.s(0xd0995a, .5, 0, M.wood); loft(b, rows, 3); b.s(DARKW, .6); if (n > 5) for (const i of [3, 6]) { const p = l[i]; b.bar([p[0], -.5, p[2] - 2.6], [p[0], p[1] - .5, p[2]], .5); b.bar([p[0], -.5, p[2] + 2.6], [p[0], p[1] - .5, p[2]], .5); }
+// a mouse of a metre in an armchair, with spectacles and the paper
+function mouse(b, R) {
+  const c = 0x9a8a7c, i0 = b.I.length, fur = () => b.s(c, .97); fur(); ball(b, [0, .26, -.02], [.21, .27, .19], 18, 12); b.s(0xe8dccb, .97); ball(b, [0, .24, .07], [.155, .21, .125], 14, 10); fur(); ball(b, [0, .5, .03], [.14, .13, .13], 14, 9); ball(b, [0, .66, .09], [.145, .135, .165], 18, 12); ball(b, [0, .625, .235], [.07, .062, .1], 12, 8); for (const s of [1, -1]) { ball(b, [s * .155, .13, .17], [.075, .07, .15], 11, 8); tube(b, [[s * .17, .42, .04], [s * .25, .3, .16], [s * .17, .33, .3]], .042, 8); }
+  A.hairs(b, i0, 1500, { len: .05, lay: [0, -.8, .1], up: .5, wild: .5, w: .16, bare: [[.07, .69, .22, .035], [0, .63, .33, .04]] });
+  for (const s of [1, -1]) { fur(); set(b, s * .125, .8, .04, s * .45, -.1, -s * .25, 1, () => plate(b, round(.105, 20), .022, .008)); b.s(0xe8b0a8, .8); set(b, s * .127, .8, .053, s * .45, -.1, -s * .25, 1, () => plate(b, round(.078, 18), .012, .003)); b.s(0x0c0a0a, .06); ball(b, [s * .072, .695, .215], [.022, .025, .018], 9, 7); b.s(0xe8b0a8, .7); ball(b, [s * .165, .33, .315], [.034, .024, .034], 8, 6); ball(b, [s * .155, .1, .335], [.05, .034, .06], 9, 6); P.brass(b); set(b, s * .068, .69, .262, 0, 0, 0, 1, () => hoop(b, 0, 0, 0, .046, .005, 20, 6, 0)); b.s(0x2a2420, .6); for (let i = 0; i < 4; i++) tube(b, [[s * .04, .615 + i * .008, .29], [s * .17, .60 + i * .028, .27], [s * .25, .57 + i * .045, .21]], .0024, 3, 0); }
+  P.brass(b); tube(b, [[-.024, .695, .268], [0, .705, .274], [.024, .695, .268]], .005, 5); b.s(0xd88a84, .4); ball(b, [0, .635, .334], [.022, .017, .014], 9, 6); b.s(0xd9a29a, .8); tube(b, curve([[0, .06, -.14], [.2, .0, -.2], [.42, -.2, .02], [.5, -.34, .3], [.36, -.42, .5]], 6), t => .026 - .02 * t, 7);
+  b.s(0xefe7d4, .9); for (const s of [1, -1]) skin(b, 6, 5, (u, v) => [s * lerp(.005, .2, s > 0 ? u : 1 - u), lerp(.22, .5, v), .37 + .05 * (s > 0 ? u : 1 - u) - .03 * v], { both: 1 }); b.s(0x4a443a, .9); for (const s of [1, -1]) for (let i = 0; i < 6; i++) { const y = .26 + i * .034, x0 = s > 0 ? .03 : -.18; b.quad([x0 + .15, y, .322], [x0, y, .322], [x0, y + .012, .32], [x0 + .15, y + .012, .32]); }
 }
-// the kettle on its fire: its steam carries people up to the table
-const KET = [-36.5, 4];
-function kettle(b, n) {
-  const [x, z] = KET; b.s(0x5b6166, .9, 0, M.rock); for (let i = 0; i < 11; i++) { const a = i / 11 * TAU; ball(b, [x + cos(a) * 5.4, .35, z + sin(a) * 5.4], [1.25, 1.1, 1.1], n > 12 ? 8 : 5, 5); } b.s(0xff7a28, .5, 0, M.lamp, 0, .8); disc(b, x, .35, z, 4.4, 12); b.s(0x3a2a20, .9); for (let i = 0; i < 6; i++) { const a = i * 1.05; b.cyl([x + cos(a) * 4.4, .4, z + sin(a) * 4.4], [x + cos(a + 2.7) * 2.6, 1.5, z + sin(a + 2.7) * 2.6], .5, .45, 7); }
-  b.s(0xb8622e, .22, 1); turned(b, [[4.1, 2.2], [4.7, 2.7], [4.7, 4.2], [3.9, 6.4], [2.4, 7.6]], n, x, z); b.s(0xd2a13c, .25, 1); turned(b, [[2.4, 7.6], [2.5, 7.8], [1.6, 8.3], [.3, 8.5]], n, x, z); ball(b, [x, 8.9, z], .5, 10, 6); b.s(0xb8622e, .22, 1); tube(b, [[x - 4, 4.2, z], [x - 6, 5, z], [x - 6.9, 6.8, z], [x - 7.8, 7.4, z]], t => lerp(.95, .42, t), n > 12 ? 10 : 6, 0); b.s(0x3a2a20, .6); hoop(b, x, 7.6, z, 4.2, .22, n > 12 ? 18 : 8, 6, TAU / 4, .1, Math.PI - .1);
-}
-function near(b) { legs(b, 14); cloth(b, 2); chair(b, 31); bowl(b, 32); pancakes(b, 30); cheese(b, true); candle(b, 18); pots(b, true); sugar(b, true); spoon(b, 8); kettle(b, 24); b.s(0xc23a34, .95); ball(b, [0, 32.55, lean(32.4)], [1.5, .5, .9], 14, 7); // two slippers under the table
-  for (const [x, z, a] of [[-7, -2, .2], [3.5, 1, -.15]]) { b.at(x, 0, z, a); b.s(0x6d7f8e, .95); const s = [[-5, 2, .5], [-4.6, 2.3, 1], [-2, 2.3, 1.2], [1, 2.5, 3], [3.6, 2.5, 3.3], [5.2, 1.9, 2.4], [5.8, .9, 1.2]].map(([u, w, h]) => ring(0, 0, 0, 1, 1, 12).map(([p, , q]) => [q * w, Math.max(0, p) * h, u])); loft(b, s, 2); b.s(0xe9dfcb, .95); b.box(-2.1, .05, -4.7, 2.1, .5, 1.5, 'b'); b.t = null; } }
-function far(b) { legs(b, 5); cloth(b, 6.8); chair(b, 14); bowl(b, 12); pancakes(b, 10); cheese(b, false); candle(b, 7); pots(b, false); sugar(b, false); spoon(b, 3); kettle(b, 9); }
+// a small family lives in the left slipper
+function family(b) { const [x, z, a] = SLIP[0]; put(b, x, .5, z, a, () => { A.placed(b, -.3, .15, -3.4, .15, 1.25, () => A.marmot(b, {})); A.placed(b, .75, .1, -3.9, -.5, .8, () => A.marmot(b, {})); A.placed(b, -.95, .08, -3.95, .7, .7, () => A.marmot(b, {})); P.moss(b, 0xd8c878); for (let i = 0; i < 26; i++) { const q = i * 2.4, r = .3 + .2 * (i % 5); tube(b, [[cos(q) * r, .02 + .04 * (i % 3), -3.5 + sin(q) * r], [cos(q) * (r + .35), .1, -3.5 + sin(q) * (r + .3)]], .014, 3, 0); } }); A.placed(b, x - 3.6, 0, z - 5.4, 2.2, 1.2, () => A.marmot(b, {})); }
+// the rock at the end of the thread
+function rock(b, R, n) { const [x, z] = ROCK; put(b, x, 0, z, 0, () => { P.granite(b, 0xaaa69c); F.stone(b, [0, 1.35, 0], [3.7, 3.1, 3.4], R, { n: [10, 20, 34][n], m: [6, 12, 20][n], cuts: 12, rag: .1, turn: .4 }); if (!n) return; for (const [u, w, r] of [[3.9, 1.2, .7], [-3.6, 2.0, .9], [1.4, -3.9, .55], [-2.2, -3.4, .4], [2.6, 3.4, .45]]) { P.granite(b, vary(0xaaa69c, R, .1)); F.stone(b, [u, r * .3, w], [r, r * .7, r * .85], R, { n: n > 1 ? 12 : 7, m: n > 1 ? 8 : 5 }); } if (n > 1) for (let i = 0; i < 34; i++) { const a = i * 2.4, r = 3.5 + R() * 1.4; F.tuft(b, cos(a) * r, 0, sin(a) * r, R, { h: .45, n: 14, r: .2 }); } }); }
+// where the thread runs: from under the ball, out below the cloth, with a few loops over the meadow, up to the hat
+const THREAD = (() => { const l = [[BALL[0] - 1.2, .5, BALL[1] + 2.9], [BALL[0] - 3.6, .11, 3.2], [-29, .11, 6.5], [-37, .11, 3.5], [-41, .11, -3], [-46, .11, -2.5], [-47, .13, 3], [-43, .15, 4], [-42.4, .12, -2], [-50, .11, -9], [-60, .11, -8], [-68, .11, -14], [-70, .11, -23], [-75.5, .13, -24], [-76, .13, -18.5], [-71.5, .15, -18], [-73, .11, -28], [-82, .11, -34.5], [ROCK[0] + 3.7, .5, ROCK[1] + 1.4], [ROCK[0] + 3.3, 2.2, ROCK[1] + 1.1], [ROCK[0] + 3.0, 3.2, ROCK[1] + .8]]; return l; })();
+
+PREFABS.vdFlame = b => D.flame(b);
+
 export function build(c) {
-  const s = new Spot(c, ...AT.breakfast); s.free(0, -4, 62); s.free(50, 10, 26);
-  s.box(0, 0, 2 * X, 2 * Z, T - 1.6, T); for (const [x, z] of LEGS) s.disc(x, z, 1.7, -1, T - 1.6, 8);
-  // chair: seat, legs, the back round its heart
-  s.box(0, -21.5, 18, 17, 16.8, 18); s.disc(0, -21.6, 6.6, 18, 18.95, 12); for (const [x, z] of [[-8.2, -30], [8.2, -30], [-8, -13.5], [8, -13.5]]) s.disc(x, z, 1.1, -1, 16.8, 6); const zb = y => lean(y);
-  for (const [y0, y1, x0, x1] of [[18, 22, 0, 7], [22, 27, 0, 8.2], [27, 32.3, 0, 9.2], [32.3, 34, 1.7, 9.5], [34, 36, 3.6, 9.6], [36, 41.2, 5.1, 9.6], [41.2, 43, 5, 9.2], [43, 46, 0, 8.4], [46, 49, 0, 5.6]]) for (const e of x0 ? [1, -1] : [0]) s.box(e * (x0 + x1) / 2, zb((y0 + y1) / 2), e ? x1 - x0 : 2 * x1, 1.5, y0, y1);
-  // table things: bowl and plate as rings one can stand on, the cocoa itself is a pool
-  const [bx, bz] = BOWL; s.curve(bx, bz, 4.6, 5.25, 0, TAU, T, T + 4.62, 16); s.disc(bx, bz, 4.6, T, T + 1.2, 12); const [px, pz] = PLATE; s.disc(px, pz, 6.9, T, T + 1, 14); s.disc(px, pz, 5.2, T, T + 4.2, 14); s.box(px, pz, 2.5, 2.2, T + 4, T + 5.2, .5);
-  const [cx, cz] = CHEESE, tri = [[-5.4, 3.4], [5.6, 3.4], [-5.4, -3.6]].map(([x, z]) => [x + cx, z + cz]); s.solid(tri, T + 3.3, T + CH); for (const p of [[[-5.4, 3.4], [-3.2, 3.4], [-3.2, 2.9], [-5.4, 2.9]], [[-1.2, 3.4], [5.6, 3.4], [3.8, 2.9], [-1.2, 2.9]], [[-5.4, 3.4], [-4.9, 3.4], [-4.9, -3.3], [-5.4, -3.6]], [[.2, 3.4], [5.6, 3.4], [-1, -.8], [-1, -.2]], [[-1, -.2], [-1, -.8], [-5.4, -3.6], [-4.9, -2.7]]]) s.solid(p.map(([x, z]) => [x + cx, z + cz]), T, T + 3.3); s.box(cx - 4, cz - .5, 1.4, 2.2, T, T + .6); s.box(cx - 2.4, cz - 1.1, 1.1, .9, T, T + .5);
-  s.disc(0, -11, 2.5, T, T + .7, 10); s.disc(0, -11, 1.05, T, T + 10.1, 8); s.disc(20, -9.5, 2.5, T, T + 4.9, 10); s.disc(13, -11, 1.8, T, T + 6.4, 10); s.disc(23, 10.5, 2.2, T, T + 5.5, 10); for (const [x, z, n] of SUGAR) s.box(x, z, CUBE, CUBE, T, T + n * CUBE); s.box(25, 6.4, 1.6, 1.6, T, T + 1.6, .4); s.box(22.6, 6, 1.6, 1.6, T, T + 1.6, 1.1); s.box(24.2, -.4, 1.6, 1.6, T, T + 1.6, .8);
-  for (let i = 0; i < 12; i++) { const p = SPOON[i], q = SPOON[i + 1]; s.ramp(p[0], p[2], p[1], q[0], q[2], q[1], i > 8 ? 5 : 2.4, Math.max(-1, q[1] - 1.4)); }
-  const [kx, kz] = KET; s.disc(kx, kz, 6, -1, .7, 12); s.disc(kx, kz, 4.6, .6, 5, 12); s.disc(kx, kz, 3.4, 5, 7.6, 12); for (const [x, z, a] of [[-7, -2, .2], [3.5, 1, -.15]]) { const k = cos(a), e = sin(a); s.solid([[-2.4, 0], [2.4, 0], [2.2, 5.6], [-2.2, 5.6]].map(([u, v]) => [x + u * k + v * e, z - u * e + v * k]), 0, 3); s.solid([[-2.2, -4.8], [2.2, -4.8], [2.3, 0], [-2.3, 0]].map(([u, v]) => [x + u * k + v * e, z - u * e + v * k]), 0, .5); }
-  s.draw(near, far, 72, { split: 420 }); s.lamp(0, T + 14, -11, 1.5, 60); s.lamp(-22.7, T + 2.6, -7, .6, 9); s.lamp(20, T + 6, -9.5, .5, 14); s.lamp(kx, 3, kz + 6, .8, 22); s.lamp(0, 14, 0, .5, 40);
-  s.body(-1.5, T, 9, .3, 'point'); s.body(16.5, T, -3, 3.3, 'look'); s.body(-16, T, 6.5, 1.2, 'phone'); s.body(-28, 0, 12, 1.4, 'look'); s.body(-1, T, -4.5, 2.6, 'idle');
-  for (const [x, z] of [[-14, 24], [2, 25], [16, 24]]) s.set('bench', x, z, Math.PI, { up: -.16 }); s.set('lampOld', -20, 26, 0); s.set('lampOld', 24, 26, 0); for (const [x, z, k] of [[-48, -26, 1], [-52, 10, 1.2], [40, -34, .9], [-20, -46, 1.1], [22, -46, .8]]) s.tree(x, z, 'fir', k);
+  const s = c.more.breakfast = new Spot(c, ...AT.breakfast), fire = c.more.fire = { value: 1 };
+  s.free(0, 0, 44, 52); s.free(ROCK[0], ROCK[1], 8, 9); s.free(PILLOW[0], PILLOW[1], 12, 14); for (let i = 0; i < THREAD.length; i++) s.free(THREAD[i][0], THREAD[i][2], 3, 4); s.free(G.RULE.x, 56, 11, 13); s.free(2, 84, 7, 9);
+  s.path([[ST.x[3] + 1.2, 20.9], [-8, 27], [-2, 44], [0, 66], [2, 84], [14, 112], [40, 150]], 1.8); s.path([[2, 84], [-1, 70], [G.RULE.x + 2, 63.5]], 1.4);
+  // ---- drawn. Every part has its own middle o. m: with the giant's stuff, else as everything else
+  const part = o => new Spot(c, ...s.pos(...o), s.yaw), home = (o, f) => (b, R) => { b.at(-o[0], -o[1], -o[2]); f(b, R); b.t = null; };
+  const look = (o, x = {}) => macro({ ...x, fire, flame: F.sub(FLAME, o) });
+  // f(b, R, n) draws it as fine as n; r: how far it reaches, near by up to split, then up to wide, then from far away
+  const piece = (o, r, seed, l, split, wide, x) => part(o).draw(steps(seed, l.map(f => home(o, (b, R) => f(b, R, 2)))), home(o, b => { const R = rng(seed); for (const f of l) f(b, R, 0); }), r, { mid: home(o, b => { const R = rng(seed); for (const f of l) f(b, R, 1); }), split, wide, ...(x ? { skin: look(o, x) } : {}) });
+  const there = (k, f) => (b, R, n) => { const [x, z, a = 0] = ON[k]; put(b, x, T, z, a, () => f(b, R, n)); }, M = {};
+  piece([0, 16, 0], 36, 2101, [(b, R, n) => G.table(b, n)], 90, 420, M);
+  const [bx, bz] = ON.bowl, feet = [[bx, bz, 0, 2.6], [...ON.plate, 0, 3.7], [...ON.candle.slice(0, 2), 0, 2.4], [...ON.jug.slice(0, 2), 0, 2.0], [...ON.honey.slice(0, 2), 0, 2.4], [...ON.egg, 0, 1.3], [ON.board[0], ON.board[1], 4.9, 4.2], [ON.cheese[0] - 7, ON.cheese[1], 3.2, 2.7], [ON.paper[0], ON.paper[1], 2, 4.2], [ON.bread[0] + 1.4, ON.bread[1], 6.6, .5], [bx, bz + D.stairAt(2.5), 0, 1.6], [G.RULE.x, 14.3, 0, .9]];
+  piece([0, T, 0], 38, 2103, [(b, R, n) => G.cloth(b, n)], 70, 420, { feet, stains: [[-8.6, 9.6, 2.45, 1], [bx + 4.6, bz + 4.4, .42, 0], [bx + 5.3, bz + 3.4, .2, 0], [7.4, -2.4, .5, 0]] });
+  piece([0, 28, -23], 30, 2105, [(b, R, n) => G.chair(b, R, n)], 60, 420, M);
+  piece([bx, T, bz + 3], 13, 2107, [there('bowl', D.bowl), there('bowl', D.sugar), there('spoon', (b, R, n) => D.spoon(b, n))], 40, 240, M);
+  piece([0, T, -8.4], 13, 2109, [there('plate', D.plateful), there('knife', (b, R, n) => put(b, 0, 0, 0, 0, () => D.knife(b, n))), there('fork', (b, R, n) => D.fork(b, n)), there('egg', D.egg)], 40, 240, M);
+  piece([18, T, -4], 14, 2111, [there('board', (b, R, n) => { D.board(b, n); put(b, 0, D.PLANK.h, 0, 0, () => D.loaf(b, R, n)); }), there('bread', (b, R, n) => D.breadKnife(b, n))], 42, 240, M);
+  piece([-20, T, -9], 11, 2113, [there('cheese', D.cheese)], 40, 240, M); piece([-23.6, T, 5.4], 7, 2115, [there('honey', D.honey)], 36, 260, M);
+  piece([-1.6, T + 5, 5], 10, 2117, [there('candle', D.candle)], 40, 260, M); piece([10.4, T + 9, 9.4], 14, 2119, [there('jug', posy)], 42, 260, M);
+  piece([19.5, T, 7.4], 9, 2121, [there('paper', (b, R, n) => { D.paper(b, n); put(b, -3.1, D.bend(0, 0) + .02, .9, .5, () => D.specs(b, n)); })], 36, 200, M);
+  piece([G.RULE.x, 15, 36], 34, 2123, [(b, R, n) => G.rule(b, n)], 60, 320, M); piece([PILLOW[0], 0, PILLOW[1]], 11, 2125, [(b, R, n) => put(b, PILLOW[0], 0, PILLOW[1], .35, () => G.pillow(b, R, n))], 45, 260, M);
+  piece([4, 0, -6], 22, 2127, [(b, R, n) => { for (const [i, [x, z, a]] of SLIP.entries()) put(b, x, 0, z, a, () => G.slipper(b, R, n, i ? -1 : 1)); }, (b, R, n) => put(b, BALL[0], 0, BALL[1], 0, () => G.yarn(b, R, n))], 45, 200, M);
+  piece([ROCK[0], 2, ROCK[1]], 9, 2129, [(b, R, n) => put(b, ROCK[0], 2.75, ROCK[1], .3, () => G.hat(b, n))], 45, 260, M);
+  { const o = [-55, 0, -14], l = curve(THREAD, 7); part(o).draw(home(o, b => { D.M.wool(b, 0xb3241f, 2); tube(b, l, .1, 7, 0); }), home(o, b => { D.M.wool(b, 0xb3241f, 2); tube(b, THREAD, .12, 3, 0); }), 52, { split: 90, skin: look(o) }); }
+  // what people have built and brought
+  piece([(ST.x[0] + ST.x[3]) / 2, 16, 20], 22, 2131, [stair], 38, 170); piece([ROCK[0], 0, ROCK[1]], 9, 2133, [rock], 45, 220);
+  part([-21, T, 10]).draw(steps(2135, [home([-21, T, 10], camp)]), null, 7, { split: 75, gone: 1 }); part([1, T, -4]).draw(steps(2137, [home([1, T, -4], climbers)]), null, 9, { split: 75, gone: 1 }); part([18, T, -7]).draw(steps(2139, [home([18, T, -7], bakers)]), null, 8, { split: 70, gone: 1 });
+  { const [x, z] = ON.cheese, o = [x - 7, T, z]; part(o).draw(steps(2141, [home(o, (b, R) => P.inside(b, .74, () => put(b, x, T, z, 0, () => parlour(b, R))))]), null, 6, { split: 16, gone: 1 }); }
+  { const o = [SLIP[0][0], 0, SLIP[0][1] - 3]; part(o).draw(steps(2143, [home(o, family)]), null, 6, { split: 45, gone: 1 }); }
+  // goats have found the way up; one of them is on the cheese
+  { const o = [-12, T, 2], herd = [[ON.cheese[0] - 5.2, D.WEDGE.h, ON.cheese[1] + .2, .6, 0], [bx + 3.6, 0, bz + 9.6, -2.2, 0], [bx + 5.2, 0, bz + 11, 2.6, 1]]; part(o).draw(steps(2145, herd.map(([x, y, z, a, kid]) => home(o, b => A.placed(b, x, T + y, z, a, kid ? .62 : 1.05, () => A.goat(b, { kid }))))), null, 22, { split: 70, gone: 1 }); }
+  // the balcony in the heart of the chair's back
+  { const [hy, hs] = G.CHAIR.heart, y = hy - hs * .74, z = -31.2 - (y - 18) * .17, o = [0, y, z]; part(o).draw(steps(2147, [home(o, (b, R) => { boards(b, [-1.25, y, z + 1.5], [2.5, 0, 0], [0, 0, -2.2], .22, .05, R, { pen: () => P.larch(b, vary(0xc4a87e, R, .16)) }); P.larch(b, 0xa8926f); for (const e of [1, -1]) { beam(b, [e * .95, y - .1, z + 1.45], [e * .95, y - .1, z - .7], .08, .12, .01); beam(b, [e * .95, y - .12, z + 1.2], [e * .8, y - 1.5, z + .55], .07, .09, .01); beam(b, [e * 1.2, y, z + 1.45], [e * 1.2, y + 1, z + 1.45], .07, .07, .01); F.rope(b, F.sag([e * 1.2, y + .95, z + 1.45], [e * 1.5, y + 1.1, z + .3], .1, 6), .02, { pen: () => P.wool(b, 0xd8cdb4) }); } Q.put(b, 0, y, z + .05, 0, () => Q.bench(b, 1.5, R)); put(b, 1.05, y + 2.0, z + .75, 0, () => Q.lantern(b, { k: 1.2 })); P.iron(b); tube(b, curve([[1.25, y + 1.9, z + .62], [1.2, y + 2.04, z + .7], [1.05, y + 2.05, z + .75]], 4), .012, 5); })]), null, 4, { split: 80, gone: 1 }); s.lamp(1.05, y + 1.7, z + .9, .6, 9); s.box(0, z + .4, 2.5, 2.2, y - .15, y); s.box(0, z + .05, 1.5, .4, y, y + .46); }
+  notice(s, 'table', ST.x[3] + 2.7, 0, 22.6, .35, 1.5, { h: 1.55 }); notice(s, 'measure', G.RULE.x + 2.6, 0, 60.4, .5, 1.3, { h: 1.5, seed: 8 });
+  const [px, pz, pa] = ON.paper; s.sign('tomorrow', px, T + D.bend(0, 0) + .02, pz, pa, 11.6, { tilt: PI / 2, far: 260 }); solids(s); lights(s);
+  // people, and firs that show how large all of this is
+  for (const [x, y, z, a, k] of [[-8, 0, 25.4, PI, 'look'], [3.4, 0, 74, PI, 'look'], [5.0, 0, 74.6, PI + .3, 'phone'], [-13.9, T, 14.6, PI, 'look'], [ON.plate[0] - .3, T + D.STACK + D.BUTTER, ON.plate[1], .3, 'hip'], [ON.board[0] + 3.0, T + D.PLANK.h, ON.board[1] + 3.6, PI, 'point'], [2.2, T, 1.4, -2.3, 'look'], [G.RULE.x + 1.8, 0, 58.6, -1.2, 'phone']]) s.body(x, y, z, a, k); s.body(ON.honey[0] + 1.0, T + .02, ON.honey[1] + 8.2, .2 + PI, 'sit', 'sit');
+  for (const [x, z, k, q] of [[56, 30, 'fir', 1.1], [62, 22, 'fir', .9], [59, 41, 'fir', .8], [-52, 40, 'fir', 1.0], [-58, 33, 'pine', .9], [-61, 46, 'fir', 1.15], [52, -44, 'fir', 1.1], [60, -38, 'fir', .85], [-40, -52, 'fir', 1.0], [-34, -58, 'pine', 1.0], [30, 96, 'fir', .9], [-24, 92, 'fir', 1.05], [-30, 85, 'young', 1]]) s.tree(x, z, k, q); for (const [x, z] of [[53, 27], [-49, 44], [-28, 89], [26, 93], [-88, -45], [57, -40]]) s.bush(x, z, 'bush', .9);
 }
-// steam, a flame that moves, and somebody small who looks up when one comes in
-export function live(G) {
-  const s = new Spot({ land: G.col.land }, ...AT.breakfast), fx = G.fx, k = s.pos(KET[0], 7.6, KET[1]), sp = s.pos(KET[0] - 8, 7.5, KET[1]), cup = s.pos(BOWL[0], T + 3.9, BOWL[1]), fl = s.pos(0, T + 11.7, -11); let t = 0;
-  return { update(dt) { const c = G.P.camera.position, d = hypot(c.x - s.x, c.z - s.z); if (d > 420 || (t -= dt) > 0) return; t = .09; const R = G.R; fx.add(KIND.DUST, sp[0], sp[1], sp[2], -.8 + R() * .4, 2.6 + R(), R() - .5, .5, 2.4, [.95, .96, 1], .32, { gr: .9, dr: .4 }); if (R() < .5) fx.add(KIND.DUST, k[0] + R() * 2 - 1, k[1], k[2] + R() * 2 - 1, 0, 3 + R() * 2, 0, .8, 3, [.95, .96, 1], .2, { gr: .9, dr: .2 }); if (R() < .4) fx.add(KIND.DUST, cup[0] + R() * 4 - 2, cup[1], cup[2] + R() * 4 - 2, .1, .8 + R() * .6, 0, .6, 3.2, [.98, .95, .9], .16, { gr: .7, dr: .3 }); if (d < 260) fx.glow({ x: fl[0], y: fl[1] + R() * .2, z: fl[2] }, [1, .62, .22], 2.6 + R() * .5, .16); } };
+// ---- what one can stand on
+function solids(s) {
+  const V = (r, x, z, n = 8) => Array.from({ length: n }, (_, i) => [x + cos((i + .5) / n * TAU) * r, z + sin((i + .5) / n * TAU) * r]), [lx, lz] = G.LEG;
+  s.box(0, 0, 2 * X, 2 * Z, T - 1.25, T); for (const x of [1, -1]) for (const z of [1, -1]) s.disc(x * lx, z * lz, 1.65, -1, T - 1.2, 8); for (const e of [1, -1]) { s.box(0, e * lz, 2 * lx - 3, 1.1, T - 6.1, T - 1.2); s.box(e * lx, 0, 1.1, 2 * lz - 3, T - 6.1, T - 1.2); }
+  // the chair: seat, cushion, legs, and the back in bands round its heart
+  s.solid([[-9.6, -12.2], [9.6, -12.2], [7.6, -31.8], [-7.6, -31.8]], 16.4, 18); s.disc(0, -21.4, 7.2, 18, 19.8, 10); for (const [x, z, u, w] of [[-7.2, -28.2, -9.9, -33.6], [7.2, -28.2, 9.9, -33.6], [-7.9, -15.2, -10.2, -9.8], [7.9, -15.2, 10.2, -9.8]]) for (let i = 0; i < 3; i++) { const t = (i + .5) / 3; s.disc(lerp(u, x, t), lerp(w, z, t), 1.5, i ? i * 5.5 : -1, (i + 1) * 5.5, 7); }
+  const zb = y => -31.2 - (y - 18) * .17; for (const [y0, y1, a, e] of [[17.2, 22, 0, 4.4], [22, 26, 0, 7.4], [26, 30.4, 0, 6.6], [30.4, 32.6, 0, 7.4], [32.6, 35.4, 3.0, 8.7], [35.4, 38.0, 3.3, 8.8], [38.0, 40.2, 0, 7.0], [40.2, 42.3, 0, 3.4]]) for (const m of a ? [1, -1] : [0]) s.box(m * (a + e) / 2, zb((y0 + y1) / 2), a ? e - a : 2 * e, 1.7, y0, y1);
+  // the dishes
+  const at = (k, x, z) => { const q = on(k, x, 0, z); return [q[0], q[2]]; }, d = (k, r, y0, y1, n = 10, x = 0, z = 0) => s.disc(...at(k, x, z), r, T + y0, T + y1, n), ring = (k, r0, r1, y0, y1, n = 14) => s.curve(...at(k, 0, 0), r0, r1, 0, TAU, T + y0, T + y1, n);
+  for (const [r, a, e] of [[2.5, 0, .55], [3.1, .55, 1], [3.95, 1, 1.95], [4.4, 1.95, 3.1], [4.55, 3.1, D.COCOA]]) d('bowl', r, a, e, 12); ring('bowl', 4.42, 4.82, D.COCOA, D.RIM);
+  const [bx, bz] = ON.bowl; for (let i = 0; i <= D.STEPS; i++) s.box(bx, bz + D.stairAt(i), 2.42, D.CUBE, T, T + min(i + 1, D.STEPS) * D.CUBE); s.box(bx, bz + (D.BOARD.z0 + D.BOARD.z1) / 2, 1.5, D.BOARD.z1 - D.BOARD.z0 - .1, T + D.STEPS * D.CUBE, T + D.BOARD.y);
+  d('plate', 4.4, 0, .5, 12); ring('plate', 4.4, 6.2, .1, .9); d('plate', D.CAKE_R + .05, .5, D.STACK, 14); s.box(ON.plate[0], ON.plate[1], 2.8, 2.1, T + D.STACK, T + D.STACK + D.BUTTER, .5);
+  for (const [r, a, e] of [[1.3, 0, .4], [.9, .4, 1.3], [1.85, 1.3, 4.6], [1.6, 4.6, 5.4], [1.1, 5.4, 6.2], [.7, 6.2, 7.6]]) d('egg', r, a, e, 9); d('honey', 2.52, 0, 4.4, 12); d('honey', 2.2, 4.4, 5.4, 12); d('candle', 3.0, 0, .5, 12); d('candle', 1.45, .5, 1.65, 9); d('candle', 1.1, 1.65, 10.9, 9); s.box(...at('candle', 4.1, 0), .5, .5, T, T + 2.2);
+  for (const [r, a, e] of [[2.1, 0, .6], [2.6, .6, 4.6], [2.1, 4.6, 5.8], [1.6, 5.8, JUG]]) d('jug', r, a, e, 10); const pl = (k, x, z, w, l, y0, y1, a = 0) => { const [u, v] = at(k, x, z); s.box(u, v, w, l, T + y0, T + y1, (ON[k][2] ?? 0) + a); }; pl('board', 0, 0, 2 * D.PLANK.x, 2 * D.PLANK.z, 0, D.PLANK.h);
+  // the loaf, in slices as wide as it is there
+  for (let i = 0; i < 6; i++) { const t0 = i / 6 * D.CUT, t1 = (i + 1) / 6 * D.CUT, x = t => lerp(-D.SPAN, D.SPAN, t), w = max(.02, 1 - abs(t0 + t1 - 1) ** 3.2) ** .5; pl('board', (x(t0) + x(t1)) / 2, 0, x(t1) - x(t0), 5.4 * w, D.PLANK.h, D.PLANK.h + 1.9 * w); pl('board', (x(t0) + x(t1)) / 2, 0, x(t1) - x(t0), 3.4 * w, D.PLANK.h + 1.9 * w, D.PLANK.h + 3.3 * w); }
+  { const x = lerp(-D.SPAN, D.SPAN, D.CUT); pl('board', x + 3.6, .5, 4, 3.3, D.PLANK.h, D.PLANK.h + .5, .3); pl('board', x + 1.3, .1, 1.2, 4.6, D.PLANK.h, D.PLANK.h + 2.4); } pl('bread', 4.5, 0, 9, .9, 0, .2); pl('bread', -2.5, 0, 5.4, 1.0, 0, .45); pl('paper', 0, 0, 2 * D.PAPER.w, 2 * D.PAPER.d, 0, D.bend(0, 0)); s.box(...ON.knife, .8, 9, T, T + .28); s.box(...ON.fork, .8, 9, T, T + .3);
+  // the cheese: walls of the parlour, its door open, a roof to stand on
+  const [cx, cz] = ON.cheese, { a, r, h, door, dw } = D.WEDGE, p = (x, z) => [cx + x, cz + z], { x0, x1 } = NEST, e = q => q * sin(a), k = cos(a), dx = -door * k, out = x => -x * Math.sqrt(1 - k * k) / k;
+  s.solid([p(0, 0), p(x1, out(x1)), p(x1, -out(x1))], T, T + h); s.solid([p(x0, out(x0)), p(-r * k, e(r)), p(-r, 0), p(-r * k, -e(r)), p(x0, -out(x0))], T, T + h); s.solid([p(x0, out(x0)), p(x1, out(x1)), p(x1, -out(x1)), p(x0, -out(x0))], T + NEST.h, T + h); s.solid([p(x0, -out(x0)), p(x1, -out(x1)), p(x1, -nest(x1)), p(x0, -nest(x0))], T, T + NEST.h);
+  for (const [u, v] of [[x0, dx - dw / 2 - .02], [dx + dw / 2 + .02, x1]]) s.solid([p(u, nest(u)), p(v, nest(v)), p(v, out(v)), p(u, out(u))], T, T + NEST.h); s.box(cx + x0 + 1, cz - 1.5, 2, 1.3, T, T + .45); s.box(cx - 5.75, cz - .85, 1.1, 1, T, T + .5); s.disc(cx - 7.2, cz + .55, .5, T, T + .88, 7);
+  // the rule: one part on the table, the others as slopes to walk on, the last in the grass
+  const n = 24, l = i => G.SLIDE(i / n); s.box(G.RULE.x, (G.RULE.z0 + G.RULE.edge) / 2, 1.3, G.RULE.edge - G.RULE.z0, T, T + .36); for (let i = 1; i < n; i++) { const u = l(i), v = l(i + 1); if (abs(u[1] - v[1]) < .02) s.box(u[0], (u[2] + v[2]) / 2, 1.3, v[2] - u[2], v[1] - .3, v[1] - .02); else s.ramp(u[0], u[2], u[1] - .02, v[0], v[2], v[1] - .02, 1.3, v[1] - .5); }
+  // the stair
+  { const { x: [q0, q1, q2, q3], z: [z0, z1, z2], up, n: N } = ST; for (let i = 0; i < N; i++) { const o = i % 2 === 0, z = o ? (z1 + z2) / 2 : (z0 + z1) / 2, y = i * up, u = o ? q2 : q1, v = o ? q1 : q2, w = o ? z2 : z0; s.ramp(u, z, y + .1, v, z, y + up + .02, 1.3, y - .25); const L = o ? q0 : q2; s.box(L + .75, (z0 + z2) / 2, 1.56, z2 - z0 + .1, y + up - .16, y + up); s.box(o ? q0 - .04 : q3 + .04, (z0 + z2) / 2, .1, z2 - z0, y + up, y + up + 1.05); for (const g of i < N - 1 ? [z0, z2] : [z2]) s.box(L + .75, g, 1.5, .1, y + up, y + up + 1.05); for (let j = 0; j < 4; j++) { const f = (j + .5) / 4; s.box(lerp(u, v, f), w, 2.06, .08, y + up * j / 4, y + up * (j + 1) / 4 + 1.0); } } s.box((q2 + q3) / 2, (z0 + 16.3) / 2, 1.4, z0 - 16.3, T - .1, T + .1); s.roof((q2 + q3) / 2, (z0 + z2) / 2, q3 - q2, z2 - z0, 32.75, 1.1, .5, 'x'); }
+  // below: slippers, the ball, the cushion on the meadow, the rock
+  for (const [x, z, g] of SLIP) { const c = cos(g), q = sin(g); s.box(x + 1.6 * q, z + 1.6 * c, 3.9, 7.2, 0, 2.0, g); s.box(x - 5.2 * q, z - 5.2 * c, 3, .5, 0, 2.0, g); s.box(x, z, 3.2, 10, 0, .5, g); } s.disc(...BALL, 2.4, 0, 1, 9); s.disc(...BALL, 3.1, 1, 5, 10); s.disc(...BALL, 1.9, 5, 6.2, 9);
+  s.box(...PILLOW, 12.4, 12.4, 0, 1.9, .35); s.box(...PILLOW, 9.4, 9.4, 1.9, G.PILLOW.top - .15, .35); for (const [q, y0, y1] of [[3.5, 0, 2], [3.1, 2, 3.4], [2.7, 3.4, 5], [1.9, 5, 6.6]]) s.disc(...ROCK, q, y0, y1, 9);
+}
+function lights(s) {
+  const { x, z, up, n } = ST; for (let i = 0; i < n; i++) s.lamp((i % 2 ? x[3] + .5 : x[0] - .5), (i + 1) * up + 1.9, z[1], .6, 10);
+  const [hx, hz] = ON.honey; for (const a of [.3, 2.4, 4.5]) s.lamp(hx + cos(a) * 3.1, T + 2.4, hz + sin(a) * 3.1, .7, 12); s.lamp(hx + 1.2, T + 1.2, hz + 7.2, .5, 8); s.lamp(ON.cheese[0] - 7.1, T + 1.6, ON.cheese[1] + .3, .5, 7); s.lamp(ON.cheese[0] - 6.4, T + 1.9, ON.cheese[1] + 4.4, .45, 7); s.lamp(SLIP[0][0] + .6, 1.8, SLIP[0][1] - 6.2, .5, 8); s.lamp(PILLOW[0], 4.6, PILLOW[1], .7, 13); s.lamp(ROCK[0] + 4.6, 2.4, ROCK[1] + 2.4, .6, 11); s.lamp(G.RULE.x + 1.6, 2.6, 60, .6, 10); s.lamp(ST.x[3] + 2.7, 2.6, 23.4, .6, 9); s.lamp(4, 6, 0, .8, 14); s.lamp(-10, 6, 4, .8, 14);
+}
+
+// ---- alive: the flame, the steam, and whoever blows the candle out
+export function live(g) {
+  const s = new Spot({ land: g.col.land }, ...AT.breakfast), at = v => { const [x, y, z] = s.pos(...v); return { x, y, z }; }, f = at([FLAME[0] + .16, FLAME[1], FLAME[2]]), flame = g.world.thing('vdFlame', f.x, f.y, f.z, s.yaw, 2), bowl = at([ON.bowl[0], T + D.COCOA + .3, ON.bowl[1]]), wick = { x: f.x, y: f.y + .4, z: f.z }, fire = g.city.more.fire, { R } = g; flame.keep = 1;
+  let t = 0, out = 0, k = 1, lean = 0, steam = 0, smoke = 0, moth = 0;
+  return {
+    run: { blowout: () => { // breathes in, blows, and it is dark for a while. It lights itself again
+      const p = { x: g.S.p.x, y: g.S.feet + 1.5, z: g.S.p.z }, d = F.nrm([wick.x - p.x, wick.y - p.y, wick.z - p.z]), l = hypot(wick.x - p.x, wick.y - p.y, wick.z - p.z); let u = 0, puff = 0; g.audio.play('whoosh', { v: .5, r: .5 });
+      return { update(dt) { u += dt; if (u > .9 && u < 2.3) { if (!puff) g.audio.play('whoosh', { v: 1, r: 1.5 }); if ((puff -= dt) < 0) { puff = .035; const v = 13 + R() * 4; g.fx.add(KIND.DUST, p.x + d[0] * .4, p.y, p.z + d[2] * .4, d[0] * v + (R() - .5), d[1] * v + (R() - .5), d[2] * v + (R() - .5), .10, l / v, [.8, .85, .9], .14, { gr: 1.6, dr: .1 }); } } if (u > 1.3 && !out) lean = min(1, lean + dt * 1.6); if (u > 2.1 && !out) { out = 17; g.audio.play('extinguish', { v: 1 }); g.doings.say('The candle', 'That took one breath. It will light itself again. Nobody has ever seen the matches.', '', 5200); } return u > 3; }, stop() {} };
+    } },
+    update(dt) {
+      const c = g.P.camera.position, d = hypot(c.x - f.x, c.y - f.y, c.z - f.z), night = g.P.night ?? g.sky?.night ?? 0, dark = 1 - g.fx.lum; t += dt; if (d > 9000) { flame.s = 0; return; }
+      if (out > 0 && (out -= dt) <= 0) { out = 0; g.audio.play('whump', { at: f, ref: 14, v: .5 }); for (let i = 0; i < 14; i++) { const a = R() * TAU; g.fx.add(KIND.SPARK, wick.x, wick.y, wick.z, cos(a) * 2, 1.5 + R() * 2, sin(a) * 2, .05, .7, [2.4, 1.5, .5], 1, { g: 3 }); } }
+      k += ((out ? 0 : 1 - .45 * lean) - k) * min(1, dt * (out ? 16 : 3)); if (!out) lean = max(0, lean - dt * .8); fire.value = k * (.92 + .08 * sin(t * 9.1) * sin(t * 5.3));
+      const w = sin(t * 7.3) * .04 + sin(t * 3.1) * .05; flame.s = d < 900 && k > .03 ? 2.15 * k * (1 + .05 * sin(t * 11) * sin(t * 4.7)) : 0; flame.pitch = -lean * .9 + w; flame.roll = sin(t * 5.7) * .05;
+      if (k > .05) { const e = .55 + .45 * dark; g.fx.glow({ x: f.x, y: f.y + .9, z: f.z }, [2.6 * e * k, 1.35 * e * k, .42 * e * k], 1.5 + d * .0035, .55); g.fx.glow({ x: f.x, y: f.y + 1.0, z: f.z }, [1.5 * k, .62 * k, .16 * k], 5.5 + d * .006, .22 * dark); if (d < 190) g.fx.light({ x: f.x, y: f.y + 1.6, z: f.z }, [15 * fire.value, 9 * fire.value, 3.6 * fire.value], 34); }
+      if (out > 9 && d < 200 && (smoke -= dt) < 0) { smoke = .06; const I = .3 + g.fx.lum * .5; g.fx.add(KIND.DUST, wick.x, wick.y - .2, wick.z, sin(t * 2.2) * .35 + .3, 1.9, cos(t * 1.7) * .3, .16, 5, [.64 * I, .66 * I, .7 * I], .26, { gr: .34, dr: .12 }); }
+      if (d < 260 && (steam -= dt) < 0) { steam = g.P.lean ? .3 : .13; const a = R() * TAU, r = 3.6 * Math.sqrt(R()), I = .35 + g.fx.lum * .75; g.fx.add(KIND.DUST, bowl.x + cos(a) * r, bowl.y, bowl.z + sin(a) * r, .25 + .2 * sin(t * .7), 1.1 + R() * .6, .2 * cos(t * .5), .5, 5.5, [I, I * .99, I * .97], .055, { gr: .45, dr: .1 }); }
+      void moth; void night;
+    },
+    dispose() { g.world.unthing(flame); }
+  };
 }
