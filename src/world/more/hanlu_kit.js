@@ -299,14 +299,14 @@ export class Kit {
     for (const s of this.shrubs) st.shrubs.push(s);
   }
   // of a thing with several versions only the one that is seen is drawn, whichever camera looks: the game's, a photograph's, a cut scene's
-  dress(props) {
+  async dress(props, breath) {
     const c = props.P?.camera?.position;
-    for (const [fn, x, y, z, r, less, yaw, name] of this.shapes) [[0, fn], ...less ?? []].forEach(([near, f], i) => {
+    for (const [fn, x, y, z, r, less, yaw, name] of this.shapes) { await breath(); [[0, fn], ...less ?? []].forEach(([near, f], i) => {
       if (!f) return; /* nothing is seen of it from there */
       const far = less?.[i]?.[0] ?? 1e6, o = props.fixed(f, x, y, z, 0, 0, 0, { yaw, near, far, name }), a = near * .88, e = far * 1.01, seen = { get() { const d = hypot(c.x - x, c.y - y, c.z - z); return d >= a && d < e; }, set() {} };
       o.geometry.boundingSphere.radius += 1; /* room for what the wind moves */
       if (c && less?.length) for (const q of [o, o.twin]) Object.defineProperty(q, 'visible', seen);
-    });
+    }); }
   }
   // no street tree and no tree pit in the middle of what people sit under or stand at: half its width, how far it reaches back, how far to the front
   unplant(st) {
