@@ -69,14 +69,16 @@ const { open, serve, loud, port } = await import('./browser.mjs'), srv = await s
 const look = async L => {
   const G = window.__game, S = G.S, C = G.col, [x0, z0, x1, z1] = G.here.edge, o = { kinds: 0, rides: [], out: [], fall: [], folk: [], fast: 0, n: 0 }, f = v => v.map(q => +q.toFixed(1)).join(' ');
   const wait = n => new Promise(r => { const k = () => n-- ? requestAnimationFrame(k) : r(); k(); }); await wait(30);
-  // how much deeper than a point the picture shows something behind it: read from the depth of that pixel. 0 for what is outside of the picture
+  // the place that the picture shows where a point would be: read from the depth of that pixel. null for what is outside of the picture
   const T = G.THREE, dot = new T.WebGLRenderTarget(1, 1, { type: T.FloatType }), px = new Float32Array(4), v = new T.Vector3(), u = { d: { value: null }, at: { value: new T.Vector2() } };
   const sheet = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: u, depthTest: false, vertexShader: 'void main(){ gl_Position=vec4(position.xy,0.,1.); }',
     fragmentShader: 'uniform sampler2D d; uniform vec2 at; void main(){ gl_FragColor=vec4(texture2D(d,at).r); }' })); sheet.frustumCulled = false;
-  const below = (x, y, z) => {
-    const { r, camera: c, G: seen } = G.P; v.set(x, y, z).project(c); if (Math.abs(v.x) > .98 || Math.abs(v.y) > .98) return 0;
+  const shown = (x, y, z) => {
+    const { r, camera: c, G: seen } = G.P; v.set(x, y, z).project(c); if (Math.abs(v.x) > .98 || Math.abs(v.y) > .98) return null;
     u.d.value = seen.depthTexture; u.at.value.set(v.x / 2 + .5, v.y / 2 + .5); r.setRenderTarget(dot); r.render(sheet, c); r.readRenderTargetPixels(dot, 0, 0, 1, 1, px); r.setRenderTarget(null);
-    v.z = px[0] * 2 - 1; return y - v.unproject(c).y; };
+    v.z = px[0] * 2 - 1; return v.unproject(c); };
+  // how much deeper than a point there is something behind it, and how much nearer to the eye than a point something stands before it (without end if the point is outside of the picture)
+  const below = (x, y, z) => y - (shown(x, y, z)?.y ?? y), before = (x, y, z) => { const e = G.P.camera.position, q = shown(x, y, z); return q ? Math.hypot(x - e.x, y - e.y, z - e.z) - q.distanceTo(e) : Infinity; };
   for (const k of new Set(L.flatMap(m => m.ride ?? m.near ?? []))) { o.kinds++; if (!G.rides.near(k, S.p.x, S.p.z)) o.rides.push(k); }
   // before every empty road a car waits, or on open ground, dry and clear of everything
   for (const m of L) if (m.near === 'car' && m.at) {
@@ -102,7 +104,7 @@ const look = async L => {
     if (!to) { if (m.when === 'done') o.fall.push(m.id + ': nowhere to stand beside it'); continue; }
     // set down there: a moment later still there, dry, on both feet, with room around, and no wall in front of the nose.
     // Railings, trees and cars push only once a picture has looked for those nearby, so a few pictures come first
-    o.n++; const [x, y, z, a = 0] = to; G.place([x, y, z], a); await wait(4); G.skip(1.6); await wait(4);
+    o.n++; const [x, y, z, a = 0, up] = to; G.place([x, y, z], a); await wait(4); G.skip(1.6); await wait(4);
     const d = Math.hypot(S.p.x - x, S.p.z - z), h = S.feet - y, no = [];
     if (d > 2.5 || Math.abs(h) > 1.2) no.push(`went ${d.toFixed(1)} m away and ${h.toFixed(1)} m up`);
     // what carries somebody can be wider than what is drawn: nobody may stand on air. The legs hide some of the eight points, and a ledge may end beside a foot
@@ -111,6 +113,10 @@ const look = async L => {
     // near by everything is drawn finer, and that takes a moment
     let air = bare(); for (let i = 0; i < 6 && air > 3; i++) { await wait(20); air = bare(); }
     if (air > 3) no.push(`hardly anything drawn under the feet (nothing at ${air} of 8 points)`);
+    // whoever arrives sees themselves, and not only the corn, a bush or a post right before the eye: twelve points from the knees to the neck
+    if (up !== undefined) { G.cam.pitch = up; await wait(4); G.skip(.6); await wait(4); }
+    const see = [-.18, 0, .18].flatMap(s => [.5, .85, 1.2, 1.5].filter(h => before(S.p.x + Math.cos(a) * s, S.feet + h, S.p.z - Math.sin(a) * s) < .8)).length;
+    if (see < 6) no.push(`the hero is hardly in the picture (${see} of 12 points)`);
     if (S.water) no.push('in the water'); if (!S.grounded) no.push('not on the ground');
     // whoever is about to ring a bell or to slide may touch it, as long as nothing pushes them away and there is a way out. A slope is as high as it is right there, just as for somebody who walks on it
     const clear = (X, Z) => { let ok = true; C.near(X, Z, .35, i => { if (C.Y[i * 3] < S.feet + 1.7 && (C.sl?.[i] ? C.top(i, X, Z) : C.Y[i * 3 + 2]) > S.feet + .5 && C.dist(i, X, Z) < .35) ok = false; }); return ok; };
