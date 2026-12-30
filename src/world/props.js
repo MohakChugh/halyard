@@ -13,6 +13,10 @@ export const PVS = /* glsl */`in vec3 position; in vec4 aN,aC,aK; in vec2 aU; in
 #ifdef SCAN
 in vec4 aE; out vec4 vE;
 #endif
+#if !defined(CAR)&&!defined(RIG)
+#define INDOORS /* vS.w: how much of the sky's light is missing at this corner, the fourth number of its normal (indoors() in more/carillon_kit.js). vS.xyz: colours that melt into each other from corner to corner (mellow() there), or less than nothing */
+out vec4 vS;
+#endif
 #ifdef DYN
 in vec4 iP; in vec2 iT; out vec4 vC0,vC1; vec3 tilt(vec3 p){ float c=cos(iT.y),s=sin(iT.y); p.xy=vec2(p.x*c-p.y*s,p.x*s+p.y*c); c=cos(iT.x); s=sin(iT.x); p.yz=vec2(p.y*c-p.z*s,p.y*s+p.z*c); return p; } // pitch and roll
 #else
@@ -28,6 +32,12 @@ vec3 swing(vec3 p,vec2 a){ float c=cos(a.y),s=sin(a.y); p.xy=vec2(p.x*c-p.y*s,p.
 vec3 rot(vec3 p,float a){ float c=cos(a),s=sin(a); return vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c); }
 vec3 hand(vec3 p){ float a=fract(uHour*aU.y)*6.2831853,c=cos(a),s=sin(a); vec3 o=vec3(0,aU.x,0),n=aN.xyz,q=p-o; return o+q*c-cross(n,q)*s+n*dot(n,q)*(1.0-c); } // the hands of every clock show the hour of the day
 vec3 place(){ vec3 p=(int(aK.w*255.0+.5)==24?hand(position):position)*iB; if(int(aK.w*255.0+.5)==21) p+=aN.xyz*max(0.0,distance(rot(p,iA.w)+iA.xyz,uCam)*(aK.z>0.0?1.0/(uProj[1][1]*uRes.y):.00042)-.03*(1.0-aK.z)); /* a cable never gets thinner than the eye can see. A thin wire says with emi how much thinner than 3 cm it is; it is always one pixel wide, else it would look dotted */ vL=int(aK.w*255.0+.5)==23?position*iB:position; vU=aU; vC=aC; vK=aK; vI=vec3(iC,iA.w); vec3 nn=aN.xyz/iB;
+#ifdef INDOORS
+ vS=vec4(vec3(-1),aN.w);
+#ifdef SCAN
+ if(abs(aE.z*127.0-126.0)<.5) vS.xyz=aC.xyz;
+#endif
+#endif
 #ifdef RIG
  vec3 was=p; int part=int(aN.w*127.0+.5); if(part>0){ vec3 n0=nn; p=rig(part,p,aU,TURN,nn);
 #ifdef DYN
@@ -75,7 +85,13 @@ export const PFS = /* glsl */`in vec3 vP,vN,vL; in vec2 vU; flat in vec4 vC,vK; 
 #ifdef DYN
 in vec4 vC0,vC1;
 #endif
-${LANCE}vec4 tri(vec3 p,vec3 w){ return texture(tNoise,p.zy)*w.x+texture(tNoise,p.xz)*w.y+texture(tNoise,p.xy)*w.z; } // the same grain whichever way a face looks
+
+${LANCE}
+#if !defined(CAR)&&!defined(RIG)
+#define INDOORS
+in vec4 vS;
+#endif
+vec4 tri(vec3 p,vec3 w){ return texture(tNoise,p.zy)*w.x+texture(tNoise,p.xz)*w.y+texture(tNoise,p.xy)*w.z; } // the same grain whichever way a face looks
 ${SAND}#ifdef CAR
 #ifdef LAND
 #define PLATE vec2(.26,.056)
@@ -98,10 +114,11 @@ void main(){ GRID(vP.xz) bool gone=vF<.99&&ign(gl_FragCoord.xy+7.0)>vF;
 #ifdef MAINPASS
  { vec3 a=uHero-uCam,q=vP-uCam,n=normalize(vN); float e=dot(a,a),k=dot(q,a)/e,r=clamp(.13*sqrt(e),.5,1.4); gone=gone||k>0.0&&k<.9&&!(n.y>.8&&(q.y-a.y*k<-.2&&abs(dot(a,n))<.45*length(a)||int(vK.w*255.0+.5)==2))&&ign(gl_FragCoord.xy+3.0)>smoothstep(r,r+.2,length(q-a*k)); } // posts and branches between the camera and the hero turn see-through; a floor one looks along, below that line, hides nobody, and whoever dives into a pond is under water
 #endif
- int m=int(vK.w*255.0+.5); vec3 N=normalize(vN),V=cameraPosition-vP; float dist=length(V); V/=dist; vec3 tint=unpackRGB(vI.x); if(m!=6&&!gl_FrontFacing) N=-N;
+ int m=int(vK.w*255.0+.5); vec3 N=normalize(vN),V=cameraPosition-vP; float dist=length(V); V/=dist; vec3 tint=unpackRGB(vI.x); if(m!=6&&m!=32&&!gl_FrontFacing) N=-N;
  Surf s=surf(vP,N,V); s.alb=vC.rgb*vC.rgb*mix(vec3(1),tint,m==12?0.0:vK.y); s.rough=vC.w; s.metal=vK.x; float v=vI.y,lit=uLit; vec4 nz=texture(tNoise,vL.xz*.31+vL.y*vec2(.23,.41)+v*7.0),nf=texture(tNoise,vL.xy*1.7+vL.z*.9); float clear=0.0,lens=0.0;
  if(m==0){ if(s.alb.r<1.2e-4) s.spec=0.0; /* foil that keeps all of it */ s.alb*=.78+.4*nz.r; }
  else if(m==1){ float g=vU.x/.145; float id=floor(g); float e=abs(fract(g)-.5); s.alb*=(.62+.6*hash11(id+v*13.0))*(.75+.5*texture(tNoise,vec2(vU.x*3.0,vU.y*.22)).g)*mix(.45,1.0,smoothstep(.5,.44,e)); }
+ else if(m==32){ s.alb*=.74+.5*nz.r; s.trans=.55; s.spec=.014; } /* what grows, drawn as single faces: their normal says how the tuft stands and is not turned towards the eye; the sun shines through */
  else if(m==2){ s.alb=vec3(.008); s.rough=.05; clear=1.0; s.room=vK.z; clear*=1.0-vK.z; }
  else if(m==3) s.emi=s.alb*vK.z*mix(.10,5.5,lit);
  else if(m==4){ vec3 c=texture(tBoard,cell(fract(v+vK.y),vec2(4),vU),uMip.x).rgb; s.alb=c*.75; s.emi=c*mix(.05,1.9,lit)*vK.z; }
@@ -156,6 +173,9 @@ void main(){ GRID(vP.xz) bool gone=vF<.99&&ign(gl_FragCoord.xy+7.0)>vF;
 #endif
 #ifdef CAR
 CARMAIN#endif
+#ifdef INDOORS
+ s.room=max(s.room,vS.w); clear*=1.0-vS.w;
+#endif
  if(gone) discard; // one way out, after everything that makes a hole: with an earlier one as well, Safari's engine writes the depth of the holes too
  vec4 c=shade(s,m==6?normalize(mix(N,vec3(0,1,0),.35)):N); if(clear>0.0){ vec3 R=reflect(-V,N); float F=.045+.955*pow(1.0-max(dot(N,V),0.0),5.0); float up=smoothstep(-.25,.25,R.y); c.rgb+=envSample(-R,.05)*lens*.75; c.rgb+=envSample(R,COAT)*F*clear*mix(.35,1.0,up)*(m==2||m==16||m==26?1.6:1.0); vec3 H=normalize(uSun+V); c.rgb+=uSunCol*sunShadow(vP,N)*D_GGX(max(dot(N,H),0.0),.012)*.04*clear*max(dot(N,uSun),0.0)*.25; }
 #ifdef DYN
