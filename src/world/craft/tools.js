@@ -62,7 +62,7 @@ export class Kit {
   scales(c, p = .08, tint = 0) { return this.s(c, .3, p * 4, K.scale, tint); }
   lining(c = 0x3a3d40, r = .7, glow = .35) { return this.s(c, r, 0, K.lining, 0, glow); }
   // see-through glass: d how much light it keeps back, e how bright the room behind it looks from afar at night
-  glass(d = .25, e = .5, c = 0x9fb4b0) { return this.far ? this.port(e) : this.s(c, .04, 0, K.pane, 0, d); }
+  glass(d = .25, e = .5, c = 0x9fb4b0, framed = false) { return this.far ? this.port(e) : this.s(c, .04, framed ? .25 : 0, K.pane, 0, d); }
   // a window one does not look through: dark by day, a warm room at night
   port(e = .8, c = 0x10161a) { return this.s(c, .06, 0, K.port, 0, e); }
   lamp(c = 0xfff4dc, e = 1) { return this.s(c, .1, 0, M.lens, 0, e); }
