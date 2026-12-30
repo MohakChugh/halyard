@@ -11,7 +11,7 @@ import { gate } from './mouthshapes.js';
 import { Ways } from './ways.js';
 import { Country } from './country.js';
 const { min, max, abs, floor, ceil, round, PI } = Math, CELL = SPAN / N;
-const DEEP = 165, TRACK = 120; // metres of tunnel behind a mouth; metres of new way between a station or a village at the end of the old one and the mouth
+const DEEP = 165, TRACK = 120, NEAR = 420; // metres of tunnel behind a mouth; metres of new way between a station or a village at the end of the old one and the mouth; how far from a mouth the ground may change
 const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), lerp = (a, b, t) => a + (b - a) * t, step = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 // soft hills and hollows, about one per metre of x and z, from -1 to 1
 const dice = (i, j) => { let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 2147483648 - 1; };
@@ -46,15 +46,20 @@ function hill(land, { n, p }, L, m) {
     const top = y + 11.5 + 12 * step(6, 78, a) * (1 - .3 * step(20, 90, d)) + (4 * far + 3 * big + 1.4 * waves(x / 21, z / 21 + 9)) * step(6, 40, max(a, d - 8)); H[k] = max(H[k], lerp(H[k], top, g));
   }
 }
-// cuts the ground for the roads. Before that the last stretch of each of these ways goes underground; one that ends at a station or in a village goes on for a while first, so that they stay as they are. What the ground and the ways would be without tunnels is kept for settle()
+// Cuts the ground for the roads. Before that the last stretch of each of these ways goes underground; one that ends at a station or in a village goes on for a while first, so that they stay as they are. What the ground and the ways would be without tunnels is kept for settle()
 export function raise(land) {
-  const { H } = land, raw = H.slice(), ways = land.ways.map(w => ({ ...w, p: w.p.slice() })), y = new Map(); land.carve(); const old = H.slice(); H.set(raw);
+  const { H, x0, z0 } = land, ways = land.ways.map(w => ({ ...w, p: w.p.slice() })), hills = [];
   land.mouths = mine(land.id).map(name => {
-    const w = land.ways.find(q => q.name === name); const e = w.n * 4 - 4; if (w.kind !== 'road' || GEO[land.id].villages.some(v => hypot(v.x - w.p[e], v.z - w.p[e + 2]) < 160)) longer(land, w, TRACK + DEEP); const L = along(w), m = mouth(w, L, EDGE[land.id]), a = m * 4; let n = m + 1; while (n < w.n && L[n - 1] - L[m] < DEEP) n++;
-    const p = w.p = w.p.slice(0, n * 4); w.n = L.length = n; for (let i = m; i < n; i++) p[i * 4 + 3] = 2; hill(land, w, L, m);
+    const w = land.ways.find(q => q.name === name), e = w.n * 4 - 4; if (w.kind !== 'road' || GEO[land.id].villages.some(v => hypot(v.x - w.p[e], v.z - w.p[e + 2]) < 160)) longer(land, w, TRACK + DEEP);
+    const L = along(w), m = mouth(w, L, EDGE[land.id]), a = m * 4; let n = m + 1; while (n < w.n && L[n - 1] - L[m] < DEEP) n++;
+    const p = w.p = w.p.slice(0, n * 4); w.n = L.length = n; for (let i = m; i < n; i++) p[i * 4 + 3] = 2; hills.push([w, L, m]);
     return { ...link(land.id, name), way: name, kind: w.kind, h: w.w / 2, s: L[m], len: L[n - 1], x: p[a], y: p[a + 1], z: p[a + 2] };
   });
-  land.carve(); for (let k = 0; k < H.length; k++) if (H[k] !== old[k]) y.set(k, old[k]); land.was = { ways, y };
+  // the rows of a square round every mouth, r metres to each side
+  const copy = r => land.mouths.flatMap(m => { const at = (v, o) => clamp(floor((v - o) / CELL), 0, N - 1), i = at(m.x - r, x0), k = at(m.x + r, x0) + 1, l = []; for (let j = at(m.z - r, z0); j <= at(m.z + r, z0); j++) l.push([j * N + i, H.slice(j * N + i, j * N + k)]); return l; });
+  const now = land.ways, raw = copy(NEAR), y = new Map(); land.ways = ways; land.carve(); land.ways = now; const old = copy(NEAR + 60); for (const [k, l] of raw) H.set(l, k);
+  for (const h of hills) hill(land, ...h); land.carve((x, z) => land.mouths.some(m => abs(x - m.x) < NEAR + 50 && abs(z - m.z) < NEAR + 50));
+  for (const [k, l] of old) l.forEach((v, i) => { if (H[k + i] !== v) y.set(k + i, v); }); land.was = { ways, y };
 }
 
 // a point u metres in front of a mouth and t metres to the side; right is where somebody has the ditch who drives in
@@ -68,7 +73,7 @@ export function settle(id, plan, land, ways, city) {
   const cell = (x, z) => clamp(round((z - z0) / CELL - .5), 0, N - 1) * N + clamp(round((x - x0) / CELL - .5), 0, N - 1);
   // how low and how high the ground is within r metres to each side
   const span = (x, z, r) => { let lo = 1e9, hi = -1e9; for (const a of [-r, 0, r]) for (const b of [-r, 0, r]) { const y = land.h(x + a, z + b); lo = min(lo, y); hi = max(hi, y); } return [lo, hi]; };
-  turn(); const old = new Ways(land, plan), country = new Country(id, plan, land, old); country.build(city);
+  turn(); const old = new Ways(land, plan, ways), country = new Country(id, plan, land, old); country.build(city);
   for (const [k, l] of country.lists) { const r = k.startsWith('home') ? 5 : 0; for (let i = 0; i < l.length; i += 9) if (was.y.has(cell(l[i], l[i + 2]))) up.push([l, i, r, span(l[i], l[i + 2], r)[1]]); }
   turn(); ways.list.forEach((l, i) => { l.stops = old.list[i].stops; }); country.ways = ways;
   const near = ways.mouths.flatMap(m => Array.from({ length: 16 }, (_, i) => { const u = i * 24 - 190, { x, z } = front(ways, m, u, 0); return [x, z, u > 90 ? 12 : u > 0 ? 24 : 38]; }));
