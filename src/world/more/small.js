@@ -66,7 +66,7 @@ export class Small {
     const sum = [0, 0, 0], jobs = []; let n = 0;
     for (const g of geo.keys()) {
       const I = g.index.array, X = g.attributes.position.array, map = new Int32Array(X.length / 3).fill(-1), used = [], tri = [[], [], []];
-      for (let q = 0; q < 3; q++) for (let i = g.userData.cut[q], e = g.userData.cut[q + 1]; i < e; i += 3) {
+      for (const cut of g.userData.cut) for (let q = 0; q < 3; q++) for (let i = cut[q], e = cut[q + 1]; i < e; i += 3) {
         const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, x = X[b] - X[a], y = X[b + 1] - X[a + 1], z = X[b + 2] - X[a + 2], u = X[c] - X[a], v = X[c + 1] - X[a + 1], w = X[c + 2] - X[a + 2], nx = y * w - z * v, ny = z * u - x * w, nz = x * v - y * u;
         const top = max(X[a + 1], X[b + 1], X[c + 1]) / 50, m = 2 * least / (1 + top * top); if (nx * nx + ny * ny + nz * nz < m * m) continue; /* what is high up stands before the sky: a spire keeps its needle */ for (let j = 0; j < 3; j++) { const p = I[i + j]; if (map[p] < 0) { map[p] = n++; used.push(p); } tri[q].push(map[p]); }
       }
