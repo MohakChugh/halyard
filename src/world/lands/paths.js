@@ -1,7 +1,7 @@
 // Footpaths, trodden yards and cart tracks in the open country. Whoever builds there pushes them into country.paths while the land is made:
-// { p: [[x, z], ...], w: metres wide, k: 0 trodden earth (up to .45: damp and darker, for soil in the shade), 1 gravel, 2 sand, 3 two ruts with grass between them }. A single point is a round place, w metres across.
+// { p: [[x, z], ...], w: metres wide, k: 0 trodden earth (up to .45: damp and darker, for soil in the shade), 1 gravel, 2 sand, 3 two ruts with grass between them, 4 nothing is drawn: a floor, a bed or a pool of somebody's own lies there, and no grass must look through it }. A single point is a round place, w metres across.
 // They lie on the very triangles the ground is drawn with; their edges break up into crumbs and pebbles by the relief of the photographs, and grass grows right up to them,
-// because the same strips are stamped into its small map (flora.js). Trees and bushes are kept off with country.plots.push([x, z, r, 1]).
+// because the same strips are stamped into its small map (flora.js). Small plants, stones and fallen trunks keep off, too (on). Trees and bushes are kept off with country.plots.push([x, z, r, 1]).
 import * as THREE from 'three';
 import { U, DEF, HEAD } from '../../render/glsl.js';
 import { surface } from '../../render/mats.js';
@@ -11,7 +11,7 @@ import { HGT } from './land.js';
 const REACH = 1100, PART = 60, { hypot, min, max, round, ceil, floor, cos, sin, PI } = Math; // how far one sees a path; pieces of it, in metres
 // aP: x, z, metres to the side of the middle, half the width. aK: metres along, kind, which path (two that cross lie on top of each other)
 const IN = 'in vec4 aP; in vec3 aK; out vec4 vW;';
-const EDGE = 'float edge(){ float a=abs(vW.x); return vW.w>2.5?.42-abs(a-.74):vW.y-a; }'; // metres from here to where the path ends
+const EDGE = 'bool ruts(){ return vW.w>2.5&&vW.w<3.5; } float edge(){ float a=abs(vW.x); return ruts()?.42-abs(a-.74):vW.y-a; }'; // metres from here to where the path ends
 const VS = HGT + IN + /* glsl */`uniform float uCell; out vec3 vP,vN;
 // the height of the ground as it is drawn: the triangles of the patches in land.js, not the curve they follow
 vec3 facet(vec2 p,float d){ float c=uCell*exp2(max(0.0,ceil(log2(d/260.0)))); vec2 g=(p-uLd.xy)/c,i=floor(g),f=g-i,o=uLd.xy; vec3 b=land(o+(i+vec2(1,0))*c,d),e=land(o+(i+vec2(0,1))*c,d),a;
@@ -19,7 +19,7 @@ vec3 facet(vec2 p,float d){ float c=uCell*exp2(max(0.0,ceil(log2(d/260.0)))); ve
 vec3 place(){ float d=length(vec3(aP.x-uCam.x,uCty.w,aP.y-uCam.z)); vW=vec4(aP.zw,aK.xy); vP=vN=vec3(0); if(d>${REACH}.0) return vec3(0,-1e4,0); vec3 h=facet(aP.xy,d); vP=vec3(aP.x,h.x,aP.y); vN=normalize(vec3(-h.y,1.0,-h.z));
  vec3 e=uCam-vP; float l=length(e); return vP+e*min(.5,(.02+aK.z*.0015)/l+.0015+.02*smoothstep(170.0,300.0,l)); } // a hand's breadth nearer to the eye, along the line of sight
 `;
-const FS = EDGE.replace('float', 'in vec3 vP,vN; in vec4 vW; float') + /* glsl */`
+const FS = 'in vec3 vP,vN; in vec4 vW; ' + EDGE + /* glsl */`
 uniform sampler2D tNoise,tLM; uniform sampler2DArray tLC,tGC,tGN; uniform vec3 uMean[14];
 void tap(int l,vec2 p,float s,out vec3 c,out vec3 n){ vec3 q=vec3(p/s,l); vec2 a=dFdx(p)/s,b=dFdy(p)/s; c=textureGrad(tGC,q,a,b).rgb; n=textureGrad(tGN,q,a,b).rgb; n.xy=n.xy*2.0-1.0; }
 void main(){ vec2 p=vP.xz; vec3 V=uCam-vP,N=normalize(vN); float d=length(V),e=edge(); V/=d; vec4 a=texture(tNoise,p/9.0),b=texture(tNoise,p/2.3); bool sand=vW.w>1.5&&vW.w<2.5; int l=sand?3:11;
@@ -32,19 +32,23 @@ void main(){ vec2 p=vP.xz; vec3 V=uCam-vP,N=normalize(vN); float d=length(V),e=e
  Surf s=surf(vP,Ns,V); s.alb=min(al,vec3(.8)); s.rough=clamp(ro,.05,1.0); s.spec=mix(.025,.04,max(wet,pool)); emit(shade(s,N),Ns,s.rough,vec2(0),0.0); }`;
 
 export class Paths {
-  constructor(P, land, list) { const R = { P: [], K: [], I: [] }, parts = this.parts = []; let D = R; this.map = new THREE.Scene(); this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  constructor(P, land, list) { const R = { P: [], K: [], I: [] }, parts = this.parts = [], near = this.near = new Map(); let D = R, shown = true;
+    for (const { p, w } of list) p.forEach((a, i) => { const c = p[i + 1]; if (!c && i) return; const [x, z] = a, [u, v] = c ?? a, r = w / 2 + 3; for (let j = floor((min(z, v) - r) / 8); j <= floor((max(z, v) + r) / 8); j++) for (let k = floor((min(x, u) - r) / 8); k <= floor((max(x, u) + r) / 8); k++) { const n = j * 8192 + k, l = near.get(n); l ? l.push([x, z, u - x, v - z, w / 2]) : near.set(n, [[x, z, u - x, v - z, w / 2]]); } });
+    this.map = new THREE.Scene(); this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     const m = surface({ vs: VS, fs: FS, uniforms: { ...land.un, uCell: { value: SPAN / 128 / (P.lean ? 32 : 64) } } }).main, stamp = this.stampM = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { ...U, uGm: { value: new THREE.Vector4() } }, defines: DEF,
-      vertexShader: HEAD + IN + 'uniform vec4 uGm; void main(){ vW=vec4(aP.zw,aK.xy); gl_Position=vec4((aP.xy-uGm.xy)/uGm.z*2.0-1.0,0.0,1.0); }', fragmentShader: HEAD + 'in vec4 vW; layout(location=0) out vec4 o; layout(location=1) out vec4 oF; ' + EDGE + 'void main(){ oF=vec4(0); /* what is sown there stays as it is */ o=vec4(0,0,0,max(smoothstep(.0,.35,edge()),vW.w>2.5&&abs(vW.x)<.74?.45:0.0)); }',
+      vertexShader: HEAD + IN + 'uniform vec4 uGm; void main(){ vW=vec4(aP.zw,aK.xy); gl_Position=vec4((aP.xy-uGm.xy)/uGm.z*2.0-1.0,0.0,1.0); }', fragmentShader: HEAD + 'in vec4 vW; layout(location=0) out vec4 o; layout(location=1) out vec4 oF; ' + EDGE + 'void main(){ oF=vec4(0); /* what is sown there stays as it is */ o=vec4(0,0,0,max(smoothstep(.0,.35,edge()),ruts()&&abs(vW.x)<.74?.45:0.0)); }',
       side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
     const close = () => { const n = D.P.length / 4; if (!n) return; const g = new THREE.BufferGeometry(); g.setAttribute('aP', new THREE.BufferAttribute(new Float32Array(D.P), 4)); g.setAttribute('aK', new THREE.BufferAttribute(new Float32Array(D.K), 3)); g.setIndex(D.I); let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
       for (let i = 0; i < n; i++) { const x = D.P[i * 4], z = D.P[i * 4 + 1]; a = min(a, x); b = min(b, z); c = max(c, x); d = max(d, z); } const x = (a + c) / 2, z = (b + d) / 2, r = hypot(c - a, d - b) / 2; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(x, land.h(x, z), z), r + 25);
-      const o = new THREE.Mesh(g, m), s = new THREE.Mesh(g, stamp); o.renderOrder = 7; s.frustumCulled = false; P.scene.add(o); this.map.add(s); parts.push({ x, z, r, o, s }); D = { P: [], K: [], I: [] }; };
+      const o = new THREE.Mesh(g, m), s = new THREE.Mesh(g, stamp); o.renderOrder = 7; s.frustumCulled = false; if (shown) P.scene.add(o); this.map.add(s); parts.push({ x, z, r, o, s }); D = { P: [], K: [], I: [] }; };
     const put = (x, z, a, w, l, k, i) => { D.P.push(x, z, a, w); D.K.push(l, k, i); }, wob = (i, l) => { const q = l / 3.1, j = floor(q), f = q - j; return .86 + .28 * lerp(hash2(i, j), hash2(i, j + 1), f * f * (3 - 2 * f)); };
-    list.forEach(({ p, w, k = 0 }, i) => { const o = i % 12, h = w / 2, far = h + .45;
+    list.forEach(({ p, w, k = 0 }, i) => { const o = i % 12, h = w / 2, far = h + .45; shown = k < 4;
       if (p.length < 2) { const [x, z] = p[0], n = max(12, round(far * 4)), m = max(2, ceil(far / .9)); put(x, z, 0, h, 0, k, o); for (let j = 1; j <= m; j++) for (let e = 0; e < n; e++) { const a = e / n * 2 * PI, r = far * j / m; put(x + cos(a) * r, z + sin(a) * r, r, h * wob(i, e / n * 18.6), a * h, k, o); if (j === 1) D.I.push(0, 1 + (e + 1) % n, 1 + e); else { const q = 1 + (j - 1) * n, u = (e + 1) % n; D.I.push(q - n + e, q - n + u, q + e, q + e, q - n + u, q + u); } } close(); return; }
       const L = []; for (let j = 0; j + 1 < p.length; j++) { const [a, b, c, d] = [p[max(0, j - 1)], p[j], p[j + 1], p[min(p.length - 1, j + 2)]], n = max(1, round(hypot(c[0] - b[0], c[1] - b[1]) / .85)); for (let e = 0; e < n; e++) { const t = e / n; L.push([0, 1].map(v => .5 * (2 * b[v] + (c[v] - a[v]) * t + (2 * a[v] - 5 * b[v] + 4 * c[v] - d[v]) * t * t + (3 * b[v] - a[v] - 3 * c[v] + d[v]) * t ** 3))); } } L.push(p[p.length - 1]);
       const C = max(4, ceil(far * 2 / .8)), all = L.reduce((s, q, j) => j ? s + hypot(q[0] - L[j - 1][0], q[1] - L[j - 1][1]) : 0, 0), end = l => { const t = min(1, min(l, all - l) / h); return Math.sqrt(max(0, t * (2 - t))); }; let l = 0, from = 0; L.forEach(([x, z], j) => { const a = L[max(0, j - 1)], b = L[min(L.length - 1, j + 1)], q = hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (a[1] - b[1]) / q, nz = (b[0] - a[0]) / q; if (j) l += hypot(x - a[0], z - a[1]);
         const row = () => { for (let e = 0; e <= C; e++) { const s = (e / C * 2 - 1) * far; put(x + nx * s, z + nz * s, s, h * wob(i, l) * end(l), l, k, o); } }; row(); const n = D.P.length / 4 - (C + 1) * 2; if (n >= 0) for (let e = 0; e < C; e++) D.I.push(n + e, n + e + 1, n + C + 1 + e, n + C + 1 + e, n + e + 1, n + C + 2 + e); if (l - from > PART && j < L.length - 1) { close(); from = l; row(); } }); close(); }); }
+  // is (x, z) on one of them, or nearer than r (up to 3 m) to one?
+  on(x, z, r = .3) { for (const [a, b, u, v, h] of this.near.get(floor(z / 8) * 8192 + floor(x / 8)) ?? []) { const q = u * u + v * v, t = q ? max(0, min(1, ((x - a) * u + (z - b) * v) / q)) : 0; if (hypot(x - a - u * t, z - b - v * t) < h + r) return true; } return false; }
   // into the map of the grass: nothing grows where people walk. M: its corner and how wide it is
   stamp(r, M) { for (const q of this.parts) q.s.visible = hypot(q.x - M.x - M.z / 2, q.z - M.y - M.z / 2) < q.r + M.z * .75; this.stampM.uniforms.uGm.value.copy(M); const a = r.autoClear; r.autoClear = false; r.render(this.map, this.cam); r.autoClear = a; }
   update(p) { for (const q of this.parts) q.o.visible = hypot(q.x - p.x, q.z - p.z) < REACH + q.r; }

@@ -19,7 +19,10 @@ void main(){ vec2 w=uGm.xy+vUv*uGm.z,m=ldM(w); vec4 mk=textureLod(tLM,m,0.0); fl
 const CORNER = LIGHT.slice(0, LIGHT.indexOf('vec2 envBRDF')).replace(/gl_FragCoord/g, 'vec4(0)') + /* glsl */`
 float sunAt(vec3 P){ float g=cloudShade(P); if(uSun.y<=0.0||g<=.004) return 0.0; for(int i=0;i<3;i++){ vec4 r=uShR[i]; vec3 c=(uShM[i]*vec4(P+vec3(0,r.x*2.0,0),1.0)).xyz; if(max(max(abs(c.x),abs(c.y)),abs(c.z))<.94){ c=c*.5+.5; float s=0.0;
   for(int k=0;k<4;k++) s+=step(c.z-r.z,textureLod(tShadow,vec2(float(i)/3.0,0)+clamp(c.xy+(vec2(k&1,k>>1)-.5)*r.y*3.0,.002,.998)*vec2(1.0/3.0,1),0.0).r); return s*.25*ridge(P)*g; } } return skyline(P+vec3(0,1.2,0))*g; }
-vec3 skyAt(vec3 P,vec3 N){ const vec3 up=vec3(0,1,0); float v; vec3 b; giAt(P,up,v,b); vec3 l=nightLight(P,up),a=irr(N)*v+b*(1.0+.25*N.y)*(1.0-.3*v)+l;
+// the lamps close by, one by one as in street() of glsl.js: grass under a lamp is as bright as the path beside it
+vec3 postsAt(vec3 P){ vec3 e=vec3(0); if(uNight<.01||uNite.z<=0.0) return e; GRID(P.xz) vec2 g=floor(P.xz*.125),o=P.xz-(g+.5)*8.0; ivec2 t=(ivec2(g)&63)*2+ivec2(0,int(uNite.y)); for(int i=0;i<4;i++){ vec4 l=texelFetch(tNightL,t+ivec2(i&1,i>>1),0); if(l.w<0.0) continue;
+ vec3 d=vec3(l.x-o.x,l.z-P.y,l.y-o.y); float big=step(16.0,l.w),w=1.0-dot(d.xz,d.xz)/mix(210.0,420.0,big); if(w<=0.0) continue; float q=l.w-16.0*big,r2=dot(d,d)+.05; d*=inversesqrt(r2); e+=lampCol(floor(q)/15.0)*(fract(q)*2.0*w*w*mix(70.0*smoothstep(-1.0,.35,d.y),345.0*smoothstep(.10,.66,d.y),big)/(r2+.5)*(.3+.65*max(d.y,0.0))); } return e*uPow*uNight; }
+vec3 skyAt(vec3 P,vec3 N){ const vec3 up=vec3(0,1,0); float v; vec3 b; giAt(P,up,v,b); vec3 l=nightLight(P,up,1.0)+postsAt(P),a=irr(N)*v+b*(1.0+.25*N.y)*(1.0-.3*v)+l;
  for(int i=0;i<uLampN;i++){ vec3 d=uLampP[i].xyz-P; float q=dot(d,d),w=uLampP[i].w,e=1.0-q*abs(w); if(e>0.0) a+=uLampC[i]*e*e/(w<0.0?1.0:1.0+q*.35)*.6; } return a+uNight*vec3(.058,.082,.138)/(1.0+9.0*luma(l))*(.3+.7*v); }
 `;
 const VS = CORNER + /* glsl */`in vec3 position; out vec3 vP,vN,vC,vA,vB; out vec4 vC0,vC1; uniform sampler2D tGm,tGf,tNoise; uniform sampler2DArray tLC; uniform vec4 uGm,uGr,uGt,uFl[4],uCrop[8]; uniform float uCap; uniform vec2 uBl[${GB}];
