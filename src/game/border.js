@@ -77,7 +77,7 @@ export class Border {
   async go(n, kind, sp) {
     const { G } = this; this.going = true; this.tell(null); const how = { from: here.id, veil: n.g ? 'tunnel' : kind === 'boat' || kind === 'foot' || kind === 'car' ? 'fog' : 'cloud', ...this.pack(n) /* as of now: what somebody runs into behind the veil does not count any more */ };
     // the picture on the screen can only be read right after it was drawn
-    await new Promise(r => requestAnimationFrame(() => r(G.veil.show(how.veil, n.to, sp, { rail: !!n.g?.l && n.g.l.kind !== 'road', from: here.id }))));
+    how.files = G.fetch(n.to); await new Promise(r => requestAnimationFrame(() => r(G.veil.show(how.veil, n.to, sp, { rail: !!n.g?.l && n.g.l.kind !== 'road', from: here.id }))));
     if (G.mode !== 'play' || G.busy) { this.going = false; G.veil.hide(); return; }
     if (await G.cross(n.to, how) === false) this.back(n);
   }
