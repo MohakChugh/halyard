@@ -138,6 +138,12 @@ export class Crowd {
       else for (let j = 0; j < 4; j++) { const c = await createImageBitmap(b, (j & 1) * C, (j >> 1) * C, C, C, { ...how, ...(S < C && { resizeWidth: S, resizeHeight: S, resizeQuality: 'high' }) }); T[i & 1].put(n + j, c); c.close(); } } })); M.q?.free(); return [await assetPack(name), T.map(t => t.done())]; }
   // loaded: what load() promised
   static async open(P, M, clips, loaded = Crowd.load(P, M)) { const [pack, T] = await loaded, c = new Crowd(P, pack, T, clips); await c.band('crowd', c.own, 0, c.base); return c; }
+  // the same bodies for a second list of people, in a scene of their own (more/small_life.js): always in their plainest shape, and without shadows
+  again(scene, P, cap = 40) {
+    const o = Object.create(this), none = { n: 0, nn: 0, cap: 0, g: {}, o: {} }; Object.assign(o, { P, list: [], R: rng(8), fr: new THREE.Frustum(), m4: new THREE.Matrix4(), e: new THREE.Vector3(), sp: new THREE.Sphere() });
+    o.sets = this.sets.map(S => { const { g, o: { material } } = S.body[2], own = { index: g.index }; for (const n in g.attributes) if (!/^i[A-Z]$/.test(n)) own[n] = g.attributes[n]; const l = set(own, scene, material, cap); return { body: [null, l, l], cast: [none, none], all: [l] }; });
+    return o;
+  }
   // people cast shadows only close by, where the coarsest shadow map is never looked at
   cascade(i) { for (const { cast: [a, b], mask, gear } of this.sets) { a.g.instanceCount = i < 1 ? a.nn : i < 2 && a === b ? a.n : 0; if (a !== b) b.g.instanceCount = i === 1 ? a.n : 0; for (const l of [mask?.[1], gear?.[1]]) if (l) l.g.instanceCount = i < 1 ? l.nn : i < 2 ? l.n : 0; } }
   // whoever nobody describes gets clothes, hair and perhaps a beard of their own. Those a story describes wear what it says and have the hair that goes with the body

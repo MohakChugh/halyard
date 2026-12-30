@@ -47,6 +47,12 @@ export const weep = (b, x, y, z, wet) => {
   }
 };
 
+// a drain with an iron grating, right where the road goes under the arch: a gate stands level, so further out a sloping road would hide it or lie far below it
+const drain = (b, h) => {
+  b.s(0x24272a, .6, .7, M.metal); b.box(-h, -.05, -.09, h, .014, .09, 'b');
+  b.s(0x050505, 1); for (let x = -h + .05; x < h - .08; x += .08) b.quad([x, .018, -.065], [x + .044, .018, -.065], [x + .044, .018, .065], [x, .018, .065], undefined, [0, 1, 0]);
+};
+
 // the stone that lies under the arch beside the way: it closes the ground between the lining, the first kerb and the jamb
 const sill = (b, h, tint) => { b.scan('granite', tint, { wear: .9, moss: .3 }); for (const s of SIDES) { const x = [s * (h + .005), s * (h + WALL)].sort((p, q) => p - q); slab(b, x[0], -.4, -.3, x[1], .1, 1.1, .02, 'b'); } };
 
@@ -76,7 +82,7 @@ function masonry(b, h, far, P) {
   P.trim(b, 6); for (const s of SIDES) for (const [x0, x1, y] of S) row(b, min(s * x0, s * x1) - .05, max(s * x0, s * x1) + .05, 1.4, y, y + .19, -.6, .42, .03, 'b');
   for (const s of SIDES) { for (const x of [pier + 1.3, pier + 2.35]) weep(b, s * x, 1.05, Z, P.wall.wet); for (const x of [X + 1.6, X + 4.2, X + 6.8]) weep(b, s * x, 1.0, .3, P.side.wet); }
   // a drain across the road, a pipe down the wall, the cable of the lamps
-  b.s(0x24272a, .6, .7, M.metal); b.box(-h, -.05, .72, h, .012, 1.0, 'kb'); b.s(0x050505, 1); for (let x = -h + .12; x < h - .1; x += .16) b.quad([x, .016, .76], [x + .09, .016, .76], [x + .09, .016, .96], [x, .016, .96], undefined, [0, 1, 0]);
+  drain(b, h);
   P.pipe(b); for (const s of SIDES) { const x = s * (pier + .74); tube(b, [[x, 7.4, Z + .14], [x, 6.9, Z + .09], [x, .3, Z + .09], [x + s * .02, .12, Z + .2]], .055, 8, false, true); slab(b, x - .14, 7.36, Z - .02, x + .14, 7.66, Z + .24, .02, 'k'); for (let y = 1.2; y < 7; y += 1.9) slab(b, x - .09, y, Z - .02, x + .09, y + .06, Z + .16, .01, 'k'); }
   b.s(0x17191b, .7, .3); for (const s of SIDES) { const x = s * (w + 1.45 * k); tube(b, [[x, 5.0, Z + .03], [x, 5.62, Z + .03], [x - s * .25, 5.86, Z + .03], [s * (a * .80), 5.98 + .2 * (k - 1), Z + P.proud + .03], [s * (a * .72), 5.55, Z + P.proud - .1], [s * (a * .72), 5.35, -.3]], .018, 5, false, false); }
 }
@@ -124,9 +130,9 @@ function cast(b, h, far) {
   for (const s of SIDES) for (let i = 0; i < 9; i++) { b.scan('paintedMetal', i & 1 ? 0xd9a21a : 0x1b1c1e, { wear: .9 }); const y = .1 + i * .26, p = (d, h) => [s * (a + d), h, lip(h) + .006]; b.quad(p(.17, y), p(.43, y), p(.43, y + .26), p(.17, y + .26), undefined, [0, 0, 1]); }
   // the panel that carries the name, on the front of the trough
   b.scan('paintedMetal', 0x23383a, { wear: .5 }); slab(b, -1.95, 8.98, Z + .42, 1.95, 10.3, Z + .5, .015); b.s(0xa9b0b2, .45, .7, M.metal); for (const x of [-1.5, -.5, .5, 1.5]) slab(b, x - .04, 8.5, Z + .36, x + .04, 10.2, Z + .43, .008);
-  // rail on the trough, drain, water at the foot
+  // rail on the trough, water at the foot
   b.s(0xa9b0b2, .45, .7, M.metal); for (const y of [9.35, 9.75]) tube(b, [[-X, y, Z + .4], [X, y, Z + .4]], .024, 6, false, true); for (let x = -X; x <= X + .01; x += X / 7) tube(b, [[x, 8.95, Z + .4], [x, 9.78, Z + .4]], .02, 6, false, true);
-  b.s(0x24272a, .6, .7, M.metal); b.box(-h, -.05, 1.95, h, .012, 2.2, 'kb'); b.s(0x050505, 1); for (let x = -h + .12; x < h - .1; x += .16) b.quad([x, .016, 1.99], [x + .09, .016, 1.99], [x + .09, .016, 2.16], [x, .016, 2.16], undefined, [0, 1, 0]);
+  drain(b, h);
   for (const s of SIDES) { for (const x of [w + 2.4, w + 4.1]) weep(b, s * x, .95, Z, FORM(0x9c9d99).wet); for (const x of [X + 1.5, X + 4.1, X + 6.7]) weep(b, s * x, .95, .3, FORM(0x8f918c).wet); }
 }
 

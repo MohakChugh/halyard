@@ -127,7 +127,11 @@ void scan(int m,vec3 tint,vec4 nz,vec4 nf,inout vec3 N,inout Surf s){
     gap=max(.7*max(g.x,g.y),.5*smoothstep(.0055+w,.004,min(length(vec2(d.x-.02,o.y)),length(vec2(d.y-.02,o.x))))*smoothstep(.009,.004,w)); } }
  vec3 ax=a*ex.x+b*ey.x,ay=a*ex.y+b*ey.y; ax*=inversesqrt(max(dot(ax,ax),1e-20)); ay*=inversesqrt(max(dot(ay,ay),1e-20));
  vec3 N1=normalize(N+ax*k.x+ay*k.y),t0=a*dx.x+b*dy.x,b0=a*dx.y+b*dy.y; float q=inversesqrt(max(max(dot(t0,t0),dot(b0,b0)),1e-14)); vec2 t=(n.xy-nm.xy)*2.0; N=normalize(N1+(t0*t.x+b0*t.y)*q);
- vec4 ma=texture(tNoise,mp); float g=luma(c)/luma(mean),wall=1.0-abs(N1.y); vec3 pen=vC.rgb*vC.rgb*mix(vec3(1),tint,float(ky&31)/31.0),al=c*pen;
+ vec4 ma=texture(tNoise,mp); float g=luma(c)/luma(mean),wall=1.0-abs(N1.y); vec3 pc=vC.rgb;
+#ifdef INDOORS
+ if(vS.x>-.5) pc=vS.rgb;
+#endif
+ vec3 pen=pc*pc*mix(vec3(1),tint,float(ky&31)/31.0),al=c*pen;
  if((ky&64)>0){ /* paint: it lies on what is grey; a stain lets it through, pale ground and brick do not. How much has come off depends on the wear, and differs from place to place */
   float lo=min(c.r,min(c.g,c.b)),gm=luma(mean),ch=chroma(c),bare=smoothstep(.10,.22,ch); if(kx>127) al=mix(c-lo+pen*lo/gm,c,max(smoothstep(.70,.95,g)*bare,smoothstep(.45,.70,ch)));
   al=mix(al,kx>127?pen*1.05:pen*gm*1.05,(kx&64)>0?bare*smoothstep(-.05,.05,nz.b*.65+ma.g*.35-.27-.42*wear):0.0); }
