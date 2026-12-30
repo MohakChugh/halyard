@@ -10,7 +10,7 @@ const PAPER = tints([0xffa63d, 0xff8f2e, 0xffb84f, 0xf77436]), SHEET = tints([0x
 const CLOTH = tints([0xd23a24, 0x1f6fa8, 0xe29a1b, 0x1f8a78, 0xc8457a, 0x6d4aa0]), RUBBER = tints([0xe02f2a, 0xf5b81c, 0x2f8fd0, 0xef5f9a, 0x47a84a, 0x8a55c0]);
 const BITS = {
   petal: tints([0xf4a7b8, 0xfbd3da, 0xe77f98, 0xfdeef0]), leaf: tints([0xb5561c, 0xc98a25, 0x6f7a24, 0x8c3a1a]),
-  straw: tints([0xd9b45c, 0xc49a45, 0xe6cb82, 0xa98238])
+  straw: tints([0xd9b45c, 0xc49a45, 0xe6cb82, 0xa98238]), orange: tints([0xd97008, 0xcf620a, 0xe07e18, 0xd66a10])
 };
 BITS.tuft = BITS.straw;
 const v0 = { x: 0, y: 0, z: 0 }, v1 = { x: 0, y: 0, z: 0 }, W = [0, 0];
@@ -62,7 +62,7 @@ export const LET = {
       i.vy = 0; i.y = y - .012 + sin(t * 1.9 + i.a * 9) * .012; if (dry) i.dir += dt * 1.2;
       i.vx = damp(i.vx, dry ? 0 : u * k + w[0] * .06, .8, dt); i.vz = damp(i.vz, dry ? 0 : v * k + w[1] * .06, .8, dt);
       i.yaw += angDiff(i.yaw, i.dir + sin(t * .3 + i.a * 9) * .5) * dt; i.roll = sin(t * 1.6 + i.a * 7) * .06; i.pitch = sin(t * 1.2 + i.a * 3) * .045;
-      if ((i.wet = (i.wet ?? 0) - dt) < 0 && i.r < 40) { i.wet = .3; D.G.P.waves?.press(i.x, i.z, i.yaw, .34, .14, .012, 0); }
+      if ((i.wet = (i.wet ?? 0) - dt) < 0 && i.r < 40) { i.wet = .3; D.G.P.waves?.drop(i.x, i.z, .3, .035); }
     } },
   petal: { ask: 'Throw petals', at: [0, .04, -.04], life: 1, wait: .6 },
 
@@ -105,7 +105,7 @@ function lower(D, i, dt) {
   const f = i.fall, d = max(dt, 1e-4), k = min(1, (f.t += dt) / f.T), [x, y, z] = i.to, e = k * k * (3 - 2 * k);
   i.vx = (lerp(f.x, x, e) - i.x) / d; i.vz = (lerp(f.z, z, e) - i.z) / d; i.vy = (lerp(f.y, y - .01, k * k) + .22 * sin(PI * k) - i.y) / d; i.pitch = .25 * sin(PI * k);
   if (k < 1) return;
-  i.fall = null; i.t = 0; sound(D.G, 'boat'); D.G.fx.ring({ x, y: y + .02, z }, DRIP, .1, .7, .8); D.G.P.waves?.press(x, z, i.yaw, .34, .14, .012, 0);
+  i.fall = null; i.t = 0; sound(D.G, 'boat'); D.G.fx.ring({ x, y: y + .02, z }, DRIP, .1, .7, .8); D.G.P.waves?.drop(x, z, .3, .05);
 }
 // both hands full of petals, and more from those who stand around
 function toss(D, a, b, u, v, m) {
@@ -128,8 +128,8 @@ function thread(D, i, dt) {
   if (i.peg) { D.peg.x = D.peg.px = i.ox; D.peg.y = D.peg.py = i.floor; D.peg.z = D.peg.pz = i.oz; D.air.put('peg', D.peg, 1); }
 }
 
-// ---- small things that tumble down and stay lying for a while. k: petal, leaf or straw
-const FALL = { petal: [1.0, 2.6, 5], leaf: [1.15, 2.2, 4], straw: [4.2, 1.1, 7], tuft: [3.6, 1.3, 4] }; // how fast each sinks, how much the air holds it, how fast it turns
+// ---- small things that tumble down and stay lying for a while. k: petal, leaf, straw or orange
+const FALL = { petal: [1.0, 2.6, 5], leaf: [1.15, 2.2, 4], straw: [4.2, 1.1, 7], tuft: [3.6, 1.3, 4], orange: [30, .35, 6] }; // how fast each sinks, how much the air holds it, how fast it turns
 export function scatter(D, k, x, y, z, vx, vy, vz, stay = 9, s = 1) {
   const R = D.G.R, l = D.bits, a = R() * TAU, b = R() * TAU, c = BITS[k]; if (l.length >= D.most) l.shift();
   l.push({ k, x, y, z, px: x, py: y, pz: z, vx, vy, vz, q: [sin(a) * sin(b), cos(a) * sin(b), sin(a * 3) * cos(b), cos(a * 3) * cos(b)], ax: R() - .5, ay: R() - .5, az: R() - .5,
@@ -137,13 +137,13 @@ export function scatter(D, k, x, y, z, vx, vy, vz, stay = 9, s = 1) {
 }
 // one of them in the air: it sinks, sways and tumbles until it touches something
 function tumble(i, col, dt) {
-  const [sink, thick, spin] = FALL[i.k], q = i.q, e = exp(-thick * dt), g = i.t * spin * i.w + i.a * 9;
+  const [sink, thick, spin] = FALL[i.k], q = i.q, e = exp(-thick * dt), g = i.t * spin * i.w + i.a * 9, ball = i.k === 'orange', sway = ball ? 0 : .35, foot = ball ? .042 * i.s : .006 + i.a * .004;
   if ((i.look -= dt) < 0) { i.look = .3; const y = col.floor(i.x, i.z, i.y + .4).y, w = col.water(i.x, i.z); i.f = max(y, w); i.wet = w > y; }
   i.vx = W[0] * .5 + (i.vx - W[0] * .5) * e; i.vz = W[1] * .5 + (i.vz - W[1] * .5) * e; i.vy = -sink + (i.vy + sink) * e;
-  i.x += (i.vx + cos(g) * .35) * dt; i.y += (i.vy + sin(g * 2) * .25) * dt; i.z += (i.vz + sin(g) * .35) * dt;
+  i.x += (i.vx + cos(g) * sway) * dt; i.y += (i.vy + sin(g * 2) * sway * .7) * dt; i.z += (i.vz + sin(g) * sway) * dt;
   const h = spin * i.w * dt, x = i.ax * h, y = i.ay * h, z = i.az * h, a = q[0], b = q[1], d = q[2], w = q[3];
   q[0] = a + (x * w + y * d - z * b); q[1] = b + (y * w + z * a - x * d); q[2] = d + (z * w + x * b - y * a); q[3] = w - (x * a + y * b + z * d);
-  if (i.y <= i.f + .006) { i.y = i.f + .006 + i.a * .004; i.on = i.t; i.vx = i.vz = 0; }
+  if (i.y > i.f + foot) return; i.y = i.f + foot; if (ball && i.vy < -1.4) { i.vy *= -.38; i.vx *= .6; i.vz *= .6; i.look = 0; } else { i.on = i.t; i.vx = i.vz = 0; }
 }
 // one that lies: flat, whichever way it came down; on water it drifts
 function lie(i, dt) {

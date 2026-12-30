@@ -6,7 +6,7 @@ import { shell, HULL, gallery, door, lifebuoy, list, lerp, soft } from '../craft
 import { write, bulb } from './craft.js';
 import { M } from '../prefabs.js';
 import { rng } from '../../core/util.js';
-import { pen, ball, leaves, lantern, blend, chance, SEA, TAU, PI, sin, cos, atan2, min, max, abs, round } from './hanlu_kit.js';
+import { globe, lantern, blend, chance, SEA, TAU, PI, sin, cos, atan2, min, max, abs, round } from './hanlu_kit.js';
 const { nrm, sub, cross, mix } = V;
 export const SHIP = [-5400, 4661], YAW = PI + .12;
 const TRIM = .038, LEAN = .045, cT = cos(TRIM), sT = sin(TRIM), cL = cos(LEAN), sL = sin(LEAN), cy = cos(YAW), sy = sin(YAW);
@@ -75,7 +75,7 @@ function decks(k) {
   k.scan('rust', 0x8a4a2a, { wear: .4 }); for (const s of [1, -1]) k.quad([s * hw, .8, s > 0 ? H[0] : H[1]], [s * hw, .8, s > 0 ? H[1] : H[0]], [s * hw, 4.8, s > 0 ? H[1] : H[0]], [s * hw, 4.8, s > 0 ? H[0] : H[1]]).quad([s * hw, .8, s > 0 ? H[1] : H[0]], [-s * hw, .8, s > 0 ? H[1] : H[0]], [-s * hw, 4.8, s > 0 ? H[1] : H[0]], [s * hw, 4.8, s > 0 ? H[1] : H[0]]);
   if (!k.far) for (let z = 7; z < 18; z += 1.1) for (const s of [1, -1]) k.cb(s * (hw - .07), 1, z, .14, 3.7, .06, .01);
   orange(k.b); k.surf(k.far ? 2 : 8, k.far ? 4 : 14, (u, v) => { const x = lerp(-hw, hw, u), z = lerp(H[0], H[1], v); return [x, heap(x, z), z]; }, (u, v, p) => [p[0], p[2]], { flip: true });
-  if (k.far) return; const R = rng(5); for (let i = 0; i < 46; i++) { const e = i < 30, x = e ? R.range(-3.4, 3.4) : R.range(-5.6, 5.6), z = e ? R.range(6.3, 17.6) : R.range(1.4, 5.6), y = e ? heap(x, z) : DECK; if (!e && abs(x) < 1.4) continue; k.s(blend(0xe07a16, 0xe8a030, R()), .42).turn([[0, -OR * .5], [OR * .36, -OR * .36], [OR * .5, 0], [OR * .36, OR * .36], [0, OR * .5]], 8, [x, y + OR * (e ? .22 : .48), z]); }
+  if (k.far) return; const R = rng(5); for (let i = 0; i < 46; i++) { const e = i < 30, x = e ? R.range(-3.4, 3.4) : R.range(-5.6, 5.6), z = e ? R.range(6.3, 17.6) : R.range(1.4, 5.6), y = e ? heap(x, z) : DECK; if (!e && abs(x) < 1.4) continue; k.s(blend(0xe07a16, 0xe8a030, R()), .42).turn(Array.from({ length: 9 }, (_, j) => [OR * .5 * sin(PI * j / 8), -OR * .5 * cos(PI * j / 8)]), 12, [x, y + OR * (e ? .22 : .48), z]); }
 }
 
 // ---- the orchard on the second hatch: earth, moss, stones to walk on
@@ -107,12 +107,11 @@ function mast(k) {
 export const FLOORS = [[-4.55, -33.2, 5.8, -18.4, 6.56], [-5.8, -24.9, -4.55, -18.4, 6.56], [-5.8, -33.2, -4.55, -29.6, 6.56], [-6.5, -24, 6.5, -20.4, 9.16], [-4.4, -33, 4.4, -24, 9.16], [4.4, -30.3, 5.8, -29, 9.16]];
 export const STEPS = [[-29.5, DECK, -24.9, 6.56, -5.15], [-24.4, 6.56, -29.0, 9.16, 5.15]];
 export const KITCHEN = [0, DECK, -21.6], CABIN = [2.3, 6.62, -22.4], BRIDGE = [4.9, 9.22, -22];
-function house(k, l) {
-  const out = q => HULL(q, CREAM, .5, .5, .8), pan = q => q.scan('planks', 0xb8a478, { wear: .3, own: true, room: 1 }), wall = (O, X, L, H, y0, y1, n, p, o = {}) => { k.frame(O, X, [0, 1, 0], cross(X, [0, 1, 0])); gallery(k, L, H, y0, y1, n, p, { out, in: pan, e: .9, dark: .16, ...o }); o.on?.(k); k.end(); };
+function house(k) {
+  const out = q => HULL(q, CREAM, .5, .5, .8), pan = q => q.scan('planks', 0xcfc2a2, { wear: .45, own: true, room: .33 }), wall = (O, X, L, H, y0, y1, n, p, o = {}) => { k.frame(O, X, [0, 1, 0], cross(X, [0, 1, 0])); gallery(k, L, H, y0, y1, n, p, { out, in: pan, e: .9, dark: .16, ...o }); o.on?.(k); k.end(); };
   // the kitchen: open to the orchard, its counter under a striped awning
   wall([4.6, DECK, -19], [0, 0, -1], 14, 2.62, 1.0, 1.9, 7, 1.1); wall([-4.6, DECK, -33], [0, 0, 1], 14, 2.62, 1.0, 1.9, 7, 1.1); wall([4.6, DECK, -33], [-1, 0, 0], 9.2, 2.62, 1.0, 1.9, 4, 1.3, { on: q => door(q, 4.6, .1, .85, 1.85, GREEN) });
   HULL(k, CREAM, .5, .5, .8).box(-4.6, DECK + 2.25, -19.08, 4.6, DECK + 2.62, -18.94, .02); for (const x of [-4.52, 1.5, 4.52]) k.box(x - .09, DECK, -19.1, x + .09, DECK + 2.3, -18.92, .02);
-  k.scan('planks', 0xa08058, { wear: .5, room: 1 }).box(-4.4, DECK + .92, -19.35, 1.4, DECK + 1.0, -18.62, .02); k.scan('lacquer', 0x2f6a58, { wear: .7 }).box(-4.4, DECK, -19.2, 1.4, DECK + .92, -18.8, .015);
   // the cabins above it, and a gallery all round them; the bridge on top with a wing at either side
   wall([4.3, 6.6, -20], [0, 0, -1], 12, 2.55, .95, 1.75, 6, 1.25, { on: q => { if (!q.far) { q.black(0x0c0a08).quad([.9, .06, .012], [1.75, .06, .012], [1.75, 1.95, .012], [.9, 1.95, .012]); } }, skip: i => i === 0 }); wall([-4.3, 6.6, -32], [0, 0, 1], 12, 2.55, .95, 1.75, 6, 1.25); wall([-4.3, 6.6, -20], [1, 0, 0], 8.6, 2.55, .95, 1.75, 5, .85); wall([4.3, 6.6, -32], [-1, 0, 0], 8.6, 2.55, .95, 1.75, 4, 1.3, { on: q => door(q, 4.3, .06, .85, 1.85, GREEN) });
   wall([3.6, 9.2, -20.6], [0, 0, -1], 6.2, 2.45, .95, 1.95, 4, .16, { on: q => door(q, .9, .05, .85, 1.9, 0x7a4a28) }); wall([-3.6, 9.2, -26.8], [0, 0, 1], 6.2, 2.45, .95, 1.95, 4, .16); wall([-3.6, 9.2, -20.6], [1, 0, 0], 7.2, 2.45, .95, 1.95, 6, .14); wall([3.6, 9.2, -26.8], [-1, 0, 0], 7.2, 2.45, 1.0, 1.9, 3, 1.2);
@@ -131,13 +130,12 @@ function house(k, l) {
   k.steel(0xc8a050, .25); for (const [x, L] of [[.55, .9], [.85, .7]]) k.turn([[.05, 0], [.05, L * .5], [.09, L * .75], [.20, L], [.18, L]], 14, [x, 12.0, -21.4], [0, .05, 1]); k.iron(0x4a4440).box(.42, 11.76, -21.5, .98, 11.96, -21.3, .02); HULL(k, CREAM, .5, 0, .5).turn([[.09, 11.7], [.07, 14.8], [0, 14.85]], 9, [0, 0, -23.4]); k.bar([-1.1, 14.0, -23.4], [1.1, 14.0, -23.4], .06); k.glow(0xffe2ae, 1).turn([[.09, 0], [.10, .1], [.09, .22], [0, .24]], 9, [0, 14.85, -23.4]);
   k.wood(0x6a4022, .3).ring([0, 10.35, -21.5], [0, .2, 1], .42, .026, 20, 6); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; k.tube([[cos(a) * .06, 10.35 + sin(a) * .06, -21.5], [cos(a) * .56, 10.35 + sin(a) * .56, -21.5 - sin(a) * .11]], .016, 5); } k.box(-.18, 9.2, -21.75, .18, 10.4, -21.56, .02);
   for (const s of [1, -1]) k.at(s * 2.2, 9.16, -27.8).s(0xd8cba4, .45).tube([[0, 0, 0], [0, 1.0, 0], [0, 1.3, .06], [0, 1.42, .28]], t => .14 + .04 * t, 12, { shut: false }).turn([[.19, 0], [.30, .16], [.32, .2]], 14, [0, 1.42, .24], [0, .05, 1]).s(0xa8341c, .6).turn([[.29, .17], [.10, .02], [0, 0]], 14, [0, 1.42, .24], [0, .05, 1]).end();
-  lifebuoy(k, [4.66, 5.3, -20.4], [1, 0, 0]); lifebuoy(k, [-4.66, 5.3, -20.4], [-1, 0, 0]); lifebuoy(k, [2.9, 9.75, -20.36], [0, 0, 1]);
-  inside(k, l);
+  lifebuoy(k, [4.66, 5.3, -21.39], [1, 0, 0]); lifebuoy(k, [-4.66, 5.3, -21.39], [-1, 0, 0]); lifebuoy(k, [2.9, 9.75, -20.36], [0, 0, 1]);
 }
 // bulbs on a wire from the bow over the mast and the bridge to the stern, a net of oranges on the hook, a hammock between two trees
 export const WIRE = [[0, 9.4, 38.8], [0, 16.4, 2.9], [0, 14.6, -23.4], [0, 16.6, -29.4], [0, 8.6, -37.2]], HAMMOCK = [-2.3, -7.6];
 function lights(k) {
-  k.wood(0x8a6a48, .5).tube([[0, FORE, 39.0], [0, 9.6, 38.7]], .04, 6).tube([[0, DECK, -37.0], [0, 8.8, -37.3]], .04, 6).cyl([0, 15.6, -29.4], [0, 16.7, -29.4], .03, .03, 5); const f = k.far; for (let i = 0; i < 4; i++) { const n = [26, 18, 5, 8][i], P = hang(WIRE[i], WIRE[i + 1], [1.7, 1.5, .1, .5][i], n); k.rope(0x1c1a18, .01).tube(P, .009, 3); for (let e = 0; e < n; e++) { if (f && e % 2) continue; const p = mix(P[e], P[e + 1], .5); k.glow([0xffd9a0, 0xffb060, 0xfff0d0][e % 3], 1); bulb(k.b, [p[0], p[1] - .02, p[2]], f ? .13 : .065, [0, -1, 0]); if (!f) k.black(0x1a1816).cb(p[0], p[1] - .02, p[2], .04, .07, .04, 0); } }
+  k.wood(0x8a6a48, .5).tube([[0, FORE, 39.0], [0, 9.6, 38.7]], .04, 6).tube([[0, DECK, -37.0], [0, 8.8, -37.3]], .04, 6).cyl([0, 15.6, -29.4], [0, 16.7, -29.4], .03, .03, 5); const f = k.far; for (let i = 0; i < 4; i++) { const n = [26, 18, 5, 8][i], P = hang(WIRE[i], WIRE[i + 1], [1.7, 1.5, .1, .5][i], n); k.rope(0x1c1a18, .01).tube(P, .009, 3); for (let e = 0; e < n; e++) { if (f && e % 2) continue; const p = mix(P[e], P[e + 1], .5); k.glow([0xffd9a0, 0xffb060, 0xfff0d0][e % 3], 1); f ? bulb(k.b, [p[0], p[1] - .02, p[2]], .13, [0, -1, 0]) : globe(k.b, p[0], p[1] - .10, p[2], .046); if (!f) k.black(0x1a1816).cb(p[0], p[1] - .065, p[2], .036, .08, .036, 0); } }
   const [x, y, z] = [-4.6, 7.55, 13.4]; orange(k.b); k.turn(list(9, i => { const a = -PI / 2 + i / 8 * PI; return [.82 * cos(a) * (1 - .18 * sin(a)), .78 * sin(a)]; }), 16, [x, y, z]); if (f) return; k.rope(0xc8b078, .016); for (let i = 0; i < 9; i++) for (const w of [.1, -.1]) { const a = i / 9 * TAU; k.tube(list(9, j => { const g = -1.5 + j / 8 * 3.0, r = .85 * cos(g) * (1 - .18 * sin(g)) + .012, h = a + (j - 4) * w; return [x + cos(h) * r, y + .81 * sin(g), z + sin(h) * r]; }), .014, 4, { shut: false }); }
   const A = [HAMMOCK[0], 6.05, HAMMOCK[1] - 1.9], B = [HAMMOCK[0], 6.05, HAMMOCK[1] + 1.9], sag = t => 6.05 - 1.0 * (1 - (2 * t - 1) ** 2) ** .8; k.s(0xd8a04a, .9, 0, M.canvas); k.surf(6, 12, (u, v) => { const t = .16 + v * .68, w = .52 * sin(PI * (.12 + .76 * v)), e = 2 * u - 1; return [A[0] + e * w, sag(t) + .20 * e * e, lerp(A[2], B[2], t)]; }, (u, v, p) => [p[0], p[2]], {}); k.rope(0xe0d4b0, .008); for (const [q, t] of [[A, .16], [B, .84]]) for (let i = -2; i < 3; i++) k.tube([q, [A[0] + i * .1, sag(t) + .012 * i * i, lerp(A[2], B[2], t)]], .007, 3);
 }
@@ -149,32 +147,6 @@ function steps(k) {
   k.s(0x2f6f86, .8, 0, M.canvas); k.surf(8, 8, (u, v) => { const a = u * 2 - 1, c = v * 2 - 1; return [x + a * (w - .13), y - .02 - .07 * (1 - a * a) * (1 - c * c), z + c * (d - .13)]; }, (u, v, p) => [p[0], p[2]], { flip: true }); if (k.far) return;
   k.rope(0xe0d4b0, .008); for (let i = 0; i < 9; i++) for (const a of [1, -1]) { const u = (i / 8 * 2 - 1); k.tube([[x + u * (w - .14), y - .02, z + a * (d - .13)], [x + (u + .06) * (w - .05), y, z + a * d]], .008, 3); k.tube([[x + a * (w - .13), y - .02, z + u * (d - .14)], [x + a * w, y, z + (u + .06) * (d - .05)]], .008, 3); }
 }
-// what is in the kitchen and in the captain's cabin. Warm lamps hang there
-function inside(k, l) {
-  const y = DECK, R = rng(31); k.scan('planks', 0x9a7a54, { wear: .7, room: 1 }).quad([-4.5, y + .02, -25], [-4.5, y + .02, -19], [4.5, y + .02, -19], [4.5, y + .02, -25]); pen(k.b, 'plaster', 0xd8c090, { room: 1 }); k.quad([-4.5, y, -25], [4.5, y, -25], [4.5, y + 2.6, -25], [-4.5, y + 2.6, -25]); k.quad([-4.5, y + 2.5, -19], [-4.5, y + 2.5, -25], [4.5, y + 2.5, -25], [4.5, y + 2.5, -19]);
-  // the stove and the copper pot, a table of cut fruit
-  k.scan('brickRed', 0xffffff, { wear: .6, room: 1 }).box(-3.6, y, -24.9, -.6, y + .82, -23.3, .02); k.iron(0x2a2624, .5).box(-3.7, y + .82, -24.95, -.5, y + .9, -23.2, .015); k.s(0xff7a20, .5, 0, M.lamp, 0, 1).quad([-2.5, y + .2, -23.29], [-1.7, y + .2, -23.29], [-1.7, y + .55, -23.29], [-2.5, y + .55, -23.29]);
-  for (const [x, r] of [[-2.7, .52], [-1.35, .36]]) { k.s(0xc8703a, .22, .95, 52).turn([[r * .7, 0], [r * .95, .08], [r, .22], [r * .98, r * .95], [r * 1.05, r]], 22, [x, y + .9, -24.1]); k.s(0xd8701a, .15).turn([[r * .97, r * .82], [0, r * .84]], 18, [x, y + .9, -24.1]); k.s(0xc8703a, .25, .95, 52); for (const s of [1, -1]) k.ring([x + s * r * 1.05, y + .9 + r * .7, -24.1], [0, 0, 1], .09, .016, 10, 5); }
-  k.wood(0x8a6a44, .5).tube([[-2.6, y + 1.2, -24.1], [-2.2, y + 2.05, -23.7]], .022, 6); k.scan('planks', 0xb89a6c, { wear: .5, room: 1 }).box(.4, y + .78, -22.9, 2.9, y + .84, -21.9, .015); for (const [a, c] of [[.5, -22.8], [2.8, -22.8], [.5, -22], [2.8, -22]]) k.cb(a, y, c, .07, .78, .07);
-  for (let i = 0; i < 9; i++) { const a = R.range(.6, 2.7), c = R.range(-22.75, -22.05); k.s(0xe07a16, .42).turn([[0, -.045], [.034, -.032], [.046, 0]], 9, [a, y + .885, c]).s(0xf4b04a, .3).turn([[.046, 0], [.042, .001], [0, .002]], 9, [a, y + .885, c]); }
-  // shelves of marmalade against the back wall: the light shines through the jars
-  for (const h of [1.25, 1.62, 1.99]) { k.scan('planks', 0x8a6a48, { wear: .5, room: 1 }).box(.1, y + h - .03, -24.98, 4.3, y + h, -24.72, .008); for (let i = 0; i < 21; i++) { const x = .22 + i * .2 + R() * .03; k.s(blend(0xe88a1c, 0xb8481a, R()), .12, 0, M.lamp, 0, .16).turn([[.066, .0], [.07, .02], [.07, .15], [.055, .18]], 8, [x, y + h, -24.85]).s(i % 3 ? 0xf0e8d0 : 0xb8402a, .8).turn([[.066, .175], [.064, .205], [0, .21]], 8, [x, y + h, -24.85]); } }
-  for (let i = 0; i < 12; i++) { const x = -4.1 + i * .44 + R() * .1; k.s(blend(0xe88a1c, 0xc8581a, R()), .12, 0, M.lamp, 0, .12).turn([[.066, 0], [.07, .02], [.07, .15], [.055, .18]], 9, [x, y + 1.0, -19.05 + R() * .2]).s(i & 1 ? 0xf0e8d0 : 0x3a6a8a, .8).turn([[.066, .175], [.064, .205], [0, .21]], 9, [x, y + 1.0, -19.05 + R() * .2]); }
-  // lamps: a cord, a shade, a bulb
-  for (const [x, h, z] of [[-2, 2.2, -21.8], [1.6, 2.2, -22.3], [-2.6, 2.1, -19], [.4, 2.1, -19]]) { k.black(0x1a1816).tube([[x, y + 2.5, z], [x, y + h, z]], .008, 3); k.s(0xb03a22, .4).turn([[.20, h - .16], [.10, h - .02], [.03, h]], 14, [x, y, z]); k.glow(0xffd898, 1).turn([[0, h - .24], [.055, h - .19], [.05, h - .12]], 9, [x, y, z]); }
-  // the striped awning over the counter
-  for (let i = 0; i < 14; i++) { const a = -4.6 + i * .66, c = a + .66; k.s(i & 1 ? 0xf0e6cc : 0xd8702a, .9, 0, M.canvas); const p = [[a, y + 2.42, -18.9], [c, y + 2.42, -18.9], [c, y + 2.05, -17.5], [a, y + 2.05, -17.5]]; k.quad(...p); k.quad([a, y + 2.05, -17.5], [c, y + 2.05, -17.5], [c - .08, y + 1.84, -17.48], [a + .08, y + 1.84, -17.48]); }
-  k.iron(0x4a4440, .5); for (const x of [-4.5, 0, 4.5]) k.tube([[x, y + 2.3, -18.9], [x, y + 2.04, -17.52]], .018, 5);
-  k.scan('planks', 0x7a4a2a, { wear: .5 }).box(-2.9, 6.72, -18.42, 2.9, 7.26, -18.36, .015); k.s(0xf4e4b0, .5); write(k.b, 'HOUR LATE MARMALADE', 0, 6.99, -18.345, .27);
-  // the captain's cabin: a bunk with a quilt, a desk with a chart and a lamp, a clock that is an hour late, a tree in a teapot
-  const c = 6.62; k.scan('planks', 0x9a7a54, { wear: .6, room: 1 }).quad([.2, c, -24.4], [.2, c, -20.1], [4.2, c, -20.1], [4.2, c, -24.4]); pen(k.b, 'plank', 0x8a6238, { room: 1 }); k.quad([.2, c, -20.1], [.2, c, -24.4], [.2, c + 2.4, -24.4], [.2, c + 2.4, -20.1]).quad([.2, c, -24.4], [4.2, c, -24.4], [4.2, c + 2.4, -24.4], [.2, c + 2.4, -24.4]).quad([.2, c + 2.4, -24.4], [4.2, c + 2.4, -24.4], [4.2, c + 2.4, -20.1], [.2, c + 2.4, -20.1]);
-  k.box(.25, c, -24.35, 2.2, c + .42, -23.35, .02).box(.25, c + .42, -24.35, .32, c + .9, -23.35, .02); for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) k.s([0xc8503a, 0xe0c890, 0x3f6a7a, 0xd88a3a][(i * 3 + j * 5) % 4], .95).box(.62 + i * .255, c + .42, -24.33 + j * .24, .62 + i * .255 + .25, c + .56 + .02 * sin(i + j), -24.33 + j * .24 + .235, .03); k.s(0xf0ead8, .9).box(.34, c + .43, -24.2, .62, c + .58, -23.5, .06);
-  k.scan('planks', 0x6a4426, { wear: .4, room: 1 }).box(.25, c + .74, -22.6, 1.05, c + .79, -20.9, .012); for (const z of [-22.5, -21]) k.cb(.95, c, z, .06, .74, .06); k.s(0xe8dcb8, .8).box(.32, c + .792, -22.2, .92, c + .796, -21.3, 0); k.s(0xb0502a, .7); for (const [a, z] of [[.42, -22.0], [.52, -21.9], [.6, -21.75], [.62, -21.6], [.74, -21.5]]) k.box(a, c + .797, z, a + .03, c + .799, z + .06, 0);
-  k.steel(0xb8904a, .3).turn([[.09, 0], [.08, .02], [.012, .05], [.012, .34]], 12, [.4, c + .79, -21.0]).s(0x2f6a4a, .3).turn([[.14, .28], [.13, .36], [.05, .42]], 14, [.4, c + .79, -21.0]).glow(0xffd898, 1).turn([[0, .24], [.05, .28], [.04, .34]], 8, [.4, c + .79, -21.0]);
-  k.steel(0xb8904a, .3).ring([.23, c + 1.75, -22.0], [1, 0, 0], .20, .028, 20, 6).s(0xf4eedc, .4).turn([[.19, .0], [0, .001]], 20, [.23, c + 1.75, -22.0], [1, 0, 0]).black(0x141210); for (const [a, L] of [[.6, .11], [-2.1, .15]]) k.bar([.245, c + 1.75, -22.0], [.245, c + 1.75 + cos(a) * L, -22.0 + sin(a) * L], .014, .008); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; k.cb(.24, c + 1.745 + cos(a) * .16, -22.0 + sin(a) * .16, .006, .012, .012, 0); }
-  k.s(0xe8e0cc, .25).turn([[.07, 0], [.12, .05], [.13, .12], [.08, .19], [.085, .2]], 14, [3.8, c + .42, -20.7]).turn([[.02, 0], [.025, .16]], 6, [3.92, c + .5, -20.7], [.7, .7, 0]); k.scan('planks', 0x6a4426, { room: 1 }).box(3.5, c, -21, 4.1, c + .42, -20.4, .015); k.wood(0x5a4028, .8).tube([[3.8, c + .6, -20.7], [3.82, c + .95, -20.68]], .014, 5); leaves(k.b, 3.82, c + 1.12, -20.68, .34, .34, .34, 16, .13, R, [170, 210, 120]); k.s(0xe07a16, .42); for (let i = 0; i < 4; i++) ball(k.b, 3.82 + R.range(-.14, .14), c + 1.05 + R() * .2, -20.68 + R.range(-.14, .14), .034, 7, 4);
-}
-
 // ---- the room behind the hole. The sea has carried a beach into it, and somebody a deck chair
 export const COVE = [0, .32, 24.4], sandy = (x, z) => .24 + .22 * chance(x * .8, z * .8, 4) + .34 * soft(-1, -4.6, x) - .22 * soft(3.2, 5.6, x);
 function cave(k) {
@@ -193,9 +165,10 @@ function cave(k) {
 }
 export { hull as shipHull, decks as shipDecks, garden as shipGarden, mast as shipMast, house as shipHouse, cave as shipCave };
 
-// all of her, leaned over. far: without anything one could only see from close by
-export const ship = far => b => {
-  const k = new Yard(b, far), i0 = b.P.length / 3; k.fine = .8; k.cut = 1.1; hull(k); decks(k); garden(k); mast(k); house(k); lights(k); steps(k); cave(k);
+// draws something of hers level and leans it over with her. far: without anything one could only see from close by
+export const leaned = (draw, fine = .8) => far => b => {
+  const k = new Yard(b, far), i0 = b.P.length / 3; k.fine = fine; k.cut = 1.1; draw(k);
   for (let i = i0; i < b.P.length / 3; i++) { const p = tilt(b.P[i * 3], b.P[i * 3 + 1], b.P[i * 3 + 2]), q = tilt(b.N[i * 4], b.N[i * 4 + 1], b.N[i * 4 + 2]); for (let e = 0; e < 3; e++) { b.P[i * 3 + e] = p[e]; b.N[i * 4 + e] = q[e]; } }
   return b;
 };
+export const ship = leaned(k => { hull(k); decks(k); garden(k); mast(k); house(k); lights(k); steps(k); cave(k); });

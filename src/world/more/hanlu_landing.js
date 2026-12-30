@@ -4,7 +4,8 @@ import { M } from '../prefabs.js';
 import { rng, lerp, packRGB, lin } from '../../core/util.js';
 import { bulb, hang, chain, wide, write } from './craft.js';
 import { ship, on, half, bulwark, heap, sandy, SHIP, YAW, GX, GZ, DECK, FORE, FLOORS, STEPS, CRATES, TARP } from './hanlu_ship.js';
-import { Track, add, pen, glow, skin, tube, ball, curve, boards, gangway, lantern, leaves, blend, sub, cross, nrm, SEA, TAU, PI, sin, cos, atan2, hypot, min, max, round } from './hanlu_kit.js';
+import { inside, STEAM } from './hanlu_galley.js';
+import { Track, add, pen, glow, skin, tube, ball, globe, curve, boards, gangway, lantern, leaves, blend, sub, cross, nrm, SEA, TAU, PI, sin, cos, atan2, hypot, min, max, round } from './hanlu_kit.js';
 const ORANGE = 0xe07a16, WOOD = 0x8f7350, fruit = (b, e = .8) => b.s(ORANGE, .42, .37, M.fruit, 0, e), stripe = i => i & 1 ? 0xf0e6cc : 0xd8702a;
 // the platform on the beach [x0, z0, x1, z1, y], the gangway from there to her side, the pontoon in front of the hole, and the way down to it
 const PLAT = [-5428, 4595.5, -5409, 4603.5, 1.15], WAY = [[-5426.4, 1.15, 4603.4], [-5408.7, 2.45, 4647.7]], PONT = [-5410.55, 4637.2, -1.14], DOWN = [[-5409.55, 2.24, 4643.5], [-5410.5, -1.14, 4639]];
@@ -51,7 +52,7 @@ const landing = (k, far) => b => {
   const P = WAY[0], Q = WAY[1], L = hypot(Q[0] - P[0], Q[2] - P[2]), ux = (Q[0] - P[0]) / L, uz = (Q[2] - P[2]) / L, at = (t, s, y = 0) => rel([lerp(P[0], Q[0], t) + uz * s, lerp(P[1], Q[1], t) + y, lerp(P[2], Q[2], t) - ux * s]);
   if (far) { pen(b, 'plank', WOOD); b.bar(at(0, 0, -.1), at(1, 0, -.1), 1.7, .16); } else gangway(b, at(0, 0), at(1, 0), 1.7, { rail: 1, dice: R, wood: WOOD, beam: 0x6a4c34, post: 2.0 });
   const post = []; for (let i = 1; i < 10; i++) { const t = i / 10; for (const s of [-.92, .92]) { const p = at(t, s); pile(p[0], p[2], p[1] - (s > 0 ? .05 : i % 2 ? -.9 : .05), .11); } pen(b, 'timber', 0x5a4030); const u = at(t, -1.05, -.28), v = at(t, 1.05, -.28); b.bar(u, v, .12, .16); if (i % 2) { const p = at(t, -1.0); b.bar([p[0], p[1] - .2, p[2]], [p[0], p[1] + 2.75, p[2]], .10, .10); const e = at(t, -.45, 2.62); b.bar([p[0], p[1] + 2.62, p[2]], e, .05, .06); post.push([p[0], p[1] + 2.75, p[2]]); if (!far) { b.s(0x2a2118, .9); b.bar([e[0], e[1] - .02, e[2]], [e[0], e[1] - .16, e[2]], .012); } lantern(b, e[0], e[1] - .36, e[2], .17, i % 4 === 1 ? 0xe88a2a : 0xf4d8a0, 1.12, far ? 7 : 18, .85); } }
-  const line = [rel([-5427.6, Y + 3.0, 4602.9]), ...post, rel(on(6.25, 7.5, 16.6))]; pen(b, 'timber', 0x5a4030); b.bar([line[0][0], Y, line[0][2]], line[0], .11, .11); b.bar(rel(on(6.2, 4.6, 16.6)), line[line.length - 1], .07, .07); for (let i = 0; i < line.length - 1; i++) { const m = 9, S = hang(line[i], line[i + 1], .5, m); b.s(0x1c1a18, .8); if (!far) for (let e = 0; e < m; e++) b.bar(S[e], S[e + 1], .014); for (let e = 1; e < m; e++) { if (far && e % 2) continue; glow(b, [0xffd9a0, 0xffb060, 0xfff0d0][e % 3], 1); bulb(b, [S[e][0], S[e][1] - .03, S[e][2]], far ? .12 : .06, [0, -1, 0]); } }
+  const line = [rel([-5427.6, Y + 3.0, 4602.9]), ...post, rel(on(6.25, 7.5, 16.6))]; pen(b, 'timber', 0x5a4030); b.bar([line[0][0], Y, line[0][2]], line[0], .11, .11); b.bar(rel(on(6.2, 4.6, 16.6)), line[line.length - 1], .07, .07); for (let i = 0; i < line.length - 1; i++) { const m = 9, S = hang(line[i], line[i + 1], .5, m); b.s(0x1c1a18, .8); if (!far) for (let e = 0; e < m; e++) b.bar(S[e], S[e + 1], .014); for (let e = 1; e < m; e++) { if (far && e % 2) continue; glow(b, [0xffd9a0, 0xffb060, 0xfff0d0][e % 3], 1); if (far) { bulb(b, [S[e][0], S[e][1] - .03, S[e][2]], .12, [0, -1, 0]); continue; } globe(b, S[e][0], S[e][1] - .11, S[e][2], .046); b.s(0x1a1816, .7); b.cb(S[e][0], S[e][1] - .075, S[e][2], .036, .08, .036); } }
   // down to the pontoon in front of the hole
   { const [p, q] = DOWN.map(rel), [c, d, y] = [PONT[0] - O[0], PONT[1] - O[2], PONT[2]]; pen(b, 'plank', WOOD); if (far) { b.bar(p, q, .95, .08); b.box(c - 1.3, y - .5, d - 1.9, c + 1.3, y, d + 1.9); } else { const m = 11, yaw = atan2(q[0] - p[0], q[2] - p[2]); for (let i = 1; i < m; i++) { const t = i / m; pen(b, 'plank', blend(WOOD, 0xb8a078, R() * .5), { seed: i % 5 }); b.at(lerp(p[0], q[0], t), lerp(p[1], q[1], t), lerp(p[2], q[2], t), yaw); b.bev(-.46, -.045, -.15, .46, 0, .15, .008); b.at(); } pen(b, 'timber', 0x5a4030); const s = [cos(yaw) * .49, 0, -sin(yaw) * .49]; for (const e of [1, -1]) { b.bar([p[0] + s[0] * e, p[1] - .06, p[2] + s[2] * e], [q[0] + s[0] * e, q[1] - .02, q[2] + s[2] * e], .05, .22); b.bar([p[0] + s[0] * e, p[1] + .92, p[2] + s[2] * e], [q[0] + s[0] * e, q[1] + .92, q[2] + s[2] * e], .06, .05); for (const t of [.02, .5, .98]) { const g = p.map((v, i) => lerp(v, q[i], t) + s[i] * e); b.bar(g, [g[0], g[1] + .92, g[2]], .06, .06); } }
     b.at(c, 0, 0); boards(b, 2.6, d - 1.9, d + 1.9, y, R, WOOD, .16, .05); b.at(); for (const [z, a] of [[-1.2, 0x2f6f86], [0, 0xc8642c], [1.2, 0x2f6f86]]) { pen(b, 'rust', blend(a, 0x5c3a28, .3), { wear: .6, own: true }); b.at(c, y - .34, d + z, PI / 2, PI / 2); b.lathe([[0, -1.24], [.27, -1.24], [.285, -1.2], [.285, -.44], [.30, -.41], [.285, -.38], [.285, .38], [.30, .41], [.285, .44], [.285, 1.2], [.27, 1.24], [0, 1.24]], 16); b.at(); }
@@ -98,12 +99,12 @@ function solid(k) {
   // the hatches: walls round the oranges, earth in the other one
   for (const s of [1, -1]) block(s > 0 ? 3.55 : -3.78, 5.9, s > 0 ? 3.78 : -3.55, 18.1, 1, 4.86); for (const z of [5.9, 17.88]) block(-3.78, z, 3.78, z + .22, 1, 4.86); rect(-3.7, -13.5, 3.7, -.9, 4.85, D);
   const grid = (f, x0, z0, x1, z1, n, m) => Array.from({ length: m + 1 }, (_, j) => Array.from({ length: n + 1 }, (_, i) => { const x = lerp(x0, x1, i / n), z = lerp(z0, z1, j / m); return on(x, f(x, z), z); }));
-  k.under(grid((x, z) => heap(x, z) - .05, -3.62, 5.95, 3.62, 18.05, 4, 7), D); k.under(grid((x, z) => sandy(x, z) - .02, -5.9, 20.1, 6.0, 28, 6, 5), D);
+  k.under(grid((x, z) => heap(x, z) - .05, -3.6, 6, 3.6, 18, 8, 14), D); /* the same corners as in the drawing: what falls on it lies on it, not in it */ k.under(grid((x, z) => sandy(x, z) - .02, -5.9, 20.1, 6.0, 28, 6, 5), D);
   // the mast, its platform, the winches, the net's drum
   block(-1.55, 1.45, 1.55, 4.05, DECK - .1, 6.36); { const [x, , z] = on(0, 8, 2.7); k.disc(x, z, .42, on(0, 6, 2.7)[1], on(0, 18, 2.7)[1], 8); } block(-1.3, 2.16, 1.3, 5.04, 12.7, 12.9); for (const s of [1, -1]) block(s * 2.6 - .5, 2.6, s * 2.6 + .5, 3.4, DECK - .1, DECK + .86);
   // the house: kitchen with stove, table and counter, the cabins with the captain's in front, the bridge, the funnel
   for (const s of [1, -1]) block(s > 0 ? 4.36 : -4.64, -25, s > 0 ? 4.64 : -4.36, -19, DECK - .1, 6.5); block(-4.64, -33.05, 4.64, -24.98, DECK - .1, 6.5); block(-4.6, -19.1, 4.6, -18.9, 6.12, 6.5); for (const x of [1.5, 4.52]) block(x - .1, -19.12, x + .1, -18.9, DECK - .1, 6.2);
-  block(-4.55, -19.36, 1.42, -18.62, DECK - .1, DECK + 1); block(-3.72, -25, -.48, -23.2, DECK - .1, DECK + .9); block(.38, -22.92, 2.92, -21.88, DECK - .1, DECK + .84); for (const [x0, z0, x1, z1, y] of FLOORS) deck(x0, z0, x1, z1, y);
+  block(-4.55, -19.36, 1.42, -18.62, DECK - .1, DECK + 1); block(-3.72, -25, -.48, -23.2, DECK - .1, DECK + .9); block(.38, -22.92, 2.92, -21.88, DECK - .1, DECK + .84); block(-4.5, -22.94, -3.9, -21.68, DECK - .1, DECK + .88); block(3.1, -25, 4.36, -24.24, DECK - .1, DECK + .56); for (const [x0, z0, x1, z1, y] of FLOORS) deck(x0, z0, x1, z1, y);
   block(-4.32, -32.05, .2, -19.95, 6.5, 9.1); block(.2, -32.05, 4.32, -24.4, 6.5, 9.1); block(.2, -20.2, 4.32, -19.95, 6.5, 9.1); for (const [a, c] of [[-24.4, -21.78], [-20.88, -20]]) block(4.08, a, 4.32, c, 6.5, 9.1); block(4.08, -21.8, 4.32, -20.85, 8.58, 9.1); block(.2, -22.6, 1.05, -20.9, 6.5, 7.41); block(.2, -24.4, 2.25, -23.35, 6.5, 7.14);
   block(-3.65, -26.85, 3.65, -20.55, 9.1, 11.78); { const [x, , z] = on(0, 12, -29.4); k.disc(x, z, 1, on(0, 9, -29.4)[1], on(0, 15.8, -29.4)[1], 12, 1.32, 1.88, -YAW); }
   // stairs and steps
@@ -114,7 +115,7 @@ function solid(k) {
 // ---- everything together
 export function patience(k) {
   const { R } = k, [X, Z] = SHIP, o = (x, y, z) => on(x, y, z), put = (t, x, y, z, a = 0, q) => k.put(t, ...on(x, y, z), YAW + a, q), who = (x, y, z, a, clip) => k.who(...on(x, y, z), YAW + a, clip);
-  k.shape(ship(false), X, SEA, Z, 78, [[170, ship(true)]], YAW, 'v_patience'); k.shape(landing(k, false), O[0], 0, O[2], 60, [[150, landing(k, true)]]); solid(k);
+  k.shape(ship(false), X, SEA, Z, 78, [[170, ship(true)]], YAW, 'v_patience'); k.shape(inside(false), X, SEA, Z, 78, [[56, inside(true)], [170, null]], YAW, 'v_patienceIn'); k.shape(landing(k, false), O[0], 0, O[2], 60, [[150, landing(k, true)]]); solid(k);
   for (const [x, z, r] of [[X, Z, 60], [X - 12, 4615, 40]]) k.noBoats(x, z, r);
   // on board: orange trees round the hammock and along the hatch, ferns, hives, crates where the work is, tables in front of the counter
   for (const [x, z, a, s] of [[-2.3, -9.6, 0, 1.05], [-2.3, -5.6, 2.1, 1], [2.45, -12.1, 4, .92], [2.3, -8.3, 1.2, 1.08], [2.55, -4.3, 3, .98], [-2.5, -12.6, 5, .9], [2.4, -1.9, .4, .8]]) put('orangeTree', x, 4.8, z, a, { s }), k.disc(...[on(x, 5, z)].flatMap(p => [p[0], p[2]]), .16, on(x, 4.7, z)[1], on(x, 6.1, z)[1], 6);
@@ -139,7 +140,7 @@ export function patience(k) {
   for (const [x, h, z, s, r] of [[-2, 5.9, -21.8, .7, 8], [1.6, 5.9, -22.3, .7, 8], [-1.2, 5.8, -17.6, .6, 9], [1.2, 7.6, -21.2, .5, 5], [-.6, 2.6, 24.4, .8, 8], [0, 6.6, -7.5, .4, 11], [0, 6.4, 12, .45, 12], [0, 13.6, 3.4, .35, 8], [0, 8, 33, .4, 12], [4.7, 10.8, -22, .4, 7]]) k.lamp(...on(x, h, z), s, r);
   for (let i = 1; i < 10; i += 2) { const p = [0, 1, 2].map(e => lerp(WAY[0][e], WAY[1][e], i / 10)); k.lamp(p[0], p[1] + 2.1, p[2], .5, 11); } k.lamp(-5418.4, y + 2.0, 4598.4, .8, 9); k.lamp(-5413.9, y + 2.6, 4600.8, .35, 8); k.lamp(-5424, y + 2.6, 4600.5, .4, 9);
   // steam over the copper pots, a little smoke from the funnel
-  k.steam.push([...o(-2.7, 5.5, -24.1), .3, .8], [...o(-1.35, 5.4, -24.1), .2, .5], [...o(0, 15.9, -29.4), .8, 1]);
+  k.steam.push(...STEAM.map((p, i) => [...o(...p), .3 - i * .08, .8 - i * .2]), [...o(0, 15.9, -29.4), .8, 1]);
 }
 
 // ---- what moves there: oranges roll down the chute one after the other and jump into the straw; the horn lets off steam when somebody pulls its cord

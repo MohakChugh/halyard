@@ -65,16 +65,33 @@ const OPEN = { A: .05, V: .05, W: .04, Y: .06, T: .05, L: .05, J: .03, F: .03, P
 const MADE = new Map(), shape = (ch, w, fine) => { const k = ch + w + '|' + fine; return MADE.get(k) ?? MADE.set(k, SHAPES[ch]?.(pen(w, fine)) ?? null).get(k); };
 const run = (str, w, gap, fine) => { const L = []; let x = 0, last = ''; for (const ch of str.toUpperCase()) { const g = shape(ch, w, fine); if (!g) { x += .34; last = ''; continue; } if (last) x += gap - (OPEN[last] ?? 0) - (OPEN[ch] ?? 0) - (TIGHT.includes(last + ch) ? .07 : 0); else if (L.length) x += gap; L.push([x, g]); x += g[0]; last = ch; } return [L, x]; };
 
+// where the letters of a line stand: [letter, its middle as seen from the middle of the line]
+export const places = (str, h, { w = .15, gap = .2 } = {}) => { let i = 0; const [L, all] = run(str, w, gap, 24), S = [...str].filter(c => c !== ' '); return L.map(([x, g]) => [S[i++], (x + g[0] / 2 - all / 2) * h]); };
 // how wide a line h high gets
 export const width = (str, h, { w = .15, gap = .2 } = {}) => run(str, w, gap, 24)[1] * h;
-// one line h high, its middle at x, y, seen from +z. t: thickness of the letters (0: paint). most: a line that would be wider than this is made narrower
-export function letters(b, str, x, y, z, h, { w = .15, gap = .2, t = 0, most = 1e9 } = {}) {
-  const [L, all] = run(str, w, gap, h > .7 ? 15 : h > .2 ? 22.5 : 30), k = min(1, most / (all * h)) * h, X = q => x + (q - all / 2) * k, Y = q => y + (q - .5) * h, up = [0, 0, 1];
-  for (const [at, [, ...strips]] of L) for (const [l, r] of strips) { const P = ([a, c], d) => [X(at + a), Y(c), z + d]; let o = 0;
+// one line h high, its middle at x, y, seen from +z. t: thickness of the letters (0: paint). most: a line that would be wider than this is made narrower.
+// on(u, v, d): for writing on something bent, gives the place u to the right and v above the middle of the line, d in front of it
+export function letters(b, str, x, y, z, h, { w = .15, gap = .2, t = 0, most = 1e9, on = null } = {}) {
+  const [L, all] = run(str, w, gap, h > .7 ? 15 : h > .2 ? 22.5 : 30), k = min(1, most / (all * h)) * h, up = on ? null : [0, 0, 1], put = on ?? ((u, v, d) => [x + u, y + v, z + d]);
+  for (const [at, [, ...strips]] of L) for (const [l, r] of strips) { const P = ([a, c], d) => put((at + a - all / 2) * k, (c - .5) * h, d); let o = 0;
     // whichever way a stroke was drawn, it looks forward
-    { const [a, c, d] = [P(l[0], 0), P(r[0], 0), P(l[1], 0)]; o = (c[0] - a[0]) * (d[1] - a[1]) - (c[1] - a[1]) * (d[0] - a[0]) > 0 ? 1 : 0; }
+    { const [a, c, d] = [l[0], r[0], l[1]]; o = (c[0] - a[0]) * (d[1] - a[1]) - (c[1] - a[1]) * (d[0] - a[0]) > 0 ? 1 : 0; }
     const [p, q] = o ? [l, r] : [r, l], n = p.length - 1; for (let i = 0; i < n; i++) b.quad(P(p[i], t), P(q[i], t), P(q[i + 1], t), P(p[i + 1], t), undefined, up);
     if (!t) continue; for (let i = 0; i < n; i++) { b.quad(P(q[i], 0), P(q[i + 1], 0), P(q[i + 1], t), P(q[i], t)); b.quad(P(p[i + 1], 0), P(p[i], 0), P(p[i], t), P(p[i + 1], t)); }
     b.quad(P(p[0], 0), P(q[0], 0), P(q[0], t), P(p[0], t)); b.quad(P(q[n], 0), P(p[n], 0), P(p[n], t), P(q[n], t)); }
+  return b;
+}
+// the same line set in light bulbs, one behind the other along the middle of every stroke; it covers a painted line of the same measures. z: what the bulbs sit on
+export function lamps(b, str, x, y, z, h, { w = .15, gap = .2, most = 1e9, step = .118 } = {}) {
+  const [L, all] = run(str, w, gap, 12), k = min(1, most / (all * h)) * h, e = w / 2, r = h * .048;
+  for (const [at, [wide, ...strips]] of L) {
+    const set = []; for (const [l, q] of strips) {
+      const M = l.map((p, i) => [(p[0] + q[i][0]) / 2, (p[1] + q[i][1]) / 2]), D = [0]; for (let i = 1; i < M.length; i++) D.push(D[i - 1] + hypot(M[i][0] - M[i - 1][0], M[i][1] - M[i - 1][1]));
+      // a stroke that ends in the open stops half its width earlier; one that meets another goes on to its middle
+      const open = ([a, c]) => c < e || c > 1 - e || a < e * .5 || a > wide - e * .5 ? e : 0, all = D.at(-1), a = open(M[0]), len = max(0, all - a - open(M.at(-1))), n = max(1, Math.round(len / step));
+      for (let i = 0, j = 1; i <= n; i++) { const d = a + len * i / n; while (j < D.length - 1 && D[j] < d) j++; const t = (d - D[j - 1]) / (D[j] - D[j - 1] || 1), p = [M[j - 1][0] + (M[j][0] - M[j - 1][0]) * t, M[j - 1][1] + (M[j][1] - M[j - 1][1]) * t]; if (!set.some(o => hypot(o[0] - p[0], o[1] - p[1]) < step * .72)) set.push(p); }
+    }
+    for (const [a, c] of set) { const X = x + (at + a - all / 2) * k, Y = y + (c - .5) * h, R = i => [X + cos(i * PI / 3) * r, Y + sin(i * PI / 3) * r, z]; for (let i = 0; i < 6; i++) b.tri(R(i), R(i + 1), [X, Y, z + r * 1.1]); }
+  }
   return b;
 }

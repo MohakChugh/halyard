@@ -14,6 +14,7 @@ import { outline, thin, wall } from './valdorne_solid.js';
 import { bear, ibex, marmot, placed, salamander } from './valdorne_animals.js';
 import { calc, film } from './valdorne_calc.js';
 import { drop, mist, sheet } from './valdorne_water.js';
+import { guide, notice } from './valdorne_guide.js';
 const { TAU, bev, beam, boards, clamp, cos, lerp, noise, sin, smooth, vary } = F, { put } = Q;
 const root = Math.sqrt, hyp = (x, z) => root(x * x + z * z);
 
@@ -354,7 +355,7 @@ function solids(s, g, S, small) {
       if (!tiny) s.solid([at(i, -q.b * .2), at(i + 1, -q.b * .2), at(i + 1, 0), at(i, 0)], five ? q.L - 2.6 : base, q.L - .55);
       if (H > 2.5 && !gate && T < .5) s.solid([at(i, .4), at(i + 1, .4), at(i + 1, 1.05), at(i, 1.05)], base - 2, q.L - H * .62);
     }
-    if (q.out) { const [X, Z, u, w] = q.out, turn = atan2(u - X, w - Z), l = hyp(u - X, w - Z), fall = q.L - q.to; for (const [o, v] of [[.75, .05], [1.5, .32], [2.25, .68]]) s.box(X + (u - X) / l * o, Z + (w - Z) / l * o, 2.2, .8, q.to - 2, q.L - fall * v, turn); }
+    if (q.out) { const [X, Z, u, w] = q.out, turn = atan2(u - X, w - Z), l = hyp(u - X, w - Z), fall = q.L - q.to; /* steps that stay below the stone one sees: nothing sticks out of it */ for (let i = 0; i < 8; i++) { const o = .34 + 3.1 * (i + .5) / 8; s.box(X + (u - X) / l * o, Z + (w - Z) / l * o, 2.2, .4, q.to - 2, q.L - fall * smooth(0, 1, (i + 1) / 8), turn); } }
   }
   // the hollow: a leaning floor and walls
   const dx = BACK[0] - MOUTH[0], dz = BACK[2] - MOUTH[2], l2 = dx * dx + dz * dz, k = (S.hi - S.lo) / l2, y0 = S.lo - 4;
@@ -417,6 +418,7 @@ export function build(c) {
   for (let k = 0; k < 5; k++) { const l = [FLIGHTS[2 * k], FLIGHTS[2 * k + 1]], p = STAIR[2 * k + 1]; piece(p, 840 + k, [...l.map(f => (b, R) => flight(b, R, g, f)), (b, R) => { landing(b, R, g, LANDINGS[2 * k]); landing(b, R, g, LANDINGS[2 * k + 1]); }], b => l.forEach(f => farFlight(b, f)), 15, { split: 75 }); }
   piece([4.4, DECK.y, 3.3], 850, [(b, R) => deck(b, R, g), cabins, (b, R) => things(b, R, g)], farDeck, 9, { split: 75 });
   piece([4.4, DECK.y, 3.3], 851, [dry], null, 6, { split: 30, gone: 1 });
+  notice(s, 'otters', 3.3, DECK.y, .62, .12, .84, { h: 1.3, seed: 51 }); guide(s, 10.3, DECK.y, .6, 2.12, [['Isle', 'isle'], ['Hall', 'ice']], { seed: 52 });
   piece([6, 0, 0], 852, [b => brook(b, g)], b => brook(b, g), 18, { split: 300, gone: 1, skin: calc(base, []) });
   piece([6, 0, 0], 853, [(b, R) => brookside(b, R, g)], null, 20, { split: 70, gone: 1 });
   const p = bearAt(); piece(p, 854, [b => put(b, ...p, TAU / 4, () => bear(b))], null, 3, { split: 24, wide: 150, gone: 1, mid: b => put(b, ...p, TAU / 4, () => bear(b, { g: 2.2 })) });
@@ -435,10 +437,10 @@ function strands(s, g, small) {
   const nets = [], R = rng(88), on = (x, y, z) => s.pos(x, y, z), up = v => .05 + .19 * sin(clamp(v / .13, 0, 1) * Math.PI);
   // over the lip in direction t, then down past the pipes to the foot of the stone; half: half as wide as it starts
   const veil = (q, t, half, torn) => {
-    const [x, z, nx, nz] = rim(q, t, .5), H = q.L - g(x + nx * .6, z + nz * .6), h = clamp(H / 6, 0, 1); if (H < .45) return;
+    const [x, z, nx, nz] = rim(q, t, .5), H = q.L - g(x + nx * .6, z + nz * .6), h = clamp(H / 6, 0, 1), k = 64 * nets.length, e = R() * 9; if (H < .45) return;
     nets.push((a, v) => {
-      const f = clamp((v - .13) / .87, 0, 1), o = v < .13 ? lerp(-.5, .03, v / .13) : .03 + .12 * f + 1.25 * h * smooth(.4, 1, f) ** 2, c = a * half * (1 + .5 * v);
-      return [...on(x + nx * o - nz * c, q.L + (v < .13 ? up(v) : .05 - (H + .15) * f), z + nz * o + nx * c), root(H * f / 4.9) + (v - .13) * .7, half * (1 + .5 * v), torn];
+      const f = clamp((v - .13) / .87, 0, 1), o = v < .13 ? lerp(-.5, .03, v / .13) : .03 + .12 * f + 1.25 * h * smooth(.4, 1, f) ** 2, c = a * half * (1 + .5 * v) + half * .8 * (noise(v * 5, e, 1) - .5) * v;
+      return [...on(x + nx * o - nz * c, q.L + (v < .13 ? up(v) : .05 - (H + .15) * f), z + nz * o + nx * c), k + Math.max(0, root(H * f / 4.9) + (v - .13) * .7 + .1), half * (1 + .5 * v), torn];
     });
   };
   for (const q of [...BIG, ...small]) {

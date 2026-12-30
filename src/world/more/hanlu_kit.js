@@ -1,6 +1,6 @@
 // Tools for the new places of Hanlu Bay: round shapes with smooth light, curved roofs, solid ground that follows any surface, people, lamps and plants.
 // One Kit per loaded city, made in build(). It has dice of its own: everything that stood here before keeps its place.
-import { rng, lerp, clamp, packRGB, lin } from '../../core/util.js';
+import { rng, lerp, clamp, packRGB, lin, kind } from '../../core/util.js';
 import * as G from '../poly.js';
 import { PREFABS as D, M } from '../prefabs.js';
 import { LOD, RANGE, NOSH, BIG } from '../props.js';
@@ -10,6 +10,8 @@ export const { sin, cos, atan2, hypot, min, max, abs, sqrt, floor, ceil, round, 
 export const TAU = PI * 2, SEA = -1.7, tone = h => packRGB(lin(h));
 export const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 export const nrm = a => { const l = hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, mix3 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+// how far (x, z) is from a line of points
+export const beside = (x, z, line) => { let d = 1e9; for (let i = 1; i < line.length; i++) { const [a, c] = line[i - 1], X = line[i][0] - a, Z = line[i][1] - c, t = clamp(((x - a) * X + (z - c) * Z) / (X * X + Z * Z || 1)); d = min(d, hypot(x - a - X * t, z - c - Z * t)); } return d; };
 // between two colours written as 0xrrggbb
 export const blend = (a, b, t) => { const q = s => round(lerp(a >> s & 255, b >> s & 255, t)) << s; return q(16) | q(8) | q(0); };
 // a new kind of prop. near, mid: up to where the full version and (if there is one) the plainer one are drawn, far: the plainest, up to range
@@ -28,7 +30,7 @@ const MADE = {
   lacquer: ['lacquer', { wear: .3 }], plank: ['planks', { wear: .7 }], timber: ['planks', { wear: .45 }], bark: ['bark', {}], paint: ['lacquer', { rough: .5, wear: .5, size: 1.4 }], stone: ['stucco', { wear: .7, moss: .15 }], blocks: ['stoneRough', { wear: .7, moss: .2 }],
   moss: ['mossStone', { own: false, wear: .6, moss: .5 }], rock: ['rock', { own: true, moss: .55 }], plaster: ['stucco', { wear: .6 }], iron: ['paintedMetal', { metal: .6, rough: .5, wear: .3 }], rust: ['rust', {}], earth: ['dirt', { wear: 0 }], bamboo: ['bamboo', { rough: .42, wear: .25 }],
   straw: ['bark', { own: true, size: .55, rough: .95, wear: .1 }], mat: ['mat', { rough: .9, wear: .3 }], cloth: ['mat', { rough: .96, wear: .2, size: .14 }], rope: ['mat', { rough: .96, wear: .5, size: .3 }], glaze: ['crackle', { rough: .17, wear: .4, size: .7 }], mosaic: ['mosaic', { rough: .2, wear: .35 }],
-  gild: [.3, .45], tin: [.5, .5, M.metal], brass: [.32, .5], bone: [.3], dark: [.95],
+  card: ['concrete', { size: .9, wear: .25, rough: .92 }], gild: [.3, .45], tin: [.5, .5, M.metal], brass: [.32, .5], bone: [.3], dark: [.95],
 };
 export const pen = (b, k, c = 0xffffff, o = {}) => { const [r, m = 0, kind = 0] = MADE[k]; return typeof r === 'string' ? b.scan(r, min(c, 0xfffffe) /* pure white would mean: as in the picture */, { ...m, inst: o.tint, ...o }) : b.s(c, o.rough ?? r, m, kind, o.tint ?? 0, 0); };
 export const glow = (b, c = 0xffc070, e = 1) => b.s(c, .5, 0, M.lamp, 0, e);
@@ -73,6 +75,8 @@ export function rings(pts, r, n = 10, up = null, turn = 0) {
   });
 }
 export const tube = (b, pts, r, n = 8, up, o) => { let l = 0; const w = typeof r === 'function' ? r(pts.length >> 1) : r; return skin(b, rings(pts, r, n, up), { wrap: 1, roll: [max(.004, Array.isArray(w) ? max(...w) : w), pts.map((p, i) => l += i ? hypot(...sub(p, pts[i - 1])) : 0)], ...o }); };
+// a light bulb that hangs down, round from close by. (x, y, z): its middle
+export const globe = (b, x, y, z, r, n = 8) => b.lathe([[0, y - r], [r * .72, y - r * .68], [r, y], [r * .72, y + r * .68], [r * .36, y + r * 1.15]], n, x, z);
 export const ball = (b, x, y, z, r, n = 10, m = 6, sy = 1) => b.lathe(Array.from({ length: m + 1 }, (_, i) => { const a = (i / m - .5) * PI; return [cos(a) * r, y + sin(a) * r * sy]; }), n, x, z);
 // points on a smooth line through a few given ones
 export function curve(p, n) {
@@ -101,7 +105,7 @@ export function tiles(b, x0, x1, at, till, out, { c = .36, rows = 4, col = [0x3f
   const n = max(1, round((x1 - x0) / c)), w = (x1 - x0) / n, S = [[0, 0], [.34, 0], [.44, .075], [.67, .12], [.90, .075], [1, 0]];
   for (let i = 0; i < n; i++) {
     const X = x0 + w * i, m = X + w * .67, T = min(1, till(X + w * .5)); if (T < .03) continue;
-    const R = max(1, ceil(rows * T)), e = sub(at(X + w, 0), at(X, 0)), g = [0, 1, 2].map(k => k === 1 ? 0 : 0), v = chance(X * 3.1, out[0] * 7 + 3, out[2] * 7), G = Array.from({ length: R + 1 }, (_, j) => { const t = T * j / R, p = at(m, t), q = at(m, min(1, t + .03)), d = q[1] === p[1] && q[0] === p[0] && q[2] === p[2] ? sub(p, at(m, t - .03)) : sub(q, p); let k = nrm(cross(e, d)); if (k[1] < 0) k = k.map(a => -a); return S.map(([u, h]) => at(X + u * w, t).map((a, q) => a + k[q] * h)); }); void g;
+    const R = max(1, ceil(rows * T)), e = sub(at(X + w, 0), at(X, 0)), v = chance(X * 3.1, out[0] * 7 + 3, out[2] * 7), G = Array.from({ length: R + 1 }, (_, j) => { const t = T * j / R, p = at(m, t), q = at(m, min(1, t + .03)), d = q[1] === p[1] && q[0] === p[0] && q[2] === p[2] ? sub(p, at(m, t - .03)) : sub(q, p); let k = nrm(cross(e, d)); if (k[1] < 0) k = k.map(a => -a); return S.map(([u, h]) => at(X + u * w, t).map((a, q) => a + k[q] * h)); });
     pen(b, 'glaze', blend(blend(col[0], col[1], v), 0x14100c, chance(X * 1.3, 5, out[0] + out[2]) * .3), { rough: .34 }); const up = cross(e, sub(at(m, .1), at(m, 0)))[1] > 0; skin(b, G, { side: up ? 1 : -1 });
     const p = G[0][3], f = [0, 1, 2].map(k => p[k] - (k === 1 ? .07 : 0)), r = w * .27; pen(b, 'glaze', cap); const o = b.v(f.map((a, k) => a + out[k] * .05), out), sx = [out[2], 0, -out[0]]; for (let k = 0; k < 7; k++) { const a = k / 6 * TAU, q = [cos(a) * r, sin(a) * r]; b.v([f[0] + sx[0] * q[0] + out[0] * .03, f[1] + q[1], f[2] + sx[2] * q[0] + out[2] * .03], nrm([out[0] + sx[0] * q[0] * 3, q[1] * 3, out[2] + sx[2] * q[0] * 3])); if (k) b.I.push(o, o + k, o + k + 1); }
     const l = G[0][0], h = G[0][1]; b.tri([l[0] + out[0] * .02, l[1] - .02, l[2] + out[2] * .02], [h[0] + out[0] * .02, h[1] - .02, h[2] + out[2] * .02], [(l[0] + h[0]) / 2 + out[0] * .04, l[1] - .17, (l[2] + h[2]) / 2 + out[2] * .04]);
@@ -154,6 +158,13 @@ export function lantern(b, x, y, z, r, col = 0xd8321f, k = 1.1, n = 10, emi = .8
   b.s(0xe0b040, .7); b.cyl([x, y - H - r * .9, z], [x, y - H - r * .16, z], r * .13, r * .05, 5, 1);
   return b;
 }
+// a part of an animal: a soft tube along L and the hair on it. r(t): half its width and height; c(t, a, hair): the colour there, a is 0 on top, null: bare; hair: how many of them, len long; way: 1 if they lie against the line, as on the back; low: no hair further round than that
+export function pelt(b, R, L, r, n, c, hair, len, way = 1, low = 9) {
+  const add3 = (p, q, k) => [p[0] + q[0] * k, p[1] + q[1] * k, p[2] + q[2] * k];
+  const m = L.length - 1, F = L.map((p, i) => { const t = nrm(sub(L[min(m, i + 1)], L[max(0, i - 1)])), s = nrm([1 - t[0] * t[0], -t[0] * t[1], -t[0] * t[2]]), u = cross(t, s).map(v => v * way); return { t, s, u }; }), dir = (i, a) => { const { s, u } = F[i]; return [0, 1, 2].map(k => s[k] * sin(a) + u[k] * cos(a)); }, at = (i, a, g = 1) => { const [w, h] = r(i / m), { s, u } = F[i]; return [0, 1, 2].map(k => L[i][k] + (s[k] * sin(a) * w + u[k] * cos(a) * h) * g); };
+  b.s(0xffffff, .95); skin(b, L.map((_, i) => Array.from({ length: n }, (_, j) => at(i, j / n * TAU))), { wrap: 1, side: -way, dye: (i, j) => blend(c(i / m, ((j / n * TAU + PI) % TAU) - PI), 0x000000, .12) });
+  for (let q = 0; q < hair; q++) { const i = min(m - 1, floor(R() * m)), g = R(), a = (R() * 2 - 1) * PI, tone = c((i + g) / m, a, 1); if (abs(a) > low || tone === null) continue; const p = at(i, a, .97), e = at(i + 1, a, .97), o = nrm(dir(i, a)), v = nrm(sub(way > 0 ? p : e, way > 0 ? e : p)), h = nrm([0, 1, 2].map(k => v[k] + o[k] * .24 + (R() - .5) * .42)), w = nrm(cross(o, h)), B = p.map((v, k) => lerp(v, e[k], g)), l = len * (.6 + R() * .7), k = .0035 + len * .07; b.s(blend(tone, R() < .5 ? 0xffe0b0 : 0x100804, R() * .26), .95); b.tri(add3(B, w, k), add3(B, w, -k), add3(B, h, l), nrm(add3(o, h, .35))); }
+}
 // posts and two rails along a line
 export function fence(b, pts, h = 1, w = .06, step = 1.8) {
   for (let i = 0; i < pts.length - 1; i++) {
@@ -175,7 +186,25 @@ export function leaves(b, x, y, z, w, h, d, n, r, dice, light = [150, 190, 110],
   return b;
 }
 
-// ---- one city's worth of additions
+// one leaf on the skin of a bush at p, whose skin looks along g there: r big
+export function sprig(b, p, g, r, dice, light) { b.s(0xffffff, .8, 0, M.leaf, 0); const K = b.leafCard(p, [g[0] + dice() - .5, g[1] + dice() - .5, g[2] + dice() - .5], r * (.7 + dice() * .6), 0, dice() * 6), k = b.n, s = .7 + dice() * .3; b.c = [light[0] * s, light[1] * s, light[2] * s, floor(dice() * 250)]; for (let q = 0; q < 4; q++) b.v(K[q], g, q === 1 || q === 2 ? .5 : 0, q > 1 ? 1 : 0); b.I.push(k, k + 1, k + 2, k, k + 2, k + 3); }
+// one flower of five petals at p that looks along g: e from its middle to the tips, turned by t
+export function blossom(b, p, g, e, c, t, eye = 0xf0dc8a, tint = 0) {
+  const u = nrm(cross(g, abs(g[1]) > .9 ? [1, 0, 0] : [0, 1, 0])), v = cross(g, u), at = (a, l, up) => [p[0] + (u[0] * cos(a) + v[0] * sin(a)) * l + g[0] * up, p[1] + (u[1] * cos(a) + v[1] * sin(a)) * l + g[1] * up, p[2] + (u[2] * cos(a) + v[2] * sin(a)) * l + g[2] * up];
+  b.s(c, .75, 0, 0, tint); for (let q = 0; q < 5; q++) { const a = t + q / 5 * TAU; const o = at(a, e * .1, .010), l = at(a - .56, e * .7, .024), m = at(a - .30, e * 1.1, .030), w = at(a + .30, e * 1.1, .030), r = at(a + .56, e * .7, .024); b.tri(o, l, m).tri(o, m, w).tri(o, w, r); } b.s(eye, .8); b.tri(at(t, e * .16, .022), at(t + 2.1, e * .16, .022), at(t + 4.2, e * .16, .022));
+}
+// a low bush covered in flowers, r wide and h high above (x, y, z): a dark heart, leaves on it, n flowers of five petals that look outwards
+export function flowerBush(b, f, x, y, z, r, h, c, dice, n = 26, light = [196, 236, 138], lush = 1, tint = 0) {
+  const on = () => { const a = dice() * TAU, s = .06 + .94 * dice(), q = sqrt(1 - s * s); return [[x + cos(a) * q * r, y + s * h, z + sin(a) * q * r], nrm([cos(a) * q, s * r / h, sin(a) * q])]; };
+  b.scan('grass', 0x2c3f1c, { own: true, size: .5, rough: .95 }); b.lathe(f ? [[r * .92, y], [r * .86, y + h * .42], [r * .62, y + h * .74], [0, y + h * .93]] : [[r, y], [r * .8, y + h * .6], [0, y + h]], f ? 12 : 6, x, z);
+  for (let i = 0; i < (f ? 46 * lush : 8); i++) { const [p, g] = on(); sprig(b, p, g, f ? .075 : .2, dice, light); }
+  for (let i = 0; i < (f ? n : n * .4); i++) {
+    const [p, g] = on(), e = (f ? .036 : .075) * (.8 + dice() * .4), t = dice() * TAU, q = blend(c, dice() < .5 ? 0xffffff : 0x7a1c3a, dice() * .2); if (f) { blossom(b, p, g, e, q, t, undefined, tint); continue; }
+    const u = nrm(cross(g, abs(g[1]) > .9 ? [1, 0, 0] : [0, 1, 0])), v = cross(g, u); b.s(q, .75, 0, 0, tint); b.quad(...[0, 1, 2, 3].map(k => [0, 1, 2].map(s => p[s] + (u[s] * cos(t + k * PI / 2) + v[s] * sin(t + k * PI / 2)) * e + g[s] * .02)));
+  }
+  return b;
+}
+
 export class Kit {
   constructor(c) { Object.assign(this, { c, C: c.C, land: c.land, R: rng(52001), lists: new Map(), lamps: [], spots: [], trees: [], shrubs: [], shapes: [], wet: [], steam: [], bells: [] }); }
   h(x, z) { return this.land.h(x, z); }
@@ -194,6 +223,12 @@ export class Kit {
   fallow(x, z, r) {
     const { land } = this, F = LAYOUT[land.id].farm;
     for (let u = -r; u <= r; u += 7) for (let v = -r; v <= r; v += 7) { if (hypot(u, v) > r) continue; const p = plot(x + u, z + v, F), i = floor((p.mx - land.x0) / SPAN * NM), j = floor((p.mz - land.z0) / SPAN * NM); if (i >= 0 && j >= 0 && i < NM && j < NM) land.M[(j * NM + i) * 4 + 3] = 0; }
+    const t = land.un?.tLM?.value; if (t) t.needsUpdate = true;
+  }
+  // the floor of a wood within r of (x, z), and none of the country's own trees or bushes on it. The first number of the land's map says how much wood there is
+  wood(x, z, r) {
+    const { land } = this, c = SPAN / NM, a = (x - land.x0) / c, b = (z - land.z0) / c, q = r / c; this.c.plots.push([x, z, r, 1]);
+    for (let j = floor(b - q); j <= b + q; j++) for (let i = floor(a - q); i <= a + q; i++) { const d = hypot(i + .5 - a, j + .5 - b) / q, o = (j * NM + i) * 4; if (d < 1) land.M[o] = max(land.M[o], 255 * min(1, (1 - d) * 5)); }
     const t = land.un?.tLM?.value; if (t) t.needsUpdate = true;
   }
   // a round yard of worn cobbles in a ring of kerbstones. It follows the ground, and its rim goes down into it
@@ -231,21 +266,24 @@ export class Kit {
   under(P, y0, wrap = 0, skip) { const m = P[0].length; for (let i = 0; i < P.length - 1; i++) for (let j = 0; j < (wrap ? m : m - 1); j++) { if (skip?.(i, j)) continue; const a = P[i][j], b = P[i][(j + 1) % m], c = P[i + 1][(j + 1) % m], d = P[i + 1][j], y = typeof y0 === 'function' ? y0(i, j) : y0; this.tri(a, b, c, y); this.tri(a, c, d, y); } }
   // a ramp or stairs from the middle of one end to the middle of the other, w wide; deep: how thick
   ramp(a, b, w, deep = 1) { const l = hypot(b[0] - a[0], b[2] - a[2]), sx = -(b[2] - a[2]) / l * w / 2, sz = (b[0] - a[0]) / l * w / 2, g = (b[1] - a[1]) / l; return this.slab([[a[0] + sx, a[1], a[2] + sz], [a[0] - sx, a[1], a[2] - sz], [b[0] - sx, b[1], b[2] - sz], [b[0] + sx, b[1], b[2] + sz]], g * (b[0] - a[0]) / l, g * (b[2] - a[2]) / l, min(a[1], b[1]) - deep); }
-  // a way of stone slabs over the land along a few given points: level pieces that turn into stairs where it is steep. w: how wide, rail: with a rope on posts at one side, lit: a stone lantern every so many metres
-  trail(pts, w = 1.7, { rail = 0, lit = 0, lift = .05, smoothly = 12, kind = 'slab', step = .54, over = (x, z) => this.h(x, z), deep = .9 } = {}) {
+  // a way of stone slabs over the land along a few given points: level pieces that turn into stairs where it is steep. w: how wide, rail: with a rope on posts at one side, lit: a stone lantern every so many metres, damp: 0 to .45, how dark the earth beside it is
+  trail(pts, w = 1.7, { rail = 0, lit = 0, lift = .05, smoothly = 12, kind = 'slab', step = .54, over, deep = .9, edge = over ? 0 : .34, damp = .34 } = {}) {
+    if (!over) { over = (x, z) => this.h(x, z); (this.c.paths ??= []).push({ p: curve(pts, 5).map(p => [p[0], p[1]]), w: w + .9, k: damp }); } /* the stones lie in trodden earth */
     const L = curve(pts, smoothly), out = []; let [x, z] = L[0], y = null, d = 0, run = 0, i = 0, lamp = lit * .5, post = 0, from = null;
     const top = (x, z, ux, uz) => max(...[[0, 0], [w * .4, 0], [-w * .4, 0], [0, .2], [0, -.2]].map(([a, c]) => over(x - uz * a + ux * c, z + ux * a + uz * c))) + lift;
     while (i < L.length - 1) {
       const [ax, az] = L[i + 1], l = hypot(ax - x, az - z), ux = (ax - x) / (l || 1), uz = (az - z) / (l || 1), s = min(.06, l); x += ux * s; z += uz * s; run += s; if (l < .061) i++;
       if (y !== null && run < .3) continue; const t = top(x, z, ux, uz), up = y === null ? 0 : t - y; if (y !== null && run < step && abs(up) < .19) continue;
-      const Y = y === null ? t : y + clamp(up, -.42, .42), a = atan2(ux, uz); this.put(kind + floor(this.R() * 3), x, Y, z, a + this.R.range(-.05, .05), { sx: w / 1.7 * this.R.range(.94, 1.06), sy: 1, sz: max(1, run / .5) }); out.push([x, Y, z, a]); d += run; y = Y;
+      const Y = y === null ? t : y + clamp(up, -.42, .42), a = atan2(ux, uz); this.put(kind + floor(this.R() * 3), x, Y, z, a + this.R.range(-.05, .05), { sx: w / 1.7 * this.R.range(.94, 1.06), sy: 1, sz: max(1, run / (step > .8 ? step : .5)) }); out.push([x, Y, z, a]); d += run; y = Y;
       if (from === null) from = [x, Y, z]; else if (hypot(x - from[0], z - from[2]) > 1.9) { this.ramp(from, [x, Y, z], w + .1, deep); from = [x, Y, z]; }
       if (lit && (lamp += run) >= lit) { lamp = 0; const q = w * .5 + .55, px = x + uz * q, pz = z - ux * q; this.put('stoneLamp', px, over(px, pz) - .1, pz, a); this.lamp(px, over(px, pz) + 1.5, pz, .45, 12); }
       if (rail && (post += run) >= 2.4) { post = 0; const q = -(w * .5 + .16) * rail; this.put('ropePost', x + uz * q, Y - .1, z - ux * q, a); }
       run = 0;
     }
     if (from && y !== null) this.ramp(from, [x, y, z], w + .1, deep);
-    for (let q = 0; q < out.length; q += 6) this.bare(out[q][0], out[q][2], w * .5 + .8);
+    for (let q = 0; q < out.length; q += 6) this.bare(out[q][0], out[q][2], w * .5 + 1.9); /* the map of what is kept free has a point every seven metres */
+    // what grows at the edge of a way: tufts close to the stones, ferns and flowers behind them. Its dice are its own
+    if (edge) { const E = rng(1 + floor(abs(L[0][0] * 7 + L[0][1] * 3))); for (const [x, , z, a] of out) for (const s of [1, -1]) { if (E() > edge) continue; const q = E(), o = (w * .5 + (q < .72 ? E.range(.12, .7) : E.range(.7, 1.9))) * s, t = E.range(-.3, .3), px = x + cos(a) * o + sin(a) * t, pz = z - sin(a) * o + cos(a) * t; if (this.land.water(px, pz) > -90) continue; const y = this.h(px, pz); if (q < .72 || kind !== 'slab' || w < 1.4) { const l = this.lists.get('tuft0') ?? this.lists.set('tuft0', []).get('tuft0'), k = E.range(.55, 1.15); l.push(px, y - .05, pz, E() * TAU, k, k * E.range(.7, 1.1), k, E.pick([0xd0dc98, 0xb8d088, 0xc8c888]), E()); } else if (q < .92) this.shrub(px, y, pz, q < .82 ? 'fern' : 'fern2', E.range(.35, .7)); else { const l = this.lists.get('bloom') ?? this.lists.set('bloom', []).get('bloom'), k = E.range(.7, 1.2); l.push(px, y - .05, pz, E() * TAU, k, k, k, E.pick([0xf4f0e4, 0xf0c84a, 0xe89ab0, 0xb89ae0]), E()); } } }
     return out;
   }
   // rocks lying about round (x, z): n of them between r0 and r1 away, up to size s
@@ -261,13 +299,20 @@ export class Kit {
     for (const s of this.shrubs) st.shrubs.push(s);
   }
   // of a thing with several versions only the one that is seen is drawn, whichever camera looks: the game's, a photograph's, a cut scene's
-  dress(props) {
+  async dress(props, breath) {
     const c = props.P?.camera?.position;
-    for (const [fn, x, y, z, r, less, yaw, name] of this.shapes) [[0, fn], ...less ?? []].forEach(([near, f], i) => {
+    for (const [fn, x, y, z, r, less, yaw, name] of this.shapes) { await breath(); [[0, fn], ...less ?? []].forEach(([near, f], i) => {
       if (!f) return; /* nothing is seen of it from there */
-      const far = less?.[i]?.[0] ?? 1e6, o = props.fixed(f, x, y, z, r, 0, 0, { yaw, near, far, name }), a = near * .88, e = far * 1.01, seen = { get() { const d = hypot(c.x - x, c.y - y, c.z - z); return d >= a && d < e; }, set() {} };
+      const far = less?.[i]?.[0] ?? 1e6, o = props.fixed(f, x, y, z, 0, 0, 0, { yaw, near, far, name }), a = near * .88, e = far * 1.01, seen = { get() { const d = hypot(c.x - x, c.y - y, c.z - z); return d >= a && d < e; }, set() {} };
+      o.geometry.boundingSphere.radius += 1; /* room for what the wind moves */
       if (c && less?.length) for (const q of [o, o.twin]) Object.defineProperty(q, 'visible', seen);
-    });
+    }); }
+  }
+  // no street tree and no tree pit in the middle of what people sit under or stand at: half its width, how far it reaches back, how far to the front
+  unplant(st) {
+    const room = { kiosk: [1.9, 1.4, 1.9], shelter: [2.6, 1.3, 2], cafe: [1.3, 1.3, 1.3] }, spots = []; for (const [n, l] of st.lists) if (room[kind(n)]) for (let i = 0; i < l.length; i += 9) spots.push([l[i], l[i + 2], l[i + 3], ...room[kind(n)]]);
+    const hit = (x, z) => spots.some(([u, v, a, w, back, front]) => { const p = x - u, q = z - v; if (abs(p) > 4 || abs(q) > 4) return false; const t = sin(a) * p + cos(a) * q; return abs(cos(a) * p - sin(a) * q) < w && t > -back && t < front; });
+    st.trees = st.trees.filter(t => !hit(t[0], t[2])); const pit = st.lists.get('pit'); for (let i = 0; i < (pit?.length ?? 0); i += 9) if (hit(pit[i], pit[i + 2])) pit[i + 4] = pit[i + 5] = pit[i + 6] = 0;
   }
   // takes away what the streets had put where something of ours stands now: small props and planted trees within r of (x, z). A lamp stays in its list, without a size: the lamps know their number
   sweep(st, x, z, r, only) {

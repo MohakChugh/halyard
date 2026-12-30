@@ -46,7 +46,7 @@ export class Bank {
   update(dt, on, y, air) {
     if (on) this.ready(); if (!this.m) return;
     const c = this.G.P.camera.position, foot = air ? max(0, y - 400) : y - 40; this.foot ??= foot; if (abs(foot - this.foot) > 480) on = false; // much higher or lower than before: it gathers anew
-    this.k = damp(this.k, on ? 1 : 0, on ? .9 : .16, dt); this.m.visible = on || this.k > .02; if (!this.m.visible) { this.k = 0; this.at = this.foot = null; return; }
+    this.k = damp(this.k, on ? 1 : 0, on ? .9 : .3, dt); this.m.visible = on || this.k > .02; if (!this.m.visible) { this.k = 0; this.at = this.foot = null; return; }
     this.uK.value = smooth(0, 1, this.k);
     if (!this.at || (c.x - this.at[0]) ** 2 + (c.z - this.at[1]) ** 2 > 3600) this.fill(c);
   }
