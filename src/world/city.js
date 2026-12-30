@@ -26,7 +26,9 @@ export class City {
   cornice(poly, y, s, r, kind = 0, on) { const c = this.mesh.at(...G.centroid(poly)); const P = kind === 0 ? [[0, -1.15], [.10, -1.15], [.12, -.72], [.34, -.62], [.42, -.3], [.62, -.22], [.66, .05], [0, .12]] : kind === 1 ? [[0, -.28], [.16, -.24], [.18, 0], [0, .04]] : kind === 2 ? [[0, -.55], [.22, -.5], [.26, -.12], [.34, -.08], [.34, .1], [0, .14]] : [[0, -.5], [.05, -.5], [.05, 0], [0, 0]]; this.mesh.sweep(c, poly, P.map(([o, h]) => [o * s, y + h * s]), K.trim, 0, 0, 0, r, on); }
   hField(x, z) { // target skyline height
     const g = (cx, cz, sx, sz) => exp(-(((x - cx) / sx) ** 2 + ((z - cz) / sz) ** 2)); return 16 + 150 * g(-60, 170, 420, 460) + 70 * g(330, -60, 260, 300) + 150 * g(60, 2170, 300, 330) + 165 * g(-790, 240, 170, 330) + 40 * g(700, 200, 260, 700) + 26 * g(180, -900, 200, 800) + 22 * g(-470, -900, 120, 800) + 70 * g(1545, 1450, 110, 420) + 20 * g(-100, 1250, 500, 350); }
-  build() { const P = this.plan, R = this.R; this.landmarks(); for (const [i, bl] of P.blocks.entries()) { bl.id = i; if (!bl.done) this.block(bl); if (i % 120 === 119) tidy(); } for (const c of CRANES) this.crane(...c); return this; }
+  build() { for (const _ of this.raise()); return this; }
+  // the same block by block, for whoever wants to breathe in between
+  *raise() { this.landmarks(); for (const [i, bl] of this.plan.blocks.entries()) { bl.id = i; if (!bl.done) this.block(bl); if (i % 120 === 119) tidy(); yield; } for (const c of CRANES) this.crane(...c); }
   // stands in the building below it; y is the foot of a 72 m mast
   crane(x, y, z, yaw) { this.prop('crane', x, y, z, yaw, { v: .5 }); this.prism(G.rrect(x, z, 2, 2), y, y + 74, { b: -2 }); }
   block(bl) { const R = this.R, [cx, cz] = bl.c, D = bl.D = district(cx, cz), sw = bl.sw = bl.tag === 'tannery' || bl.tag === 'exchange' ? 3.6 : 4.6; const site = G.inset(bl.poly, sw); bl.site = site; if (!site || G.area(site) < 150) { bl.kind = 'plaza'; return; }

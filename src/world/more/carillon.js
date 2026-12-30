@@ -24,7 +24,7 @@ export default { boards,
   // one after the other while the land is made: solids and what may not grow or stand there; lamps and people; what is drawn
   build(c) { const { C } = c, R0 = C.R, r0 = c.R, n = C.prisms.length; C.R = c.R = rng(52977); c.cr = { walls: readWalls(C), sites: SITES.map(f => f()), more: [] }; for (const s of c.cr.sites) s.build(c); turned(C, n); C.R = R0; c.R = r0; },
   street(st, c, ground) { const n = c.C.prisms.length; town(st, c, ground, c.cr.walls); c.cr.walls = null; for (const s of c.cr.sites) s.street?.(st, c, ground); turned(c.C, n); },
-  dress(props, c) { for (const s of c.cr.sites) s.dress?.(props, c, c.cr.more); },
+  async dress(props, c, breath) { for (const s of c.cr.sites) { s.dress?.(props, c, c.cr.more); await breath(); } },
   // while one plays: what moves there
   live(G) { const { sites, more } = G.country.cr, L = sites.map(s => s.live?.(G)).filter(Boolean), see = () => { const p = G.P.camera.position; drawLarge(more, p.x, p.y, p.z, t); }; let t = 0; see();
     return { paths: Object.assign({}, ...L.map(l => l.paths)), run: (id, g) => { for (const l of L) { const r = l.run?.(id, g); if (r) return r; } }, on: (id, n) => { for (const l of L) l.on?.(id, n); }, update: dt => { t += dt; see(); for (const l of L) l.update?.(dt); } }; } };
