@@ -44,3 +44,14 @@ export const NINEDOWN = () => {
 // The stairs beside them: [x, height, z] of its corners from the bathing deck up to the spring
 export const STAIR = [[7.4, 1.5, -.4], [8.4, 4.7, -12.8], [3.6, 10.3, -24.9], [4.4, 18.3, -36.4], [5.2, 26.4, -48.3], [12.6, 33.2, -53],
   [9.2, 38.3, -60.8], [11.6, 46.2, -73.5], [15.2, 52, -85.8], [15.6, 60.4, -97.9], [15.6, 68.2, -108.6]];
+// The House Tree, in its own axes. Its chute: from the edge of the second floor once round the trunk and out over the grass; a: where on the edge it begins
+const DOWN = 5.1, RUN = 4.6;
+export const CHUTE = {
+  a: 3.6,
+  at: t => {
+    const u = Math.min(1, t / .86), a = 3.6 + u * DOWN, r = lerp(6.75, 9.8, smooth(0, .3, u)) + .7 * smooth(.6, 1, u), y = lerp(15.24, .62, u - .09 * sin(u * Math.PI * 2) * (1 - u)), p = [cos(a) * r, y, sin(a) * r];
+    if (t <= .86) return p; const v = (t - .86) / .14 * RUN; return [p[0] - sin(a) * v, lerp(.62, .34, v / RUN), p[2] + cos(a) * v]; // the last metres go straight on and end just above the grass
+  }
+};
+// its nest: how high and how wide. The long swing: where its ropes are tied
+export const NEST = { y: 30.6, r: 1.95 }, PIVOT = [.58, 20.36, 13.5];

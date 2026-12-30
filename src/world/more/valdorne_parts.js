@@ -108,7 +108,7 @@ export function icicles(b, p, q, R, { n = 14, l = .5, r = .03, t = 0xdcecf4 } = 
 export function lantern(b, { t = 0xffdca8, k = 1 } = {}) {
   P.iron(b, 0x2c2f32); hoop(b, 0, -.03 * k, 0, .03 * k, .005 * k, 10, 5, 0); turned(b, [[.13 * k, -.17 * k], [.125 * k, -.155 * k], [.05 * k, -.085 * k], [.03 * k, -.06 * k], [.002, -.055 * k]], 4, 0, 0); turned(b, [[.002, -.46 * k], [.1 * k, -.46 * k], [.115 * k, -.445 * k], [.1 * k, -.43 * k]], 4, 0, 0);
   for (let i = 0; i < 4; i++) { const a = i / 4 * TAU, c = cos(a), s = sin(a); b.bar([c * .118 * k, -.165 * k, s * .118 * k], [c * .098 * k, -.44 * k, s * .098 * k], .012 * k); b.bar([c * .108 * k, -.3 * k, s * .108 * k], [-s * .108 * k, -.3 * k, c * .108 * k], .006 * k); }
-  P.jar(b, t); turned(b, [[.09 * k, -.435 * k], [.108 * k, -.17 * k]], 4, 0, 0);
+  b.s(0xf3e6c4, .5); turned(b, [[.03 * k, -.43 * k], [.03 * k, -.34 * k], [.022 * k, -.335 * k], [.001, -.335 * k]], 9, 0, 0); P.jar(b, t); turned(b, [[.001, -.335 * k], [.02 * k, -.315 * k], [.026 * k, -.29 * k], [.016 * k, -.25 * k], [.001, -.21 * k]], 9, 0, 0);
 }
 // a lamp for a table: brass foot, glass, a flame that is seen
 export function lamp(b, k = 1) { P.brass(b); turned(b, [[.075 * k, 0], [.08 * k, .01 * k], [.03 * k, .03 * k], [.06 * k, .07 * k], [.07 * k, .1 * k], [.045 * k, .13 * k], [.035 * k, .145 * k]], 14); P.jar(b, 0xffe9c8); turned(b, [[.035 * k, .145 * k], [.06 * k, .2 * k], [.055 * k, .26 * k], [.03 * k, .34 * k], [.032 * k, .37 * k]], 12); }
