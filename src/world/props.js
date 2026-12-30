@@ -13,6 +13,10 @@ export const PVS = /* glsl */`in vec3 position; in vec4 aN,aC,aK; in vec2 aU; in
 #ifdef SCAN
 in vec4 aE; out vec4 vE;
 #endif
+#if !defined(CAR)&&!defined(RIG)
+#define INDOORS /* vS.w: how much of the sky's light is missing at this corner, the fourth number of its normal (indoors() in more/carillon_kit.js). vS.xyz: colours that melt into each other from corner to corner (mellow() there), or less than nothing */
+out vec4 vS;
+#endif
 #ifdef DYN
 in vec4 iP; in vec2 iT; out vec4 vC0,vC1; vec3 tilt(vec3 p){ float c=cos(iT.y),s=sin(iT.y); p.xy=vec2(p.x*c-p.y*s,p.x*s+p.y*c); c=cos(iT.x); s=sin(iT.x); p.yz=vec2(p.y*c-p.z*s,p.y*s+p.z*c); return p; } // pitch and roll
 #else
@@ -27,7 +31,13 @@ vec3 swing(vec3 p,vec2 a){ float c=cos(a.y),s=sin(a.y); p.xy=vec2(p.x*c-p.y*s,p.
 #endif
 vec3 rot(vec3 p,float a){ float c=cos(a),s=sin(a); return vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c); }
 vec3 hand(vec3 p){ float a=fract(uHour*aU.y)*6.2831853,c=cos(a),s=sin(a); vec3 o=vec3(0,aU.x,0),n=aN.xyz,q=p-o; return o+q*c-cross(n,q)*s+n*dot(n,q)*(1.0-c); } // the hands of every clock show the hour of the day
-vec3 place(){ vec3 p=(int(aK.w*255.0+.5)==24?hand(position):position)*iB; if(int(aK.w*255.0+.5)==21) p+=aN.xyz*max(0.0,distance(rot(p,iA.w)+iA.xyz,uCam)*.00042-.03); vL=int(aK.w*255.0+.5)==23?position*iB:position; vU=aU; vC=aC; vK=aK; vI=vec3(iC,iA.w); vec3 nn=aN.xyz/iB;
+vec3 place(){ vec3 p=(int(aK.w*255.0+.5)==24?hand(position):position)*iB; if(int(aK.w*255.0+.5)==21) p+=aN.xyz*max(0.0,distance(rot(p,iA.w)+iA.xyz,uCam)*(aK.z>0.0?1.0/(uProj[1][1]*uRes.y):.00042)-.03*(1.0-aK.z)); /* a cable never gets thinner than the eye can see. A thin wire says with emi how much thinner than 3 cm it is; it is always one pixel wide, else it would look dotted */ vL=int(aK.w*255.0+.5)==23?position*iB:position; vU=aU; vC=aC; vK=aK; vI=vec3(iC,iA.w); vec3 nn=aN.xyz/iB;
+#ifdef INDOORS
+ vS=vec4(vec3(-1),aN.w);
+#ifdef SCAN
+ if(abs(aE.z*127.0-126.0)<.5) vS.xyz=aC.xyz;
+#endif
+#endif
 #ifdef RIG
  vec3 was=p; int part=int(aN.w*127.0+.5); if(part>0){ vec3 n0=nn; p=rig(part,p,aU,TURN,nn);
 #ifdef DYN
@@ -67,9 +77,19 @@ vec3 place(){ vec3 p=(int(aK.w*255.0+.5)==24?hand(position):position)*iB; if(int
  vC0=uVP*vec4(vP,1.0); vC1=uPrevVP*vec4(mix(rot(WAS,iP.w)+iP.xyz,vP,uStill),1.0);
 #endif
  return vP; }`;
+// Leaves of bamboo, by numbers instead of a picture: cards whose u starts at 2 or more. Every whole number of u and v is a twig that hangs down along v, with nine narrow leaves. Gives back: how deep inside a leaf (below 0: beside it), how far along it, which one, how far from its middle line
+const LANCE = `vec4 lance(vec2 u){ vec2 c=floor(u),p=fract(u)-vec2(.5,0); float h=fract(c.x*.6180+c.y*.7548+.13); vec4 r=vec4(-1,0,0,0); for(int i=0;i<9;i++){ float f=float(i),s=(i&1)==0?1.0:-1.0,k=floor(f*.5),z=fract(h*7.0+f*.618); if(i==8){ s=.25; k=3.5; }
+ float a=s*(1.06-.20*k)+(z-.5)*.45,l=.46-.02*k+.07*(z-.5); vec2 q=p-vec2(0,.03+k*.135),e=vec2(sin(a),cos(a)); float t=dot(q,e)/l; if(t<=0.0||t>=1.0) continue; float x=q.x*e.y-q.y*e.x+s*.07*t*t,d=.084*pow(t,.45)*(1.0-t)-abs(x); if(d>r.x) r=vec4(d,t,z,x); } return r; }
+`;
 export const PFS = /* glsl */`in vec3 vP,vN,vL; in vec2 vU; flat in vec4 vC,vK; flat in vec3 vI; flat in float vF; uniform sampler2D tNoise,tBoard,tSign,tLeaf;
 #ifdef DYN
 in vec4 vC0,vC1;
+#endif
+
+${LANCE}
+#if !defined(CAR)&&!defined(RIG)
+#define INDOORS
+in vec4 vS;
 #endif
 vec4 tri(vec3 p,vec3 w){ return texture(tNoise,p.zy)*w.x+texture(tNoise,p.xz)*w.y+texture(tNoise,p.xy)*w.z; } // the same grain whichever way a face looks
 ${SAND}#ifdef CAR
@@ -94,14 +114,16 @@ void main(){ GRID(vP.xz) bool gone=vF<.99&&ign(gl_FragCoord.xy+7.0)>vF;
 #ifdef MAINPASS
  { vec3 a=uHero-uCam,q=vP-uCam,n=normalize(vN); float e=dot(a,a),k=dot(q,a)/e,r=clamp(.13*sqrt(e),.5,1.4); gone=gone||k>0.0&&k<.9&&!(n.y>.8&&(q.y-a.y*k<-.2&&abs(dot(a,n))<.45*length(a)||int(vK.w*255.0+.5)==2))&&ign(gl_FragCoord.xy+3.0)>smoothstep(r,r+.2,length(q-a*k)); } // posts and branches between the camera and the hero turn see-through; a floor one looks along, below that line, hides nobody, and whoever dives into a pond is under water
 #endif
- int m=int(vK.w*255.0+.5); vec3 N=normalize(vN),V=cameraPosition-vP; float dist=length(V); V/=dist; vec3 tint=unpackRGB(vI.x); if(m!=6&&!gl_FrontFacing) N=-N;
+ int m=int(vK.w*255.0+.5); vec3 N=normalize(vN),V=cameraPosition-vP; float dist=length(V); V/=dist; vec3 tint=unpackRGB(vI.x); if(m!=6&&m!=32&&!gl_FrontFacing) N=-N;
  Surf s=surf(vP,N,V); s.alb=vC.rgb*vC.rgb*mix(vec3(1),tint,m==12?0.0:vK.y); s.rough=vC.w; s.metal=vK.x; float v=vI.y,lit=uLit; vec4 nz=texture(tNoise,vL.xz*.31+vL.y*vec2(.23,.41)+v*7.0),nf=texture(tNoise,vL.xy*1.7+vL.z*.9); float clear=0.0,lens=0.0;
  if(m==0){ if(s.alb.r<1.2e-4) s.spec=0.0; /* foil that keeps all of it */ s.alb*=.78+.4*nz.r; }
  else if(m==1){ float g=vU.x/.145; float id=floor(g); float e=abs(fract(g)-.5); s.alb*=(.62+.6*hash11(id+v*13.0))*(.75+.5*texture(tNoise,vec2(vU.x*3.0,vU.y*.22)).g)*mix(.45,1.0,smoothstep(.5,.44,e)); }
+ else if(m==32){ s.alb*=.74+.5*nz.r; s.trans=.55; s.spec=.014; } /* what grows, drawn as single faces: their normal says how the tuft stands and is not turned towards the eye; the sun shines through */
  else if(m==2){ s.alb=vec3(.008); s.rough=.05; clear=1.0; s.room=vK.z; clear*=1.0-vK.z; }
  else if(m==3) s.emi=s.alb*vK.z*mix(.10,5.5,lit);
  else if(m==4){ vec3 c=texture(tBoard,cell(fract(v+vK.y),vec2(4),vU),uMip.x).rgb; s.alb=c*.75; s.emi=c*mix(.05,1.9,lit)*vK.z; }
  else if(m==5){ vec4 g=texture(tSign,cell(v,vec2(4,16),vec2(1.0-vU.y,vU.x)),uMip.x); s.alb=mix(vec3(.02),g.rgb,.35); s.emi=(tint*g.a*3.0+g.rgb*.05)*mix(.22,1.0,lit)*uPow; }
+ else if(m==6&&vU.x>1.5){ /* bamboo: colour from vC, vC.w is chance. Bright where the sun shines through, a pale line along the middle, old tips dry */ float fw=max(fwidth(vU.x),fwidth(vU.y)); vec4 L=lance(vU); float a=clamp(.5+L.x/max(fw,.003),0.0,1.0)*mix(1.0,smoothstep(.66,.34,length(fract(vU)-.5)),smoothstep(.12,.4,fw)); gone=gone||a<mix(.5,.12+.78*ign(gl_FragCoord.xy+13.0),smoothstep(.008,.04,fw)); float h=fract(L.z*5.0+vC.w*7.0+v); vec4 ln=texture(tNoise,vU*.31+vC.w*7.3+v); vec3 b=vC.rgb*vC.rgb*mix(vec3(.21,.27,.22),vec3(.33,.36,.20),h); b=mix(b,vec3(.30,.22,.07),smoothstep(.72,1.0,L.y+.5*(h-.6))*.7); b*=(.70+.6*ln.r)*(1.0+.30*smoothstep(.006,.0,abs(L.w))*(1.0-smoothstep(.004,.012,fw))); s.alb=b; s.rough=.52; s.spec=.012; s.trans=.88; s.ao=vC.g; vec3 fn=normalize(cross(dFdx(vP),dFdy(vP))); if(dot(fn,V)<0.0) fn=-fn; N=normalize(N+fn*.45*smoothstep(120.0,20.0,dist)+(ln.gbr-.5)*.7); s.N=N; s.sh=max(sunShadow(vP+uSun*1.0,uSun),.14*farShadow(vP+vec3(0,3,0)))*mix(.5,1.0,vC.g); }
  else if(m==6){ vec4 g=texture(tLeaf,vU,-1.0); float Lm=max(0.0,log2(max(max(fwidth(vU.x)*1024.0,fwidth(vU.y)*512.0),1.0))),a=g.a*(1.0+.10*Lm); vec4 ln=texture(tNoise,vU*vec2(3.4,1.7)+vC.w*7.3+v); a-=smoothstep(.50,.64,ln.g*.6+ln.b*.4)*.95*smoothstep(.2,1.6,Lm); gone=gone||a<mix(.42,.10+.80*ign(gl_FragCoord.xy+13.0),smoothstep(.6,2.4,Lm)); float h=hash11(v*91.0+vI.z); vec3 au=h<.26?vec3(1.05,.52,.12):h<.50?vec3(1.05,.80,.22):h<.62?vec3(.86,.20,.09):h<.78?vec3(.66,.46,.20):vec3(.50,.66,.26); vec3 gr=mix(vec3(.62,.86,.50),vec3(.98,.94,.46),h); vec3 b=g.rgb*g.rgb; float lb=luma(b); s.alb=vU.x>.5?mix(vec3(lb),b,.55)*au*.62:mix(vec3(lb),b,.80)*gr*.46; s.alb*=mix(.55,1.0,vC.r)*(.35+1.35*ln.r)*(.72+.56*fract(vC.w*37.0)); s.rough=.7; s.trans=.80; s.spec=.006; s.ao=vC.r*vC.r; vec3 fn=normalize(cross(dFdx(vP),dFdy(vP))); if(dot(fn,V)<0.0) fn=-fn; N=normalize(N+fn*.35*smoothstep(120.0,20.0,dist)+(texture(tNoise,vU*vec2(11.0,5.5)+vC.w*3.1,-1.0).rgb-.5)*1.5); s.N=N; s.sh=max(sunShadow(vP+uSun*1.0,uSun),.14*farShadow(vP+vec3(0,3,0)))*mix(.45,1.0,vC.r); }
  else if(m==18){ float k=texture(tNoise,vec2(vU.x*1.6,vU.y*.22+v)).r; s.alb*=.75+1.2*k*k*1.6; s.rough=.95; }
  else if(m==19){ bool hd=vC.b>.5; float on=step(.02,v),x=fract(vU.x*.60)-.5,d=length(vec2(x*1.25,(vU.y-.56)*.80)); if(hd){ float ring=smoothstep(.36,.33,d)-smoothstep(.27,.24,d),drl=smoothstep(.11,.05,abs(vU.y-.13)); s.alb=vec3(.03)+ring*.35+drl*.3; s.metal=.5; s.emi=vec3(1.0,.96,.90)*(drl*on*mix(1.4,4.0,lit)+smoothstep(.24,.08,d)*on*lit*22.0); } else { float b=smoothstep(.34,.22,abs(vU.y-.5)); s.alb=vec3(.26,.010,.008)*(.6+.5*step(.5,fract(vU.x*3.0))); s.emi=vec3(1.0,.028,.012)*(b*on*mix(.25,2.6,lit)); } s.rough=.12; clear=1.0; }
@@ -151,6 +173,9 @@ void main(){ GRID(vP.xz) bool gone=vF<.99&&ign(gl_FragCoord.xy+7.0)>vF;
 #endif
 #ifdef CAR
 CARMAIN#endif
+#ifdef INDOORS
+ s.room=max(s.room,vS.w); clear*=1.0-vS.w;
+#endif
  if(gone) discard; // one way out, after everything that makes a hole: with an earlier one as well, Safari's engine writes the depth of the holes too
  vec4 c=shade(s,m==6?normalize(mix(N,vec3(0,1,0),.35)):N); if(clear>0.0){ vec3 R=reflect(-V,N); float F=.045+.955*pow(1.0-max(dot(N,V),0.0),5.0); float up=smoothstep(-.25,.25,R.y); c.rgb+=envSample(-R,.05)*lens*.75; c.rgb+=envSample(R,COAT)*F*clear*mix(.35,1.0,up)*(m==2||m==16||m==26?1.6:1.0); vec3 H=normalize(uSun+V); c.rgb+=uSunCol*sunShadow(vP,N)*D_GGX(max(dot(N,H),0.0),.012)*.04*clear*max(dot(N,uSun),0.0)*.25; }
 #ifdef DYN
@@ -159,7 +184,7 @@ CARMAIN#endif
  emit(c,s.N,s.rough,vec2(0),0.0);
 #endif
 }`;
-const SFS = `in vec2 vU; flat in vec4 vK; uniform sampler2D tLeaf; out vec4 o; void main(){ int m=int(vK.w*255.0+.5); if(m==6&&texture(tLeaf,vU).a<.4||m==14&&(vK.z>.5?fract(dot(floor(gl_FragCoord.xy),vec2(.7549,.5698)))>.2:mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.0)<.5)) discard; o=vec4(1); }`;
+const SFS = `in vec2 vU; flat in vec4 vK; uniform sampler2D tLeaf; out vec4 o; ${LANCE}void main(){ int m=int(vK.w*255.0+.5); if(m==6&&(vU.x>1.5?lance(vU).x<0.0:texture(tLeaf,vU).a<.4)||m==14&&(vK.z>.5?fract(dot(floor(gl_FragCoord.xy),vec2(.7549,.5698)))>.2:mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.0)<.5)) discard; o=vec4(1); }`;
 const geoFrom = fn => { const b = new PB(); fn(b); return geoOf(null, b.data()); };
 const PART = { P: 'position', N: 'aN', C: 'aC', K: 'aK', U: 'aU', E: 'aE' };
 // d: its numbers, drawn now or read from this device (then its glass is sorted out already)
@@ -186,7 +211,7 @@ export class Props {
   // what a prop covers at walking height: [centre x, centre z, half width, half depth, height], or null
   foot(name) { const p = this.g(LOD[name]?.[0][0] ?? name).attributes.position; let a = 1e9, b = 1e9, c = -1e9, d = -1e9, h = 0; for (let i = 0; i < p.count; i++) { const y = p.getY(i); h = Math.max(h, y); if (y > 1.7) continue; const x = p.getX(i), z = p.getZ(i); a = Math.min(a, x); c = Math.max(c, x); b = Math.min(b, z); d = Math.max(d, z); } return c < a ? null : [(a + c) / 2, (b + d) / 2, (c - a) / 2, (d - b) / 2, name === 'potTree' ? .75 : name === 'cart' ? 1.2 : h]; }
   add(name, a, own) { const n = a.length / 9; if (!n) return; const id = new Int32Array(n); for (let i = 0; i < n; i++) { const cx = Math.min(CW - 1, Math.max(0, Math.floor((a[i * 9] - X0) / CS))), cz = Math.min(CH - 1, Math.max(0, Math.floor((a[i * 9 + 2] - Z0) / CS))); const c = cz * CW + cx; id[i] = this.rank[c] < 0 ? this.rank[c] = this.cells++ : this.rank[c]; } const st = new Int32Array(this.cells + 1); for (const c of id) st[c + 1]++; for (let i = 0; i < this.cells; i++) st[i + 1] += st[i]; const at = st.slice(), d = new Float32Array(n * 9); for (let i = 0; i < n; i++) { const k = at[id[i]]++; for (let j = 0; j < 9; j++) d[k * 9 + j] = a[i * 9 + j]; }
-    const { lean, lod } = this.P, lods = (own || LOD[name] || [[name, (RANGE[name] || 130) * (BIG.has(name) ? Math.max(lod, .7) / lod : 1)]]).map(([p, far]) => [p, far * lod]); const T = { name, d, st, n, L: [], big: BIG.has(name), under: under(name) }; let near = 0; for (const [pf, far] of lods) { const g = this.geo[pf] ? share(this.geo[pf]) : this.g(pf), cap = Math.min(n, 9000), b = stream(g, cap), mt = this.mat(near * .94, far, false, name, g.attributes.aE, g.userData.pane); const o = new THREE.Mesh(g, mt.main); o.frustumCulled = false; this.P.scene.add(o); T.L.push({ g, b, near: near * .92, far, cap, mesh: o, pane: this.panes(g, mt) }); near = far; } if (!NOSH.has(name)) { const pf = lods[name.startsWith?.('car_') ? lods.length - 1 : Math.min(lean ? 2 : 1, lods.length - 1)][0], g = share(this.g(pf)), cap = Math.min(n, 4000), b = stream(g, cap), o = new THREE.Mesh(g, this.mat(0, 1e6, false, name).shadow); o.frustumCulled = false; this.P.shadow.add(o); T.S = { g, b, cap, nn: 0, n0: 0, n1: 0, mesh: o }; const q = this.g(pf); if (!q.boundingBox) q.computeBoundingBox(); const { min, max } = q.boundingBox; T.h = max.y; T.r = hypot(Math.max(max.x, -min.x), Math.max(max.z, -min.z)); } T.max = near; this.types.push(T); return T; }
+    const { lean, lod } = this.P, lods = (own || lean && LOD[name]?.small /* a list of its own for phones */ || LOD[name] || [[name, (RANGE[name] || 130) * (BIG.has(name) ? Math.max(lod, .7) / lod : 1)]]).map(([p, far]) => [p, far * lod]); const T = { name, d, st, n, L: [], big: BIG.has(name), under: under(name) }; let near = 0; for (const [pf, far] of lods) { const g = this.geo[pf] ? share(this.geo[pf]) : this.g(pf), cap = Math.min(n, 9000), b = stream(g, cap), mt = this.mat(near * .94, far, false, name, g.attributes.aE, g.userData.pane); const o = new THREE.Mesh(g, mt.main); o.frustumCulled = false; this.P.scene.add(o); T.L.push({ g, b, near: near * .92, far, cap, mesh: o, pane: this.panes(g, mt) }); near = far; } if (!NOSH.has(name)) { const pf = lods[name.startsWith?.('car_') ? lods.length - 1 : Math.min(lean ? 2 : 1, lods.length - 1)][0], g = share(this.g(pf)), cap = Math.min(n, 4000), b = stream(g, cap), o = new THREE.Mesh(g, this.mat(0, 1e6, false, name).shadow); o.frustumCulled = false; this.P.shadow.add(o); T.S = { g, b, cap, nn: 0, n0: 0, n1: 0, mesh: o }; const q = this.g(pf); if (!q.boundingBox) q.computeBoundingBox(); const { min, max } = q.boundingBox; T.h = max.y; T.r = hypot(Math.max(max.x, -min.x), Math.max(max.z, -min.z)); } T.max = near; this.types.push(T); return T; }
   // takes the one at (x, z) away for good and tells what it was: its nine numbers, and what its name says after pre
   pull(pre, x, z) { const c = this.rank[Math.min(CH - 1, Math.max(0, Math.floor((z - Z0) / CS))) * CW + Math.min(CW - 1, Math.max(0, Math.floor((x - X0) / CS)))]; for (const T of this.types) if (T.name.startsWith(pre)) for (let i = T.st[c] * 9; i < T.st[c + 1] * 9; i += 9) if (T.d[i + 4] && hypot(T.d[i] - x, T.d[i + 2] - z) < .6) { const r = Object.assign([...T.d.subarray(i, i + 9)], { type: T.name.slice(pre.length) }); T.d[i + 4] = T.d[i + 5] = T.d[i + 6] = 0; this.sp.set(1e9, 0, 0); return r; } return null; }
   // the pieces of one kind near a place, for whoever wants to move them: [the numbers, where theirs begin, how high they stood]
@@ -196,7 +221,7 @@ export class Props {
   fixed(fn, x, y, z, r, cz = 0, cx = 0, { yaw = 0, near = 0, far = 1e6, name = '' } = {}) {
  const g = this.once(fn, [x, y, z, yaw, near, far]); g.computeBoundingSphere(); { const q = g.boundingSphere.center, c = cos(yaw), e = sin(yaw); q.set(x + q.x * c + q.z * e, y + q.y, z - q.x * e + q.z * c); } const b = stream(g, 1); b.array.set([x, y, z, yaw, 1, 1, 1, 16777215, .3]); b.needsUpdate = true; g.instanceCount = 1;
     const m = this.mat(near * .94, far, false, name, g.attributes.aE, g.userData.pane), o = new THREE.Mesh(g, m.main), s = o.twin = new THREE.Mesh(g, m.shadow); if (g.userData.pane) { o.pane = this.panes(g, m); o.pane.geometry.instanceCount = 1; } this.P.scene.add(o); this.P.shadow.add(s); return o; }
-  cascade(i) { for (const T of this.types) if (T.S) T.S.g.instanceCount = i < 1 && !T.big ? T.S.nn : i < 2 ? T.S.n0 : T.big ? T.S.n1 : 0; for (const f of this.extra) f(i); }
+  cascade(i) { for (const T of this.types) if (T.S) T.S.mesh.visible = (T.S.g.instanceCount = i < 1 && !T.big ? T.S.nn : i < 2 ? T.S.n0 : T.big ? T.S.n1 : 0) > 0; for (const f of this.extra) f(i); } /* none there: not even asked for, that alone costs as much as a small one */
   update(cam, focus) { this.fr.setFromProjectionMatrix(this.m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const cx = cam.position.x, cz = cam.position.z, V = this.vis; V.length = 0; const B = this.box; const span = (c, r, o, n) => [Math.max(0, Math.floor((c - r - o) / CS) - 1), Math.min(n, Math.ceil((c + r - o) / CS) + 1)]; const [ja, jb] = span(cz, 2400, Z0, CH), [ia, ib] = span(cx, 4000, X0, CW); for (let j = ja; j < jb; j++) { const z = Z0 + j * CS; if (Math.abs(z + 32 - cz) > 2400) continue; for (let i = ia; i < ib; i++) { const c = this.rank[j * CW + i]; if (c < 0) continue; const x = X0 + i * CS, d = hypot(x + 32 - cx, z + 32 - cz); if (d > 4000) continue; B.min.set(x - 6, Y0, z - 6); B.max.set(x + CS + 6, Y1, z + CS + 6); if (d > 70 && !this.fr.intersectsBox(B)) continue; V.push([c, d]); } } V.sort((a, b) => a[1] - b[1]);
     for (const T of this.types) for (const L of T.L) { let n = 0; const A = L.b.array, far = L.far + 46, near = L.near - 46, cap = L.cap; for (let q = 0; q < V.length; q++) { const [c, d] = V[q]; if (d > far) break; if (d < near) continue; const a = T.st[c], b = T.st[c + 1]; if (!(b > a)) continue; if (L.far < (this.P.lean ? 130 : 40)) { /* few but heavy: worth a look at each one */ for (let i = a * 9; i < b * 9 && n < cap; i += 9) if ((T.d[i] - cx) ** 2 + (T.d[i + 2] - cz) ** 2 < L.far ** 2) { for (let k = 0; k < 9; k++) A[n * 9 + k] = T.d[i + k]; n++; } continue; } const m = Math.min(b - a, cap - n); if (m <= 0) break; A.set(T.d.subarray(a * 9, (a + m) * 9), n * 9); n += m; } L.g.instanceCount = n; L.mesh.visible = n > 0; if (L.pane) { L.pane.geometry.instanceCount = n; L.pane.visible = n > 0; } if (T.under && L === T.L[T.L.length > 2 ? 1 : 0]) for (let i = 0; i < n * 9; i += 9) this.P.contact.put(A[i], A[i + 1], A[i + 2], A[i + 3], T.under[0] * A[i + 4], T.under[1] * A[i + 4], 1); if (n) { L.b.clearUpdateRanges(); L.b.addUpdateRange(0, n * 9); L.b.needsUpdate = true; } }
     const sun = U.uSun.value; if (this.sp.distanceToSquared(focus) > 144 || this.ss.angleTo(sun) > .02) { this.sp.copy(focus); this.ss.copy(sun); const W = []; const fx = focus.x, fz = focus.z, sh = Math.max(.02, hypot(sun.x, sun.z)), ax = sun.x / sh, az = sun.z / sh;

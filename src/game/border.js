@@ -168,9 +168,10 @@ export class Border {
       x = X; z = Z; y = clamp(max(how.at[1], best + low), 0, max(TOP, best + 40));
     }
     G.place(ground, yaw);
-    if (!R) { if (air) { S.reset(x, y, z); S.v.set(hx * sp, min(0, vy), hz * sp); if (how.state === 'fly' && S.kit?.fly) S.set('fly'); else if (how.state === 'coat' && S.kit?.coat) S.spread(); else if (how.state === 'sail' && !S.kit) S.set('sail'); } else { S.reset(...ground); S.set('ground'); S.v.set(hx * sp, 0, hz * sp); } }
+    if (!R) { if (air) { S.reset(x, y, z); S.v.set(hx * sp, clamp(vy, -12, 0), hz * sp); if (how.state === 'fly' && S.kit?.fly) S.set('fly'); else if (how.state === 'coat' && S.kit?.coat) S.spread(); else if (how.state === 'sail' && !S.kit) S.set('sail'); } else { S.reset(...ground); S.set('ground'); S.v.set(hx * sp, 0, hz * sp); } }
     else this.board(how, x, y, z, yaw, sp, ground);
-    cam.yaw = yaw + clamp(how.turn ?? 0, -1.2, 1.2); cam.pitch = how.pitch ?? -.12; cam.fresh = true; G.safe = ground; S.f.set(hx, 0, hz); S.prev.copy(S.p);
+    // whoever flies goes where the camera looks: level and straight on, where there is room, and not into the hill below with the dive they went into the cloud with
+    cam.yaw = yaw + (air ? 0 : clamp(how.turn ?? 0, -1.2, 1.2)); cam.pitch = max(how.pitch ?? -.12, air ? -.12 : -9); cam.fresh = true; G.safe = ground; S.f.set(hx, 0, hz); S.prev.copy(S.p);
   }
   // out of a tunnel: on the right-hand side of its road, some way before the daylight, so that one sees it come. A train is the one that runs on that line
   emerge(how, g) {
