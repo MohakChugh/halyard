@@ -210,7 +210,7 @@ const EAST = PI / 2, YARD = [['rvWindPipes', pipes, EAST, 14.5, PI], ['rvWindGla
 const LAMPS = [...[0, 2, 4, 6].flatMap(k => [-1, 1].map(s => [k * PI / 4, 8.2, s * 1.75, 2.55])), [DOCK, 16.65, -1.42, 2.6], [DOCK, 16.65, 1.42, 2.6]];
 const lamp = ([a, r, u, y]) => [sin(a) * r + cos(a) * u, y, cos(a) * r - sin(a) * u, a];
 export function build(c) {
-  const f = ground(c.land); c.plots.push([X, Z, 25, 1]); raise(c, 'rvWind', tower, X, Y, Z); raise(c, 'rvWindIn', inside, X, Y, Z); raise(c, 'rvWindYard', terrace, X, Y, Z); put(c, 'rvWindLines', 0, 0, 0); put(c, 'rvWindTrack', 0, 0, 0); raise(c, 'rvLost', lost, X, Y + 16.42, Z);
+  const f = ground(c.land); c.plots.push([X, Z, 25, 1]); raise(c, 'rvWind', tower, X, Y, Z, 0, { v: .37 }); /* with this number the lamps behind its windows are lit */ raise(c, 'rvWindIn', inside, X, Y, Z); raise(c, 'rvWindYard', terrace, X, Y, Z); put(c, 'rvWindLines', 0, 0, 0); put(c, 'rvWindTrack', 0, 0, 0); raise(c, 'rvLost', lost, X, Y + 16.42, Z);
   for (let i = 1; i < 5; i++) for (let k = 0; k < 8; k++) { const [x, y, z, r] = side(i, k); put(c, 'rvWindBay', x, y + .45, z, r, { sx: SC[i] * WIDE[i], sy: SC[i], sz: SC[i], v: (i * 3 + k) % 7 / 7 }); }
   for (const [n, fn, a, r, t] of YARD) { const [x, z] = on(r, a); raise(c, n, fn, X + x, Y + .03, Z + z, a + t, { v: .5 }); } for (const a of SEATS) { const [x, z] = on(14.4, a); raise(c, 'rvWindSeat', bench, X + x, Y + .03, Z + z, a, { v: .5 }); } for (const l of LAMPS) { const [x, y, z, a] = lamp(l); put(c, 'rvWindLamp', x, y, z, a); }
   // people: who keeps the counter, who has lost something, who looks for the city, who waits for the carpet, who sits and listens to the pipes, who comes up the path
