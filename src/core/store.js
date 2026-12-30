@@ -105,11 +105,17 @@ function carrier(tell, unpack) {
       busy.add(f); bring(f).finally(() => { busy.delete(f); next(); });
     }
   };
-  const flow = (b, How) => new Response(new Blob([b]).stream().pipeThrough(new How('deflate'))).arrayBuffer(), rack = async () => shelf ??= await caches.open('halyard');
+  const rack = async () => shelf ??= await caches.open('halyard');
+  // packs or unpacks, a piece at a time: Safari gives up on a large one that is read faster than it can be packed
+  const flow = async (b, How) => {
+    const z = new How('deflate'), w = z.writable.getWriter(), n = b.size ?? b.byteLength;
+    const feed = async () => { for (let i = 0; i < n; i += 4e6) { const q = b.slice(i, i + 4e6); await w.write(new Uint8Array(q.arrayBuffer ? await q.arrayBuffer() : q)); } await w.close(); };
+    return (await Promise.all([new Response(z.readable).arrayBuffer(), feed()]))[0];
+  };
   const wrap = async ([url, b]) => { try { const d = await flow(b, CompressionStream); await (await rack()).put(url, new Response(d)); tell({ laid: url, k: d.byteLength }); } catch { /* worked out again next time */ } };
   // everything is handed over, nothing copied
   const give = (opened, data) => tell({ opened, data }, !data ? [] : data.byteLength ? [data] : Object.values(data).flatMap(a => a.buffer ?? []));
-  const unwrap = async url => { let data = null; try { data = unpack(await flow(await (await (await rack()).match(url)).blob(), DecompressionStream)); } catch { /* as good as gone */ } give(url, data); };
+  const unwrap = async url => { let data = null; try { data = unpack(await flow(await (await (await rack()).match(url)).arrayBuffer(), DecompressionStream)); } catch { /* as good as gone */ } give(url, data); };
   const flat = async ([i, b, box]) => { let data = null; try { data = await flow(b, DecompressionStream); if (box) data = unpack(data); } catch { /* the page tries it itself */ } give(i, data); };
   return m => {
     if (m.wrap) return wrap(m.wrap); if (m.open) return unwrap(m.open); if (m.flat) return flat(m.flat);

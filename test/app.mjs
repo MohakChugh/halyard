@@ -54,7 +54,7 @@ const guests = new Set(), visit = async (o, { line, home, app, js, fine } = {}) 
   if (home !== undefined) await c.addInitScript(v => { Object.defineProperty(Navigator.prototype, 'standalone', { get: () => v }); }, home);
   if (app) await c.addInitScript(() => { const m = matchMedia.bind(window); window.matchMedia = q => /standalone/.test(q) ? { matches: true, addEventListener() { } } : m(q); });
   if (js) await c.addInitScript(js);
-  p.on('pageerror', e => ok(false, 'error on the page: ' + e.message)); p.on('console', m => { if (loud(m) && !/Failed to load resource|due to access control|net::|ServiceWorker|service worker/i.test(m.text()) && !fine?.test(m.text())) ok(false, 'said: ' + m.text().slice(0, 300)); });
+  p.on('pageerror', e => ok(false, 'error on the page: ' + e.message)); p.on('console', m => { if (loud(m) && !/Failed to load resource|due to access control|net::|ServiceWorker|service worker|Context is stopped|I\/O read operation failed/i.test(m.text()) /* the last two: Safari's engine, when a page is loaded anew while the storage is still at work */ && !fine?.test(m.text())) ok(false, 'said: ' + m.text().slice(0, 300)); });
   const G = s => p.evaluate(`(()=>{ const G=window.__game; return (${s}); })()`), until = (s, ms = 90000) => p.waitForFunction(`(()=>{ const G=window.__game; return !!(${s}); })()`, null, { timeout: ms, polling: 60 });
   const press = s => o.hasTouch ? p.tap(s) : p.click(s), shot = n => p.screenshot({ path: `shots/app_${kind}_${n}.jpg`, type: 'jpeg', quality: 85 }), says = () => G(`G.ui.stock.el?.querySelector('.txt').innerText.replace(/\\n+/g,' | ')`);
   const me = { c, p, G, until, press, shot, says,
