@@ -3,7 +3,7 @@ import * as THREE from 'three'; import { rng, shed } from '../../core/util.js';
 const { PI, cos, sin } = Math, W = 512, H = 256;
 // what it says in large, what it says below, paint and letters, the picture beside it
 const ADS = [['Pell’s Candles', 'They burn evenly', '#17302c', '#f0dfb4', 'candle'], ['GRIMSBOROUGH TEA', 'Made for fog', '#6e1f1a', '#f6e7c4', 'pot'], ['Fennimore Pies', 'Warm to the very end', '#d9b262', '#3a1c12', 'pie'], ['CRAKE & DAUGHTERS', 'Umbrellas that mind the wind', '#1c2f4a', '#e9dcc0', 'brolly'],
-  ['MARROW', 'Bellfounders. Listen up', '#e6dac0', '#4a2418', 'bell'], ['Soot & Sons', 'We go up. It comes down', '#23262b', '#e7dcc6', 'brush'], ['THREE LAMPS', 'For coughs and long evenings', '#c9c3a6', '#1f4a40', 'lamps'], ['Odd Boots', 'Mended, matched on request', '#8a4a24', '#f7e6c2', 'boot'],
+  ['MARROW', 'Bellfounders. Listen up', '#e6dac0', '#4a2418', 'bell'], ['Soot & Sons', 'We go up. It comes down', '#23262b', '#e7dcc6', 'brush'], ['THREE LAMPS', 'For fog and long evenings', '#c9c3a6', '#1f4a40', 'lamps'], ['Odd Boots', 'Mended, matched on request', '#8a4a24', '#f7e6c2', 'boot'],
   ['NIGHT MAIL', 'Asleep here, awake there', '#13243c', '#f1c95a', 'moon'], ['The Blue Bobbin', 'Thread for every tale', '#dfe3da', '#1f4f78', 'reel'], ['LOW DOCK ROPE', 'It holds', '#c9a873', '#2a2018', 'knot'], ['Farrow’s Flowers', 'Because it is Tuesday', '#f0e6d0', '#8c2f45', 'rose'],
   ['CINDER LANE COALS', 'Slow and warm', '#2a1e1a', '#ef9a4a', 'fire'], ['Rainwater Records', 'Nothing newer than your aunt', '#59203a', '#f3d9b0', 'disc'], ['UNDERBRIDGE CYCLES', 'Two wheels, no opinions', '#24493a', '#f2e4bd', 'wheel'], ['Mistress Quill', 'Letters written, tears extra', '#e9dfc9', '#2c2a4a', 'quill']];
 const DRAW = {

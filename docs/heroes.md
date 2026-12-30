@@ -70,7 +70,7 @@ A small thread ties the stories together. In every city somebody has been buying
 **Look.** Pleated ivory robe with a midnight-blue mantle, sewn with stars, over the left shoulder; grey bob with a braid, bare face, round brass spectacles; three brass rings turn around her in the air, larger when she works.
 
 **Moves.** Float standing on a pale star chart, step through space to any ledge or point in sight, slow fall.
-**Powers.** Star shards that find their target, brass rings that send shots back where they came from, a gravity well that lifts a crowd off its feet, the slow hour (everything crawls but her).
+**Powers.** Star shards that find their target, brass rings that send everything back where it came from, a gravity well that lifts a crowd off its feet, the slow hour (everything crawls but her).
 **With.** Emil, the railway's youngest signalman. Mother Aldine, who keeps the ferry and the old songs.
 **Against.** The Regent's **Grey Guard** (dazzlers, shield-bearers, a captain) and the **Hollow**: stone figures walking on broken lenses, small, large and winged. Beneath the lake sleeps the **Tarn King**.
 

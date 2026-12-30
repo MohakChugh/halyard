@@ -13,7 +13,7 @@ Five heroes, five cities, and a whole country around them. Choose who you want t
 | <img src="assets/pick_halyard.webp" width="300" alt="Halyard"> | **Halyard**, the line-runner of **New Meridian** | Swings on steel lines, climbs, glides, fights with kicks and snares. Somebody is stealing the light of the city: the Magpies, and the Rook above them. |
 | <img src="assets/pick_isobar.webp" width="300" alt="Isobar"> | **Isobar**, the storm pilot of **Hanlu Bay** | Flies on two turbines at up to 340 km/h, cuts with lightning, tows cars and boats. Against Skein, the company that owns the rescue network, and Weft, the mind of its machines. |
 | <img src="assets/pick_curfew.webp" width="300" alt="Curfew"> | **Curfew**, the night watchman of **Carillon** | A line to every ledge, a coat that spreads into a wing, and silence. Against the Vestry, whose patrols take people out of the fog. |
-| <img src="assets/pick_orrery.webp" width="300" alt="Orrery"> | **Orrery**, the star-keeper of **Valdorne** | Steps through space, turns shots back with three brass rings, slows the hour. Against the Regent's Grey Guard, walking stones, and what sleeps under the lake. |
+| <img src="assets/pick_orrery.webp" width="300" alt="Orrery"> | **Orrery**, the star-keeper of **Valdorne** | Steps through space, turns everything back with three brass rings, slows the hour. Against the Regent's Grey Guard, walking stones, and what sleeps under the lake. |
 | <img src="assets/pick_noontide.webp" width="300" alt="Noontide"> | **Noontide**, the sun-bearer of **Ravipura** | Flies, lifts a car on one open palm, draws spears out of the light, and is strongest at noon. Against the Ashmen, who sell power by the hour, and Grahan, the eclipse. |
 
 Every hero can go to every city. A story plays at home: six missions each, and in New Meridian four and five side jobs. Who they all are and what happens to them is in [docs/heroes.md](docs/heroes.md), endings included.
@@ -80,7 +80,7 @@ The same buttons for everybody; what they do depends on who you are. The Control
 | **Land on it, drop in, catch them** (whenever an orange button offers it) | E | LT | The orange button |
 | Down, dodge | C | B | Dive, Drop, Dodge |
 | Glide or shield | V | LB | Glide, Shell, Smoke, Rings, Stand |
-| Trick, finisher in a fight | R | Y | Trick, Finish |
+| Trick, big move in a fight | R | Y | Trick, Finish |
 | Hit or fire | Left mouse | X | The button with your weapon |
 | Gadget, heal | G, X | D-pad up, D-pad down | The gadget, the plus next to your health |
 | Talk, pick up, get in and out | F | Y | The button that says so |
@@ -94,7 +94,7 @@ The same buttons for everybody; what they do depends on who you are. The Control
 | Hit (left mouse) | Hold: arc lances | From behind or above, one silent blow | Hold: shards of starlight | Strike, throw |
 | Quick move (Q) | Pressure burst | Line-zip | A step through space, 45 m | Thunderclap |
 | Reach (E) | Tow line | Line, cord | Step onto the mark | Lift a car, a load or a foe |
-| Shield (V) | Shell of pressed air | Smoke | Rings that send shots back | Stand fast |
+| Shield (V) | Shell of pressed air | Smoke | Rings that send it back | Stand fast |
 | Gadget (G) | Flares that find their way | Hush bell | Well of gravity | Hold: spear of light |
 | Trick (R) | Barrel roll | Air trick | The slow hour | Barrel roll |
 
