@@ -2,7 +2,7 @@
 // Back to the wall (z = 0), front +z, y = 0 is the pavement, 2 m wide. q: 2 for whoever stands before it, 1 from across the street, 0 from the end of it.
 // The other half of them is in carillon_wares.js.
 import { M } from '../prefabs.js';
-import { T, brass, clamp, cross, curve, drape, glow, iron, lerp, long, mellow, nrm, oak, plank, ring, skin, soil, street, text, tube, wash } from './carillon_kit.js';
+import { T, brass, clamp, cross, curve, drape, glow, hemp, iron, lerp, long, mellow, nrm, oak, plank, ring, skin, soil, street, text, tube, wash } from './carillon_kit.js';
 import { crate, lid, put, vary } from './carillon_bits.js';
 import { rng } from '../../core/util.js';
 const { sin, cos, PI, abs, max, min, round, floor, sqrt, hypot } = Math;
@@ -69,9 +69,12 @@ export const pail = (b, x, y, z, r, h, q, c) => {
   turn(b, [[r * .72, 0], [r * .74, .008], [r * .97, h * .9], [r * 1.03, h * .94], [r * .99, h], [r * .9, h * .7]], 15, x, y, z);
   iron(b); tube(b, curve([[x - r * 1.02, y + h * .93, z], [x - r * .8, y + h * .78, z + r * .75], [x, y + h * .62, z + r * 1.16], [x + r * .8, y + h * .78, z + r * .75], [x + r * 1.02, y + h * .93, z]], 2), .005, 4);
 };
-export const sack = (b, R, x, y, z, r, h, q, c = 0xa08a62) => {
-  const e = R() * 9, i = b.n; b.scan('stucco', c, { own: true, size: .25, wear: .5, rough: .95 });
-  skin(b, side(q, 16), q > 1 ? 7 : 3, (u, v) => { const a = -u * T, k = v < .9 ? sin(min(1, v * 1.35 + .34) * PI * .62) * (1 + .05 * sin(a * 3 + e) + .05 * v * sin(a * 7 + e)) : .82 + .06 * sin(a * 6 + e); return [x + cos(a) * r * k, y + h * v, z + sin(a) * r * k * .9]; }); mellow(b, i);
+// a sack: tied with a cord under a frill, or open with its rim rolled back
+const TIED = [[.82, 0], [.97, .07], [1.03, .2], [1.02, .38], [.9, .56], [.6, .69], [.27, .765], [.2, .79], [.3, .83], [.46, .91], [.52, 1]], OPEN = [[.82, 0], [.97, .07], [1.03, .2], [1.01, .45], [.95, .7], [.92, .87], [.99, .96], [1.08, .97], [1.1, .92], [1.03, .88], [.95, .885]];
+export const sack = (b, R, x, y, z, r, h, q, c = 0xa08a62, open) => {
+  const e = R() * 9, i = b.n, P = (open ? OPEN : TIED).filter((_, k) => q > 1 || k % 2 === 0 || !open && k === 7); b.scan('stucco', c, { own: true, size: .25, wear: .5, rough: .95 });
+  skin(b, side(q, 27), P.length - 1, (u, v) => { const a = -u * T, [m, t] = P[round(v * (P.length - 1))], g = open ? 0 : max(0, t - .5) * 2, k = r * m * (1 + (.05 * sin(a * 2 + e) + .035 * sin(a * 3 + e * 2 + t * 4)) * (1 - g) + (.012 + .17 * g) * sin(a * 9 + e)); return [x + cos(a) * k, y + h * (t + (open ? .02 : .03 * g) * sin(a * 2 + e)), z + sin(a) * k * .94]; }); mellow(b, i);
+  if (!open && q > 1) { hemp(b, 0xcbb78c); for (const d of [0, .018]) ring(b, [x, y + h * (.785 + d), z], [.05, 1, .03], r * .235, r * .026, 12, 4); }
 };
 
 // ---- round things in heaps: radius, colours, how flat, how rough
@@ -170,7 +173,7 @@ const greens = (b, q, R) => {
   if (!q) return;
   for (const [x, z, s] of [[-.8, .13, .085], [-.6, .15, .08], [-.7, .12, .082, .1], [.52, .13, .085], [.73, .14, .08], [.9, .12, .076]]) cabbage(b, R, x, .82 + (x === -.7 ? .1 : 0), z, s, q);
   oak(b, 0x6f5a40); b.box(-.98, .79, .02, .98, .82, .26);
-  sack(b, R, -.66, 0, .66, .2, .34, q); heap(b, R, -.8, -.52, .55, .78, .3, 'onion', q, 8); for (const [x, z, s] of [[.1, .72, .15], [.44, .76, .11]]) { b.scan('stucco', 0xd07a24, { own: true, size: .3, wear: .2, rough: .5 }); const i = b.n; skin(b, side(q, 20), 6, (u, v) => { const a = -u * T, g = v * PI, k = sin(g) * (1 + .06 * abs(cos(a * 5))); return [x + cos(a) * k * s, s * .72 * (1 - cos(g) * (1 - .12 * sin(g))), z + sin(a) * k * s]; }); mellow(b, i); grow(b, 0x6f7a48); b.cyl([x, s * 1.36, z], [x + .02, s * 1.62, z + .01], .016, .011, 6, 2); }
+  sack(b, R, -.66, 0, .66, .2, .34, q, undefined, 1); heap(b, R, -.8, -.52, .55, .78, .3, 'onion', q, 8); for (const [x, z, s] of [[.1, .72, .15], [.44, .76, .11]]) { b.scan('stucco', 0xd07a24, { own: true, size: .3, wear: .2, rough: .5 }); const i = b.n; skin(b, side(q, 20), 6, (u, v) => { const a = -u * T, g = v * PI, k = sin(g) * (1 + .06 * abs(cos(a * 5))); return [x + cos(a) * k * s, s * .72 * (1 - cos(g) * (1 - .12 * sin(g))), z + sin(a) * k * s]; }); mellow(b, i); grow(b, 0x6f7a48); b.cyl([x, s * 1.36, z], [x + .02, s * 1.62, z + .01], .016, .011, 6, 2); }
   if (q < 2) return;
   // a post with an arm for the balance
   oak(b, 0x6f5a40); b.box(.93, .7, .04, .98, 1.72, .09); b.bar([.955, 1.68, .06], [.955, 1.68, .56], .035); plank(b, [.955, 1.4, .08], [.955, 1.66, .34], .025, .025, [1, 0, 0]); balance(b, R, .955, 1.67, .52, q);
@@ -200,7 +203,7 @@ const bread = (b, q, R) => {
   b.s(0xece6d8, .92, 0, M.canvas); skin(b, q > 1 ? 44 : 11, 4, (u, v) => hem(u, 1 - v)); b.s(0xa83a34, .9); if (q > 1) skin(b, 44, 1, (u, v) => { const p = hem(u, .93 - v * .09); return [p[0], p[1], p[2] + .003]; });
   for (const [x, z, r] of [[-.72, .7, .13], [-.4, .72, .12], [-.1, .69, .13], [.2, .73, .115]]) pie(b, R, x, .608, z, r, q);
   basket(b, .72, 0, .36, .2, .5, q, 0xb08a52, .78); const n = q > 1 ? 11 : 5; for (let i = 0; i < n; i++) { const a = i * 2.4, k = .13 * sqrt((i + .5) / n), x = .72 + cos(a) * k, z = .36 + sin(a) * k, X = x + cos(a) * .1, Z = z + sin(a) * .06, h = .92 + R() * .22, j = b.n; crust(b, vary(0xb87634, R, .1)); tube(b, (q > 1 ? [0, .25, .5, .75, .92, 1] : [0, 1]).map(t => [lerp(x, X, t), .2 + (h - .2) * t, lerp(z, Z, t)]), t => .03 * (t > .95 ? .35 : t > .8 ? .8 : 1), q > 1 ? 9 : 5); if (q > 1) { wash(b, j, (u, v) => abs(((v * 8 + (u - x) * 9 + 9) % 1) - .5) < .13 ? [0xf0dcb0, .85] : null); mellow(b, j); } }
-  sack(b, R, .74, 0, .82, .16, .4, q, 0xd8ccb0); if (q > 1) { b.s(0xf4f0e6, .98); turn(b, [[.12, 0], [.06, .035], [0, .045]], 14, .74, .375, .82); chalk(b, .74, 1.02, .04, .42, .3, ['STILL', 'WARM'], q, 0, .02); }
+  sack(b, R, .74, 0, .82, .16, .4, q, 0xd8ccb0, 1); if (q > 1) { b.s(0xf4f0e6, .98); turn(b, [[.15, 0], [.07, .03], [0, .04]], 14, .74, .345, .82); chalk(b, .74, 1.02, .04, .42, .3, ['STILL', 'WARM'], q, 0, .02); }
 };
 
 // ---- wool and cloth: coats on a rail, bolts on a shelf, a hat stand
