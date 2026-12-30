@@ -1,6 +1,6 @@
 // Small houses of Hanlu Bay's country people: timber frames, boards or plaster, lattice windows, roofs of tiles or straw, a veranda, stilts where the water is near.
 // house() draws one, HUTS lists those that exist as props, settle() puts one into the land with walls and a roof one can stand on.
-import { add, pen, glow, skin, tube, eaves, boards, blend, chance, lantern, nrm, sub, sin, cos, min, max, abs, round, PI } from './hanlu_kit.js';
+import { add, pen, glow, skin, tube, eaves, boards, blend, chance, sin, cos, max, round } from './hanlu_kit.js';
 import { rng } from '../../core/util.js';
 // one side of a house as a drawing board: u along it from left to right as one looks at it, y up, d out of the wall
 const face = (b, s, W, D) => {
@@ -27,7 +27,7 @@ export function house(b, { w = 4.6, d = 3.6, h = 2.35, y = .3, wall = 'plank', c
       const x0 = m - k / 2, x1 = m + k / 2, y0 = y + a, y1 = y + e; pen(b, 'timber', frame); F.lath(x0 - .08, y0 - (a ? .05 : 0), x0, y1 + .08, -.12, .06, 0); F.lath(x1, y0 - (a ? .05 : 0), x1 + .08, y1 + .08, -.12, .06, 0); F.lath(x0 - .14, y1, x1 + .14, y1 + .1, -.12, .09); if (a) F.lath(x0 - .16, y0 - .08, x1 + .16, y0, -.12, .14);
       if (kind === 'win') { glow(b, blend(0xf0c478, 0xe89a50, R()), .3); F.flat(x0, y0, x1, y1, -.09); pen(b, 'timber', 0x3a281c); const n = max(2, round(k / .26)), v = max(2, round((e - a) / .26)); if (fine) { for (let i = 1; i < n; i++) F.lath(x0 + k * i / n - .012, y0, x0 + k * i / n + .012, y1, -.09, -.05, 0); for (let i = 1; i < v; i++) F.lath(x0, y0 + (e - a) * i / v - .012, x1, y0 + (e - a) * i / v + .012, -.09, -.052); } F.lath(m - .025, y0, m + .025, y1, -.09, -.035, 0); }
       else if (kind === 'door') {
-        glow(b, 0x7a4a22, .7); F.flat(x0, y0, x1, y1, -.6); pen(b, 'timber', 0x2a1e16); for (const [p, q2, g] of [[x0, x0, 1], [x1, x1, -1]]) { void q2; const L = [F.q(p, y0, -.6), F.q(p, y0, 0), F.q(p, y1, 0), F.q(p, y1, -.6)]; b.quad(...(g > 0 ? L : L.reverse())); }
+        glow(b, 0x7a4a22, .7); F.flat(x0, y0, x1, y1, -.6); pen(b, 'timber', 0x2a1e16); for (const [p, q2, g] of [[x0, x0, 1], [x1, x1, -1]]) { const L = [F.q(p, y0, -.6), F.q(p, y0, 0), F.q(p, y1, 0), F.q(p, y1, -.6)]; b.quad(...(g > 0 ? L : L.reverse())); }
         const lx = x0 + k * .46; pen(b, 'timber', 0x6a4a32); F.flat(x0, y0, lx, y1, -.05); if (fine) { pen(b, 'timber', 0x3a281c); for (let i = 0; i < 4; i++) F.lath(x0, y0 + .1 + i * (e - .2) / 3 - .03, lx, y0 + .1 + i * (e - .2) / 3 + .03, -.05, -.02); F.lath(lx - .06, y0, lx, y1, -.05, -.01, 0); pen(b, 'brass', 0x9a8450); F.lath(lx - .16, y0 + .95, lx - .1, y0 + 1.12, -.05, .0); }
         if (curtain && fine) { pen(b, 'cloth', curtain); const n = 3, cw = (k + .1) / n; for (let i = 0; i < n; i++) { const P = [0, .5, 1].map(t => [0, .5, 1].map(g => F.q(x0 - .05 + (i + g) * cw - (g - .5) * .03, y1 - .02 - t * .55, .1 + sin(i * 2 + g * 3) * .02 * t + t * .02))); skin(b, P); } pen(b, 'bamboo', 0x8a7440); F.lath(x0 - .16, y1 - .03, x1 + .16, y1 + .005, .06, .1); }
       } else { pen(b, 'dark', 0x17120e); F.flat(x0, y0, x1, y1, -.5); }
@@ -76,4 +76,3 @@ export function settle(k, n, x, y, z, yaw, o = {}) {
   k.lamp(...(([a, e]) => [a, y + f + 1.9, e])(at((q.holes.find(l => l[5] === 'door')?.[1] ?? 0) + .9, d / 2 + .5)), .4, 9);
   return at;
 }
-void lantern; void tube; void nrm; void sub; void min; void abs; void PI;
