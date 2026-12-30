@@ -5,10 +5,10 @@ const { sin, cos, atan2, hypot, abs, min, max, floor, ceil, PI } = Math;
 // what the legend of the map calls each kind
 export const KINDS = {
   car: 'Cars', bus: 'Buses', tuk: 'Rickshaws', metro: 'Metros', rail: 'Trains', boat: 'Speedboats', sail: 'Sailing boats', ship: 'Ferries and ships',
-  longboat: 'Longboats', matboat: 'Covered boats', heli: 'Helicopters', jet: 'Jets', airliner: 'Airliners', cabin: 'Cable cars' };
+  longboat: 'Longboats', matboat: 'Covered boats', dragonboat: 'Dragon boats', heli: 'Helicopters', jet: 'Jets', airliner: 'Airliners', cabin: 'Cable cars' };
 const SHIP = { ferry: 'Ferry', tug: 'Tug', barge: 'Barge', cargo: 'Cargo ship' };
 const NAME = {
-  ...SHIP, boat: 'Speedboat', sail: 'Sailing boat', longboat: 'Longboat', matboat: 'Covered boat', heli: 'Helicopter', jet: 'Jet', airliner: 'Airliner', gondola: 'Cable car',
+  ...SHIP, boat: 'Speedboat', sail: 'Sailing boat', longboat: 'Longboat', matboat: 'Covered boat', dragonboat: 'Dragon boat', heli: 'Helicopter', jet: 'Jet', airliner: 'Airliner', gondola: 'Cable car',
   bus: 'City bus', tuk: 'Rickshaw', taxi: 'Taxi', sedan: 'Car', hatch: 'Small car', suv: 'Big car', coupe: 'Sports car', van: 'Van', truck: 'Truck' };
 // a car at the kerb is known by its size only: there are no two alike
 const typeOf = it => it.e ? Object.keys(SPEC).find(k => abs(hypot(SPEC[k].l, SPEC[k].w) - it.r) < .002) ?? 'sedan' : it.type ?? it.p;
@@ -96,7 +96,7 @@ export class Rides {
     for (let i = 0; i < a.length; i += 9) at.push([a[i], a[i + 2]]);
     at.sort((p, q) => hypot(p[0] - X, p[1] - Z) - hypot(q[0] - X, q[1] - Z));
     for (const [x, z] of at) if (l.length < 10 && !l.some(c => hypot(c.x - x, c.z - z) < 560)) { const c = this.kerb('bus', x, z, 26); if (c) l.push(c); }
-    if (G.traffic.dyn.tuk) for (const [x, z] of at) if (l.length < 20 && !l.some(c => c.type === 'tuk' && hypot(c.x - x, c.z - z) < 480)) { const c = this.kerb('tuk', x, z, 60); if (c) l.push(c); }
+    if (G.traffic.tuks) for (const [x, z] of at) if (l.length < 20 && !l.some(c => c.type === 'tuk' && hypot(c.x - x, c.z - z) < 480)) { const c = this.kerb('tuk', x, z, 60); if (c) l.push(c); }
     return l;
   }
   // a free place at the kerb of the nearest street that is wide enough, with a car for it. It joins the traffic when somebody comes near
@@ -115,13 +115,29 @@ export class Rides {
     }
     return b && { type, ...b, y: .012, home: b, L, W, H: h, stand: 1, tint: T.tint(type, this.R), ext: 1, out: 1, v: 0, brake: 0, turn: null, nxt: null };
   }
+  // the same for the open country: a car at the edge of the nearest road there. With a run-up it stands that many metres before the place, and looks at it. Less than 0: on the other side of it
+  verge(x, z, run = 0, far = 2600) {
+    const { G } = this, R = G.here.ways, { l: L, w: W } = SPEC.sedan, q = {}; let b = null, bd = far;
+    for (const l of R?.list ?? []) if (l.kind === 'road') for (let s = 40; s < l.len - 40; s += 20) { R.pos(l, s, 0, q); const d = hypot(q.x - x, q.z - z); if (d < bd) { bd = d; b = [l, s]; } }
+    if (b) for (const dir of run < 0 ? [-1, 1] : [1, -1]) for (let k = 0; k < 9; k++) {
+      const [l] = b, s = b[1] - dir * (abs(run) + k * 12); if (s < 30 || s > l.len - 30) continue;
+      const { x: X, y, z: Z, yaw, pitch, over } = R.pose(l, s, 1.4, (l.h - W - .15) * dir, dir, {}); if (over === 2 || !this.room(X, Z, sin(yaw), cos(yaw), L, W, y + .2)) continue;
+      return this.parked(X, y, Z, yaw, pitch);
+    }
+    return null;
+  }
+  // and one that waits on open ground, looking that way
+  field(x, z, yaw) { const { col } = this.G, n = sin(yaw), c = cos(yaw), a = SPEC.sedan.l * .7, h = d => col.floor(x + n * d, z + c * d, col.base(x, z) + 3, this.o).y, f = h(a), b = h(-a); return this.parked(x, (f + b) / 2, z, yaw, -atan2(f - b, a * 2)); }
+  parked(x, y, z, yaw, pitch) { const { l: L, w: W, h: H } = SPEC.sedan, home = { x, y: y + .02, z, yaw, pitch }; return { type: 'sedan', ...home, home, L, W, H, stand: 1, tint: this.G.traffic.tint('sedan', this.R), ext: 1, out: 1, v: 0, brake: 0, turn: null, nxt: null }; }
+  // it is there from now on, until somebody drives off with it. The oldest one goes when there are too many
+  add(c) { this.extra.push(c); if (this.extra.length > 6) this.extra.shift().stand = 0; return this.of(c); }
   // nothing stands there yet: no other car, no pillar, no other bus
-  room(x, z, ux, uz, L, W) {
+  room(x, z, ux, uz, L, W, y = .1) {
     const { G } = this, l = G.solids.near(x, z, L + 1, []);
     for (let a = -L - .5; a <= L + .5; a += 1) {
       const X = x + ux * a, Z = z + uz * a;
       for (const s of l) { let d = -9; for (const e of s.e) d = max(d, e[0] * X + e[1] * Z - e[2]); if (d < W + (s.k === 'car' ? .25 : -.1)) return false; }
-      if (!G.col.clear(X, .1, Z, W)) return false;
+      if (!G.col.clear(X, y, Z, W)) return false;
     }
     return ![...this.stops ?? [], ...this.extra].some(c => hypot(c.x - x, c.z - z) < c.L + L + 2);
   }
@@ -160,7 +176,7 @@ export class Rides {
     const T = this.G.traffic, D = r => hypot(r.x - x, r.z - z) + (r.moves && !r.it.t ? 250 : 0), road = kind === 'bus' || kind === 'tuk' || kind === 'car';
     const l = this.list().filter(r => r.kind === kind); if (kind === 'car' || kind === 'tuk') for (const s of this.cars(x, z, 260, 5, kind === 'tuk')) l.push(this.of(s));
     l.sort((a, b) => D(a) - D(b)); if (road && (!l[0] || D(l[0]) > 260) && (kind !== 'tuk' || T.dyn.tuk)) {
-      const c = this.kerb(kind === 'car' ? 'sedan' : kind, x, z, 400); if (c) { this.extra.push(c); if (this.extra.length > 6) this.extra.shift().stand = 0; return this.of(c); }
+      const c = this.kerb(kind === 'car' ? 'sedan' : kind, x, z, 400) ?? (kind === 'car' ? this.verge(x, z) : null); if (c) return this.add(c);
     }
     for (const r of l.slice(0, 6)) if (road || r.it.t || r.it.ride === 'boat' || this.spot(r)) return r;
     return null;
@@ -272,7 +288,7 @@ export class Rides {
   // travel there. A story mission has to be finished or left first: then nothing happens, and whoever asked says so
   go(r) {
     const { G } = this, q = G.quests.cur; if (q && !q.def.free) { G.audio.play('back', { ui: 1 }); G.ui.toast('Finish or leave the job first'); return false; }
-    const safe = G.safe; G.ui.tab = 0; G.setMode('play');
+    const safe = G.safe; G.ui.tab = 0; G.setMode('play'); G.explore.on({ type: 'map' });
     const to = () => { const at = this.there(r); if (!at) G.ui.toast('No room beside it right now. Try the next one'); return at; };
     G.warp(to, () => { this.hold(r); if (r.moves && !r.it.t && !r.it.type) G.safe = safe; /* nobody is brought back onto a deck that has sailed on */ });
     return true;

@@ -30,6 +30,20 @@ Every hero can go to every city. A story plays at home: six missions each, and i
 
 Around each of the four newer cities lie 14 by 14 kilometres of open land with mountains, woods, fields, rivers, coast, roads and railways, shaped after measured ground. Everywhere there are people and traffic, sun, rain and fog, a full day and night, street crimes that come and go, races with medals, masts that clear the map, 40 things to find, and photo mode.
 
+## One world
+
+The five cities lie on one round map, 48 by 32 kilometres. Fly, sail, drive or walk past the edge of one and the next comes out of the haze: the same hero in the same vehicle, at the same speed and the same hour. A line on the screen says what lies ahead and how far it is, and the last stretch leads through a bank of cloud or sea fog while the next city is made ready, so nothing ever stops for a loading page. Whoever keeps going comes back to where they started.
+
+The map zooms out until all five cities are on it. Pick one to travel there, or any mast in it.
+
+## Explore
+
+There are two ways to play, side by side on the first page: the story, and **Explore**. In Explore nobody waits for you. No missions, no crimes, no races, no level to reach, nobody who hits you, and no hints on the screen about how anything works. Any hero, any city, all skills and suits from the start, and all the time in the world.
+
+- **What there is.** The Explore page of the menu lists everything a city and a hero have to offer, dozens of things each: every kind of vehicle, the famous places, what there is to do in them (slides, bells, telescopes, one letter cannon), a sunrise, the city above the fog, what this hero can do, and hidden places that go by nothing but a riddle. Whatever you have done is ticked off. *Take me there* sets you down right beside it, *Show me the way* puts a marker on it.
+- **A voice.** Now and then somebody from the city calls: have you seen this, shall I show you? Every card goes away by itself, or at once: X on the keyboard, down on the D-pad, a tap on its cross or a swipe on a phone. Put three calls away in a row and the calls stop. The settings bring them back, or make them come more often.
+- **Back and forth.** *Mode* in the settings changes from one to the other at any time, also in the middle of the street. The story goes on where it was left, and what you have discovered stays ticked off.
+
 ## Things to drive
 
 Walk up and press F: cars, taxis, vans, trucks and buses, the auto-rickshaws of Ravipura, metros and mountain trains, speedboats, ferries, tugs and sailing boats, helicopters, jets, an airliner. The cable car takes you along. Trains can be ridden or driven. Press F again to get out, also in the air.
@@ -40,7 +54,7 @@ The map shows where they are (Tab or M; on a phone, tap the small one). Pick a s
 
 - A computer with a keyboard and mouse or a gamepad, or a phone or tablet: there the touch controls come up by themselves.
 - A current Chrome, Edge, Firefox or Safari with hardware acceleration on (it is by default). While it loads, the game finds out how sharp a picture your device can draw at a steady 60 frames a second, and draws that one. Quality can also be set by hand in the menu.
-- About 47 MB of download for the first city on a computer, 19 MB on a phone. That happens once: the files stay on your device. The other cities and heroes together are 30 MB more on a computer, 17 MB on a phone.
+- The first visit downloads everything, all heroes and all cities: 115 MB on a computer, 53 MB on a phone. A page shows how far it is, and as soon as the city you chose is there, **Play now** begins while the rest follows. That happens once. The files stay on your device, and from then on the game starts from there. On a slow line, or one that is paid by the megabyte, it asks first and offers to fetch only the city you chose.
 
 Full screen is best: press Z, or the button with the four corners at the top right. On an iPhone, where a page may not do that by itself, the same button shows how: swipe the page up once, and the bars of the browser are gone. Hold a phone sideways. If holding Shift makes Windows ask about Sticky Keys, say no, or use the right mouse button instead.
 
@@ -48,7 +62,7 @@ Full screen is best: press Z, or the button with the four corners at the top rig
 
 Where the browser can do it, the title screen has an **Install** button. It puts the game on your home screen or desktop with an icon of its own and no browser around it. On an iPhone or iPad the button shows the way: Share, then Add to Home Screen. In Safari on a Mac it is File, then Add to Dock.
 
-- Installed or not, a city you have opened once also starts without a connection. The installed game fetches every city, every hero and the clips of the hints: 136 MB on a computer, 95 MB on a phone.
+- Installed or not, once everything has arrived the game also starts without a connection, in every city and with every hero. The clips of the hints come last; with them it is 174 MB on a computer and 112 MB on a phone. **Free the room** in the settings removes it all again, but never your progress.
 - Updates arrive by themselves, and only the files that changed are downloaded.
 - Progress is kept on your device and nowhere else, for each hero and each city. The app on an iPhone starts with a clean slate, because it does not share its storage with the browser. **Copy progress** in the settings gives you a code, and **Paste progress** in the app goes on from there. That also works from one device to another.
 
@@ -73,6 +87,7 @@ The same buttons for everybody; what they do depends on who you are. The Control
 | Scan the area | H | R3 | At the top right |
 | Map, photo mode, pause | Tab or M, P, Esc | View, L3, Menu | The small map, at the top right |
 | Hints, full screen | T, Z | D-pad right | The question mark, the four corners |
+| Explore: answer a card, put it away | 1, 2, X | D-pad left, right, down | Tap it, swipe it |
 
 | | Isobar | Curfew | Orrery | Noontide |
 |---|---|---|---|---|
@@ -117,10 +132,11 @@ Where things are:
 - `src/game/quests.js`, `src/game/jobs.js`, `src/game/tales/`: the stories, side jobs and trials
 - `src/game/foes.js`, `src/game/bosses.js`: the enemies; `src/game/drive.js`: everything with a steering wheel
 - `src/world/city.js`: how New Meridian is built; `src/world/lands/`: the other cities, their country, railways, trees and landmarks
+- `src/main.js`: what there is once, what belongs to the city that is open, and how the next one takes its place while the game runs; `src/world/swap.js` takes all that a city leaves behind out of the memory
 - `src/game/hints.js`, `src/game/cheats.js`: what to say to somebody who is stuck, and the codes
 - `src/game/assist.js`: the orange button; `src/ui/touch.js`: the touch controls; `src/ui/pick.js`: the choice of hero and city
 - `src/render/`: light, sky, water and picture; `src/render/squeeze.js` packs the textures on the graphics chip while the game loads
-- `src/core/util.js`: how files are fetched, checked and kept on the device; `sw.js` hands out the page without a connection, `src/ui/app.js` is the Install button and the progress code
+- `src/core/store.js`: how files are fetched, checked and kept on the device, and what takes long to work out as well; `src/ui/stock.js` is the page while everything arrives, `sw.js` hands out the page without a connection, `src/ui/app.js` is the part of the settings called This device, the Install button and the progress code
 - `src/core/exact.js`: why a city is the same in every browser
 - `tools/film/`: a pilot that plays the game and films the clips of the hints: `node tools/film/film.mjs` makes all of them again (needs [ffmpeg](https://ffmpeg.org))
 - `tools/build-*.mjs`: turn downloaded source material into `assets/`: people, heroes, trees, rooms, measured ground
@@ -131,10 +147,15 @@ Where things are:
 npm test                              the cities, everything that can be bumped into, saves, and a hint with a clip for every step
 bash test/check.sh                    every file parses and the game bundles
 node test/start.mjs                   starts it like a first visitor and times every step
-node test/app.mjs                     comes back, also without a connection, after an update and from the home screen of a phone
+node test/app.mjs [part ...]          comes back: everything arrives once and stays, over a line that breaks, on a full device, without a connection, after an update, from the home screen of a phone
+node test/onefile.mjs                 dist/halyard.html from the disk without any network, through all five cities
 node test/play.mjs [group ...]        plays the real game with keys, gamepad and thumbs
+node test/miles.mjs [city ...]        everything on the Explore page: it exists, one stands on firm ground there and sees it, and its words suit small children
+node test/monkey.mjs [city ...]       plays at random with every hero in every city and watches for errors, black pictures and places nobody gets out of
+node test/screens.mjs                 every page of the menu at a laptop's size and at five phone sizes
 node test/heroes.mjs [hero ...]       moves and fights with the four other heroes
 node test/lands.mjs [city ...]        towns, hills, water, people, traffic and maps of the four other cities
+node test/world.mjs [touch] [hero]    from city to city without a new page, 28 times, with every hero; the memory stays level
 node test/drive.mjs [city ...]        gets into everything that moves, drives it and gets out
 node test/foes.mjs, boss.mjs          every kind of enemy, and the four bosses
 node test/race.mjs                    every race, with a pilot who uses the real controls

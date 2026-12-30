@@ -1,9 +1,9 @@
 // Measured ground for the open country: elevation and an aerial photograph of the same place, both from the U.S. Geological Survey (public domain).
-//   node tools/fetch-land.mjs <id> <lat> <lon> <km across> [turn in degrees]   -> raw/land/<id>/{h.f32,c.png,look.jpg}
+//   node tools/fetch-land.mjs <id> <lat> <lon> <km across> [turn in degrees] [zoom of the heights, of the photograph] [points across: heights, photograph]   -> raw/land/<id>/{h.f32,c.png,look.jpg}
+// The country around the four lands, for tools/build-world.mjs, is the same with 32 km, 14 14 3072 4096 and _wide behind the name. RAW=<folder>: somewhere else than raw/
 // Elevation comes as Mapzen/Tilezen "terrarium" tiles from the AWS open data programme, photographs from The National Map.
 import fs from 'node:fs'; import sharp from 'sharp';
-export const N = 1536, NC = 2048; // samples across: height, colour
-const ZH = 14, ZC = 15, [id, lat, lon, km, turn = 0] = process.argv.slice(2).map((v, i) => i ? +v : v), dir = `raw/land/${id}`, cache = 'raw/land/tiles'; fs.mkdirSync(dir, { recursive: true }); fs.mkdirSync(cache, { recursive: true });
+const [id, lat, lon, km, turn = 0, ZH = 14, ZC = 15, N = 1536, NC = 2048] = process.argv.slice(2).map((v, i) => i ? +v : v), RAW = process.env.RAW ?? 'raw', dir = `${RAW}/land/${id}`, cache = `${RAW}/land/tiles`; fs.mkdirSync(dir, { recursive: true }); fs.mkdirSync(cache, { recursive: true });
 const src = { h: (z, x, y) => `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`, c: (z, x, y) => `https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/${z}/${y}/${x}` };
 async function tile(k, z, x, y) { const f = `${cache}/${k}_${z}_${x}_${y}`; if (!fs.existsSync(f)) { for (let i = 0; ; i++) { try { const r = await fetch(src[k](z, x, y)); if (!r.ok) throw new Error(r.status + ' ' + src[k](z, x, y)); fs.writeFileSync(f, Buffer.from(await r.arrayBuffer())); break; } catch (e) { if (i > 3) throw e; await new Promise(r => setTimeout(r, 400 << i)); } } } return sharp(f).removeAlpha().raw().toBuffer({ resolveWithObject: true }); }
 const merc = (la, lo, z) => { const s = 256 * 2 ** z, r = la * Math.PI / 180; return [(lo + 180) / 360 * s, (1 - Math.asinh(Math.tan(r)) / Math.PI) / 2 * s]; };

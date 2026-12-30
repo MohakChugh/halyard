@@ -1,0 +1,238 @@
+// The files of the game: embedded in the single-file build, plain downloads on the development server, and in the published game kept on this device for good.
+// The published game knows the fingerprint and size of each of its files (FILES, written by tools/build.mjs) and asks for them by that fingerprint, so an update never mixes old and new.
+// What has arrived stays in the browser's storage: a file crosses the network once, and again only when it has changed. What takes long to work out is kept there too (made).
+// A worker does the fetching (carrier), so nobody who plays meanwhile feels it. ui/stock.js is the page people see while everything arrives, sw.js starts the game without a connection.
+const LIST = typeof FILES === 'undefined' ? null : FILES, SITE = 'https://mohakchugh.github.io/halyard/', ME = globalThis.document?.currentScript?.src;
+const CODE = LIST ? new URL(ME).searchParams.get('v') : '', inside = n => document.getElementById('asset:' + n);
+if (LIST) LIST['game.js'] = [CODE, 0];
+// the single file has everything inside except the walkthrough clips, which are too large to embed. It asks the published copy for them
+export const web = !!LIST, solo = () => !!inside('hero.bin');
+const at = new Map(), full = n => { let u = at.get(n); if (!u) at.set(n, u = new URL(n + (LIST?.[n] ? '?v=' + LIST[n][0] : ''), solo() ? SITE : document.baseURI).href); return u; };
+const size = n => LIST?.[n]?.[1] ?? 0;
+export const weigh = l => l.reduce((s, n) => s + size(n), 0);
+// a slow line, or one that is paid by the megabyte
+export const thin = () => { const n = globalThis.navigator?.connection; return !!n && (n.saveData || /[23]g/.test(n.effectiveType)); };
+
+// ---- the shelf: what the browser keeps for us. S stays null in a browser without storage, or one that will not give any to a private window
+let S = null;
+const open = async () => { const c = await caches.open('halyard'); S = { c, has: new Set((await c.keys()).map(q => q.url)) }; };
+const shelf = LIST && globalThis.caches ? open().catch(() => { }) : Promise.resolve();
+export const kept = async n => { await shelf; return !!S?.has.has(full(n)); };
+// Good once the first file has arrived: is there a shelf at all, and what of these is not on it yet
+export const shelved = () => !!S, missing = l => S ? l.filter(n => !S.has.has(full(n))) : l;
+// an older version has been here, and this one has not started from here yet
+export const older = () => !!S?.has.has(full('./')) && !S.has.has(full('game.js'));
+// null as well when the browser has thrown it away in the meantime
+const take = async u => {
+  if (!S?.has.has(u)) return null;
+  try { const r = await S.c.match(u); if (r) return await r.arrayBuffer(); } catch { /* as good as gone */ }
+  S.has.delete(u); return null;
+};
+const lay = async (u, body, type) => { await S.c.put(u, new Response(body, { headers: { 'content-type': type } })); S.has.add(u); };
+
+// ---- the carrier: fetches files, checks that each is what the list means, and puts it on the shelf. It is sent into a worker as text, so it may use nothing from around it.
+// It is told { add: [name, address, fingerprint, bytes], now: somebody waits for it, so it goes first, next: it comes right after those, again: it was here once and is gone }, { lanes: how many at a time },
+// { stop: 1 } for all nobody waits for. It says { at: [[name, bytes so far]...] }, { name, data } if somebody waits, then { name, ok: it is on the shelf, bad: why it did not come, said: by the server }
+// (somebody who waits is told after three tries, the others wait for the line), { lost: the line is gone, or back } and { full: there is no more room }, and to that it wants an answer: { room: has something been cleared away? }
+function carrier(tell) {
+  const nap = ms => new Promise(r => setTimeout(r, ms)), list = [], busy = new Set(), done = new Set();
+  let shelf = null, lanes = 6, full = false, lost = false, told = 0, room = null, freed = null;
+  const count = () => { const t = performance.now(); if (t - told > 150) { told = t; tell({ at: [...busy].map(f => [f.name, f.k]) }); } };
+  const hash = async d => [...new Uint8Array(await crypto.subtle.digest('SHA-256', d), 0, 5)].map(x => x.toString(16).padStart(2, '0')).join('');
+  // one file, whole and right, or an error. A line on which nothing comes for 20 seconds counts as broken. What our own shelf holds need not lie in the browser's cache as well
+  const load = async (f, again) => {
+    const stop = f.stop = new AbortController(), parts = []; let dog; f.k = 0;
+    const bark = () => { clearTimeout(dog); dog = setTimeout(() => stop.abort(), 20000); };
+    try {
+      const cache = again ? 'reload' : full || !f.size ? 'default' : 'no-store';
+      bark(); const r = await fetch(f.url, { signal: stop.signal, cache, priority: f.now ? 'auto' : 'low' });
+      if (!r.ok) throw new Error(r.status);
+      for (let q, rd = r.body.getReader(); !(q = await rd.read()).done;) { bark(); parts.push(q.value); f.k += q.value.length; count(); }
+      const d = new Uint8Array(f.k); let i = 0; for (const c of parts) { d.set(c, i); i += c.length; }
+      if (await hash(d) !== f.hash) throw new Error('old'); // the network can still be handing out the copy from before an update
+      return [d, r.headers.get('content-type') || 'application/octet-stream'];
+    } finally { clearTimeout(dog); }
+  };
+  const put = async (f, d, type) => {
+    while (!full) {
+      try { shelf ??= await caches.open('halyard'); await shelf.put(f.url, new Response(d, { headers: { 'content-type': type } })); done.add(f.name); return true; }
+      catch (e) { await (room ??= new Promise(r => { freed = r; tell({ full: e.name || 'Error' }); })); }
+    }
+    return false;
+  };
+  const line = gone => { if (lost !== gone) tell({ lost: lost = gone }); };
+  const bring = async f => {
+    const { name } = f;
+    for (let n = 0; ; n++) {
+      try {
+        const [d, type] = await load(f, n); line(false);
+        if (!f.now) return tell({ name, ok: await put(f, d, type) });
+        const p = put(f, d.slice(), type); tell({ name, data: d.buffer }, [d.buffer]); return tell({ name, ok: await p });
+      } catch (e) {
+        const said = /^\d+$|^old$/.test(e.message); f.k = 0; // the server has answered, only not with this file; or nobody has
+        if (!f.off) line(!said);
+        if (!f.off && n > 1 && (said || f.now)) return tell({ name, ok: false, bad: e.message || 'Error', said });
+        if (!f.off) await Promise.race([nap(said ? 900 : Math.min(8000, 700 * 2 ** n)), new Promise(r => addEventListener('online', r, { once: true }))]);
+        if (f.off) return tell({ name, ok: false });
+      }
+    }
+  };
+  // what somebody waits for need not wait for a free lane, and nothing else starts beside it: the line is all theirs
+  const next = () => {
+    while (list.length && (list[0].now ? busy.size < lanes + 4 : busy.size < lanes && ![...busy].some(f => f.now))) {
+      const f = list.shift(); if (full && !f.now) { tell({ name: f.name, ok: false }); continue; }
+      busy.add(f); bring(f).finally(() => { busy.delete(f); next(); });
+    }
+  };
+  return m => {
+    if (m.lanes) lanes = m.lanes;
+    if ('room' in m) { full = !m.room; freed?.(); room = freed = null; }
+    if (m.stop) {
+      for (const f of busy) if (!f.now) { f.off = true; f.stop?.abort(); }
+      for (const f of list.splice(0)) if (f.now) list.push(f); else tell({ name: f.name, ok: false });
+    }
+    if (m.add) {
+      const [name, url, h, z] = m.add; if (done.has(name) && !m.again) return tell({ name, ok: true }); // it came while the page was busy and had not heard yet
+      const f = [...busy, ...list].find(f => f.name === name && !f.off) ?? { name, url, hash: h, size: z, k: 0 };
+      if (!busy.has(f) && !list.includes(f)) list.push(f);
+      if (m.now) f.now = true; if (m.next) f.next = true;
+      if (m.now || m.next) { const turn = f => f.now ? 0 : f.next ? 1 : 2; list.sort((a, b) => turn(a) - turn(b)); }
+    }
+    next();
+  };
+}
+
+// ---- the other end of it. jobs: what is on its way. z: its size, k: how much of it is here, home: becomes true once it is on the shelf, false if it never will be, data: its contents, for whoever waits
+const jobs = new Map(), was = new Set(), late = n => new Error(`${n.split('/').pop()} did not arrive. Check the connection and reload.`);
+let post = null, wide = 6;
+// how it is going, for whoever shows it. lost: no line. full: no room. left: files still to come. part: bytes that are here of files that are not complete yet
+export const haul = { lost: false, full: '', get left() { return jobs.size; }, get part() { let n = 0; for (const j of jobs.values()) n += Math.min(j.k, j.z); return n; } };
+const order = (n, j) => ({ add: [n, full(n), LIST[n][0], j.z], now: !!j.data, next: !!j.next, again: was.has(n) });
+// no worker, or one that finds no storage: the same on this page
+const alone = () => { post = carrier(heard); post({ lanes: wide }); for (const [n, j] of jobs) post(order(n, j)); };
+const tell = m => {
+  if (!post) try {
+    const text = `const on=globalThis.caches&&crypto.subtle?(${carrier})((m,l)=>postMessage(m,l??[])):null;if(!on)postMessage({no:1});onmessage=e=>on?.(e.data)`;
+    const w = new Worker(URL.createObjectURL(new Blob([text], { type: 'text/javascript' }))); post = m => w.postMessage(m); post({ lanes: wide });
+    w.onmessage = e => e.data.no ? alone() : heard(e.data); w.onerror = e => { e.preventDefault(); w.terminate(); alone(); };
+  } catch { return alone(); }
+  post(m);
+};
+function heard(m) {
+  if (m.at) for (const [n, k] of m.at) { const j = jobs.get(n); if (j) { j.k = k; j.tick?.(k); } }
+  if ('lost' in m) haul.lost = m.lost;
+  if (m.full) shed().then(n => { if (!n) haul.full = m.full; post({ room: n }); }); // what an older version left goes first
+  const j = jobs.get(m.name); if (!j) return;
+  if (m.data) { j.k = j.z; j.tick?.(j.z); j.given = true; return j.give(m.data); }
+  if (m.bad && !m.said && j.data && !j.given && j.calm?.()) { j.k = 0; return post(order(m.name, j)); }
+  jobs.delete(m.name); if (m.ok) { S.has.add(full(m.name)); was.add(m.name); } j.end(m.ok);
+  if (j.data && !j.given) m.bad ? j.fail(late(m.name)) : get(m.name, j).then(j.give, j.fail); // it was here before anybody waited, or could not be kept
+}
+// one file from the network. how, if somebody waits for it: { calm: asked when the line is gone, do they know and go on waiting?; tick: told how many bytes are here }
+const ask = (n, how, next) => {
+  let j = jobs.get(n); const is = !!j, up = next && !j?.next;
+  if (!j) { j = { z: size(n), k: 0 }; j.home = new Promise(r => { j.end = r; }); jobs.set(n, j); }
+  if (how) { j.calm = how.calm; j.tick ??= how.tick; j.data ??= new Promise((give, fail) => { j.give = give; j.fail = fail; }); }
+  if (up) j.next = true;
+  if (!is || up || how && !j.given) tell(order(n, j));
+  return j;
+};
+// Fetches whatever of these is not here yet, to keep it. True once all of it is. next: before everything else that nobody waits for, because somebody may want it soon
+export const bring = async (l, next) => { await shelf; return !!S && !(await Promise.all(missing([...new Set(l)].filter(n => LIST[n])).map(n => ask(n, null, next).home))).includes(false); };
+export const lanes = n => { wide = n; post?.({ lanes: n }); };
+// somebody asks for it although there was no room before
+export const again = () => { haul.full = ''; post?.({ room: 1 }); };
+
+// without a shelf: straight from the network, and once more if that fails
+const fetched = async (n, tick, left = 3) => {
+  try {
+    const r = await fetch(full(n)), l = []; if (!r.ok) throw new Error(r.status); let k = 0;
+    for (let q, rd = r.body.getReader(); !(q = await rd.read()).done;) { l.push(q.value); tick?.(k += q.value.length, +r.headers.get('content-length')); }
+    return await new Blob(l).arrayBuffer();
+  } catch { if (!--left) throw late(n); await new Promise(r => setTimeout(r, 900)); return fetched(n, tick, left); }
+};
+const used = new Set();
+async function get(n, how = {}) { await shelf; used.add(n); return S && LIST[n] ? await take(full(n)) ?? ask(n, how).data : fetched(n, how.tick); }
+
+// ---- for the rest of the game
+const soon = new Map();
+// Asks for every file at once and counts the bytes in, so a slow line shows one honest wait instead of a stop at every step. asset() finds them afterwards.
+// tick: how far, and if anything has to come over the network, how much of it is here and how much it is. calm: see ask()
+export async function fetchAll(names, tick, calm) {
+  if (solo()) return; const got = {}; let k = 0, all = 0; names = names.map(n => 'assets/' + n);
+  const say = () => { const b = Object.values(got).reduce((s, v) => s + v, 0); tick(all ? Math.min(1, b / all) : k / names.length, b, all); };
+  const l = names.map(n => { const p = get(n, { calm, tick: b => { got[n] = b; say(); } }); soon.set(n, p); return p.then(() => { k++; say(); }); });
+  await shelf; all = weigh(missing(names)); await Promise.all(l);
+}
+const b64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };
+export async function asset(name) {
+  const el = inside(name); if (el) return b64(el.textContent.trim());
+  const n = 'assets/' + name, p = soon.get(n) ?? get(n); soon.delete(n); return p;
+}
+export async function assetImage(name, flip, size) {
+  const how = { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: flip ? 'flipY' : 'from-image' };
+  return createImageBitmap(new Blob([await asset(name)]), { ...how, ...(size && { resizeWidth: size[0], resizeHeight: size[1], resizeQuality: 'high' }) });
+}
+// a box of arrays: [length of the note][the note: what is where, and meta][the arrays], as tools/pack.mjs writes it
+const TA = { Float32Array, Int8Array, Uint8Array, Int16Array, Uint16Array, Uint32Array };
+export const inflate = buf => new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
+const unpack = buf => {
+  const n = new DataView(buf).getUint32(0, true), meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), out = { meta };
+  for (const [k, d] of Object.entries(meta.arrays)) out[k] = new TA[d.t](buf.slice(4 + n + d.o, 4 + n + d.o + d.n * TA[d.t].BYTES_PER_ELEMENT));
+  return out;
+};
+const packed = ({ meta, ...l }) => {
+  const arrays = {}; let o = 0; for (const k in l) { arrays[k] = { t: l[k].constructor.name, o, n: l[k].length }; o += l[k].byteLength + 3 & ~3; }
+  const t = new TextEncoder().encode(JSON.stringify({ ...meta, arrays })), n = t.length + 3 & ~3, b = new Uint8Array(4 + n + o).fill(32, 4, 4 + n);
+  new DataView(b.buffer).setUint32(0, n, true); b.set(t, 4); for (const k in l) b.set(new Uint8Array(l[k].buffer, l[k].byteOffset, l[k].byteLength), 4 + n + arrays[k].o);
+  return b;
+};
+export async function assetPack(name) { return unpack(await inflate(await asset(name))); }
+// What takes long to work out and comes out the same every time: worked out once by this version of the game, then read. make gives { meta: numbers and words, and any arrays with numbers }
+export async function made(key, make) {
+  await shelf; const u = S && full('made/' + key) + '?v=' + CODE, b = u && await take(u); if (b) return unpack(b);
+  const o = await make(); if (u) lay(u, packed(o), 'application/octet-stream').catch(() => { }); return o;
+}
+// Small things this version of the game has found out about this device: read with one argument (null if there is nothing yet), noted with two
+export const learnt = (key, v) => {
+  let all = null; if (LIST) try { all = JSON.parse(localStorage.getItem('halyard.device')); } catch { /* found out anew every time */ }
+  if (all?.code !== CODE) all = { code: CODE };
+  if (v === undefined) return all[key] ?? null;
+  all[key] = v; if (LIST) try { localStorage.setItem('halyard.device', JSON.stringify(all)); } catch { /* the same */ }
+  return v;
+};
+// a walkthrough clip as something a <video> can play
+export async function clip(name, tick) {
+  const n = `clips/${name}.mp4`; return URL.createObjectURL(new Blob([await get(n, { tick: (k, all = size(n)) => all && tick(Math.min(1, k / all)) })], { type: 'video/mp4' }));
+}
+
+// ---- all of it
+export const clips = () => Object.keys(LIST ?? {}).filter(n => n.startsWith('clips/'));
+// Every file this device can ever need, the clips aside. small: the smaller of the two sizes most pictures come in (materials() in world/textures.js), lean: a phone or tablet.
+// First the pictures to choose by, then what all cities share, last what belongs to one of them or to a hero. Grass and bark are needed in both sizes (Land.ground)
+export const everything = (small, lean) => {
+  const rank = n => /\/(pick|map)_/.test(n) ? 0 : /\/(land|h)_/.test(n) ? 2 : 1, two = n => LIST[n.replace(/\.webp$/, '2.webp')] && n.endsWith('.webp');
+  return Object.keys(LIST ?? {}).filter(n => n.startsWith('assets/') && !(lean ? /land_\w+_c\.webp/ : /land_\w+_cs\.webp/).test(n) && (small ? !n.endsWith('2.webp') : !two(n) || /\/(grass|bark)_/.test(n)))
+    .sort((a, b) => rank(a) - rank(b));
+};
+// takes away what this version has no use for, and says how much that was. page: its page is on the shelf as well. The page of an older version would not start without its files
+const shed = async page => {
+  const good = new Set([...Object.keys(LIST), ...page ? ['./'] : []].map(full)), old = [...S.has].filter(u => !good.has(u) && !(u.includes('/made/') && u.endsWith('?v=' + CODE)));
+  for (const u of old) { S.has.delete(u); await S.c.delete(u).catch(() => { }); } return old.length;
+};
+// Once the title is up, and again when everything has arrived (all): puts the code and, last of all, the page itself next to the files, and from then on the game starts without a connection (sw.js hands them out).
+// An older version that is still here stays the one that starts like that until the new one is complete. Only then does what it left behind go. Gives how many bytes are kept here, 0 if it cannot start from them
+export async function settle(all) {
+  await shelf; if (!S) return 0; const here = full('./'), code = full('game.js');
+  try {
+    if (await bring(['game.js', 'licenses.txt', ...used]) && (all || !S.has.has(here))) {
+      const r = await fetch(here, { cache: 'no-cache' }), t = await r.text();
+      if (r.ok && t.includes(code.split('/').pop())) {
+        await lay(here, t, 'text/html; charset=utf-8'); if (all) await shed(true);
+      }
+    }
+  } catch { /* no connection: what is here stays as it is */ }
+  return S.has.has(here) && S.has.has(code) ? weigh(Object.keys(LIST)) - weigh(missing(Object.keys(LIST))) : 0;
+}
+// gives all the room back. What is in use now stays in memory
+export async function clear() { await shelf; if (!S) return; post?.({ stop: 1, room: 1 }); haul.full = ''; for (const u of [...S.has]) { S.has.delete(u); await S.c.delete(u); } }

@@ -1,2 +1,22 @@
-// More to see in this city: what is built, what stands in the streets and what moves. See more/index.js for the four moments a city is asked.
-export default {};
+// More of Hanlu Bay: what was added to the city, its harbour and its country. This file only puts it together; hanlu_kit.js has the tools, every part of the map its own file.
+import { Kit } from './hanlu_kit.js';
+import { dragon } from './hanlu_dragon.js';
+import { market, bank, kiteHill, MARKET, BARGE, quay } from './hanlu_harbour.js';
+import { oldNod } from './hanlu_sea.js';
+import { moonGate, cloudleaf } from './hanlu_hills.js';
+import { rope } from './hanlu_moon.js';
+import { lake } from './hanlu_lake.js';
+import { springs } from './hanlu_springs.js';
+import { readWalls } from './carillon_town.js';
+import { survey, town } from './hanlu_town.js';
+import { villages } from './hanlu_village.js';
+import { Alive } from './hanlu_live.js';
+export default {
+  build(c) { c.walls = readWalls(c.C); const k = c.more = new Kit(c); k.own(() => { dragon(k); market(k); bank(k); kiteHill(k); oldNod(k); moonGate(k); cloudleaf(k); rope(k); lake(k); springs(k); }); },
+  street(st, c) {
+    const k = c.more; for (let x = -540; x < -292; x += 9) k.sweep(st, x, quay(x) + 3, 7, /^(rail|bench|pit)$/);
+    k.sweep(st, MARKET[0], quay(MARKET[0]) - 2, 7); k.sweep(st, BARGE[0], BARGE[1], 40); const seen = survey(st, c); town(k, st, c, seen); villages(k, st, c, seen); k.street(st);
+  },
+  dress(props, c) { c.more.dress(props); },
+  live(G) { return new Alive(G); }
+};
