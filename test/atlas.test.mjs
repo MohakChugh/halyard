@@ -51,6 +51,12 @@ test('The Tube of New Meridian: all of it can be drawn and is solid, and its roa
 test('on foot at the wall of a tunnel one is held, and does not slide down the slope of the mountain above', async () => {
   const { LandCollider } = await import('../src/world/lands/landcollide.js'), S = { p: { x: 4, y: .9, z: 0 }, v: { x: 5, y: 0, z: 0 }, feet: 0, groundP: -1 };
   const c = Object.assign(Object.create(LandCollider.prototype), { town: () => false, land: { gx: 0, gz: 3, h: () => 40 }, ways: { at: () => null, bore: () => ({ l: { h: 2.6 }, side: 4, nx: 1, nz: 0, y: 0 }) } });
-  c.meet(S, true); assert.equal(S.p.x.toFixed(2), '2.80'); c.grip(S, .1); assert.deepEqual(S.v, { x: 5, y: 0, z: 0 });
+  c.meet(S, true); assert.equal(S.p.x.toFixed(2), '2.80'); assert.equal(S.v.x, 0, 'nor does the speed go on into the rock: the camera looks ahead by it'); S.v.z = 3; c.grip(S, .1); assert.deepEqual(S.v, { x: 0, y: 0, z: 3 });
   c.ways.bore = () => null; c.grip(S, .1); assert.ok(S.v.z < 0, 'out in the open it does slide');
+});
+test('whoever flies in a tunnel stays under its arch, and a ray ends at its wall', async () => {
+  const { LandCollider } = await import('../src/world/lands/landcollide.js'), { room } = await import('../src/world/tunnel.js'), h = 2.6, way = x => Math.abs(x) < h + 1.2 ? { l: { h }, k: 2, side: x, nx: 1, nz: 0, y: 0 } : null;
+  const c = Object.assign(Object.create(LandCollider.prototype), { town: () => false, land: { gx: 0, gz: 0, h: () => 40 }, ways: { at: way, bore: way } });
+  for (const [x, y] of [[9, 2], [9, 5], [-7, 9], [2, 12], [-12, 0]]) { const S = { p: { x: 0, y: 2, z: 0 }, v: { x, y, z: 4 }, feet: 1.1 }; for (let i = 0; i < 120; i++) { for (const k of ['x', 'y', 'z']) S.p[k] += S.v[k] / 120; S.feet = S.p.y - .9; c.meet(S); assert.ok(Math.abs(S.p.x) <= room(h, S.p.y + .9), `${x}, ${y}: ${S.p.x.toFixed(2)} from the middle, ${S.p.y.toFixed(2)} up`); } assert.ok(S.p.z > 3.9, 'and flies on'); }
+  for (const [dx, dy, t] of [[1, 0, 3.3], [-1, 0, 3.3], [0, 1, 4.5], [0, -1, 2]]) assert.ok(Math.abs(c.vault(0, 2, 0, dx, dy, 0, 20, {}).t - t) < .03, `${dx}, ${dy}`);
 });
