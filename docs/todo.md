@@ -51,8 +51,8 @@ Worked through from top to bottom; each part is a branch and a pull request of i
 
 ## E Bugs and polish
 - [x] A test that plays at random with every hero in every city and watches for errors, falls through the ground and dead ends
-- [~] Driving with gamepad and thumbs in every city, all browsers
-- [ ] Known blemishes: rings through the hood of the rickshaw, a driver in empty cars, squares too dark at night, slate roofs coarse from close up, tunnel mouths, trees that smear in front of the camera, blocky shore on the map when zoomed in
+- [x] Driving with gamepad and thumbs in every city, all browsers
+- [x] Known blemishes: rings through the hood of the rickshaw, a driver in empty cars, squares too dark at night, slate roofs coarse from close up, tunnel mouths, trees that smear in front of the camera, blocky shore on the map when zoomed in
 - [x] Every screen at laptop size and at five phone sizes
 - [~] README, licences, pictures
 
