@@ -3,6 +3,7 @@ import * as THREE from 'three';
 // Apple's chips run short loops slower than the same lines written out one after the other, so those of a fixed length are written out here, as long as nothing leaves them early.
 export function unroll(s) { const re = /for\s*\(\s*int (\w+)\s*=\s*(-?\d+)\s*;\s*\1\s*(<=?)\s*(\d+)\s*;\s*\1\+\+\s*\)\s*\{/g; let m, o = '', at = 0; while ((m = re.exec(s))) { let i = re.lastIndex, d = 1; while (d) { const c = s[i++]; d += c === '{' ? 1 : c === '}' ? -1 : 0; } const b = unroll(s.slice(re.lastIndex, i - 1)), n = +m[4] + (m[3] === '<' ? 0 : 1); o += s.slice(at, m.index); if (/#|\b(break|continue)\b/.test(b) || (n - m[2]) * b.length > 12000) o += m[0] + b + '}'; else { o += '{'; for (let k = +m[2]; k < n; k++) o += `{ const int ${m[1]}=${k}; ${b}}\n`; o += '}'; } at = re.lastIndex = i; } return o + s.slice(at); }
 export const DEF = { LAND: false }; // switches set before the first shader is written, always in this order: three.js knows a compiled shader by them. LAND: the city lies in measured country, fourteen kilometres across
+export const LSM = 112 / 1024; // how far the picture of the country's own shadow (tLS) reaches past its square, in squares: 1.5 km, as far as trees are drawn one by one
 export const U = {}; // every material references these same uniform objects, so one write updates all shaders
 export const u = (n, v) => (U[n] = { value: v });
 u('uTime', 0); u('uFrame', 0); u('uCam', new THREE.Vector3()); u('uVP', new THREE.Matrix4()); u('uPrevVP', new THREE.Matrix4()); u('uInvVP', new THREE.Matrix4()); u('uRep', new THREE.Matrix4()); /* this frame's clip space to last frame's */ u('uView', new THREE.Matrix4()); u('uProj', new THREE.Matrix4());
@@ -28,9 +29,11 @@ precision highp float; precision highp int; precision highp sampler2D; precision
 #define sat(x) clamp(x,0.0,1.0)
 uniform float uTime,uHour,uFrame,uStill,uNight,uEcl,uLit,uPow,uWet,uRain,uHaze,uGIH,uDt,uExposure,uCloudMix,uLawn,uMini,uGain; uniform vec3 uCam,uSun,uSunCol,uFog,uHero,uNite; uniform vec4 uBeam; uniform mat4 uVP,uPrevVP,uInvVP,uRep,uView,uProj; uniform vec4 uJit,uRes,uWorld; uniform vec2 uMip,uWind; uniform vec4 uCov,uSand; uniform vec3 uClA,uClB,uSunHi; uniform float uShade; uniform vec4 uBore,uBoreB; uniform vec3 uBoreC; uniform int uLampN; uniform vec4 uLampP[8]; uniform vec3 uLampC[8];
 #ifdef LAND
+#define LSM ${LSM}
 uniform sampler2D tLS; uniform vec4 uLd,uCty,uPool,uPoolC,uHush; uniform vec3 uLA;
 vec2 ldM(vec2 p){ return 1.0-abs(mod((p-uLd.xy)/uLd.z,2.0)-1.0); } // past its edge the country goes on as in a mirror
-float gnd(vec2 p){ return textureLod(tLS,ldM(p),0.0).b; }
+vec2 lsM(vec2 p){ vec2 q=(p-uLd.xy)/uLd.z,e=abs(q-.5); return ((max(e.x,e.y)<.5+LSM?q:ldM(p))+LSM)/(1.0+2.0*LSM); } // tLS reaches further: it knows what lies next to the land, too
+float gnd(vec2 p){ return textureLod(tLS,lsM(p),0.0).b; }
 #endif
 float hash11(float p){ p=fract(p*.1031); p*=p+33.33; p*=p+p; return fract(p); }
 float hash12(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
@@ -86,7 +89,7 @@ uniform sampler2D tShadow,tHeight,tShH,tIrr,tNightL; uniform sampler3D tGI,tGIb;
 vec2 worldUV(vec2 p){ return (p-uWorld.xy)/uWorld.zw; } vec2 nightUV(vec2 p){ vec2 u=worldUV(p); return vec2(u.x,min(u.y,.999)*uNite.x); }
 // ---- sun visibility: three contact-hardening cascades, then a height-field shadow for the whole skyline
 #ifdef LAND
-float ridge(vec3 P){ vec2 s=textureLod(tLS,ldM(P.xz),0.0).rg; float w=5.0+s.g*.012; return smoothstep(s.r-w,s.r+w,P.y+7.0); }
+float ridge(vec3 P){ vec2 s=textureLod(tLS,lsM(P.xz),0.0).rg; float w=5.0+s.g*.012; return smoothstep(s.r-w,s.r+w,P.y+7.0); }
 float inWorld(vec2 u,float w){ vec2 e=min(u,1.0-u); return smoothstep(0.0,w,min(e.x,e.y)); }
 float skyline(vec3 P){ vec2 u=worldUV(P.xz),s=textureLod(tShH,u,0.0).rg; float w=1.3+s.g*.012; return mix(1.0,smoothstep(s.r-w,s.r+w,P.y+.9),inWorld(u,.02))*ridge(P); }
 #else
@@ -114,7 +117,7 @@ void giAt(vec3 P,vec3 N,out float vis,out vec3 bounce){ vec3 q=P+N*5.0;
 #endif
  vec3 c=vec3(worldUV(q.xz),pow(sat(max(q.y,.5)/uGIH),1.0/1.7)); c.z=c.z*(31.0/32.0)+.5/32.0; vec4 g=textureLod(tGI,c,0.0); vec3 b=g.gba*2.0-1.0; vis=sat(g.r+dot(b,N)*.75*g.r*2.0*(1.0-g.r)); bounce=textureLod(tGIb,c,0.0).rgb; bounce*=bounce*4.0;
 #ifdef LAND
- float k=inWorld(c.xy,.03); if(k<1.0){ vec4 l=textureLod(tLS,ldM(P.xz),0.0); float o=mix(l.a,1.0,smoothstep(0.0,80.0,q.y)); vis=mix(o,vis,k); bounce=mix(uLA*(uSunCol*max(uSun.y,0.0)*smoothstep(l.r-9.0,l.r+9.0,l.b+7.0)*.34+uNight*.01),bounce,k); }
+ float k=inWorld(c.xy,.03); if(k<1.0){ vec4 l=textureLod(tLS,lsM(P.xz),0.0); float o=mix(l.a,1.0,smoothstep(0.0,80.0,q.y)); vis=mix(o,vis,k); bounce=mix(uLA*(uSunCol*max(uSun.y,0.0)*smoothstep(l.r-9.0,l.r+9.0,l.b+7.0)*.34+uNight*.01),bounce,k); }
 #endif
  }
 // cameras white-balance towards shade: pull skylight part-way to neutral
