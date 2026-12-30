@@ -353,9 +353,9 @@ const play = async ({ by, seed, from, to, kinds, foes, home, trace, watchful, sh
       // out of a vehicle anybody gets, at any time, and away from every thing to do
       if (leave) {
         const on = wheel.on ? 'the ' + wheel.kind : G.doings?.on && G.doings.cur.o.id; let_();
-        if (!on || --leave === 0) { if (on) fail('no way out of ' + on); leave = 0; end(); } else if (leave % 12 === 6) press(leave % 24 > 12 || wheel.on ? 'use' : 'zip', 2);
+        if (!on || --leave === 0) { if (on) fail('no way out of ' + on, glassy ? `fingers on ${[...G.touch.f.values()].map(o => o.a ?? (o.stick ? 'the stick' : 'the picture'))}` : ''); leave = 0; end(); } else if (leave % 12 === 6) press(leave % 24 > 12 || wheel.on ? 'use' : 'zip', 2);
         return; }
-      if (over || f * C.ms / 1000 > long && !free) { if (over || !wheel.on && !G.doings?.on || G.mode !== 'play') return end(); rest(); leave = 200; return; }
+      if (over || f * C.ms / 1000 > long && !free) { if (over || !wheel.on && !G.doings?.on || G.mode !== 'play') return end(); rest(); if (child) lift_(true); /* a palm left on the button would hold it down */ leave = 200; return; }
       if (child && kid()) return; if (m === 'busy' || trip && G.mode === 'play' && travel()) return;
       if (!['play', 'pause', 'photo'].includes(G.mode)) { fail('left the game', G.mode); G.setMode('play'); }
       if (G.mode !== 'play') return menu();
