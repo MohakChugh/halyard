@@ -312,12 +312,14 @@ export class Doings {
     for (let n = l.length - 1; n >= 0; n--) { const i = l[n]; i.t += dt; if (i.t > i.T) l.splice(n, 1); else if (i.t > 0) this.air.put(i.k, i, i.s, i.t / i.T, i.t / i.T); }
     for (let n = e.length - 1; n >= 0; n--) if ((e[n][0] -= dt) < 0) e.splice(n, 1)[0][1]();
   }
-  // the moment of landing in it: water, or hay that flies about
+  // the moment of landing in it: water, or what flies about: hay, or whatever else it says there
   soaked(o, p, n) {
     const { G } = this, R = G.R, at = { x: p.x, y: o.pool[1] + .1, z: p.z }; G.cam.shake(.3); G.input.rumble(.6, .4, 220);
     if (!o.hay) { this.dries = WET; if (p.wet) return; G.audio.play('splash'); return this.plunge(at, n); } // whoever fell into it by themselves has made their splash already
-    G.audio.play('whump'); G.fx.puff(at, 16, 2.2, .5, CHAFF, .20, 1.3, 1.4); for (let i = 0, m = G.P.lean ? 40 : 100; i < m; i++) {
-      const a = R() * TAU, v = .5 + R() * 3.6, r = R() * .8; scatter(this, i % 5 < 2 ? 'tuft' : 'straw', at.x + cos(a) * r, at.y + .2, at.z + sin(a) * r, cos(a) * v, 1.5 + R() * 5.5, sin(a) * v, 12);
+    const fruit = o.hay !== true; G.audio.play('whump'); if (!fruit) G.fx.puff(at, 16, 2.2, .5, CHAFF, .20, 1.3, 1.4);
+    for (let i = 0, m = (fruit ? 50 : 100) * (G.P.lean ? .4 : 1); i < m; i++) {
+      const a = R() * TAU, v = .5 + R() * 3.6, r = R() * .8, k = fruit ? o.hay : i % 5 < 2 ? 'tuft' : 'straw';
+      scatter(this, k, at.x + cos(a) * r, at.y + .2, at.z + sin(a) * r, cos(a) * v, 1.5 + R() * 5.5, sin(a) * v, 12);
     }
   }
   // under it for a moment, and with a roll onto the edge

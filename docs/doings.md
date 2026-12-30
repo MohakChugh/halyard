@@ -14,7 +14,7 @@ export const DOINGS = [
   // down a line of points at v m/s, faster when leaning forward. pose: sit (as it is), stand, or hang (the line is where the feet are; you draw the rope 2.1 m above it, the wheels and the bar come by themselves). wet: true where water runs down with them: it sprays, and they stay wet for a while.
   // The line is where they sit, so it runs on the surface, not in it. The camera comes 5 m behind, 1 to 3 m over the line: keep that air free, also of solids nobody sees
   { id: 'banister', k: 'slide', n: 'Long banister', at: [5, 20, 5], line: [[5, 21, 5], [15, 14, 5], [22, 8, 12]], v: 11 },
-  // from high up into water, or hay: true. pool: middle of the surface and its radius (3 or more). Also counts for whoever jumps without asking
+  // from high up into water, or hay: true (hay: 'orange' into oranges). pool: middle of the surface and its radius (3 or more). Also counts for whoever jumps without asking
   { id: 'harbour', k: 'dive', n: 'Harbour jump', at: [0, 38, 0], pool: [9, 0.4, 0, 5] },
   // throws whoever lands on it into the air, no button. up: 16 m/s is about 5 m high, 24 is 12 m, 34 is 25 m; r: its radius
   { id: 'awning', k: 'spring', n: 'Red awning', at: [30, 4, 8], r: 2, up: 22 },
