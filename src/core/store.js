@@ -239,7 +239,9 @@ export async function assetPixels(name, flip, size) {
   return createImageBitmap(b, how);
 }
 // the worker opens it: something on the shelf, or a file that is here already. Nobody waits for ever for what can be done on this page as well, and hardly at all once it has failed to answer (mute)
-let mute = false; const opened = (key, m) => Promise.race([new Promise(r => { waits.set(key, [r, m]); tell(m); }), new Promise(r => setTimeout(() => { if (waits.has(key)) mute = true; r(); }, mute ? 200 : 6000))]);
+// Where the page itself was busy all that time the answer is at the door already: it is let in first
+let mute = false; const nap = ms => new Promise(r => setTimeout(r, ms));
+const opened = (key, m) => Promise.race([new Promise(r => { waits.set(key, [r, m]); tell(m); }), nap(mute ? 200 : 6000).then(() => nap(100)).then(() => { if (waits.has(key)) mute = true; })]);
 let files = 0; const flat = (buf, box) => { const i = ++files; return web ? opened(i, { flat: [i, buf, box] }) : null; };
 const loose = buf => new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
 export const inflate = async buf => await flat(buf) ?? loose(buf);

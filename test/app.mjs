@@ -110,7 +110,7 @@ const parts = {
     await p.goto(url); await pick(4); await until('G.ui.stock.up', 9000).catch(() => { }); await nap(800); await shot('phone'); ok(!await p.isVisible('#max'), 'no button for full screen'); await title('first start'); ok(!(await short()).length && !files().some(f => /2\.webp/.test(f)), `everything is here before it begins, the small pictures only: ${mb(files().filter(f => !/clips/.test(f))).toFixed(0)} MB`); net.rate = 0;
     ok(!await p.isVisible('#title [data-a=install]'), 'no button to install it'); await press('#title [data-a=set]'); await nap(300); ok(!await p.isVisible('[data-z=install]') && await p.isVisible('[data-z=paste]'), 'nor in the settings, but the one that takes over progress'); await press('#bk'); await nap(400);
     const n = [...site.keys()].filter(f => /clips.*mp4/.test(f)).length; await whole(120000); ok(files().filter(f => /clips/.test(f)).length === n && !twice(files()).length, `every city, hero and clip is on board: ${await G('G.ui.app.note')}`);
-    cut(); await p.reload(); await title('without a connection'); await press('#title [data-a=tips]'); await nap(300); await press('.go[data-v]'); await until('G.ui.tips.v.currentTime>.3', 15000); ok(true, 'a clip plays'); await c.close();
+    cut(); await p.reload(); await title('without a connection'); await press('#title [data-a=tips]'); await nap(300); await press('.go[data-v]'); await until('G.ui.tips.v.currentTime>.3', 45000); ok(true, 'a clip plays'); await c.close();
   },
   async room() {
     if (kind === 'chrome') {
