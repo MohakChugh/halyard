@@ -18,13 +18,13 @@ const names = (p, l) => l.split(' ').map(n => p + n);
 
 // for each of the 32 names in SHOPS.valdorne (landstreet.js), in their order: what such a shop puts out, and what hangs over it
 const GOODS = names('vg', 'Bread Clocks Cheese Sweets Barrels Herbs Sport Cafe Trunks Books Ski Flowers Post Crates Barrels Carved '
-  + 'Barrels Glass Tub Sweets Cafe Wool Copper Glass Ice Shoes Cheese Music Cafe Toys Barrels Honey');
+  + 'Milk Glass Tub Sweets Cafe Wool Copper Glass Ice Shoes Cheese Music Cafe Toys Ice Honey');
 const SIGN = names('vc', 'Pretzel Clock Cheese Cake Key Mortar Peak Cup Key Book Skis Flower Horn Pig Bell Ibex '
-  + 'Grapes Camera Duck Heart Train Sheep Kettle Specs Cone Boot Cow Fiddle Bear Horse Barrel Hive');
+  + 'Churn Camera Duck Heart Train Sheep Kettle Specs Cone Boot Cow Fiddle Bear Horse Cone Hive');
 const OTHER = names('vg', 'Crates Flowers Barrels Bread Honey Crates Flowers');
 // how far each reaches from the wall
 const DEEP = { vgBread: .85, vgCheese: .85, vgSweets: .75, vgHerbs: .9, vgSport: .8, vgBooks: 1.2, vgSki: 1.5, vgFlowers: 1.3, vgPost: .9, vgCarved: .9, vgWool: 1.05, vgCopper: .9,
-  vgGlass: 1.1, vgIce: 1.05, vgShoes: 1.25, vgMusic: .8, vgToys: 1.1, vgHoney: 1.25, vgBarrels: 1.3, vgCafe: 1.45, vgTrunks: .8, vgClocks: .5, vgTub: 1.3, vgCrates: 1.35 };
+  vgGlass: 1.1, vgIce: 1.05, vgShoes: 1.25, vgMusic: .8, vgToys: 1.1, vgHoney: 1.25, vgBarrels: 1.3, vgMilk: .85, vgCafe: 1.45, vgTrunks: .8, vgClocks: .5, vgTub: 1.3, vgCrates: 1.35 };
 // shops with a small lamp of their own over the goods
 const LIT = /Bread|Cheese|Sweets|Flowers|Books|Toys|Cafe|Honey|Clocks|Wool|Carved|Ice/;
 const OPEN = { oldwall: .84, station: .8, southfield: .66 }, SIGNS = { oldwall: .8, station: .5, southfield: .5 };
