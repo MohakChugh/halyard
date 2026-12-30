@@ -295,7 +295,7 @@ export class Horizon {
       this.towns.push({ box, lamp, x: cx - ox, z: cz - oz, r: r + 1500 });
     });
   }
-  add(g, m, ord) { const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = ord; this.P.scene.add(o); this.meshes.push(o); return o; }
+  add(g, m, ord) { const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = ord; o.userData.one = 1; /* no small double (more/small.js) */ this.P.scene.add(o); this.meshes.push(o); return o; }
   // four walls and a roof
   cube() {
     const p = [], n = [], ix = [];

@@ -10,7 +10,7 @@ u('uJit', new THREE.Vector4()); u('uRes', new THREE.Vector4()); u('uMip', new TH
 u('uSun', new THREE.Vector3(0, 1, 0)); u('uSunCol', new THREE.Vector3(10, 9, 8)); u('uNight', 0); u('uHour', 12); u('uEcl', 0); u('uLit', 0); u('uWet', 0.25); u('uRain', 0); u('uHaze', 1); u('uFog', new THREE.Vector3(0, 52, 9)); /* a bank of fog: how thick, how high, how soft on top */
 u('tShadow', null); u('uShM', [new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()]); u('uShR', [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()]);
 u('tHeight', null); u('tShH', null); u('tGI', null); u('tGIb', null); u('tNightL', null); u('uWorld', new THREE.Vector4(-1536, -3072, 4096, 6144)); u('uGIH', 420);
-u('tSky', null); u('tIrr', null); u('tEnv', null); u('tClouds', null); u('tClouds2', null); u('uCloudMix', 0); u('tPrevCol', null); u('tPrevDepth', null); u('tCol', null); u('tNor', null); u('tNoise', null); u('uHero', new THREE.Vector3()); u('uExposure', 1); u('uLawn', 0); /* how far from the camera lawns have blades */ u('uPow', 1); // uPow: 0 when the grid is down
+u('tSky', null); u('tIrr', null); u('tEnv', null); u('tClouds', null); u('tClouds2', null); u('uCloudMix', 0); u('tPrevCol', null); u('tPrevDepth', null); u('tCol', null); u('tNor', null); u('tNoise', null); u('uHero', new THREE.Vector3()); u('uExposure', 1); u('uLawn', 0); /* how far from the camera lawns have blades */ u('uGain', 1); /* how bright the whole of what is being drawn looks (world/more/small_day.js) */ u('uMini', 0); /* above 0 while the same world is drawn once more, smaller: metres of it in one of ours (world/more/small.js) */ u('uPow', 1); // uPow: 0 when the grid is down
 u('uGrid', [0, 1, 2].map(() => new THREE.Vector3())); // and the places it is fed from again: x, z, how far the light has got
 u('uGap', [0, 1, 2].map(() => new THREE.Vector4())); u('uGapK', 0); u('uBow', 0); u('uCov', new THREE.Vector4(1, .6, .45, 1)); u('uWind', new THREE.Vector2(3, 7)); u('uShade', 0); u('uClA', new THREE.Vector3()); u('uClB', new THREE.Vector3()); u('uSunHi', new THREE.Vector3()); /* clouds: how many, how far the wind has blown them (km), how dark their shade is, how far from here the two maps of them were taken, the sun up where the ice clouds are */ // holes in a closed sky: a point on the shaft of sun each lets through and its radius; how many times brighter it is in there; a rainbow
 u('tLS', null); u('tGC', null); u('tGN', null); u('uLd', new THREE.Vector4(-7000, -7000, 14000, 1536)); u('uCty', new THREE.Vector4(15000, 19500, 14000, 20)); u('uLA', new THREE.Vector3(.1, .1, .09)); // the country: how high its own shadows reach, how far they come from, height of the ground, share of open sky; its square; where it dissolves, where haze ends, height of the camera; its mean colour
@@ -26,7 +26,7 @@ export const HEAD = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler3D; precision highp sampler2DArray; precision highp samplerCube; precision highp usampler2D;
 #define PI 3.14159265359
 #define sat(x) clamp(x,0.0,1.0)
-uniform float uTime,uHour,uFrame,uStill,uNight,uEcl,uLit,uPow,uWet,uRain,uHaze,uGIH,uDt,uExposure,uCloudMix,uLawn; uniform vec3 uCam,uSun,uSunCol,uFog,uHero,uNite; uniform vec4 uBeam; uniform mat4 uVP,uPrevVP,uInvVP,uRep,uView,uProj; uniform vec4 uJit,uRes,uWorld; uniform vec2 uMip,uWind; uniform vec4 uCov,uSand; uniform vec3 uClA,uClB,uSunHi; uniform float uShade; uniform vec4 uBore,uBoreB; uniform vec3 uBoreC; uniform int uLampN; uniform vec4 uLampP[8]; uniform vec3 uLampC[8];
+uniform float uTime,uHour,uFrame,uStill,uNight,uEcl,uLit,uPow,uWet,uRain,uHaze,uGIH,uDt,uExposure,uCloudMix,uLawn,uMini,uGain; uniform vec3 uCam,uSun,uSunCol,uFog,uHero,uNite; uniform vec4 uBeam; uniform mat4 uVP,uPrevVP,uInvVP,uRep,uView,uProj; uniform vec4 uJit,uRes,uWorld; uniform vec2 uMip,uWind; uniform vec4 uCov,uSand; uniform vec3 uClA,uClB,uSunHi; uniform float uShade; uniform vec4 uBore,uBoreB; uniform vec3 uBoreC; uniform int uLampN; uniform vec4 uLampP[8]; uniform vec3 uLampC[8];
 #ifdef LAND
 uniform sampler2D tLS; uniform vec4 uLd,uCty,uPool,uPoolC,uHush; uniform vec3 uLA;
 vec2 ldM(vec2 p){ return 1.0-abs(mod((p-uLd.xy)/uLd.z,2.0)-1.0); } // past its edge the country goes on as in a mirror
@@ -104,7 +104,7 @@ float sunShadow(vec3 P,vec3 N){ float nd=dot(N,uSun); if(nd<=0.0) return 0.0; fl
 #ifdef ENVPASS
   return f;
 #else
-  float j=ign(gl_FragCoord.yx+7.0)*.12; for(int i=0;i<3;i++){ vec3 c=abs((uShM[i]*vec4(P,1.0)).xyz); float m=max(max(c.x,c.y),c.z); if(m<.95-j) return cascade(i,P,N,nd)*ridge(P)*g; } return f;
+  float j=ign(gl_FragCoord.yx+7.0)*.12; for(int i=0;i<3;i++){ vec3 c=abs((uShM[i]*vec4(P,1.0)).xyz); float m=max(max(c.x,c.y),c.z); if(m<.95-j){ float q=cascade(i,P,N,nd)*ridge(P)*g; return uMini>0.0?min(f,q):q; } } return f;
 #endif
 }
 // ---- city-scale global illumination: directional sky visibility + one-bounce sunlight, stored in a 3D volume
@@ -209,7 +209,7 @@ export const OUT = /* glsl */`
 layout(location=0) out vec4 oCol; void emit(vec4 c,vec3 N,float r,vec2 v,float dyn){ oCol=vec4(min(c.rgb,vec3(60)),1.0); }
 #else
 layout(location=0) out vec4 oCol; layout(location=1) out vec4 oNor; layout(location=2) out vec4 oVel;
-void emit(vec4 c,vec3 N,float r,vec2 v,float dyn){ oCol=vec4(min(max(c.rgb,vec3(0)),vec3(3000)),c.a); oNor=vec4(N*.5+.5,r); oVel=vec4(v,dyn,1.0); }
+void emit(vec4 c,vec3 N,float r,vec2 v,float dyn){ oCol=vec4(min(max(c.rgb*uGain,vec3(0)),vec3(3000)),c.a); oNor=vec4(N*.5+.5,r); oVel=vec4(v,dyn,1.0); }
 #endif
 vec2 velOf(vec4 a,vec4 b){ return (a.xy/a.w-b.xy/b.w)*.5; }
 `;
