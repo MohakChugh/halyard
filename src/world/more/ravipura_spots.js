@@ -19,3 +19,7 @@ export const pace = (d, s, x = 0, y = 0, z = 0) => { const [u, v, a, h] = way(d)
 export const six = (x, y, z, a = 0) => { const q = pace(46, 1.25, x, y, z); return [q[0], q[1], q[2], q[3] + a].map(v => Math.round(v * 100) / 100); };
 // what the nine pipes at the House of Winds play, the longest first
 export const AIR = [220, 262, 294, 330, 392, 440, 523, 587, 659];
+// Mittipur: what stands where, metres east and south of its middle, and where it looks. huts: which of the three ways it is painted before the direction
+export const MITTI = { pot: [0, -16, 0], shed: [-10.5, 4, 1.2], wheel: [-10.28, 4.09], kiln: [9.6, -18.4, -.42], gate: [0, 24.6, 0], tower: [-24, -13, 1.05], tree: [8.6, 3.6], bowls: [4.0, .8, 0], huts: [[-14, -10.5, 0, .85], [15, -7.6, 1, -1.05], [-22.6, 2.4, 2, 1.5], [22.4, 6.4, 0, -1.75], [-15.6, 16.6, 1, 2.25], [16.6, 18.2, 2, -2.2], [28.4, -10.4, 2, -1.2]] };
+// what the nine bowls of water sound like, the full one first
+export const BOWLS = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568];

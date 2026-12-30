@@ -107,8 +107,9 @@ function steps({ put, solid, who, lamp, free, low, R, st, c, land, ground }) {
 }
 
 // ---- out in the plains: every mud house has a yard. Left of the door what one works with, right of it where one sits, in front the animals and the cart
-function yards({ put, solid, who, lamp, at, R, st, C, c, land, ways, plan }) {
-  const near = [], flat = (e, f, r) => abs(land.h(e + r, f) - land.h(e - r, f)) < r * .3 && abs(land.h(e, f + r) - land.h(e, f - r)) < r * .3;
+function yards({ put, solid, who: all, lamp, at, R, st, C, c, land, ways, plan }) {
+  // round Field Road one may drive as fast as a car goes: nobody is about there
+  const who = (x, y, z, yaw, clip) => hypot(x + 3513, z + 3028) > 1110 && all(x, y, z, yaw, clip), near = [], flat = (e, f, r) => abs(land.h(e + r, f) - land.h(e - r, f)) < r * .3 && abs(land.h(e, f + r) - land.h(e, f - r)) < r * .3;
   // a yard: the middle of the front wall (x, z), where it looks (a), half as wide as the house is (hw), the floor (y0), how many people are about (k)
   const yard = (x, z, a, hw, y0, k, mud) => {
     near.length = 0; const seat = (o, w, u, v, y) => { const [e, f] = at(o[0], o[2], w, u, v); who(e, o[1] + y, f, w, R.pick(['sit', 'sitBack'])); };
