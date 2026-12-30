@@ -316,7 +316,7 @@ export class Doings {
   soaked(o, p, n) {
     const { G } = this, R = G.R, at = { x: p.x, y: o.pool[1] + .1, z: p.z }; G.cam.shake(.3); G.input.rumble(.6, .4, 220);
     if (!o.hay) { this.dries = WET; if (p.wet) return; G.audio.play('splash'); return this.plunge(at, n); } // whoever fell into it by themselves has made their splash already
-    const fruit = o.hay !== true; G.audio.play('whump'); if (!fruit) G.fx.puff(at, 16, 2.2, .5, CHAFF, .20, 1.3, 1.4);
+    const fruit = typeof o.hay === 'string'; G.audio.play('whump'); if (!fruit) G.fx.puff(at, 16, 2.2, .5, CHAFF, .20, 1.3, 1.4);
     for (let i = 0, m = (fruit ? 50 : 100) * (G.P.lean ? .4 : 1); i < m; i++) {
       const a = R() * TAU, v = .5 + R() * 3.6, r = R() * .8, k = fruit ? o.hay : i % 5 < 2 ? 'tuft' : 'straw';
       scatter(this, k, at.x + cos(a) * r, at.y + .2, at.z + sin(a) * r, cos(a) * v, 1.5 + R() * 5.5, sin(a) * v, 12);
