@@ -25,12 +25,13 @@ float web(vec2 p){ vec2 i=floor(p),f=p-i; float a=9.0,b=9.0; for(int x=-1;x<=1;x
  vec2 o=vec2(x,y),h=hash22(i+o),r=o+.5+.40*sin(uTime*(.8+.6*h.yx)+h*6.2831)-f; float d=dot(r,r); if(d<a){ b=a; a=d; } else b=min(b,d); } return smoothstep(.20,.0,sqrt(b)-sqrt(a)); }
 void main(){ vec3 V=normalize(uCam-vP),N0=normalize(vN),w=vP-uBase; float dist=length(uCam-vP),near=1.0-smoothstep(16.0,60.0,dist);
  float in1=step(.9,vC.a),wet=vC.r,steep=1.0-abs(N0.y),deep=(vU.x+uAt.y-vP.y)*in1,shade1=vC.a*(1.0-in1)*1.25;
- vec3 sc=mix(vec3(1.25,3.4,1.25),vec3(1.9,.75,1.9),steep); vec4 a=cups(w*sc); float rim=a.w; vec3 g=a.xyz*sc*.42;
+ /* lying hollows on the flat, standing ones on the walls; the change between them runs along a crooked line that nobody sees */
+ float bl=n3(w*.35+3.0)*.6+n3(w*1.7)*.4,wall=step(.50,steep+(bl-.5)*.5+(n3(w*4.3)-.5)*.3),mid=1.0-smoothstep(60.0,170.0,dist); vec3 sc=mix(vec3(1.7,2.6,1.7),vec3(1.9,.75,1.9),wall); vec4 a=mid>0.0?cups(w*sc):vec4(0,0,0,.55); float rim=mix(.55,a.w,mid); vec3 g=a.xyz*sc*.42*mid;
  #ifndef LEAN
- if(near>0.0){ vec3 s2=mix(vec3(4.6,14.0,4.6),vec3(6.5,4.2,6.5),steep); vec4 b=cups(w*s2+3.0); g+=b.xyz*s2*.075*near; rim=mix(rim,rim*.55+b.w*.52,near); }
+ if(near>0.0){ vec3 s2=mix(vec3(5.6,9.0,5.6),vec3(6.5,4.2,6.5),wall); vec4 b=cups(w*s2+3.0); g+=b.xyz*s2*.075*near; rim=mix(rim,rim*.55+b.w*.52,near); }
  #endif
  g-=N0*dot(g,N0); vec3 N=normalize(N0-g*(deep>0.0?.5:1.0));
- float st=n3(w*vec3(1.3,.13,1.3))*.55+n3(w*vec3(4.1,.30,4.1)+7.0)*.45,bl=n3(w*.35+3.0)*.6+n3(w*1.7)*.4,fine=n3(w*9.0)*.5+n3(w*23.0)*.5;
+ float st=n3(w*vec3(1.3,.13,1.3))*.55+n3(w*vec3(4.1,.30,4.1)+7.0)*.45,fine=n3(w*9.0)*.5+n3(w*23.0)*.5;
  vec3 c=mix(vec3(.74,.70,.62),vec3(.86,.85,.81),smoothstep(.32,.68,bl+.12*rim));
  c=mix(c,vec3(.72,.53,.33),smoothstep(.40,.80,st*steep+bl*.25+vC.g*.9-.22)*.85);
  c=mix(c,vec3(.44,.22,.09),smoothstep(.55,.95,st+vC.g*.6-.12)*vC.g);

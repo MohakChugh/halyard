@@ -38,6 +38,7 @@ function shapes() {
     let d = Math.max((Math.sqrt(Math.sqrt(pp)) - 1) * 17, y - 24.6 - 1.6 * smooth(6, 14, x - C) + 9 * smooth(-6, -14, x) + (z + 6) * .02, -42 - y);
     d = su(d, brick(x - 28.5, y + 15, z + 7, 8, 25, 12.5, 5), 3); // a shoulder in the south, lower than the rest
     d += (layer(y + .16 * x + .08 * z) - .5) * 1.7 + (noise(x * .085, y * .1, z * .085) - .5) * 7 + (noise(x * .27 + 7, y * .36, z * .27) - .5) * 2.4 + (noise(x * .9, y * .9 + 3, z * .9) - .5) * .5;
+    if (y > 22 && Math.abs(x + 2.6) < 5 && Math.abs(z + 3) < 5) d = su(d, hyp(hyp(x + 2.6, (z + 3) * 1.08) - 2.72, y - 24.25) - .52 + (noise(x * 1.3, 4, z * 1.3) - .5) * .5, .5); // the rim of the otters' pool
     for (const [c, k] of CRACKS) d += 1.5 * smooth(.75, 0, Math.abs(x - c - z * k - (noise(y * .16, c, z * .1) - .5) * 5));
     return d;
   };
@@ -302,16 +303,16 @@ export function build(c) {
 
 // The water, the mist and the bow; the raft's bell of light is a lamp and stays where it is
 export function live(G) {
-  const s = new Spot({ land: G.col.land }, ...AT.veil), g = s.table(-20, -134, 34, 150, 3), up = course(g, UP, 9.5), down = course(g, DOWN, 11), pos = (x, y, z) => s.pos(x, y, z);
+  const S = shapes(), s = new Spot({ land: G.col.land }, ...AT.veil), g = s.table(-20, -134, 34, 150, 3), up = course(g, UP, 9.5), down = course(g, DOWN, 11), pos = (x, y, z) => s.pos(x, y, z);
   const glows = LIGHTS.map(([x, y, z]) => [...pos(x, y - .3, z), 1.5]), out = [s.s, s.k];
   const flow = (q, w, seed) => sheet(G, (u, v) => { const d = v * q.len, k = 1 + .25 * (noise(d * .13, seed, 2) - .5), p = q.pos(u * w * k / q.half, d), t = q.torn(d); return [...pos(p[0], q.top(d) + .32 + t * .5 * (1 - u * u), p[2]), q.time(d), w * k, t]; }, 6, 150, { seed, glows, k: 1.15 });
   // over the brow it runs in its bed, then it jumps
   const brim = sheet(G, (u, v) => { const z = lerp(-23, LIP, v), w = lerp(5.4, 6.7, smooth(-20, 6, z)); return [...pos(C + u * w, 24.25 - .55 * smooth(4, LIP, z) - .25 * u * u, z), v * 9, w, .12]; }, 6, 16, { seed: 3, glows, k: 1.1 });
   const fall = (seed, dz, wide, k, tear) => sheet(G, (u, v) => { const t = Math.sqrt(v) * 5.02 + 1e-3, y = 23.7 - 4.7 * t * t, z = LIP + 3 * t; return [...pos(C + u * (6.8 + 1.5 * t) * wide, y, z + dz * Math.min(1, t) - .9 * u * u * Math.min(1, t * .5)), t, (6.8 + 1.5 * t) * wide, clamp(tear + t * .17, 0, .95)]; }, 10, 44, { seed, glows, k, sway: out });
   const M = [], R = rng(9), puff = (n, x, y, z, r, size, up, away, life, dense) => { for (let i = 0; i < n; i++) { const p = pos(x + (R() - .5) * r * 2, y + R() * r * .3, z + (R() - .5) * r); M.push([...p, size * (.7 + R() * .7), out[0] * away, up * (.6 + R() * .8), out[1] * away, life * (.8 + R() * .5), dense]); } };
-  puff(26, 9, -98, 30, 11, 13, 3.2, 2.2, 8, .5); puff(8, 9, 25, -19, 5, 4.5, 1.2, .5, 5, .34); puff(9, 8.4, -229, 138, 7, 7, 1.2, 1.4, 7, .4); puff(6, 9, 8.5, 13.5, 9, 3.4, -.2, -1, 5, .10);
+  puff(26, 9, -98, 30, 11, 13, 3.2, 2.2, 8, .5); puff(8, 9, 25, -19, 5, 4.5, 1.2, .5, 5, .34); puff(9, 8.4, -229, 138, 7, 7, 1.2, 1.4, 7, .4); puff(6, 9, 8.5, 13.5, 9, 3.4, -.2, -1, 5, .05);
   for (const k of [2, 4, 6, 8, 10]) { const d = down.steps[k]; if (d < down.len) { const p = down.pos(0, d); puff(3, p[0], p[1] + 1, p[2], 3, 4.5, 1, .8, 5, .3); } }
-  const all = [flow(up, 3.6, 5), brim, fall(1, 0, 1, 1.05, .02), fall(2, -.8, .92, .8, .2), fall(4, .9, .8, .7, .34), flow(down, 4.2, 6), mist(G, M, { glows, far: 2200 }), bow(G, pos(9, -70, 46), 95), film(G, pos(-2.6, 24.5, -3), [{ at: pos(-2.6, 24.58, -3), edge: a => { const p = pos(-2.6 + cos(a * TAU) * 2.35, 0, -3 + sin(a * TAU) * 2.15); return [p[0], p[2]]; } }])], c = pos(9, -30, 16);
+  const all = [flow(up, 3.6, 5), brim, fall(1, 0, 1, 1.05, .02), fall(2, -.8, .92, .8, .2), fall(4, .9, .8, .7, .34), flow(down, 4.2, 6), mist(G, M, { glows, far: 2200 }), bow(G, pos(9, -70, 46), 95), film(G, pos(-2.6, 24.5, -3), [{ at: pos(-2.6, 24.58, -3), edge: a => { const u = cos(a * TAU), w = sin(a * TAU); let r = .8; while (r < 3 && S.rock(-2.6 + u * r, 24.58, -3 + w * r) > 0) r += .05; return s.at(-2.6 + u * (r + .12), -3 + w * (r + .12)); } }])], c = pos(9, -30, 16);
   let t = 0;
   return {
     // how loud the water is where p stands
