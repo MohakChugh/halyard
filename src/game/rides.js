@@ -104,7 +104,7 @@ export class Rides {
     const { G } = this, T = G.traffic, { l: L, w: W, h } = SPEC[type]; let b = null, bd = far;
     for (const s of T.segs) {
       const r = s.r, m = clamp((x - r.ax) * r.ux + (z - r.az) * r.uz, s.a, s.b);
-      if (s.L < 30 || r.w < (type === 'bus' ? 12 : 9) || !s.lanes.length || hypot(r.ax + r.ux * m - x, r.az + r.uz * m - z) > bd + r.w) continue;
+      if (s.deep || s.L < 30 || r.w < (type === 'bus' ? 12 : 9) || !s.lanes.length || hypot(r.ax + r.ux * m - x, r.az + r.uz * m - z) > bd + r.w) continue;
       for (const o of [1, -1]) {
         const e = o * (r.w / 2 - W - .12), f = s.two ? o : s.dir;
         for (let t = s.a + 10 + L; t < s.b - 10 - L; t += 2) {

@@ -23,6 +23,15 @@ const passage = (l, x, y, z, g) => {
   let d = 9; for (let i = 0; i < l.length - 1; i++) { const a = l[i], b = l[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1), w = a[2] + (b[2] - a[2]) * t, h = a[3] + (b[3] - a[3]) * t, u = hyp(x - a[0] - dx * t, z - a[1] - dz * t) / w, v = Math.max(0, y - g(a[0] + dx * t, a[1] + dz * t) - h * .22) / (h * .78); d = Math.min(d, (hyp(u, v) - 1) * Math.min(w, h)); }
   return d;
 };
+// where the slide goes through the ice between the hole and the hall: a round way, wide enough for whoever looks after them. bore: how far it is to its wall
+const BORE = Array.from({ length: 18 }, (_, i) => { const p = SLIDE(.01 + i / 17 * .65); p[1] += 1.25; return p; });
+const bore = (x, y, z) => {
+  let m = 1e4; for (let i = 0; i < 17; i++) {
+    const a = BORE[i], b = BORE[i + 1], ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], px = x - a[0], py = y - a[1], pz = z - a[2];
+    const t = clamp((px * ux + py * uy + pz * uz) / (ux * ux + uy * uy + uz * uz), 0, 1), dx = px - ux * t, dy = py - uy * t, dz = pz - uz * t; m = Math.min(m, dx * dx + dy * dy + dz * dz);
+  }
+  return Math.sqrt(m) - 2.45;
+};
 const shapes = g => {
   // how thick the glacier lies on the ground, along its middle; it comes out of the snowfield, thin and broad, and ends in a cliff
   const thick = z => 17.5 * smooth(-104, -42, z) * (1 - .14 * smooth(10, 44, z)), breadth = z => 27 + 3 * sin(z * .055 + 1) + 16 * smooth(-12, -96, z), mid = z => 2.4 * sin(z * .032);
@@ -32,7 +41,9 @@ const shapes = g => {
     let d = su(passage(WAY, x, y, z, g), egg(x - HALL[0], y - HALL[1], z - HALL[2], 14.5, 11.6, 13), 2.2); if (z < -10) d = su(d, passage(BACK, x, y, z, g), 1.2); if (z < -24) d = su(d, egg(x - NOOK[0], y - g(...NOOK) - .9, z - NOOK[1], 4.8, 4.2, 4.6), .8);
     d += (noise(x * .21, y * .27, z * .21) - .5) * 1.5 + (noise(x * .55 + 4, y * .6, z * .55) - .5) * .5;
     if (y > 7) d = su(d, hyp(x - HOLE[0] - .5 * sin(y * .5), z - HOLE[1] - .4 * cos(y * .6)) - 2.5 - .25 * sin(y * 1.1) - .9 * smooth(15, 21, y), 1.2);
-    if (x < -3.5 && z > -9 && z < 3) d = sc(d, hyp(x + 7.4, z + 3.2) - .85 - .035 * (y - 5.2) ** 2, 1); return d; // a pillar holds the roof
+    if (x < -3.5 && z > -9 && z < 3) d = sc(d, hyp(x + 7.4, z + 3.2) - .85 - .035 * (y - 5.2) ** 2, 1); // a pillar holds the roof
+    const far = Math.max(hyp(x - .5, z + 9) - 13.2, Math.abs(y - 13.4) - 8.2); // it is at least that far to the way of the slide: nothing to work out there
+    return far > 1 ? Math.min(d, far) : su(d, bore(x, y, z) + (noise(x * .7, y * .7, z * .7) - .5) * .6, .9);
   };
   const body = (x, y, z) => {
     const top = rise(x, z), f = smooth(20, 34, z), up = Math.max(0, y - g(x, z)), [h, gap] = f && (y > top - 8 || z > 37) ? towers(x, z) : [.5, 9];
@@ -54,9 +65,9 @@ const at = (s, g, x, z, h = 0) => [x, g(x, z) + h, z];
 
 // ---- the ice: what is seen from inside and round the gate finely, the rest of the glacier in larger pieces
 const pen = (b, S) => (x, y, z, nx, ny) => { const o = -S.body(x, y, z), i = clamp(-S.cave(x, y, z) * 2 + 1, 0, 1) * smooth(48, 38, z), k = o < .6 && i < .5; b.c = [clamp(o / MAX, 0, 1) * 255, k ? 255 * smooth(.35, .8, ny + (noise(x * .3, y * .3, z * .3) - .5) * .5) : 0, i * 255, k ? 255 * clamp(noise(x * .2, y * .25, z * .2) * 1.3 - .35 + smooth(.72, .98, Math.abs(x - S.mid(z)) / S.breadth(z)) * .8, 0, 1) : 0]; b.k = [0, 0, 0, 0]; };
-const gateAt = (x, y, z) => z > 27 && Math.abs(x - 3) < 13 && y < 6, holeAt = (x, y, z) => y > 13 && hyp(x - HOLE[0], z - HOLE[1]) < 6.5;
-const halls = (b, S, cell, part) => blob(b, S.ice, [-22, -13, -43], [20, 24, 50], cell, { part, pen: pen(b, S), keep: (x, y, z) => S.cave(x, y, z) < .5 || gateAt(x, y, z) || holeAt(x, y, z) });
-const back = (b, S, cell, part) => { const f = (x, y, z) => S.ice(x, y, z) + (gateAt(x, y - 1.5, z - 1.5) || holeAt(x, y - 1.5, z) ? .1 : 0); return blob(b, f, [-48, -14, -108], [48, 34, 52], cell, { part, pen: pen(b, S), keep: (x, y, z) => S.cave(x, y, z) > .3 && !(gateAt(x, y + 1.5, z - 1.5) && Math.abs(x - 3) < 9.6) && !(holeAt(x, y - 1.5, z) && hyp(x - HOLE[0], z - HOLE[1]) < 3.4), L: 2.4 }); };
+const gateAt = (x, y, z) => z > 27 && Math.abs(x - 3) < 13 && y < 6, holeAt = (x, y, z) => y > 13 && hyp(x - HOLE[0], z - HOLE[1]) < 6.5, overWay = (x, y, z) => y > 13 ? bore(x, y, z) : 99;
+const halls = (b, S, cell, part) => blob(b, S.ice, [-22, -13, -43], [20, 24, 50], cell, { part, pen: pen(b, S), keep: (x, y, z) => S.cave(x, y, z) < .5 || gateAt(x, y, z) || holeAt(x, y, z) || overWay(x, y, z) < 3.2 });
+const back = (b, S, cell, part) => { const f = (x, y, z) => S.ice(x, y, z) + (gateAt(x, y - 1.5, z - 1.5) || holeAt(x, y - 1.5, z) ? .1 : .1 * smooth(4.6, 3.2, overWay(x, y, z))); return blob(b, f, [-48, -14, -108], [48, 34, 52], cell, { part, pen: pen(b, S), keep: (x, y, z) => S.cave(x, y, z) > .3 && !(gateAt(x, y + 1.5, z - 1.5) && Math.abs(x - 3) < 9.6) && !(holeAt(x, y - 1.5, z) && hyp(x - HOLE[0], z - HOLE[1]) < 3.4), L: 2.4 }); };
 // the ground of the cave: ice again, trodden dull, with frozen puddles
 function floor(b, S, g, cell) {
   const l = [-20, -42, 19, 50], n = Math.round((l[2] - l[0]) / cell), m = Math.round((l[3] - l[1]) / cell), id = new Int32Array((n + 1) * (m + 1)).fill(-1); const h = (x, z) => g(x, z) + .1 + .1 * smooth(.35, .75, noise(x * .5, z * .5, 2)) - .22 * smooth(44, 50, z) + .5 * smooth(4.2, .6, hyp(x - HOLE[0], z - HOLE[1]));
@@ -165,10 +176,23 @@ export function build(c) {
   // solid: walls along the edge of the ice at the height of a chest, so the gate stays open, and once more higher up round the hall
   const top = (x, z) => { let y = S.rise(x, z) + 1, k = 0; while (S.body(x, y, z) > 0) { y -= .4; if (y < g(x, z) + .3 || k++ > 70) return NaN; } return y + .15; };
   for (const r of outline((x, z) => S.ice(x, g(x, z) + 1.2, z), -50, -104, 50, 50, .7)) if (r.length > 6) wall(s, thin(r, .2), 1.5, (x, z) => g(x, z) - 1.5, (x, z) => { let t = 0; for (const [a, c] of [[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]]) { const q = top(x + a, z + c); if (q > t) t = q; } return Math.min(g(x, z) + 5.4, t); }, { out: -1 });
-  for (const r of outline((x, z) => z > 3 ? 1 : S.cave(x, g(x, z) + 6.6, z), -20, -26, 20, 6, .7)) if (r.length > 6) wall(s, thin(r, .2), 1.5, (x, z) => g(x, z) + 5.2, (x, z) => g(x, z) + 11);
+  const upto = (x, z) => { const y1 = g(x, z) + 11; for (let y = y1 - 6; y < y1; y += .4) if (bore(x, y, z) < 2) return y; return y1; }; // the upper wall ends below the slide
+  for (const r of outline((x, z) => z > 3 ? 1 : S.cave(x, g(x, z) + 6.6, z), -20, -26, 20, 6, .7)) if (r.length > 6) wall(s, thin(r, .2), 1.5, (x, z) => g(x, z) + 5.2, upto);
   // and a lid on everything one can walk on; round the hole and at the front in smaller pieces
   const low = (x, z) => { const y = g(x, z); let m = 9; for (const h of [1.2, 4, 8]) m = Math.min(m, S.cave(x, y + h, z)); return S.cave(x, y + 1.2, z) < 0 ? roof(S, x, z, y + 1.4) : m < 3.4 ? top(x, z) - 2 : y - 1; };
-  lid(s, -48, -104, 48, 36, 4, (x, z) => x > -4 && x < 12 && z > -20 && z < -4 ? NaN : top(x, z), low, 2.4); lid(s, -32, 36, 32, 50, 2, top, low, 2.4); lid(s, -4, -20, 12, -4, 2, (x, z) => hyp(x - HOLE[0], z - HOLE[1]) < 3.6 ? NaN : top(x, z), low, 2.4);
+  lid(s, -48, -104, 48, 36, 4, (x, z) => x > -12 && x < 12 && z > -20 && z < 4 ? NaN : top(x, z), low, 2.4); lid(s, -32, 36, 32, 50, 2, top, low, 2.4);
+  // where the slide runs there is ice over it and under it: [upper side, underside] of every layer over a point, from above
+  const seen = new Map(), layers = (x, z) => {
+    const k = x * 1e4 + z; let l = seen.get(k), t = null; if (l) return l; seen.set(k, l = []);
+    for (let y = S.rise(x, z) + .5, y1 = g(x, z) + 1.4; y > y1; y -= .3) {
+      const ice = S.ice(x, y, z) < 0; if (ice && t === null) t = y + .2; else if (!ice && t !== null) { l.push([t, y + .3]); t = null; }
+    }
+    if (t !== null) l.push([t, g(x, z) - 1]); return l;
+  };
+  const over = (x, z) => { const l = layers(x, z)[0]; return l && l[0] > S.rise(x, z) - 1.5 ? l : null; };
+  const below = (x, z) => layers(x, z).find(l => l[0] < S.rise(x, z) - 1.5 && l[0] > g(x, z) + 4);
+  lid(s, -12, -20, 12, 4, 2, (x, z) => over(x, z) ? top(x, z) : NaN, (x, z) => over(x, z)[1], 2.4);
+  lid(s, -12, -20, 12, 4, 2, (x, z) => below(x, z)?.[0] ?? NaN, (x, z) => below(x, z)[1], 2.4);
 }
 
 // The glacier breathes: flakes rise through the hole, mist lies in the gate, by day a pale beam stands in the hall; and the hall answers whoever plays on the icicles

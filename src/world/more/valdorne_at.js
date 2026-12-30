@@ -32,12 +32,12 @@ export const line = (k, f, n = 40) => Array.from({ length: n + 1 }, (_, i) => at
 export const NINE = [[7, -109, 6.5, 5, 67.9], [6, -97.9, 7, 5.6, 59.1], [4, -85.8, 8.5, 6, 51.7], [1, -73.5, 8, 5.8, 45.9], [-3, -60.8, 9.5, 6.4, 38], [-6, -48.3, 8.5, 5.6, 26], [-7, -36.4, 9, 5.8, 16.9], [-7, -24.9, 8, 5.2, 10], [-4, -12.8, 10, 6.4, 4.4]];
 // where the water leaves basin i and where it arrives in the next: [x, z, x, z]
 export const SPILL = NINE.slice(0, 8).map(([x, z, a, b], i) => { const d = NINE[i + 1][0] - x, X = x + d * .5, Z = z + b * Math.sqrt(1 - (d * .5 / a) ** 2) + .15; return [X, Z, X + d * .2, Z + 3.1]; });
-// The way down through all of them, sitting: a line of points from the rim of the first to the last
+// The way down through all of them, sitting: a line of points from the rim of the first to the last. The stone of a spill begins .34 m outside of the rim
 export const NINEDOWN = () => {
-  const l = [[13.3, NINE[0][4] + .28, -108.6], [12.2, NINE[0][4] + .1, -108.4]];
+  const l = [[13.3, NINE[0][4] + .28, -108.6], [12.2, NINE[0][4] + .1, -108.4]], down = ([X, Z, u, w], t) => { const k = t + .37 / Math.sqrt((u - X) ** 2 + (w - Z) ** 2); return [lerp(X, u, k), lerp(Z, w, k)]; };
   NINE.forEach(([x, z, , , y], i) => {
-    const [ex, ez] = i ? SPILL[i - 1].slice(2) : [9.4, -108]; for (let k = 0; k <= 5; k++) { const t = k / 5, [X, Z] = SPILL[i] ?? [-4, -10.5]; l.push([lerp(ex, X, t), y + .03 + (SPILL[i] ? .22 * smooth(.75, 1, t) : 0), lerp(ez, Z, t)]); }
-    if (SPILL[i]) { const [X, Z, u, w] = SPILL[i], n = NINE[i + 1][4]; for (let k = 1; k < 9; k++) { const t = k / 9; l.push([lerp(X, u, t), lerp(y + .25, n + .05, smooth(0, 1, t)), lerp(Z, w, t)]); } }
+    const [ex, ez] = i ? down(SPILL[i - 1], 1) : [9.4, -108]; for (let k = 0; k <= 5; k++) { const t = k / 5, [X, Z] = SPILL[i] ?? [-4, -10.5]; l.push([lerp(ex, X, t), y + .03 + (SPILL[i] ? .22 * smooth(.75, 1, t) : 0), lerp(ez, Z, t)]); }
+    if (SPILL[i]) { const n = NINE[i + 1][4]; for (let k = 1; k < 9; k++) { const t = k / 9, [X, Z] = down(SPILL[i], t); l.push([X, lerp(y + .25, n + .05, smooth(0, 1, t)), Z]); } }
   });
   return l;
 };

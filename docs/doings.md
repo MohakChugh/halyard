@@ -9,9 +9,10 @@ export const DOINGS = [
   // a sound and a swing. snd.k: bell gong drum chime horn pipe string; f in Hz, len in seconds. notes: one per press, a tune. A bell or gong under 350 Hz startles the birds around it
   { id: 'noonbell', k: 'bell', n: 'The noon bell', at: [10, 42, 5], snd: { k: 'bell', f: 196, len: 6 } },
   { id: 'chimes', k: 'bell', n: 'Street chimes', at: [12, 0, 5], snd: { k: 'chime', len: 3 }, notes: [523, 587, 659, 784, 880] },
-  // on something that moves, until they have enough. path: a function of the city's live part, or line: points (dur seconds for all of it). pose: sit, stand
+  // on something that moves, until they have enough. path: a function of the city's live part, or line: points (dur seconds for all of it). pose: sit, stand, lie (on the back, the feet towards yaw)
   { id: 'wheel', k: 'ride', n: 'The big wheel', at: [80, 1, 20], path: 'wheel', dur: 90, loop: true, pose: 'sit', far: 9 },
-  // down a line of points at v m/s, faster when leaning forward. pose: sit (as it is), stand, or hang (the line is where the feet are; you draw the rope 2.1 m above it, the wheels and the bar come by themselves). wet: true where water runs down with them: it sprays, and they stay wet for a while
+  // down a line of points at v m/s, faster when leaning forward. pose: sit (as it is), stand, or hang (the line is where the feet are; you draw the rope 2.1 m above it, the wheels and the bar come by themselves). wet: true where water runs down with them: it sprays, and they stay wet for a while.
+  // The line is where they sit, so it runs on the surface, not in it. The camera comes 5 m behind, 1 to 3 m over the line: keep that air free, also of solids nobody sees
   { id: 'banister', k: 'slide', n: 'Long banister', at: [5, 20, 5], line: [[5, 21, 5], [15, 14, 5], [22, 8, 12]], v: 11 },
   // from high up into water, or hay: true. pool: middle of the surface and its radius (3 or more). Also counts for whoever jumps without asking
   { id: 'harbour', k: 'dive', n: 'Harbour jump', at: [0, 38, 0], pool: [9, 0.4, 0, 5] },
@@ -23,7 +24,7 @@ export const DOINGS = [
   { id: 'wish', k: 'free', n: 'Wish lanterns', at: [3, 1, 9], what: 'lantern', many: 6 },
   // a telescope. to is what it points at here; names light up when the view rests on them
   { id: 'glass', k: 'look', n: 'Old telescope', at: [0, 60, 0], to: [400, 90, 300], names: [['Cloud Needle', 400, 90, 300], ['The ferry', 150, 2, 260]] },
-  // a seat: at is the ground below it, high its height (.45; the bench of prefabs.js: .62), yaw where one looks. Time passes quickly. wet: true in a bath
+  // a seat: at is the ground below it, high its height (.45; the bench of prefabs.js: .62), yaw where one looks. Time passes quickly. wet: true in a bath, pose: 'lie' in a hammock (yaw: where the feet are)
   { id: 'bench', k: 'sit', n: 'Bench at the pier', at: [7, 1, 7], yaw: 1.6 },
   // anything else: calls run(id, G) of the city's live part. It may return { update(dt) → true when it is over, stop() }
   { id: 'organ', k: 'own', n: 'The steam organ', at: [9, 1, 9], ask: 'Play the organ' } ];
