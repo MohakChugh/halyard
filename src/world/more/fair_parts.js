@@ -5,7 +5,8 @@ import { M } from '../prefabs.js';
 import * as pen from './pens.js';
 import { CORK, cork } from './spots.js';
 import { RED, CREAM, BLUE, GREEN, GOLD, TEAL } from './pens.js';
-const { PI, sqrt, max, min, abs } = Math, LIGHTS = [0xffe2b0, 0xff5f42, 0xffc84e, 0x5fd6c9];
+const { PI, sqrt, max, min, abs } = Math;
+export const LIGHTS = [0xffe2b0, 0xff5f42, 0xffc84e, 0x5fd6c9];
 const up = (r, a, z) => [cos(a) * r, sin(a) * r, z], flat = (r, a, y) => [cos(a) * r, y, sin(a) * r];
 const loop = (r, z, n) => Array.from({ length: n }, (_, i) => up(r, i / n * TAU, z));
 
