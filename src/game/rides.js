@@ -1,5 +1,5 @@
 // Everything in this city that can be driven: where it is, what it is called, and how to get right next to it. The map shows it, Explore sends people to it.
-import { rng, clamp } from '../core/util.js'; import { SPEC } from '../world/street.js'; import { SHAPE, model } from '../world/fleet.js';
+import { rng, clamp, kind } from '../core/util.js'; import { SPEC } from '../world/street.js'; import { SHAPE, model } from '../world/fleet.js';
 import { PB, buildPrefab } from '../world/prefabs.js'; import { H } from '../hero/sim.js';
 const { sin, cos, atan2, hypot, abs, min, max, floor, ceil, PI } = Math;
 // what the legend of the map calls each kind
@@ -92,7 +92,7 @@ export class Rides {
   // ---- where buses wait: at some of the bus shelters, far enough from each other. In the city with rickshaws some of those too
   stands() {
     if (this.stops) return this.stops;
-    const { G } = this, l = this.stops = [], a = G.st.lists.get('shelter') ?? [], [X, , Z] = G.here.start, at = [];
+    const { G } = this, l = this.stops = [], a = [...G.st.lists].flatMap(([k, v]) => kind(k) === 'shelter' ? v : []), [X, , Z] = G.here.start, at = [];
     for (let i = 0; i < a.length; i += 9) at.push([a[i], a[i + 2]]);
     at.sort((p, q) => hypot(p[0] - X, p[1] - Z) - hypot(q[0] - X, q[1] - Z));
     for (const [x, z] of at) if (l.length < 10 && !l.some(c => hypot(c.x - x, c.z - z) < 560)) { const c = this.kerb('bus', x, z, 26); if (c) l.push(c); }

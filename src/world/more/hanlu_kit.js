@@ -1,6 +1,6 @@
 // Tools for the new places of Hanlu Bay: round shapes with smooth light, curved roofs, solid ground that follows any surface, people, lamps and plants.
 // One Kit per loaded city, made in build(). It has dice of its own: everything that stood here before keeps its place.
-import { rng, lerp, clamp, packRGB, lin } from '../../core/util.js';
+import { rng, lerp, clamp, packRGB, lin, kind } from '../../core/util.js';
 import * as G from '../poly.js';
 import { PREFABS as D, M } from '../prefabs.js';
 import { LOD, RANGE, NOSH, BIG } from '../props.js';
@@ -30,7 +30,7 @@ const MADE = {
   lacquer: ['lacquer', { wear: .3 }], plank: ['planks', { wear: .7 }], timber: ['planks', { wear: .45 }], bark: ['bark', {}], paint: ['lacquer', { rough: .5, wear: .5, size: 1.4 }], stone: ['stucco', { wear: .7, moss: .15 }], blocks: ['stoneRough', { wear: .7, moss: .2 }],
   moss: ['mossStone', { own: false, wear: .6, moss: .5 }], rock: ['rock', { own: true, moss: .55 }], plaster: ['stucco', { wear: .6 }], iron: ['paintedMetal', { metal: .6, rough: .5, wear: .3 }], rust: ['rust', {}], earth: ['dirt', { wear: 0 }], bamboo: ['bamboo', { rough: .42, wear: .25 }],
   straw: ['bark', { own: true, size: .55, rough: .95, wear: .1 }], mat: ['mat', { rough: .9, wear: .3 }], cloth: ['mat', { rough: .96, wear: .2, size: .14 }], rope: ['mat', { rough: .96, wear: .5, size: .3 }], glaze: ['crackle', { rough: .17, wear: .4, size: .7 }], mosaic: ['mosaic', { rough: .2, wear: .35 }],
-  gild: [.3, .45], tin: [.5, .5, M.metal], brass: [.32, .5], bone: [.3], dark: [.95],
+  card: ['concrete', { size: .9, wear: .25, rough: .92 }], gild: [.3, .45], tin: [.5, .5, M.metal], brass: [.32, .5], bone: [.3], dark: [.95],
 };
 export const pen = (b, k, c = 0xffffff, o = {}) => { const [r, m = 0, kind = 0] = MADE[k]; return typeof r === 'string' ? b.scan(r, min(c, 0xfffffe) /* pure white would mean: as in the picture */, { ...m, inst: o.tint, ...o }) : b.s(c, o.rough ?? r, m, kind, o.tint ?? 0, 0); };
 export const glow = (b, c = 0xffc070, e = 1) => b.s(c, .5, 0, M.lamp, 0, e);
@@ -307,6 +307,12 @@ export class Kit {
       o.geometry.boundingSphere.radius += 1; /* room for what the wind moves */
       if (c && less?.length) for (const q of [o, o.twin]) Object.defineProperty(q, 'visible', seen);
     });
+  }
+  // no street tree and no tree pit in the middle of what people sit under or stand at: half its width, how far it reaches back, how far to the front
+  unplant(st) {
+    const room = { kiosk: [1.9, 1.4, 1.9], shelter: [2.6, 1.3, 2], cafe: [1.3, 1.3, 1.3] }, spots = []; for (const [n, l] of st.lists) if (room[kind(n)]) for (let i = 0; i < l.length; i += 9) spots.push([l[i], l[i + 2], l[i + 3], ...room[kind(n)]]);
+    const hit = (x, z) => spots.some(([u, v, a, w, back, front]) => { const p = x - u, q = z - v; if (abs(p) > 4 || abs(q) > 4) return false; const t = sin(a) * p + cos(a) * q; return abs(cos(a) * p - sin(a) * q) < w && t > -back && t < front; });
+    st.trees = st.trees.filter(t => !hit(t[0], t[2])); const pit = st.lists.get('pit'); for (let i = 0; i < (pit?.length ?? 0); i += 9) if (hit(pit[i], pit[i + 2])) pit[i + 4] = pit[i + 5] = pit[i + 6] = 0;
   }
   // takes away what the streets had put where something of ours stands now: small props and planted trees within r of (x, z). A lamp stays in its list, without a size: the lamps know their number
   sweep(st, x, z, r, only) {
