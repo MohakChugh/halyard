@@ -11,6 +11,7 @@ import * as Q from './valdorne_parts.js';
 import * as P from './valdorne_pens.js';
 import { TAU, ball, disc, hoop, tube, turned, sin, cos, lerp } from './valdorne_shapes.js';
 import { marmot, placed } from './valdorne_animals.js';
+import { guide, notice } from './valdorne_guide.js';
 const { put } = Q, HUT = [0, -4.6], W = 8.4, D = 6, H = 2.7, RISE = 2.7, DOOR = [1.4, 1.2, 2.12];
 // the edge of the terrace: sixteen corners, no two sides alike
 const RIM = Array.from({ length: 16 }, (_, i) => { const a = (i + .5) / 16 * TAU, r = 11.5 + .32 * sin(i * 2.4 + 1); return [cos(a) * r, sin(a) * r]; });
@@ -118,6 +119,9 @@ export function build(c) {
   s.room(HUT[0], HUT[1], W, D, H, RISE, DOOR, { over: .8, foot: .5 }); const h = HUT[1]; s.box(0, h, W - .4, D - .4, -.1, .125); s.box(-3.4, h - 1.35, .66, .58, .1, .95); s.box(-2.3, h + 1.5, 1.5, .8, .1, .87); for (let i = 0; i < 5; i++) s.box(-1.15 + i * 1.04, h - 2.02, .84, 1.4, .1, .5);
   s.box(STAR[0], STAR[1], 1.9, 1.9, 0, 4); s.box(0, 8.9, 2.6, .5, 0, .46); s.box(0, 8.63, 2.5, .1, .4, .92); s.box(-2.25, -1.05, 2, .4, 0, .46); s.box(-4.55, -6.15, .55, 2.1, 0, 1.45); s.box(HX, 7.4, .3, 11.4, .8, 1.35); s.disc(4.75, -1.95, .36, 0, .95, 8); s.disc(-8.4, -1.6, .55, 0, 1.4, 8); s.disc(2.2, -.2, .2, 0, .42, 7); s.box(-2.55, h - 1.05, .8, .7, H + .6, H + 3.9);
   const g = (x, z) => s.ground(x, z); s.draw(near(g), far(g), 26, { split: 190, v: .62 }); s.draw(small, null, 14, { split: 55, gone: 1, v: .62 }); s.lamp(.2, H - .5, h + .6, .7, 9); s.lamp(2.4, 1.9, -1, .7, 14); s.lamp(STAR[0], 15, -5.4, 1.6, 60); s.body(3.4, 0, 4.4, .3, 'point'); s.body(-1.2, 0, 3.6, .1, 'look');
+  // the name over the eaves, the dish of the day beside the door, the way to everywhere else
+  notice(s, 'hut', -.75, 0, h + D / 2 + .82, 0, 1.9, { h: H - .1, on: 1, roof: 0 }); notice(s, 'soup', 2.66, 0, h + D / 2 + .13, 0, .42, { h: 1.42, on: 1, roof: 0, glow: 0 });
+  guide(s, 7.7, 0, 5, 2.5, [['Hall', 'ice'], ['Basins', 'basins'], ['Club', 'meadow']], { white: 1, seed: 41 });
 }
 // the echo: it answers, and always adds a note of its own. And smoke from the chimney
 export function live(G) {

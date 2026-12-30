@@ -25,12 +25,13 @@ float web(vec2 p){ vec2 i=floor(p),f=p-i; float a=9.0,b=9.0; for(int x=-1;x<=1;x
  vec2 o=vec2(x,y),h=hash22(i+o),r=o+.5+.40*sin(uTime*(.8+.6*h.yx)+h*6.2831)-f; float d=dot(r,r); if(d<a){ b=a; a=d; } else b=min(b,d); } return smoothstep(.20,.0,sqrt(b)-sqrt(a)); }
 void main(){ vec3 V=normalize(uCam-vP),N0=normalize(vN),w=vP-uBase; float dist=length(uCam-vP),near=1.0-smoothstep(16.0,60.0,dist);
  float in1=step(.9,vC.a),wet=vC.r,steep=1.0-abs(N0.y),deep=(vU.x+uAt.y-vP.y)*in1,shade1=vC.a*(1.0-in1)*1.25;
- vec3 sc=mix(vec3(1.25,3.4,1.25),vec3(1.9,.75,1.9),steep); vec4 a=cups(w*sc); float rim=a.w; vec3 g=a.xyz*sc*.42;
+ /* lying hollows on the flat, standing ones on the walls; the change between them runs along a crooked line that nobody sees */
+ float bl=n3(w*.35+3.0)*.6+n3(w*1.7)*.4,wall=step(.50,steep+(bl-.5)*.5+(n3(w*4.3)-.5)*.3),mid=1.0-smoothstep(60.0,170.0,dist); vec3 sc=mix(vec3(1.7,2.6,1.7),vec3(1.9,.75,1.9),wall); vec4 a=mid>0.0?cups(w*sc):vec4(0,0,0,.55); float rim=mix(.55,a.w,mid); vec3 g=a.xyz*sc*.42*mid;
  #ifndef LEAN
- if(near>0.0){ vec3 s2=mix(vec3(4.6,14.0,4.6),vec3(6.5,4.2,6.5),steep); vec4 b=cups(w*s2+3.0); g+=b.xyz*s2*.075*near; rim=mix(rim,rim*.55+b.w*.52,near); }
+ if(near>0.0){ vec3 s2=mix(vec3(5.6,9.0,5.6),vec3(6.5,4.2,6.5),wall); vec4 b=cups(w*s2+3.0); g+=b.xyz*s2*.075*near; rim=mix(rim,rim*.55+b.w*.52,near); }
  #endif
  g-=N0*dot(g,N0); vec3 N=normalize(N0-g*(deep>0.0?.5:1.0));
- float st=n3(w*vec3(1.3,.13,1.3))*.55+n3(w*vec3(4.1,.30,4.1)+7.0)*.45,bl=n3(w*.35+3.0)*.6+n3(w*1.7)*.4,fine=n3(w*9.0)*.5+n3(w*23.0)*.5;
+ float st=n3(w*vec3(1.3,.13,1.3))*.55+n3(w*vec3(4.1,.30,4.1)+7.0)*.45,fine=n3(w*9.0)*.5+n3(w*23.0)*.5;
  vec3 c=mix(vec3(.74,.70,.62),vec3(.86,.85,.81),smoothstep(.32,.68,bl+.12*rim));
  c=mix(c,vec3(.72,.53,.33),smoothstep(.40,.80,st*steep+bl*.25+vC.g*.9-.22)*.85);
  c=mix(c,vec3(.44,.22,.09),smoothstep(.55,.95,st+vC.g*.6-.12)*vC.g);
@@ -43,8 +44,15 @@ void main(){ vec3 V=normalize(uCam-vP),N0=normalize(vN),w=vP-uBase; float dist=l
   vec2 f1=texture(tNoise,vec2(q.x*.80,q.y*.16+uTime*.20)).rg-.5,f2=texture(tNoise,vec2(q.x*2.7,q.y*.42+uTime*.55)).rg-.5;
   s.N=normalize(N+vec3(f1.x+f2.x*.7,(f1.y+f2.y)*.4,f1.y-f2.x*.4)*.42*film*(1.0-gr));
   s.alb=c*mix(1.0,.80,film); s.rough=mix(.86,.17,film*(1.0-.6*gr)); vec4 r=shade(s,N0); vec3 lamp=vec3(0); float over=0.0;
-  for(int i=0;i<6;i++){ vec4 q=uGlow[i]; if(q.w<=0.0) continue; vec3 e=q.xyz-vP; float l=length(e); lamp+=q.w*vec3(.16,.62,.60)/(1.0+l*l*.30)*(.35+.65*max(dot(s.N,e/l),0.0)); }
-  lamp*=s.alb*uNight*.30; float w1=r.a*luma(r.rgb)+luma(lamp); r.rgb+=lamp; emit(vec4(r.rgb,w1/max(luma(r.rgb),1e-5)),s.N,s.rough,vec2(0),0.0);
+  for(int i=0;i<6;i++){ vec4 q=uGlow[i]; if(q.w<=0.0) continue; vec3 e=q.xyz-vP; float l=length(e); 
+   #ifdef CAVE
+   lamp+=q.w*vec3(1.25,.66,.24)*(.93+.07*sin(uTime*9.0+q.x)*sin(uTime*5.3+q.z))/(1.0+l*l*.55)*(.30+.70*max(dot(s.N,e/l),0.0)); }
+  lamp*=s.alb*(.55+.45*uNight);
+   #else
+   lamp+=q.w*vec3(.16,.62,.60)/(1.0+l*l*.30)*(.35+.65*max(dot(s.N,e/l),0.0)); }
+  lamp*=s.alb*uNight*.30;
+   #endif
+ float w1=r.a*luma(r.rgb)+luma(lamp); r.rgb+=lamp; emit(vec4(r.rgb,w1/max(luma(r.rgb),1e-5)),s.N,s.rough,vec2(0),0.0);
  } else {
   /* the way the light takes through the water, down to the stone and up to the eye, bent where it enters */
   float c1=sqrt(1.0-(1.0-V.y*V.y)/1.77),way=deep/max(c1,.25)+deep*.75; vec3 T=exp(-vec3(.42,.055,.040)*way);
@@ -55,14 +63,15 @@ void main(){ vec3 V=normalize(uCam-vP),N0=normalize(vN),w=vP-uBase; float dist=l
   lamp*=c*T*vec3(1.35,1.20,1.0)*uNight*(.9+.5*k); amb+=luma(lamp); r.rgb+=lamp; emit(vec4(r.rgb,amb/max(luma(r.rgb),1e-5)),s.N,1.0,vec2(0),0.0); } }`;
 
 const four = l => ({ value: Array.from({ length: 6 }, (_, i) => new THREE.Vector4(...(l[i] ?? [0, 0, 0, 0]))) });
-// base: the origin of the pattern in the country, glows: lamps under water [x, y, z in the country, strength]
-export const calc = (base, glows = []) => coat(P => surface({ vs: VS, fs: FS, defines: P.lean ? { LEAN: 1 } : {}, uniforms: { uBase: { value: new THREE.Vector3(...base) }, uGlow: four(glows) } }), true);
+// base: the origin of the pattern in the country, glows: lamps under water [x, y, z in the country, strength]; o = { CAVE: 1 }: candles in a dark place instead, they burn by day too
+export const calc = (base, glows = [], o = {}) => coat(P => surface({ vs: VS, fs: FS, defines: { ...o, ...(P.lean ? { LEAN: 1 } : {}) }, uniforms: { uBase: { value: new THREE.Vector3(...base) }, uGlow: four(glows) } }), true);
 
-const FILM = /* glsl */`in vec3 vP; in vec4 vE; uniform sampler2D tFx,tNoise; uniform vec3 uBase; out vec4 o; ${NOISE}
+const FILM = /* glsl */`in vec3 vP; in vec4 vE; uniform sampler2D tFx,tNoise; uniform vec3 uBase; uniform vec4 uWho; out vec4 o; ${NOISE}
 void main(){ float z=texture(tFx,gl_FragCoord.xy*uRes.zw).r*2.0-1.0,d=uProj[3][2]/(z+uProj[2][2]),me=1.0/gl_FragCoord.w; if(d<me-.01-me*.0004) discard;
  vec3 V=uCam-vP; float l=length(V); V/=l; vec2 p=vP.xz-uBase.xz; float near=smoothstep(70.0,15.0,l);
  vec2 e1=(texture(tNoise,p*.093+uTime*vec2(.011,.017)).rg-.5),e2=(texture(tNoise,p*.31-uTime*vec2(.027,.019)).rg-.5),e3=(texture(tNoise,p*.90+uTime*vec2(-.05,.06)).rg-.5)*near; vec2 g=e1*1.1+e2*.8+e3*.35;
  float r=length(vE.zw); /* rings run from where water falls in */ g+=vE.zw/max(r,.05)*(sin(r*5.2-uTime*7.0)*exp(-r*.42)*.55+sin(r*11.0-uTime*11.0+e1.x*9.0)*exp(-r*.9)*.35)*near;
+ if(uWho.w>.01&&abs(vP.y-uWho.y)<.3){ /* and round whoever stands in it */ vec2 q=vP.xz-uWho.xz; float k=length(q); g+=q/max(k,.05)*sin(k*9.0-uTime*9.0)*exp(-k*.75)*uWho.w*2.2; r=min(r,k*1.6+3.0-2.4*min(uWho.w,1.0)); }
  vec3 N=normalize(vec3(g.x*.17,1.0,g.y*.17)); if(V.y<0.0) N=-N; float nv=max(dot(N,V),0.0),F=.02+.98*pow(1.0-nv,5.0),vis; vec3 b; giAt(vP,vec3(0,1,0),vis,b);
  vec3 R=reflect(-V,N); R.y=abs(R.y); float sh=sunShadow(vP,vec3(0,1,0)),n=max(dot(N,normalize(uSun+V)),0.0); vec3 c=envSample(R,.03)*F*sat(vis*1.5+.15)+uSunCol*sh*F*.16*D_GGX(n,.010);
  vec3 day=irr(vec3(0,1,0))/PI+uSunCol*max(uSun.y,0.0)*sh*.11; float q=max(d-me,0.0)*l/me,y=vP.y-uBase.y; vec3 body=depths(y);
@@ -70,6 +79,7 @@ void main(){ float z=texture(tFx,gl_FragCoord.xy*uRes.zw).r*2.0-1.0,d=uProj[3][2
  float foam=smoothstep(.55,.95,(e2.x+e3.y*.8+.5)+exp(-r*1.5)*.75)*exp(-r*.55)+smoothstep(.955,1.0,vE.x+(e2.y+e3.x)*.05)*.35; foam=sat(foam)*vE.y; c+=foam*.55*(irr(N)/PI*2.2+uSunCol*sh*max(uSun.y,0.0)*.16);
  o=vec4(c,1.0-(1.0-F)*(1.0-a)*(1.0-foam*.55)); }`;
 const FVS = /* glsl */`in vec3 position; in vec4 aE; out vec3 vP; out vec4 vE; vec3 place(){ vP=position; vE=aE; return position; }`;
+// uWho of its material: who stands in it (x, height of the water, z) and how much they stir it.
 // pools: [{ at: [x, y, z] of the middle in the country, edge: a => [x, z] of the rim in direction a from 0 to 1, fall: [x, z] where water comes in (or none) }], all in one mesh
 export function film(G, base, pools, n = 48) {
   const P = [], E = [], I = [];
@@ -79,6 +89,6 @@ export function film(G, base, pools, n = 48) {
     for (let i = 0; i < n; i++) { const e = (i + 1) % n; I.push(o, o + 1 + e, o + 1 + i); for (let j = 0; j < 2; j++) { const a = o + 1 + j * n; I.push(a + i, a + e, a + n + e, a + i, a + n + e, a + n + i); } }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aE', new THREE.Float32BufferAttribute(E, 4)); g.setIndex(I);
-  const m = surface({ vs: FVS, fs: 'void main(){}', fxFs: FILM, uniforms: { tFx: G.P.fxDepth, uBase: { value: new THREE.Vector3(...base) } } }); m.main.dispose(); m.env.dispose(); m.shadow.dispose();
+  const m = surface({ vs: FVS, fs: 'void main(){}', fxFs: FILM, uniforms: { tFx: G.P.fxDepth, uBase: { value: new THREE.Vector3(...base) }, uWho: { value: new THREE.Vector4() } } }); m.main.dispose(); m.env.dispose(); m.shadow.dispose();
   const o = new THREE.Mesh(g, m.fx); o.frustumCulled = false; o.renderOrder = -2; G.P.fx.add(o); return o;
 }

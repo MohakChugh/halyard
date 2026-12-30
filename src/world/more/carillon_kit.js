@@ -2,7 +2,8 @@
 // Every maker takes b (the prefab builder) first. q: 1 = seen from close by, 0 = from far away.
 import { clamp, lerp, rng } from '../../core/util.js';
 import { M, PREFABS } from '../prefabs.js';
-const { sin, cos, hypot, PI, abs, min, max, round } = Math, T = PI * 2;
+import { LOD, NOSH, RANGE } from '../props.js';
+const { sin, cos, hypot, PI, abs, min, max, round, sqrt } = Math, T = PI * 2;
 export const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nrm = a => { const l = hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 export const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
@@ -37,6 +38,8 @@ export const hemp = (b, c = 0x9c8a68) => b.s(c, .95, 0, M.cable);
 export const glow = (b, c = 0xffd9a0, e = .5) => b.s(c, .35, 0, M.lamp, 0, e);
 // glass: dark by day, a warm room behind it by night. A light colour is a curtain with the lamp behind it
 export const pane = (b, c = 0x14191c, e = .9) => b.s(c, .06, 0, M.window, 0, e);
+// true glass: one sees through it. d: how much of the light it keeps back
+export const glass = (b, d = .2, c = 0x9fb4b0) => b.s(c, .04, 0, 40, 0, d);
 export const water = (b, c = 0x16323a) => b.s(c, .05, 0, M.window, 0, 0);
 
 // ---- shapes
@@ -46,7 +49,7 @@ export const block = (b, o, x, y, z, skip = '') => { const p = (i, j, k) => [0, 
   f('l', p(-1, -1, -1), p(-1, -1, 1), p(-1, 1, 1), p(-1, 1, -1)); f('t', p(-1, 1, 1), p(1, 1, 1), p(1, 1, -1), p(-1, 1, -1)); f('b', p(-1, -1, -1), p(1, -1, -1), p(1, -1, 1), p(-1, -1, 1)); };
 export const blockAt = block;
 // a board that is part of something round: its corners, and the way the round thing looks at each of them
-export const bent = (b, P, N) => { const i = b.N.length; b.quad(...P); N.forEach((n, k) => { for (let j = 0; j < 3; j++) b.N[i + k * 4 + j] = n[j] * 127; }); };
+export const bent = (b, P, N) => { const i = b.n * 4; b.quad(...P); N.forEach((n, k) => { for (let j = 0; j < 3; j++) b.N[i + k * 4 + j] = n[j] * 127; }); };
 // a board or beam from p to q, w wide and h thick, closed at its ends; up: where its flat side looks
 export const plank = (b, p, q, w, h, up = [0, 1, 0]) => { const d = sub(q, p), L = hypot(...d) || 1, z = [d[0] / L, d[1] / L, d[2] / L], x = nrm(cross(abs(z[0] * up[0] + z[1] * up[1] + z[2] * up[2]) > .98 ? [1, 0, 0] : up, z)), y = cross(z, x);
   block(b, mix(p, q, .5), x.map(v => v * w / 2), y.map(v => v * h / 2), z.map(v => v * L / 2)); };
@@ -58,7 +61,8 @@ export const run = (b, P, n, N = [0, 1, 0]) => { const q = b.lay(P, N), i0 = b.n
 // lie: a photographed surface goes along with the skin instead of being laid on from the sides (1: an open skin, 2: closed in u, so that the picture meets itself)
 export const skin = (b, nu, nv, f, lie = 0) => { const P = [], i0 = b.n, w = nu + 1; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) P.push(f(i / nu, j / nv));
   let ku = 1, kv = 1, z = 0; if (lie && b.k[3] >= M.scan) { let lu = 0, lv = 0; P.forEach((p, i) => { if (i % w < nu) lu += hypot(...sub(P[i + 1], p)); if (i + w < P.length) lv += hypot(...sub(P[i + w], p)); }); ku = lu / (nv + 1) / b.q.m; kv = lv / w / b.q.m; if (lie > 1) ku = max(1, round(ku)); z = b.luck(); b.on = true; }
-  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const a = P[j * w + min(nu, i + 1)], c = P[j * w + max(0, i - 1)], d = P[min(nv, j + 1) * w + i], e = P[max(0, j - 1) * w + i]; b.v(P[j * w + i], nrm(cross(sub(a, c), sub(d, e))), i / nu * ku + z, j / nv * kv + z * 1.7); } b.on = false;
+  // where a whole row or column runs together in one point (the middle of a disc, the end of a loaf), the one beside it says which way is out
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { let N; for (const [k, m] of [[j, i], [j ? j - 1 : 1, i], [min(nv, j + 1), i], [j, i ? i - 1 : 1], [j, min(nu, i + 1)]]) { N = cross(sub(P[k * w + min(nu, i + 1)], P[k * w + max(0, i - 1)]), sub(P[min(nv, j + 1) * w + m], P[max(0, j - 1) * w + m])); if (hypot(...N) > 1e-12) break; } b.v(P[j * w + i], nrm(N), i / nu * ku + z, j / nv * kv + z * 1.7); } b.on = false;
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = i0 + j * w + i; b.I.push(a, a + 1, a + w + 1, a, a + w + 1, a + w); } };
 // something round that is not a whole circle: profile [[r, y] ...] from angle a0 to a1 (0 = along x, towards z); inside: seen from the middle
 export const round3 = (b, pr, n, a0 = 0, a1 = T, inside = false, x = 0, z = 0) => skin(b, n, pr.length - 1, (u, v) => { const [r, y] = pr[round(v * (pr.length - 1))], a = inside ? lerp(a0, a1, u) : lerp(a1, a0, u); return [x + cos(a) * r, y, z + sin(a) * r]; });
@@ -85,10 +89,18 @@ export const trail = (b, h, pts, w, R) => { const P = []; for (let i = 1; i < pt
   skin(b, 4, n, (u, v) => { const i = round(v * n), a = P[max(0, i - 1)], c = P[min(n, i + 1)], L = hypot(c[0] - a[0], c[1] - a[1]) || 1, j = round(u * 4), o = [-1, -.55, 0, .55, 1][j] * w / 2 * (j === 2 ? 1 : W[i][j < 2 ? 0 : 1]), x = P[i][0] - (c[1] - a[1]) / L * o, z = P[i][1] + (c[0] - a[0]) / L * o; return [x, h(x, z) + [-.09, .03, .02 + .02 * W[i][2], .03, -.09][j], z]; }); };
 export const patch = (b, h, x, z, r, R, n = 26, m = 6) => { const W = Array.from({ length: n }, () => .82 + R() * .36), wob = i => (W[i % n] * 2 + W[(i + 1) % n] + W[(i + n - 1) % n]) / 4; skin(b, n, m, (u, v) => { const i = round(u * n), a = -i / n * T, k = r * (1 - v) * (v < .99 ? wob(i) : 0), p = [x + cos(a) * k, z + sin(a) * k]; return [p[0], h(...p) + (v < .01 ? -.1 : v < .3 ? .02 : .035), p[1]]; }); };
 // stains, faded or rubbed places over what was drawn since vertex i: f(x, y, z, up, count) gives a colour and how much of it there (0..1), or nothing
-export const wash = (b, i, f) => { for (let k = 0; i < b.n; i++, k++) { const q = f(b.P[i * 3], b.P[i * 3 + 1], b.P[i * 3 + 2], b.N[i * 4 + 1] / 127, k); if (q) for (let j = 0; j < 3; j++) b.C[i * 4 + j] = lerp(b.C[i * 4 + j], q[0] >> 16 - j * 8 & 255, clamp(q[1])); } };
+export const wash = (b, i, f) => { for (let k = 0; i < b.n; i++, k++) { const q = f(b.P[i * 3], b.P[i * 3 + 1], b.P[i * 3 + 2], b.N[i * 4 + 1] / 127, k); if (q) for (let j = 0; j < 3; j++) b.C[i * 4 + j] = lerp(b.C[i * 4 + j], q[0] >> 16 - j * 8 & 255, clamp(q[1])) + .5; } };
+// in a cave, a hall, a tower the light of the sky gets weaker the further in one goes: f(x, y, z) says how much of it is missing there (0 outside, 1 a cellar), for all that was drawn since vertex i
+export const indoors = (b, i, f) => { for (; i < b.n; i++) b.N[i * 4 + 3] = clamp(f(b.P[i * 3], b.P[i * 3 + 1], b.P[i * 3 + 2])) * 127; };
+// the colours of a photographed surface melt into each other from corner to corner, instead of one for each face: for rock and whatever else has no edges. For all that was drawn since vertex i
+export const mellow = (b, i) => {
+  for (let k = i; k < b.n; k++) if (b.E[k * 4 + 2] === 127) b.E[k * 4 + 2] = 126;
+  // where two surfaces of different size meet, a face takes the size of one of them: its other corners are doubled
+  for (let k = b.I.length - 3; k >= 0; k -= 3) { const c = b.I[k + 2]; if (max(c, b.I[k], b.I[k + 1]) < i) break; if (b.K[c * 4 + 3] < 128) continue; for (const j of [k, k + 1]) { const v = b.I[j]; if (b.U[v * 2] === b.U[c * 2] && b.K[v * 4 + 3] === b.K[c * 4 + 3]) continue; b.I[j] = b.twin(b, v, c); } }
+};
 // rain that stands in a hollow of the stones: wet stone round it, the edge sinks into the ground
-export const puddle = (b, x, z, r, y, k = 0) => { const n = 20, o = Array.from({ length: n + 1 }, (_, i) => { const a = i % n / n * T; return r * (.62 + .2 * sin(a * 2 + k) + .13 * sin(a * 3 + k * 2.3) + .07 * sin(a * 5 + k * 1.7)); }), at = (i, m, h) => { const a = -i / n * T; return [x + cos(a) * o[i] * m, y + h, z + sin(a) * o[i] * m * .72]; };
-  b.scan('asphaltFine', 0x6b665d, { own: true, rough: .22, wear: 0 }); skin(b, n, 1, (u, v) => at(round(u * n), v ? .96 : 1.45, v ? .004 : -.012)); b.s(0x20292b, .05); skin(b, n, 1, (u, v) => at(round(u * n), v ? 0 : 1, .0042)); };
+export const puddle = (b, x, z, r, y, k = 0, c = 0x20292b) => { const n = 20, o = Array.from({ length: n + 1 }, (_, i) => { const a = i % n / n * T; return r * (.62 + .2 * sin(a * 2 + k) + .13 * sin(a * 3 + k * 2.3) + .07 * sin(a * 5 + k * 1.7)); }), at = (i, m, h) => { const a = -i / n * T; return [x + cos(a) * o[i] * m, y + h, z + sin(a) * o[i] * m * .72]; };
+  b.scan('asphaltFine', 0x35322d, { own: true, rough: .35, wear: 0 }); skin(b, n, 1, (u, v) => at(round(u * n), v ? .96 : 1.3, v ? .004 : -.012)); b.s(c, .05); skin(b, n, 1, (u, v) => at(round(u * n), v ? 0 : 1, .0042)); };
 // cloth that hangs or lies: seen from both sides
 export const drape = (b, nu, nv, f) => { skin(b, nu, nv, f); skin(b, nu, nv, (u, v) => f(1 - u, v)); };
 // a line of washing from a to c: shirts, trousers, sheets, socks, each with its pegs
@@ -102,7 +114,7 @@ export const chain = (b, p, s) => { for (let i = 1; i < p.length; i++) { const L
 const FONT = { A: '00 26 40|12 32', B: '00 06 36 45 44 33 03|33 42 41 30 00', C: '45 36 16 05 01 10 30 41', D: '00 06 26 44 42 20 00', E: '40 00 06 46|03 33', F: '00 06 46|03 33', G: '45 36 16 05 01 10 30 41 43 23', H: '00 06|40 46|03 43', I: '00 06', J: '36 31 20 10 01', K: '00 06|46 03 40', L: '06 00 40', M: '00 06 23 46 40', N: '00 06 40 46', O: '10 01 05 16 36 45 41 30 10', P: '00 06 36 45 44 33 03', Q: '10 01 05 16 36 45 41 30 10|22 40', R: '00 06 36 45 44 33 03|23 40', S: '45 36 16 05 04 13 33 42 41 30 10 01', T: '06 46|26 20', U: '06 01 10 30 41 46', V: '06 20 46', W: '06 10 23 30 46', X: '00 46|06 40', Y: '06 23 46|23 20', Z: '06 46 00 40', 1: '15 26 20', 2: '05 16 36 45 44 00 40', 3: '05 16 36 45 44 33 42 41 30 10 01|13 33', 4: '30 36 02 42', 5: '46 06 03 33 42 41 30 00', 6: '45 36 16 05 01 10 30 41 42 33 03', 7: '06 46 10', 8: '13 04 05 16 36 45 44 33 13 02 01 10 30 41 42 33', 9: '01 10 30 41 45 36 16 05 04 13 43', 0: '10 01 05 16 36 45 41 30 10', '.': '00 01', ',': '11 00', '-': '13 33', "'": '26 24', '+': '13 33|22 24', ':': '01 02|04 05' };
 export const long = (s, h) => [...s].reduce((a, c) => a + (c === ' ' ? 3 : 'I.1\''.includes(c) ? 2 : 6), -2) * h / 6;
 export const text = (b, s, h, w, t, f) => { let x = -long(s, h) / 2; const k = h / 6; for (const c of s.toUpperCase()) { if (c === ' ') { x += 3 * k; continue; } for (const l of (FONT[c] || '').split('|').map(l => l.split(' '))) for (let i = 1; i < l.length; i++) { const p = [+l[i - 1][0] * k + x, +l[i - 1][1] * k], q = [+l[i][0] * k + x, +l[i][1] * k], L = hypot(q[0] - p[0], q[1] - p[1]) || 1, dx = (q[0] - p[0]) / L * w / 2, dy = (q[1] - p[1]) / L * w / 2;
-      const e = [[p[0] - dx + dy, p[1] - dy - dx], [q[0] + dx + dy, q[1] + dy - dx], [q[0] + dx - dy, q[1] + dy + dx], [p[0] - dx - dy, p[1] - dy + dx]], o = e.map(v => f(v[0], v[1], t)), g = e.map(v => f(v[0], v[1], 0)); b.quad(...o); for (let j = 0; j < 4; j++) { const m = (j + 1) % 4; b.quad(g[j], g[m], o[m], o[j]); } } x += ('I.1\''.includes(c) ? 2 : 6) * k; } };
+      const e = [[p[0] - dx + dy, p[1] - dy - dx], [q[0] + dx + dy, q[1] + dy - dx], [q[0] + dx - dy, q[1] + dy + dx], [p[0] - dx - dy, p[1] - dy + dx]], o = e.map(v => f(v[0], v[1], t)), g = e.map(v => f(v[0], v[1], 0)); b.quad(...o); if (t) for (let j = 0; j < 4; j++) { const m = (j + 1) % 4; b.quad(g[j], g[m], o[m], o[j]); } } x += ('I.1\''.includes(c) ? 2 : 6) * k; } };
 
 // writing on a flat board: its middle, the way it looks, the words, height and thickness of the letters
 export const onBoard = (b, o, n, s, h, w = h * .14, t = .008) => { const r = nrm(cross([0, 1, 0], n)), u = cross(n, r); text(b, s, h, w, t, (x, y, k) => [0, 1, 2].map(i => o[i] + r[i] * x + u[i] * (y - h / 2) + n[i] * k)); };
@@ -163,8 +175,27 @@ export const strew = (c, X, Z, pts, w, R, every = 1.3, tint = 0xffffff) => { con
 
 // ---- large things: shape() names one, fn(b, q) draws its fine version, seen up to D metres, and the plain one beyond. `list` of [x, y, z, yaw, tint?, v?, scale?, how far the wind swings it about its x]; drawLarge() fills them in every frame.
 // Named, because props keeps shapes by the text of a function: two makers that read the same would be one shape
+// a small thing that stands in hundreds of places. fn(b, q) draws it: q = 2 for whoever stands beside it (up to near), 1 from across the street (up to mid), 0 from its end (up to far)
+export const street = (name, [near, mid, far], fn, flat) => { const n = 'cr_' + name; [[n + 'Close', 2], [n, 1], [n + 'Far', 0]].forEach(([k, q]) => { PREFABS[k] = b => fn(b, q); }); LOD[n] = [[n + 'Close', near], [n, mid], [n + 'Far', far]]; RANGE[n] = far; if (flat) NOSH.add(n); };
 export const shape = (name, fn) => { PREFABS[name] = b => fn(b, 1); PREFABS[name + 'Far'] = b => fn(b, 0); };
 // E: from how far away one still sees it at all, F: from how far away on (where another shape shows it from closer by)
-export const large = (props, more, name, list, D = 170, E = 5000, F = 0) => { for (const e of list) e.was = e.slice(0, 4); more.push({ d: props.dynamic(name, PREFABS[name + 'Far'] ? name + 'Far' : null, list.length), list, D: D * D, E: E * E, F: F * F }); };
-export const drawLarge = (more, x, y, z, t) => { for (const o of more) { for (const e of o.list) { const q = (e[0] - x) ** 2 + (e[1] - y) ** 2 + (e[2] - z) ** 2, w = e[7]; if (q < o.E && q >= o.F) o.d.push(e, e.was, e[4] ?? 0xffffff, e[5] ?? .3, q > o.D, e[6] ?? 1, w ? w * (.5 + .6 * sin(t * 1.3 + e[0]) + .4 * sin(t * 2.9 + e[2])) : 0); } o.d.flush(); } };
+export const large = (props, more, name, list, D = 170, E = 5000, F = 0) => {
+  for (const e of list) e.was = e.slice(0, 4);
+  const g = props.g(name), all = props.P.shadow.children, n = all.length; g.computeBoundingSphere(); const b = g.boundingSphere;
+  more.push({ d: props.dynamic(name, PREFABS[name + 'Far'] ? name + 'Far' : null, list.length), list, D: D * D, E: E * E, F: F * F, r: b.center.length() + b.radius, dark: all.slice(n) });
+};
+// further off than shadows reach a thing is drawn only if it is in the picture, and none is asked for its shadow: each question costs as much as a small thing
+const REACH = 800 ** 2;
+export const drawLarge = (more, cam, t) => {
+  const { x, y, z } = cam.position, m = cam.matrixWorld.elements, wide = Math.atan(Math.tan(cam.fov * PI / 360) * hypot(1, cam.aspect)) + .06;
+  for (const o of more) {
+    let near = false;
+    for (const e of o.list) {
+      const X = e[0] - x, Y = e[1] - y, Z = e[2] - z, q = X * X + Y * Y + Z * Z, w = e[7], s = e[6] ?? 1; if (q >= o.E || q < o.F) continue;
+      if (q < REACH) near = true; else { const d = sqrt(q); if (Math.acos(clamp(-(X * m[8] + Y * m[9] + Z * m[10]) / d, -1, 1)) > wide + Math.asin(min(1, o.r * s / d))) continue; }
+      o.d.push(e, e.was, e[4] ?? 0xffffff, e[5] ?? .3, q > o.D, s, w ? w * (.5 + .6 * sin(t * 1.3 + e[0]) + .4 * sin(t * 2.9 + e[2])) : 0);
+    }
+    o.d.flush(); if (!near) for (const k of o.dark) k.visible = false;
+  }
+};
 export { clamp, lerp, rng, M, T };

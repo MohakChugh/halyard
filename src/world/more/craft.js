@@ -2,6 +2,7 @@
 // All of it draws into a prefab builder (PB, prefabs.js) with the pen that is set there. Metres, y is up.
 import { M } from '../prefabs.js';
 import { sin, cos } from '../../core/exact.js';
+import { letters, lamps } from './letters.js';
 const { sqrt, abs, max, min, PI } = Math;
 export const TAU = PI * 2;
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -10,25 +11,32 @@ const unit = a => { const l = sqrt(dot(a, a)) || 1; return [a[0] / l, a[1] / l, 
 const scans = b => b.k[3] >= M.scan;
 export const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 
+// paper for block(), which draws nearly all of it: the corners of a box, a direction and the size of a side
+const BOX = Array.from({ length: 24 }, () => [0, 0, 0]), DIR = [0, 0, 0], SIZE = [0, 0, 0, 0], len = (a, b) => { const x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2]; return sqrt(x * x + y * y + z * z); };
+// does a flat piece look the other way than n, going by three of its corners?
+const away = (a, b, c, n) => { const x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], u = c[0] - a[0], v = c[1] - a[1], w = c[2] - a[2]; return (y * w - z * v) * n[0] + (z * u - x * w) * n[1] + (x * v - y * u) * n[2] < 0; };
 // a flat piece with four or three corners that looks along n, whichever way round they are given
-function face(b, p, n, rim = false) { if (dot(cross(sub(p[1], p[0]), sub(p[2], p[0])), n) < 0) p = [...p].reverse(); if (p.length < 4) return b.tri(...p, n); const l = q => sqrt(dot(q, q)); return b.quad(...p, [0, 0, l(sub(p[1], p[0])), l(sub(p[3], p[0]))], n, rim); }
+function four(b, p, q, r, s, n, rim = false) { if (away(p, q, r, n)) { let a = p; p = s; s = a; a = q; q = r; r = a; } SIZE[2] = len(q, p); SIZE[3] = len(s, p); return b.quad(p, q, r, s, SIZE, n, rim); }
+const three = (b, p, q, r, n) => away(p, q, r, n) ? b.tri(r, q, p, n) : b.tri(p, q, r, n);
 // a box whose edges are cut by c, in the frame o + x s + y t + z d. skip: letters of faces to leave out (l r b t k f), with their edges
 function block(b, o, s, t, d, x0, y0, z0, x1, y1, z1, c, skip) {
-  const P = (x, y, z) => [o[0] + s[0] * x + t[0] * y + d[0] * z, o[1] + s[1] * x + t[1] * y + d[1] * z, o[2] + s[2] * x + t[2] * y + d[2] * z], N = (x, y, z) => unit([s[0] * x + t[0] * y + d[0] * z, s[1] * x + t[1] * y + d[1] * z, s[2] * x + t[2] * y + d[2] * z]);
-  const X = [x0, x1], Y = [y0, y1], Z = [z0, z1], A = [x0 + c, x1 - c], B = [y0 + c, y1 - c], C = [z0 + c, z1 - c], S = [-1, 1], no = k => skip.includes(k);
-  const px = (i, j, k) => P(X[i], B[j], C[k]), py = (i, j, k) => P(A[i], Y[j], C[k]), pz = (i, j, k) => P(A[i], B[j], Z[k]), nx = [no('l'), no('r')], ny = [no('b'), no('t')], nz = [no('k'), no('f')];
-  for (const i of [0, 1]) { if (!nx[i]) face(b, [px(i, 0, 0), px(i, 1, 0), px(i, 1, 1), px(i, 0, 1)], N(S[i], 0, 0), true); if (!ny[i]) face(b, [py(0, i, 0), py(1, i, 0), py(1, i, 1), py(0, i, 1)], N(0, S[i], 0), true); if (!nz[i]) face(b, [pz(0, 0, i), pz(1, 0, i), pz(1, 1, i), pz(0, 1, i)], N(0, 0, S[i]), true); }
+  // the corners of the sides (0 to 7), of bottom and top (8 to 15), of back and front (16 to 23), each by which end of x, y and z it is at
+  for (let g = 0; g < 3; g++) for (let q = 0; q < 8; q++) { const x = q & 4 ? g ? x1 - c : x1 : g ? x0 + c : x0, y = q & 2 ? g !== 1 ? y1 - c : y1 : g !== 1 ? y0 + c : y0, z = q & 1 ? g < 2 ? z1 - c : z1 : g < 2 ? z0 + c : z0, p = BOX[g * 8 + q]; for (let e = 0; e < 3; e++) p[e] = o[e] + s[e] * x + t[e] * y + d[e] * z; }
+  const px = (i, j, k) => BOX[i * 4 + j * 2 + k], py = (i, j, k) => BOX[8 + i * 4 + j * 2 + k], pz = (i, j, k) => BOX[16 + i * 4 + j * 2 + k], N = (x, y, z) => { const u = s[0] * x + t[0] * y + d[0] * z, v = s[1] * x + t[1] * y + d[1] * z, w = s[2] * x + t[2] * y + d[2] * z, l = sqrt(u * u + v * v + w * w) || 1; DIR[0] = u / l; DIR[1] = v / l; DIR[2] = w / l; return DIR; };
+  const no = skip ? (skip.includes('l') ? 1 : 0) | (skip.includes('r') ? 2 : 0) | (skip.includes('b') ? 4 : 0) | (skip.includes('t') ? 8 : 0) | (skip.includes('k') ? 16 : 0) | (skip.includes('f') ? 32 : 0) : 0, nx = i => no >> i & 1, ny = i => no >> 2 + i & 1, nz = i => no >> 4 + i & 1, S = i => i ? 1 : -1;
+  for (let i = 0; i < 2; i++) { if (!nx(i)) four(b, px(i, 0, 0), px(i, 1, 0), px(i, 1, 1), px(i, 0, 1), N(S(i), 0, 0), true); if (!ny(i)) four(b, py(0, i, 0), py(1, i, 0), py(1, i, 1), py(0, i, 1), N(0, S(i), 0), true); if (!nz(i)) four(b, pz(0, 0, i), pz(1, 0, i), pz(1, 1, i), pz(0, 1, i), N(0, 0, S(i)), true); }
   if (c <= 0) return b;
-  for (const i of [0, 1]) for (const j of [0, 1]) {
-    if (!nx[i] && !nz[j]) face(b, [px(i, 0, j), px(i, 1, j), pz(i, 1, j), pz(i, 0, j)], N(S[i], 0, S[j]));
-    if (!nx[i] && !ny[j]) face(b, [px(i, j, 0), px(i, j, 1), py(i, j, 1), py(i, j, 0)], N(S[i], S[j], 0));
-    if (!ny[i] && !nz[j]) face(b, [py(0, i, j), py(1, i, j), pz(1, i, j), pz(0, i, j)], N(0, S[i], S[j]));
-    for (const k of [0, 1]) if (!nx[i] && !ny[j] && !nz[k]) face(b, [px(i, j, k), py(i, j, k), pz(i, j, k)], N(S[i], S[j], S[k]));
+  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+    if (!nx(i) && !nz(j)) four(b, px(i, 0, j), px(i, 1, j), pz(i, 1, j), pz(i, 0, j), N(S(i), 0, S(j)));
+    if (!nx(i) && !ny(j)) four(b, px(i, j, 0), px(i, j, 1), py(i, j, 1), py(i, j, 0), N(S(i), S(j), 0));
+    if (!ny(i) && !nz(j)) four(b, py(0, i, j), py(1, i, j), pz(1, i, j), pz(0, i, j), N(0, S(i), S(j)));
+    for (let k = 0; k < 2; k++) if (!nx(i) && !ny(j) && !nz(k)) three(b, px(i, j, k), py(i, j, k), pz(i, j, k), N(S(i), S(j), S(k)));
   }
   return b;
 }
 // a box with cut edges, by its corners
-export const slab = (b, x0, y0, z0, x1, y1, z1, c = .012, skip = '') => block(b, [0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], x0, y0, z0, x1, y1, z1, min(c, (x1 - x0) * .4, (y1 - y0) * .4, (z1 - z0) * .4), skip);
+const HERE = [0, 0, 0], EAST = [1, 0, 0], UPWARD = [0, 1, 0], SOUTH = [0, 0, 1];
+export const slab = (b, x0, y0, z0, x1, y1, z1, c = .012, skip = '') => block(b, HERE, EAST, UPWARD, SOUTH, x0, y0, z0, x1, y1, z1, min(c, (x1 - x0) * .4, (y1 - y0) * .4, (z1 - z0) * .4), skip);
 // the same standing on y with its middle at x, z
 export const post = (b, x, y, z, w, h, d = w, c = .012, skip = '') => slab(b, x - w / 2, y, z - d / 2, x + w / 2, y + h, z + d / 2, c, skip);
 // a beam from one point to another, w wide and h high; roll turns it about its own length
@@ -49,7 +57,7 @@ export function surf(b, f, nu, nv, { flip = false, sharp = [], uv = 1 } = {}) {
 export function turn(b, pr, n = 16, x = 0, z = 0, a0 = 0, a1 = TAU, inner = false) {
   const m = pr.length, o = b.n, nr = pr.map((p, j) => { let a = pr[max(0, j - 1)], c = pr[min(m - 1, j + 1)]; const same = q => q[0] === p[0] && q[1] === p[1]; if (j && same(pr[j - 1])) a = p; else if (j < m - 1 && same(pr[j + 1])) c = p; const q = unit([c[1] - a[1], a[0] - c[0], 0]); return inner ? [-q[0], -q[1]] : q; });
   const sc = b.on = scans(b), ro = sc && b.roll(max(...pr.map(p => p[0]))); let l = 0;
-  for (let j = 0; j < m; j++) { if (j) { const h = sub([...pr[j], 0], [...pr[j - 1], 0]); l += sqrt(dot(h, h)); } for (let k = 0; k <= n; k++) { const g = a0 + (a1 - a0) * k / n, c = cos(g), s = sin(g); b.v([x + pr[j][0] * c, pr[j][1], z + pr[j][0] * s], [nr[j][0] * c, nr[j][1], nr[j][0] * s], ...sc ? ro(g / TAU, l) : [k / n, j / (m - 1)]); } } b.on = false;
+  for (let j = 0; j < m; j++) { if (j) { const h = sub([...pr[j], 0], [...pr[j - 1], 0]); l += sqrt(dot(h, h)); } for (let k = 0; k <= n; k++) { const g = a0 + (a1 - a0) * k / n, c = cos(g), s = sin(g), u = sc && ro(g / TAU, l); b.corner(x + pr[j][0] * c, pr[j][1], z + pr[j][0] * s, nr[j][0] * c, nr[j][1], nr[j][0] * s, u ? u[0] : k / n, u ? u[1] : j / (m - 1)); } } b.on = false;
   for (let j = 0; j < m - 1; j++) { if (pr[j][0] === pr[j + 1][0] && pr[j][1] === pr[j + 1][1]) continue; for (let k = 0; k < n; k++) { const a = o + j * (n + 1) + k, c = a + n + 1; inner ? b.I.push(a, a + 1, c, a + 1, c + 1, c) : b.I.push(a, c, a + 1, a + 1, c, c + 1); } }
   return b;
 }
@@ -57,7 +65,7 @@ export function turn(b, pr, n = 16, x = 0, z = 0, a0 = 0, a1 = TAU, inner = fals
 export function tube(b, p, r, n = 6, closed = false, cap = true) {
   const m = p.length, o = b.n, R = i => r.length ? r[i] : r; let s = null; const T = p.map((q, i) => unit(sub(closed ? p[(i + 1) % m] : p[min(m - 1, i + 1)], closed ? p[(i + m - 1) % m] : p[max(0, i - 1)]))), S = [];
   for (let i = 0; i < m; i++) { const d = T[i]; if (!s) s = unit(cross(abs(d[1]) > .9 ? [1, 0, 0] : [0, 1, 0], d)); else { const k = dot(s, d); s = unit(s.map((v, j) => v - d[j] * k)); } S.push(s); }
-  const last = closed ? m : m - 1, sc = b.on = scans(b), ro = sc && b.roll(max(R(0), R(m >> 1))); let l = 0; for (let i = 0; i <= last; i++) { const q = p[i % m], a = S[i % m], c = cross(T[i % m], a); if (i && sc) { const h = sub(q, p[i - 1]); l += sqrt(dot(h, h)); } for (let k = 0; k <= n; k++) { const g = k / n * TAU, e = cos(g), f = sin(g), v = [a[0] * e + c[0] * f, a[1] * e + c[1] * f, a[2] * e + c[2] * f], w = R(i % m); b.v([q[0] + v[0] * w, q[1] + v[1] * w, q[2] + v[2] * w], v, ...sc ? ro(k / n, l) : [k / n, i * .3]); } } b.on = false;
+  const last = closed ? m : m - 1, sc = b.on = scans(b), ro = sc && b.roll(max(R(0), R(m >> 1))); let l = 0; for (let i = 0; i <= last; i++) { const q = p[i % m], a = S[i % m], c = cross(T[i % m], a); if (i && sc) { const h = sub(q, p[i - 1]); l += sqrt(dot(h, h)); } for (let k = 0; k <= n; k++) { const g = k / n * TAU, e = cos(g), f = sin(g), x = a[0] * e + c[0] * f, y = a[1] * e + c[1] * f, z = a[2] * e + c[2] * f, w = R(i % m), u = sc && ro(k / n, l); b.corner(q[0] + x * w, q[1] + y * w, q[2] + z * w, x, y, z, u ? u[0] : k / n, u ? u[1] : i * .3); } } b.on = false;
   for (let i = 0; i < last; i++) for (let k = 0; k < n; k++) { const a = o + i * (n + 1) + k, c = a + n + 1; b.I.push(a, a + 1, c, a + 1, c + 1, c); }
   if (cap && !closed) for (const [i, g] of [[0, -1], [m - 1, 1]]) { if (R(i) < .015) continue; const e = T[i].map(v => v * g), c = b.v(p[i], e), f = b.n; for (let k = 0; k <= n; k++) { const h = k / n * TAU, a = S[i], t = cross(T[i], a); b.v([0, 1, 2].map(j => p[i][j] + (a[j] * cos(h) + t[j] * sin(h)) * R(i)), e); } for (let k = 0; k < n; k++) g > 0 ? b.I.push(c, f + k, f + k + 1) : b.I.push(c, f + k + 1, f + k); }
   return b;
@@ -94,15 +102,8 @@ export const cloth = (b, p, q, d, nu = 4, nv = 6, edge = null) => surf(b, (u, v)
 // a single leaf: from p along d, w wide to either side, folded along its middle
 export function leaf(b, p, d, w) { const l = sqrt(dot(d, d)), up = abs(d[1]) > l * .9 ? [1, 0, 0] : [0, 1, 0], s = unit(cross(up, d)), n = unit(cross(d, s)), m = p.map((v, i) => v + d[i] * .45 - n[i] * w * .35), t = p.map((v, i) => v + d[i]), e = k => p.map((v, i) => v + d[i] * .42 + s[i] * w * k); b.tri(p, e(1), t); b.tri(p, t, e(-1)); void m; return b; }
 
-// ---- letters on a grid of 5 x 7, each row one digit of base 32
-const FONT = { A: 'ehhvhhh', B: 'uhhuhhu', C: 'ehggghe', D: 'uhhhhhu', E: 'vgguggv', F: 'vgguggg', G: 'ehgnhhe', H: 'hhhvhhh', I: 'e44444e', J: '72222ic', K: 'hikokih', L: 'ggggggv', M: 'hrllhhh', N: 'hhpljhh', O: 'ehhhhhe', P: 'uhhuggg', Q: 'ehhhlid', R: 'uhhukih', S: 'fgge11u', T: 'v444444', U: 'hhhhhhe', V: 'hhhhha4', W: 'hhhllla', X: 'hha4ahh', Y: 'hha4444', Z: 'v1248gv',
-  0: 'ehjlphe', 1: '4c4444e', 2: 'eh1248v', 3: 'v2421he', 4: '26aiv22', 5: 'vgu11he', 6: '68guhhe', 7: 'v124888', 8: 'ehhehhe', 9: 'ehhf12c', '.': '00000cc', ',': '0000c48', '!': '4444404', '?': 'eh12404', "'": '4480000', '-': '000v000', '&': '8kk8lid', ':': '0cc0cc0', '/': '0124880' };
+// ---- lines of writing (letters.js)
+// room for a line h high: its letters are never wider, however many Ws there are
 export const wide = (str, h) => (str.length * 6 - 1) * h / 7;
-// one line of writing h high, its middle at x, y, seen from +z, z in front of the board. bulbs: a light for every dot, otherwise strokes of paint
-export function write(b, str, x, y, z, h, bulbs = false) {
-  const s = h / 7, x0 = x - wide(str, h) / 2, y0 = y + h / 2;
-  [...str.toUpperCase()].forEach((ch, i) => { const g = FONT[ch]; if (!g) return; for (let r = 0; r < 7; r++) { const row = parseInt(g[r], 32); for (let c = 0; c < 5; c++) { if (!(row >> (4 - c) & 1)) continue; const X = x0 + (i * 6 + c) * s, Y = y0 - r * s;
-    if (bulbs) { const m = [X + s / 2, Y - s / 2, z + s * .62], q = [[X + s * .12, Y - s * .88, z], [X + s * .88, Y - s * .88, z], [X + s * .88, Y - s * .12, z], [X + s * .12, Y - s * .12, z]]; for (let k = 0; k < 4; k++) b.tri(q[k], q[(k + 1) % 4], m); continue; }
-    let e = c; while (e < 4 && row >> (3 - e) & 1) e++; b.quad([X, Y - s * 1.02, z], [X + s * (e - c + 1), Y - s * 1.02, z], [X + s * (e - c + 1), Y, z], [X, Y, z]); c = e; } } });
-  return b;
-}
+// one line of writing h high, its middle at x, y, seen from +z, z in front of the board: painted, or set in light bulbs that cover the painted line
+export function write(b, str, x, y, z, h, bulbs = false) { return (bulbs ? lamps : letters)(b, str, x, y, z, h, { most: str.length > 1 ? wide(str, h) : 1e9 }); }

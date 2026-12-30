@@ -1,7 +1,8 @@
 // Pieces of a bathroom for somebody very large: a tub on lion's feet, taps with a diving board on the spout, a toothbrush to slide down, soap, a sponge, slippers, a towel on its rail, a tray across the tub with tea and a book, a bottle, a sock with somebody living in it.
-import { sin, cos, atan2, hypot, pow } from '../../core/exact.js';
+import { sin, cos, hypot, pow } from '../../core/exact.js';
 import { rng, lerp } from '../../core/util.js';
-import { TAU, slab, post, beam, surf, turn, tube, ring, ball, chain, cloth, write, boards, bulb, hang } from './craft.js';
+import { TAU, slab, post, beam, surf, turn, tube, ring, ball, chain, cloth, boards, bulb, hang } from './craft.js';
+import { letters } from './letters.js';
 import * as pen from './pens.js';
 import { M } from '../prefabs.js';
 const { PI, max, min, abs, round, sign: sgn } = Math, P = (v, k) => pow(max(0, v), k);
@@ -73,7 +74,19 @@ brush.far = b => { b.s(0xc83c2c, .4); for (let i = 0; i < BRUSH.length - 1; i++)
 const cake = (b, l, w, h, e, nu, nv, dent = 0) => surf(b, (u, v) => { const a = -u * TAU, q = (v - .5) * PI, c = cos(q), k = 2 / e, X = sgn(cos(a)) * P(abs(cos(a)), k) * P(c, k), Z = sgn(sin(a)) * P(abs(sin(a)), k) * P(c, k), Y = sgn(sin(q)) * P(abs(sin(q)), k); return [X * l / 2, h / 2 + Y * h / 2 - dent * (Y > .6 ? (1 - X * X) * (1 - Z * Z) : 0), Z * w / 2]; }, nu, nv);
 export function soap(b) { b.s(0xe89ab0, .22, 0, M.paint); b.k[3] = 0; cake(b, 6.4, 4.2, 1.9, 4.5, 44, 22, .16); }
 export const SPONGE = { l: 6.6, w: 4.6, h: 2.3 };
-export function sponge(b) { const { l, w, h } = SPONGE, R = rng(91); pen.plain(b, 0xe8b93a, .95); cake(b, l, w, h, 5, 48, 26); for (let i = 0; i < 230; i++) { const top = R() < .5, side = R() < .5, r = .05 + R() ** 2 * .22, s = R() < .5 ? -1 : 1, x = (R() - .5) * (l - 2.0), z = (R() - .5) * (w - 1.7), y = .55 + R() * (h - 1.1); b.s(0x8a5f14, 1); const c = top ? [x, h + .004 - .02 * (abs(x) / l * 2) ** 6, z] : side ? [x, y, s * (w / 2 + .004)] : [s * (l / 2 + .004), y, z], n = 7, o = b.n; const d = top ? 1 : side ? 2 : 0; b.v(c, [d === 0 ? s : 0, d === 1 ? 1 : 0, d === 2 ? s : 0]); for (let k = 0; k <= n; k++) { const a = k / n * TAU, p = r * (.8 + .35 * sin(k * 2.4 + i)), e = [cos(a) * p, sin(a) * p]; b.v(d === 1 ? [c[0] + e[0], c[1], c[2] + e[1]] : d === 2 ? [c[0] + e[0], c[1] + e[1], c[2]] : [c[0], c[1] + e[0], c[2] + e[1]], [d === 0 ? s : 0, d === 1 ? 1 : 0, d === 2 ? s : 0]); } for (let k = 1; k <= n; k++) (d === 1 ? 1 : d === 2 ? s < 0 : s < 0) ? b.I.push(o, o + k + 1, o + k) : b.I.push(o, o + k, o + k + 1); } }
+export function sponge(b) {
+  const { l, w, h } = SPONGE, R = rng(91); pen.plain(b, 0xe8b93a, .95); cake(b, l, w, h, 5, 48, 26);
+  // holes, no two alike: a worn rim, a slope, and dark in the middle. d: the axis they look along. The body is all points with |X|^5 + |Y|^5 + |Z|^5 = 1, so each point of a rim is laid onto it along that axis
+  const lay = (a, b) => P(max(0, 1 - P(abs(a), 5) - P(abs(b), 5)), .2);
+  for (let i = 0; i < 230; i++) {
+    const top = R() < .5, side = R() < .5, r = .045 + R() ** 2 * .2, s = R() < .5 ? -1 : 1, x = (R() - .5) * (l - 2.0), z = (R() - .5) * (w - 1.7), y = .55 + R() * (h - 1.1), d = top ? 1 : side ? 2 : 0;
+    const N = [d === 0 ? s : 0, d === 1 ? 1 : 0, d === 2 ? s : 0], n = r > .1 ? 13 : 8, up = .005 + i % 9 * .002, q = R() * TAU, oval = R() * .22, wob = R() * TAU;
+    const at = (e, g) => d === 1 ? [x + e, h / 2 + h / 2 * lay((x + e) * 2 / l, (z + g) * 2 / w) + up, z + g] : d === 2 ? [x + e, y + g, s * (w / 2 * lay((x + e) * 2 / l, (y + g) * 2 / h - 1) + up)] : [s * (l / 2 * lay((y + e) * 2 / h - 1, (z + g) * 2 / w) + up), y + e, z + g], Q = (k, t) => { const a = k / n * TAU, m = r * t * (1 + .07 * sin(3 * a + wob)), u = cos(a) * m * (1 + oval), v = sin(a) * m * (1 - oval), e = u * cos(q) - v * sin(q), g = u * sin(q) + v * cos(q); return at(e, g); };
+    const flip = d === 1 ? 1 : d === 2 ? s < 0 : s < 0, rings = r > .1 ? [[1, .84, 0xf0c95c], [.84, .6, 0xb98420], [.6, .34, 0x7d5512]] : [[1, .55, 0xb07c1c]];
+    for (const [t0, t1, col] of rings) { b.s(col, 1); for (let k = 0; k < n; k++) { const o = b.n; for (const p of [Q(k, t0), Q(k + 1, t0), Q(k + 1, t1), Q(k, t1)]) b.v(p, N); flip ? b.I.push(o, o + 2, o + 1, o, o + 3, o + 2) : b.I.push(o, o + 1, o + 2, o, o + 2, o + 3); } }
+    b.s(0x4a320c, 1); const o = b.n, t = rings[rings.length - 1][1]; b.v(at(0, 0), N); for (let k = 0; k <= n; k++) b.v(Q(k, t), N); for (let k = 1; k <= n; k++) flip ? b.I.push(o, o + k + 1, o + k) : b.I.push(o, o + k, o + k + 1);
+  }
+}
 sponge.far = b => { pen.plain(b, 0xdcae36, .95); cake(b, SPONGE.l, SPONGE.w, SPONGE.h, 5, 14, 8); };
 
 // ---- a slipper of felt, seven metres long, toe to +z. What it is trodden down for is the heel
@@ -88,7 +101,7 @@ slipper.far = b => { pen.plain(b, 0xa83a30, .96); b.box(-1.4, 0, -3.5, 1.4, .9, 
 // ---- a bottle for giants: a pump on top; what is in it is written on it
 export function bottle(b, f) { b.s(0x3b8783, .12, 0, M.paint); turn(b, [[2.3, 0], [2.6, .1], [2.7, .4], [2.7, 9.2], [2.6, 9.9], [2.2, 10.5], [1.5, 10.9], [1.2, 11.1]], 40); b.s(0xf4f2ea, .25, 0, M.paint); turn(b, [[1.3, 11.0], [1.34, 11.1], [1.34, 12.3], [1.26, 12.4], [.4, 12.45], [.36, 12.5], [.36, 13.6], [.42, 13.65], [1.0, 13.7], [1.06, 13.8], [1.0, 14.05], [.7, 14.12], [0, 14.15]], 28); for (let i = 0; i < 40; i++) { const a = i / 40 * TAU; b.box(cos(a) * 1.35 - .03, 11.15, sin(a) * 1.35 - .03, cos(a) * 1.35 + .03, 12.25, sin(a) * 1.35 + .03, 'kb'); } tube(b, [[0, 13.9, 0], [0, 13.92, 1.4], [0, 13.8, 2.0], [0, 13.45, 2.25]], [.32, .3, .26, .2], 12);
   // the label is bent round it
-  const L = (a0, a1, y0, y1, r) => surf(b, (u, v) => { const a = lerp(a0, a1, u); return [sin(a) * r, lerp(y0, y1, v), cos(a) * r]; }, 14, 1); b.s(0xf2ead2, .6); L(-.8, .8, 2.4, 8.2, 2.715); b.s(0xc9a24a, .4); L(-.8, .8, 2.4, 2.55, 2.72); L(-.8, .8, 8.05, 8.2, 2.72); b.s(0x2b3a3c, .6); const word = (t, y, h) => { const n = t.length, w = h * 6 / 7; for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * w / 2.74, o = b.t ?? [0, 0, 0, 1, 0, 1, 0], s = atan2(o[4], o[3]); b.at(o[0] + sin(a + s) * 2.73, o[1], o[2] + cos(a + s) * 2.73, a + s); write(b, t[i], 0, y, 0, h); b.t = o; } }; word('FOAM', 6.4, .95); word('FOR GIANTS', 5.2, .36); word('ONE DROP WILL DO', 3.6, .2); }
+  const L = (a0, a1, y0, y1, r) => surf(b, (u, v) => { const a = lerp(a0, a1, u); return [sin(a) * r, lerp(y0, y1, v), cos(a) * r]; }, 14, 1); b.s(0xf2ead2, .6); L(-.8, .8, 2.4, 8.2, 2.715); b.s(0xc9a24a, .4); L(-.8, .8, 2.4, 2.55, 2.72); L(-.8, .8, 8.05, 8.2, 2.72); b.s(0x2b3a3c, .6); const word = (t, y, h) => letters(b, t, 0, 0, 0, h, { on: (u, v, d) => [sin(u / 2.73) * (2.735 + d), y + v, cos(u / 2.73) * (2.735 + d)] }); word('FOAM', 6.4, .95); word('FOR GIANTS', 5.2, .36); word('ONE DROP WILL DO', 3.6, .2); }
 bottle.far = b => { b.s(0x3b8783, .3); b.cyl([0, 0, 0], [0, 10, 0], 2.7, 2.6, 10, 0); b.cyl([0, 10, 0], [0, 11, 0], 2.6, 1.3, 10, 0); b.s(0xf4f2ea, .4); b.cyl([0, 11, 0], [0, 12.4, 0], 1.35, 1.3, 8, 1); b.box(-.4, 12.4, -.6, .4, 14, 2.1); b.quad([-1.9, 2.4, 2.3], [1.9, 2.4, 2.3], [1.9, 8.2, 2.3], [-1.9, 8.2, 2.3]); };
 
 // ---- what lies across the tub: a tray of boards, on it tea, a book, a candle. The origin is on the rim, in the middle

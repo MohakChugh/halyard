@@ -14,11 +14,13 @@ const KINDS = ['car', 'bus', 'tuk', 'metro', 'rail', 'boat', 'sail', 'ship', 'lo
 // Explore says what there is, never which button to press
 const CONTROLS = /\b(press|tap|click|buttons?|joystick|thumb|swipe|keyboard|mouse|trigger|gamepad|wasd|space ?bar|controls?)\b/i;
 // Small children play this. What would be dangerous for anybody else is told as something only this hero can do (ONLY), never as what somebody ordinary did for fun (KIN):
-// these conditions, these heights, every jump into the water from more than 5 m, whatever throws somebody up at more than 20 m/s, a wind that lifts them, a rope to hang on
+// these conditions, these heights, every jump into the water from more than 5 m, whatever throws somebody up at more than 20 m/s, a wind that lifts them, a rope to hang on,
+// and of the rides the ones in BOLD: out of a cannon, over the sea, up a wall. A new one like that has to be added there
 const DARING = /^(roof|fast|leap|drop|low|fall|wall|swing|trick|launch|ledge|still|sail|coat|swoop)$/, HIGH = /^(m_top|m_dawn|m_night|m_cross|h_summit|c_top|v_summit|r_line|s_axle|._find)$/;
 const ONLY = /\b(nobody (else|but|can|could|may|rides)|only (you|your|one)|exactly one|everybody (else|except|but)|except you|other people)\b/i;
 const KIN = /\b(cousins?|nephews?|nieces?|uncles?|aunts?|brothers?|sisters?|gran|grand\w+|child|children|kids?|boys?|girls?|friends?)\b/i;
-const risky = o => ({ dive: () => o.at[1] - o.pool[1] > 5, spring: () => o.up > 20, lift: () => o.h > 20, slide: () => o.pose === 'hang' })[o.k]?.();
+const BOLD = /^(mailout|mailback|longswing|carp|barrel)$/;
+const risky = o => BOLD.test(o.id) || ({ dive: () => o.at[1] - o.pool[1] > 5, spring: () => o.up > 20, lift: () => o.h > 20, slide: () => o.pose === 'hang' })[o.k]?.();
 const deeds = new Set(LANDS.flatMap(l => (EXTRA[l]?.DOINGS ?? []).filter(risky).map(o => 'd_' + o.id)));
 const daring = m => DARING.test(m.when ?? '') || HIGH.test(m.id) || deeds.has(m.id);
 const list = (a, ...n) => Array.isArray(a) && n.includes(a.length) && a.every(Number.isFinite), kinds = k => [k].flat().every(q => KINDS.includes(q));
@@ -85,7 +87,12 @@ const look = async L => {
   for (const m of L) if (m.near === 'car' && m.at) {
     const c = m.from ? G.rides.field(...m.from) : G.rides.verge(m.at[0], m.at[2], m.run ?? 240);
     if (!c || C.water(c.x, c.z) > c.y || !C.clear(c.x, c.y + .3, c.z, .9)) o.rides.push('a car for ' + m.id);
+    // where it is meant to go lies ahead, for whoever just drives on
+    else if (!m.when && Math.cos(Math.atan2(m.at[0] - c.x, m.at[2] - c.z) - c.yaw) < .8) o.rides.push(`the car for ${m.id} looks past it`);
   }
+  // whoever lets a paper boat go needs water within reach: game/letgo.js looks 9 m around
+  const wet = (x, z) => [2, 4, 6, 8].some(r => [0, 1, 2, 3, 4, 5, 6, 7].some(i => C.water(x + r * Math.sin(i * .785), z + r * Math.cos(i * .785)) > -90));
+  for (const d of G.doings.list) if (d.what === 'boat' && !wet(d.x, d.z)) o.out.push(d.id + ' (no water for its boats)');
   // where people are on foot: along every block, and whoever has a place of their own
   const folk = [...G.walkers.spotsIn?.values() ?? []].flat().map(q => [q.x, q.z]);
   for (const b of G.walkers.blocks) b.poly.forEach(([x, z], i, l) => { const [u, v] = l[(i + 1) % l.length]; folk.push([x, z], [(x + u) / 2, (z + v) / 2]); });
@@ -95,9 +102,9 @@ const look = async L => {
       for (const l of G.here.ways?.list ?? []) if (l.kind === 'road') for (let s = 0; s < l.len; s += 20) { G.here.ways.pos(l, s, 0, q); if (Math.hypot(q.x - x, q.y - y, q.z - z) < r) road += 20; }
       o.fast++; if (near || (m.from ? C.water(m.from[0], m.from[1]) > -90 : road < (m.when === 'fast' ? 600 : m.from ? 0 : 100))) o.folk.push(`${m.id} (${near} people, ${road} m of road)`);
     }
-    // within the map, and with something to stand on inside its circle, not deep in a hill
+    // within the map, and with something to stand on inside its circle (at the end of a jetty that is beside its middle), not deep in a hill
     if (m.at) {
-      const [x, y, z, r] = m.at, g = C.floor(x, z, y + r).y;
+      const [x, y, z, r] = m.at, q = Math.min(r * .7, 2), g = Math.max(...[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => C.floor(x + (i && q * Math.sin(i * .785)), z + (i && q * Math.cos(i * .785)), y + r).y));
       if (x < x0 || x > x1 || z < z0 || z > z1 || g < y - r || C.base(x, z) > y + r) o.out.push(`${m.id} (${f(m.at)}, ground ${g.toFixed(1)})`);
     }
     // what names no spot of its own: the game looks for a free one beside it, and so does this

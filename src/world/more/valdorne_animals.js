@@ -37,7 +37,7 @@ export function placed(b, x, y, z, yaw, s, fn) {
   return b;
 }
 // a body from pieces: ['o', x, y, z, a, b, c] an egg, ['l', p, q, r0, r1] a limb; every piece has its twin on the other side. k: how softly they join
-const beast = (l, k) => (x, y, z) => { x = Math.abs(x); let d = 9; for (const p of l) d = su(d, p[0] === 'o' ? egg(x - p[1], y - p[2], z - p[3], p[4], p[5], p[6]) : limb(x, y, z, p[1], p[2], p[3], p[4]), p[7] ?? k); return d; };
+export const beast = (l, k) => (x, y, z) => { x = Math.abs(x); let d = 9; for (const p of l) d = su(d, p[0] === 'o' ? egg(x - p[1], y - p[2], z - p[3], p[4], p[5], p[6]) : limb(x, y, z, p[1], p[2], p[3], p[4]), p[7] ?? k); return d; };
 // glossy eyes with a light in them, on both sides
 export function eyes(b, x, y, z, r, col = BLACK, out = .3) { for (const s of [1, -1]) { b.s(col, .08); ball(b, [s * x, y, z], r, 8, 6); if (col !== BLACK) { b.s(BLACK, .06); ball(b, [s * (x + r * out * .8), y, z + r * .55], r * .62, 7, 5); } } }
 // a small bell on a strap round the neck: p its middle, r how wide, tilt: how far the strap leans back
@@ -45,7 +45,7 @@ export function bell(b, y, z, r, s = 1, strap = 0x7a2a20) {
   b.s(strap, .6); tube(b, Array.from({ length: 15 }, (_, i) => { const a = i / 14 * TAU; return [sin(a) * r, y + cos(a) * r * 1.12, z - cos(a) * r * .62]; }), .024 * s, 6); const Y = y - r * 1.12 - .02 * s, Z = z + r * .62 + .01;
   P.brass(b, 0xc9994a); turned(b, [[.05, -.12], [.074, -.188], [.088, -.19], [.084, -.185], [.066, -.15], [.058, -.1], [.05, -.04], [.03, -.012], [.012, 0]].map(([a, h]) => [a * s, Y + h * s]), 14, 0, Z); P.iron(b); ball(b, [0, Y - .19 * s, Z], .017 * s, 6, 4);
 }
-const horn = (b, l, r, c, n = 7, ridge = 0) => { const N = ridge || l.length * 2; for (const s of [1, -1]) tube(b, Array.from({ length: N * 2 + 1 }, (_, i) => { const t = i / (N * 2) * (l.length - 1), j = Math.min(l.length - 2, Math.floor(t)), f = t - j, q = m => l[Math.max(0, Math.min(l.length - 1, m))]; return [0, 1, 2].map(a => { const [p0, p1, p2, p3] = [q(j - 1)[a], q(j)[a], q(j + 1)[a], q(j + 2)[a]]; return (a ? 1 : s) * .5 * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (3 * p1 - p0 - 3 * p2 + p3) * f * f * f); }); }), (t, i) => { b.s(c(t), .55); return lerp(r, r * .18, t) * (ridge ? 1 + .13 * (i & 1 ? 1 : -1) * (1 - t) : 1); }, n); };
+export const horn = (b, l, r, c, n = 7, ridge = 0) => { const N = ridge || l.length * 2; for (const s of [1, -1]) tube(b, Array.from({ length: N * 2 + 1 }, (_, i) => { const t = i / (N * 2) * (l.length - 1), j = Math.min(l.length - 2, Math.floor(t)), f = t - j, q = m => l[Math.max(0, Math.min(l.length - 1, m))]; return [0, 1, 2].map(a => { const [p0, p1, p2, p3] = [q(j - 1)[a], q(j)[a], q(j + 1)[a], q(j + 2)[a]]; return (a ? 1 : s) * .5 * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (3 * p1 - p0 - 3 * p2 + p3) * f * f * f); }); }), (t, i) => { b.s(c(t), .55); return lerp(r, r * .18, t) * (ridge ? 1 + .13 * (i & 1 ? 1 : -1) * (1 - t) : 1); }, n); };
 
 // ---- marmot: half a metre high when it sits up and looks out. bed: only what shows above the blanket, asleep, with a nightcap
 const mt = [0x8f7255, 0xc2a273, 0x4a3c32];
@@ -56,6 +56,16 @@ export function marmot(b, { g = 1, bed = 0, cap = -1 } = {}) {
   fur(b, 0x6a543f); for (const s of [1, -1]) { b.s(0x6a543f, .9); ball(b, [s * .058, .468, .02], [.02, .022, .012], 7, 5); b.s(0x3a2e27, .9); ball(b, [s * .06, .467, .027], [.012, .014, .008], 6, 4); } eyes(b, .05, .436, .098, .0105); b.s(BLACK, .25); ball(b, [0, .414, .158], [.012, .009, .008], 7, 5);
   b.s(0xefe2b4, .4); b.box(-.009, .372, .143, .009, .389, .15); b.s(0xe9e2d6, .5); for (const s of [1, -1]) for (let i = 0; i < 3; i++) b.bar([s * .02, .405 - i * .007, .145], [s * .085, .412 - i * .016, .135], .0012);
   for (const s of [1, -1]) for (let i = 0; i < 4; i++) { b.s(0x2a211c, .4); b.bar([s * (.078 + i * .008 - .01), .02, .15], [s * (.08 + i * .009 - .012), .008, .17], .004); } return b;
+}
+// running, for the wheel under the carousel: pose 0 stretched, 1 all four legs together. It wears a band round its head, this is work
+export function runner(b, { pose = 0, g = 1 } = {}) {
+  const f = beast([['o', 0, .175, -.03, .108, .098, .2], ['o', 0, .175, .11, .09, .09, .1], ['l', [0, .19, .15], [0, .235, .23], .076, .068], ['o', 0, .255, .262, .066, .058, .076], ['o', 0, .232, .33, .036, .032, .044], ['o', .034, .228, .3, .033, .029, .034],
+    ...(pose ? [['l', [.065, .13, .13], [.07, .055, .07], .034, .022], ['l', [.07, .055, .07], [.072, .02, .11], .02, .018], ['l', [.078, .14, -.12], [.088, .075, -.01], .056, .034], ['l', [.088, .075, -.01], [.085, .02, .06], .026, .02]]
+      : [['l', [.065, .14, .14], [.07, .085, .26], .034, .023], ['l', [.07, .085, .26], [.072, .05, .34], .021, .018], ['l', [.078, .15, -.14], [.085, .09, -.26], .056, .034], ['l', [.085, .09, -.26], [.082, .035, -.36], .026, .02]]),
+    ['l', [0, .185, -.2], [0, pose ? .15 : .225, -.42], .044, .03]], .04);
+  pelt(b, g, 2400, { len: .022, lay: [0, -.25, -.95], bare: [[.05, .268, .312, .02], [0, .24, .37, .022]] }, () => blob(b, f, [-.17, -.02, -.48], [.17, .34, .4], .0135 * g, { pen: fray(.02 * g, (x, y, z) => fur(b, z > .24 ? (y < .25 && z > .3 ? 0xb39a80 : mt[2]) : y < .12 ? mt[1] : mt[0])) }));
+  for (const s of [1, -1]) { b.s(0x6a543f, .9); ball(b, [s * .055, .3, .232], [.02, .022, .012], 7, 5); } eyes(b, .049, .268, .31, .0105); b.s(BLACK, .25); ball(b, [0, .243, .373], [.012, .009, .008], 7, 5);
+  P.wool(b, 0xc8382e); hoop(b, 0, .254, .262, .068, .011, 18, 6, 0); P.wool(b, 0xf4ead8); hoop(b, 0, .254, .262, .0705, .0095, 18, 6, 0); return b;
 }
 // asleep on its back: the head on the pillow (nose to +z and up), both paws on the edge of the blanket. y = 0 is the top of the pillow
 const CAPS = [0xb8322a, 0x2f62a3, 0x3f7f5a, 0xd9a53a, 0x7a55a0];
@@ -119,9 +129,9 @@ export function goose(b, { g = 1, up = 1 } = {}) {
   b.s(0xe88a24, .4); tube(b, [[0, .85, .305], [0, .838, .38]], t => .026 * (1 - t * .6), 7); ball(b, [0, .834, .385], [.014, .009, .012], 6, 4); eyes(b, .036, .868, .285, .0078); for (const s of [1, -1]) { b.s(0xe88a24, .5); tube(b, [[s * .07, .22, .01], [s * .07, .015, .02]], .01, 6); skin(b, 4, 2, (u, v) => [s * .07 + (.5 - u) * lerp(.015, .11, v), .012 + .004 * cos(u * TAU * 1.5) + .006 * (1 - v), .0 + v * .12]); } return b;
 }
 // sits on something, 60 cm high, with feather ears; asleep: eyes shut, head drawn in
-export function owl(b, { asleep = 0, g = 1, c = 0x8a6a48 } = {}) {
+export function owl(b, { asleep = 0, g = 1, c = 0x8a6a48, back = 0x4a3626, belly = [0x5a4230, 0xd2b88e] } = {}) {
   const hy = asleep ? .43 : .47, f = beast([['o', 0, .2, 0, .135, .21, .125], ['o', 0, .3, .03, .115, .14, .1], ['o', 0, hy, .01, .115, .1, .1], ['o', .13, .22, -.03, .035, .19, .1], ['l', [0, .08, -.08], [0, -.04, -.15], .06, .035], ['l', [.06, hy + .06, .02], [.1, hy + .16, .0], .03, .008], ['o', .045, .02, .05, .035, .03, .04]], .045);
-  pelt(b, g, 2300, { len: .036, w: .55, up: .18, wild: .18, lay: [0, -1, -.1], bare: [[.046, hy + .01, .1, .05]] }, () => blob(b, f, [-.2, -.08, -.2], [.2, .68, .16], .0165 * g, { pen: fray(.02 * g, (x, y, z) => { const e = hypot(Math.abs(x) - .046, y - hy - .01); if (z > .05 && e < .05) return down(b, e < .034 ? 0xd9c6a2 : 0x6a4e36); fur(b, z > .06 && y < .4 ? (noise(x * 60, y * 22, z * 20) > .55 ? 0x5a4230 : 0xd2b88e) : noise(x * 30, y * 18, z * 30) > .58 ? 0x4a3626 : c, .12); }) }));
+  pelt(b, g, 2300, { len: .036, w: .55, up: .18, wild: .18, lay: [0, -1, -.1], bare: [[.046, hy + .01, .1, .05]] }, () => blob(b, f, [-.2, -.08, -.2], [.2, .68, .16], .0165 * g, { pen: fray(.02 * g, (x, y, z) => { const e = hypot(Math.abs(x) - .046, y - hy - .01); if (z > .05 && e < .05) return down(b, e < .034 ? 0xd9c6a2 : 0x6a4e36); fur(b, z > .06 && y < .4 ? belly[noise(x * 60, y * 22, z * 20) > .55 ? 0 : 1] : noise(x * 30, y * 18, z * 30) > .58 ? back : c, .12); }) }));
   b.s(0x2a2420, .35); tube(b, [[0, hy + .005, .108], [0, hy - .022, .134], [0, hy - .046, .122]], t => .015 * (1 - t * .8), 6);
   if (asleep) { b.s(0x3a2a1e, .7); for (const s of [1, -1]) tube(b, Array.from({ length: 6 }, (_, i) => { const a = i / 5 * Math.PI; return [s * .046 + cos(a) * .023, hy + .014 - sin(a) * .012, .106]; }), .0036, 4); } else for (const s of [1, -1]) { b.s(0xe89a22, .06); ball(b, [s * .046, hy + .012, .094], [.024, .024, .016], 10, 7); b.s(BLACK, .05); ball(b, [s * .046, hy + .012, .104], [.0125, .0125, .008], 8, 6); }
   b.s(0x2a2420, .5); for (const s of [1, -1]) for (const x of [-.018, 0, .018]) ball(b, [s * .045 + x, .008, .09], [.007, .01, .018], 6, 4); return b;
@@ -178,7 +188,7 @@ const BEAR = [0x74492a, 0x9c7049, 0x3c281a, 0x4b301c];
 export function bear(b, { g = 1, towel = 1 } = {}) {
   const f = beast([['o', 0, .5, .05, .46, .5, .42], ['o', 0, .95, -.05, .43, .42, .34], ['l', [0, 1.2, -.12], [.35, 1.16, -.16], .27, .21], ['l', [0, 1.3, -.08], [0, 1.55, .02], .25, .2],
     ['o', 0, 1.68, .04, .225, .2, .225], ['l', [0, 1.635, .2], [0, 1.605, .35], .112, .08], ['o', .105, 1.62, .1, .11, .11, .12], ['o', .165, 1.86, -.02, .062, .07, .034, .03],
-    ['l', [.4, 1.15, -.17], [.74, 1.24, -.4], .165, .13], ['l', [.74, 1.24, -.4], [1.08, 1.28, -.3], .13, .105], ['o', 1.17, 1.28, -.26, .12, .085, .13, .05],
+    ['l', [.4, 1.15, -.17], [.76, 1.24, -.5], .165, .13], ['l', [.76, 1.24, -.5], [1.06, 1.28, -.56], .13, .105], ['o', 1.17, 1.27, -.56, .12, .085, .13, .05],
     ['l', [.2, .2, .2], [.3, .35, .62], .2, .15], ['l', [.3, .35, .62], [.3, .12, .95], .14, .11], ['o', .3, .12, 1.02, .12, .13, .09]], .09);
   const c = (x, y, z) => {
     const X = Math.abs(x), wet = y < 1.1 + .05 * noise(x * 6, 1, z * 6);
@@ -188,13 +198,13 @@ export function bear(b, { g = 1, towel = 1 } = {}) {
     return wet ? 0x46301f : y > 1.25 && noise(x * 5, y * 5, z * 5) > .6 ? 0x85572f : BEAR[0];
   };
   pelt(b, g, 7600, { len: .055, w: .13, lay: [0, -.85, -.35], bare: [[0, 1.66, .43, .06], [.075, 1.72, .22, .03]] },
-    () => blob(b, f, [-1.36, -.02, -.72], [1.36, 2.0, 1.18], .045 * g, { pen: fray(.05 * g, (x, y, z) => fur(b, c(x, y, z))) }));
+    () => blob(b, f, [-1.36, -.02, -.78], [1.36, 2.0, 1.18], .045 * g, { pen: fray(.05 * g, (x, y, z) => fur(b, c(x, y, z))) }));
   b.s(BLACK, .22); ball(b, [0, 1.655, .425], [.05, .034, .03], 10, 7);
   b.s(0x241710, .7);
   for (const s of [1, -1]) {
     tube(b, Array.from({ length: 7 }, (_, i) => { const a = i / 6 * Math.PI; return [s * .078 + cos(a) * .032, 1.735 - sin(a) * .016, .232 + .012 * sin(a)]; }), .0062, 5);
     tube(b, Array.from({ length: 6 }, (_, i) => { const t = i / 5; return [s * t * .075, 1.578 - .02 * sin(t * Math.PI) + .014 * t, .395 - .1 * t * t]; }), .005, 4);
-    for (let i = 0; i < 4; i++) { b.s(0x1c1512, .4); b.bar([s * (1.1 + i * .045), 1.25, -.15], [s * (1.11 + i * .047), 1.2, -.115], .011); }
+    for (let i = 0; i < 4; i++) { b.s(0x1c1512, .4); b.bar([s * (1.1 + i * .045), 1.24, -.45], [s * (1.11 + i * .047), 1.19, -.415], .011); }
   }
   if (!towel) return b;
   for (let i = 0; i < 3; i++) {

@@ -5,7 +5,7 @@ import { surface } from './mats.js';
 import { U } from './glsl.js';
 const { sin, cos, min, max, abs, hypot, PI } = Math, TAU = PI * 2, X1 = [1, 0, 0];
 // materials; and TAIL as a joint: it hangs behind the rest and swings the wider the longer it is
-const STICK = 0, CLOTH = 1, PAPER = 2, FEATHER = 3, RUBBER = 4, FLAME = 5, PETAL = 6, STRAW = 7, FOLDED = 8, DOWN = 9, METAL = 10, WATER = 11, HAIR = 12, TAIL = 9;
+const STICK = 0, CLOTH = 1, PAPER = 2, FEATHER = 3, RUBBER = 4, FLAME = 5, PETAL = 6, STRAW = 7, FOLDED = 8, DOWN = 9, METAL = 10, WATER = 11, HAIR = 12, PEEL = 13, TAIL = 9;
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -206,9 +206,14 @@ const SHAPE = {
     b.of(STRAW, 0xc9a070).tube(t => [0, -.030 + .009 * t, 0], t => .0011 * sin(PI * min(1, .15 + t)) + .0002, 2, 4).tube(t => [0, -.021 + .021 * t, 0], .0003, 1, 3);
     b.of(HAIR, 0xffffff); for (const h of [.42, .62]) b.skin((u, v) => { const a = u * TAU, r = .0175 * v; return [cos(a) * r, r * h * (1 - .35 * v), sin(a) * r]; }, 14, 2, (u, v) => [u + h, v]);
   },
+  // an orange, a little flat at both ends, with the button where it hung
+  orange(b) {
+    b.of(PEEL, 0xffffff, 1).turn(v => .045 * sin(PI * v) + 1e-4, v => -.042 * cos(PI * v) * (1 - .10 * abs(cos(PI * v)) ** 8), 14, 9);
+    b.of(STICK, 0x5f7430).turn(v => .0065 * (1 - v) + 1e-4, v => .0372 + .003 * v, 6, 2);
+  },
   straw(b) { b.of(STRAW, 0xffffff, 1).tube(t => [.006 * sin(PI * t), .010 * sin(PI * t * 1.3), (t - .5) * .23], .0022, 4, 4, (u, v) => [u, v]); }
 };
-const SMALL = /petal|leaf|straw|tuft|seed/;
+const SMALL = /petal|leaf|straw|tuft|seed|orange/;
 
 const VS = /* glsl */`
 in vec3 position; in vec4 aN,aT,aC,aM; in vec2 aU;
@@ -334,6 +339,8 @@ void main(){
  else if(m==11){ water(s,sd,glow); clear=1.0; }
  else if(m==10){ vec4 t=texture(tNoise,vL.zy*9.0+vL.x*7.0); s.metal=1.0; s.alb*=.70+.35*t.r; s.rough=.26+.30*t.g; }
  else if(m==12) hairs(s);
+ else if(m==13){ /* the pores of a peel */ vec4 t=texture(tNoise,vL.xy*19.0+vL.z*23.0),u=texture(tNoise,vL.yz*5.0+sd);
+  s.N=bump(vP,s.N,.0011*t.g); s.alb*=(.84+.30*u.r)*(.93+.12*t.g); s.rough=.40; s.spec=.05; }
  else if(m==7){ s.alb*=(.62+.7*hash11(sd*77.0))*(.80+.4*texture(tNoise,vec2(vU.x*.3,vU.y*1.3+sd)).r)*(1.0-.45*line(vU.y-.38,.012)); s.rough=.42; s.spec=.05; s.trans=.25; }
  else s.alb*=.80+.35*texture(tNoise,vL.xy*4.0+vL.z*3.0).r;
  vec4 c=shade(s,n0);
@@ -350,7 +357,7 @@ export class Airy {
       const g = b.geo(), B = new THREE.InstancedInterleavedBuffer(new Float32Array(N * 16), 16, 1); B.setUsage(THREE.DynamicDrawUsage);
       ['iA', 'iQ', 'iP', 'iC'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(B, 4, i * 4)));
       const o = [[P.scene, mt.main], [P.shadow, mt.shadow]].slice(0, /crown|jet|seed/.test(n) ? 1 : 2).map(([s, m]) => {
-        const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.visible = false; s.add(e); return e;
+        const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.visible = false; e.layers.enable(1); s.add(e); return e;
       });
       return { g, B, N, n: 0, o };
     });

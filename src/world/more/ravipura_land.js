@@ -1,10 +1,12 @@
 // The ground of the new places around Ravipura: pits, terraces, dunes. Works on the measured heights before anything is built or planted.
-import { SITE } from './ravipura_spots.js'; import { smooth, lerp, clamp } from '../../core/util.js'; import { SPAN, NH as N, NW } from '../lands/geo.js'; import { U } from '../../render/glsl.js'; import { sin, cos, hypot, atan2 } from '../../core/exact.js';
+import { SITE, beside } from './ravipura_spots.js'; import { smooth, lerp, clamp } from '../../core/util.js'; import { SPAN, NH as N, NW } from '../lands/geo.js'; import { U } from '../../render/glsl.js'; import { sin, cos, hypot, atan2 } from '../../core/exact.js';
 const CELL = SPAN / N, WET = SPAN / NW, { max, min, abs, floor } = Math;
 export { SITE };
 // ---- the tool. at: every measured point within r of the middle gets the height f(east, south, old height). pool: still water in the squares whose middle f says yes to
 export class Mould { constructor(L) { this.L = L; this.box = []; }
   at([x, , z], r, f) { const { H, x0, z0 } = this.L, i0 = max(0, floor((x - r - x0) / CELL)), i1 = min(N - 1, floor((x + r - x0) / CELL)), j0 = max(0, floor((z - r - z0) / CELL)), j1 = min(N - 1, floor((z + r - z0) / CELL)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const u = x0 + (i + .5) * CELL - x, v = z0 + (j + .5) * CELL - z; if (hypot(u, v) < r) H[j * N + i] = f(u, v, H[j * N + i]); } this.box.push([i0, i1, j0, j1]); }
+  // the same along a line of corners [x, z] that runs westwards: f(how far to the south of it, x, old height)
+  bank(P, a, b, f) { const { H, x0, z0 } = this.L, n = P.length - 1, cx = v => clamp(floor((v - x0) / CELL), 0, N - 1), cz = v => clamp(floor((v - z0) / CELL), 0, N - 1), i0 = cx(P[n][0]), i1 = cx(P[0][0]); let lo = N, hi = 0; for (let i = i0; i <= i1; i++) { const x = x0 + (i + .5) * CELL, z = edge(P, x), j0 = cz(z + a), j1 = cz(z + b); lo = min(lo, j0); hi = max(hi, j1); for (let j = j0; j <= j1; j++) { const k = j * N + i; H[k] = f(z0 + (j + .5) * CELL - z, x, H[k]); } } this.box.push([i0, i1, lo, hi]); }
   pool([x, , z], r, y, f) { const { W, x0, z0 } = this.L; for (let j = floor((z - r - z0) / WET); j <= (z + r - z0) / WET; j++) for (let i = floor((x - r - x0) / WET); i <= (x + r - x0) / WET; i++) if (f(x0 + (i + .5) * WET - x, z0 + (j + .5) * WET - z)) W[j * NW + i] = y; }
   // brings up to date what is drawn from the heights: the light on the ground, and the lowest and highest point of every patch
   done() { const { H, W, mm, un } = this.L, T = un.tLN.value.image.data, h = (i, j) => H[clamp(j, 0, N - 1) * N + clamp(i, 0, N - 1)], S = N / 128, F = NW / 128, [a, b, c] = mm[0];
@@ -19,10 +21,14 @@ export const HALL = [6, 1.6, 14], POOL = [190, .6, 190];
 export const dune = (u, v) => { const x = u - HALL[0], z = v - HALL[2], t = atan2(v - POOL[2], u - POOL[0]), a = hypot(u - POOL[0], v - POOL[2]) * (1 + .13 * sin(t * 2 + .8) + .09 * sin(t * 3 - .6) + .05 * sin(t * 5)), w = waves(u, v), hall = max(abs(x), abs(z)); /* the wind has filled the west side up to the roof and left a trench along the wall */ let h = lerp(1 + 13.5 * smooth(-13, -30, x + .25 * abs(z)) + 5 * smooth(18, 34, -z) * smooth(20, -10, x), w, smooth(24, 58, max(hall, hypot(x, z) * .86))); if (hall < 17) h = min(h, 1); return a < 60 ? lerp(max(-1.6, -1.6 + 3.6 * smooth(10, 27, a)), h, smooth(27, 58, a)) : h; };
 // the shore of the salt lake at the angle t: how many times farther out a point counts than it is. The lake's own surface (ravipura_mirror.js) says the same
 export const shore = t => 1.066 + .03 * sin(3 * t + 1) + .022 * sin(5 * t + 2.2) + .014 * sin(11 * t);
+// where the bathing steps begin (the edge of the old town), from east to west, and how far south that is at x
+const FRONT = [[1880, -602], [1800, -600], [0, -657], [-1300, -700], [-2350, -820], [-2440, -830]], edge = (P, x) => { let i = 0; while (i < P.length - 2 && x < P[i + 1][0]) i++; const [a, b] = [P[i], P[i + 1]]; return a[1] + (b[1] - a[1]) * clamp((x - a[0]) / (b[0] - a[0]), 0, 1); };
 // how far a point is from the edge of a square with its middle here (negative inside)
 const sq = (u, v, a, b = a) => max(abs(u) - a, abs(v) - b);
 // ---- all of it
 export function shape(L) { const M = new Mould(L), S = SITE;
+  // the river comes right up to the bathing steps. Measured, it stays up to fifty metres away from them, and the lower half of the steps lay in the meadow
+  { const w = x => smooth(1865, 1775, x) * smooth(-2430, -2352, x); M.bank(FRONT, -26, 92, (d, x, o) => lerp(o, min(o, lerp(-.5, -3.1, smooth(-24, -5, d)) - .7 * smooth(12, 40, d) + 4 * smooth(66, 90, d)), w(x))); const { W, x0, z0 } = L; for (let i = floor((-2425 - x0) / WET); i <= (1850 - x0) / WET; i++) for (let z = edge(FRONT, x0 + (i + .5) * WET) - 14, j = floor((z - z0) / WET); j <= (z + 84 - z0) / WET; j++) W[j * NW + i] = max(W[j * NW + i], -1.7); }
   // the palace that goes down: level all around, then a pit. Its stairs and halls stand well clear of this ground
   { const y = S.well[1], pit = (u, v) => max(abs(u), v, v < -46 ? 12 + (-46 - v) * 1.6 : 0); M.at(S.well, 130, (u, v, o) => { const q = pit(u, v); return lerp(q < 46 ? y - .4 - 5.6 * smooth(46, 30, q) - min(20, max(0, 30 - q) * 1.05) : y - .4, o, smooth(66, 104, max(abs(u), abs(v + 8)))); }); U.uHush.value.set(S.well[0], S.well[2], 62, 0); M.pool(S.well, 40, y - 17.9, (u, v) => abs(u) < 25 && v < 25 && v > -45); }
   // dunes, with the hall of the drowned palace lying free in the lee of the highest
@@ -30,8 +36,12 @@ export function shape(L) { const M = new Mould(L), S = SITE;
   // the bed of the salt lake lies under its crust, and a low rim all round it hides where the crust ends
   M.at(S.mirror, 364, (u, v, o) => { const r = hypot(u, v); return lerp(lerp(-.75, max(o, .1) + .3, smooth(312, 330, r * shore(atan2(v, u)))), o, smooth(344, 360, r)); });
   M.at(S.hours, 135, (u, v, o) => lerp(S.hours[1] - .12, o, smooth(92, 128, hypot(u, v))));
+  // the fair, from the road to the wagons
+  M.at([S.fair[0] + 66, 0, S.fair[2]], 74, (u, v, o) => lerp(S.fair[1], o, smooth(58, 73, hypot(u, v))));
+  // the ridge of the Stone Herd: a level way along the crest, and a round place at its end
+  M.at([S.herd[0] + 40, 0, S.herd[2] + 22], 140, (u, v, o) => { const [e, h] = beside(u + 40, v + 22); return lerp(S.herd[1] + h, o, smooth(8, 32, e)); });
   // the summit gets a level top
   M.at(S.winds, 44, (u, v, o) => lerp(S.winds[1] - 2.4, o, smooth(15, 38, hypot(u, v))));
-  // the quarry is cut into the hill: a deep pool, and behind it the steps, which are built
-  { const y = S.quarry[1]; M.at(S.quarry, 125, (u, v, o) => { const pit = sq(u, v + 6, 34, 30), w = 1 - smooth(2, 16, pit), back = max(0, -v - 30), t = y - 11 + smooth(8, 40, back) * 12; return min(o, lerp(max(o, y + 1.4), t, w)); }); M.pool(S.quarry, 60, y, (u, v) => sq(u, v, 45, 45) < 0); U.uPool.value.set(S.quarry[0], S.quarry[2], 90, 1); U.uPoolC.value.set(.012, .105, .108, 1); }
+  // the quarry is cut into the hill: a deep pool, and behind its walls (ravipura_quarry.js) the ground keeps well below their steps. In the south a level place to look down from
+  { const y = S.quarry[1], out = (u, v) => max(-39 - u, u - 37, -34 - v, v - 33.5); M.at(S.quarry, 125, (u, v, o) => { const d = out(u, v), t = y - 11 + 8 * smooth(-6, 1, d) + 2.05 * max(0, d - 1), rim = smooth(-24, -12, u) * smooth(58, 46, u) * smooth(41, 46, v) * smooth(76, 62, v), low = smooth(-60, -50, u) * smooth(-10, -20, u) * smooth(36, 42, v) * smooth(66, 52, v); return min(lerp(lerp(o, max(o, y + 6.1), low), y + 11.85, rim), t); }); M.pool(S.quarry, 60, y, (u, v) => sq(u, v, 45, 45) < 0); U.uPool.value.set(S.quarry[0], S.quarry[2], 90, 1); U.uPoolC.value.set(.012, .105, .108, 1); }
   M.done(); }

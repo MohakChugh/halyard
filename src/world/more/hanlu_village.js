@@ -1,7 +1,8 @@
 // The villages of Hanlu Bay as places where somebody lives: lanes of worn slabs from every door to the road, fences, doorsteps, vegetables, washing, hens, nets and boats on the beach, a big tree with a stone ring, strings of lanterns over the road.
 // The houses themselves are those of lands/country.js; their walls are read back from the meshes.
-import { rng } from '../../core/util.js';
-import { sin, cos, atan2, hypot, min, max, abs, floor, round, PI, TAU } from './hanlu_kit.js';
+import { rng, lerp } from '../../core/util.js';
+import { sin, cos, atan2, hypot, min, max, abs, sqrt, floor, round, PI, TAU } from './hanlu_kit.js';
+import { HUTS } from './hanlu_house.js';
 import './hanlu_shops.js';
 import './hanlu_yard.js';
 const HOMES = [{ x: 3190, z: 4940, sea: 1 }, { x: -3341, z: -3598 }, { x: -5207, z: -2949 }, { x: 1293, z: 3412, sea: 1 }], COAT = [0x2a2622, 0xb8763a, 0xe4ddd0, 0x7a746c, 0x8a5a34];
@@ -19,7 +20,7 @@ export function villages(k, st, c, { low, roof, each, walls, kept }) {
     const doors = []; each(walls.home, w => { const [mx, mz] = w.at(w.L / 2); if (hypot(mx - v.x, mz - v.z) > 175 || w.D) return; const t = w.n > 1 ? w.bw * 1.5 : w.L / 2, [x, z] = w.at(t, .8); doors.push({ w, t, x, z, y: w.y0 }); });
     lanes(k, v, road, doors, { h, dry, roof, ways, low });
     for (const { w, t } of doors) yard(w, t, v);
-    if (road) street(v, road); if (v.sea) beach(v); else fields(v, road); heart(v, road);
+    k.fallow(v.x, v.z, v.sea ? 95 : 72); heart(v, road); if (road) street(v, road); if (v.sea) beach(v); else fields(v, road);
   }
   // round one house. w: its front wall, t: where along it the door is
   function yard(w, t, v) {
@@ -45,7 +46,7 @@ export function villages(k, st, c, { low, roof, each, walls, kept }) {
   }
   // the middle: a big tree in a ring of stone, the old players at their table, lamps
   function heart(v) {
-    for (let i = 0; i < 160; i++) { const a = R() * TAU, r = 6 + i * .22, x = v.x + cos(a) * r, z = v.z + sin(a) * r; if (!free(x, z, 3) || bent(x, z, 2) > .8) continue; const y = h(x, z); put('yRing', x, z, 0, 2.3, { in: .02 }); k.disc(x, z, 1.95, y - .5, y + .44, 12); k.tree(x, y + .3, z, 'umbrella', 1.25); k.bare(x, z, 5); for (let j = 0; j < 5; j++) if (R() < .6) { const e = j * 1.26 + R() * .5; who(x + sin(e) * 1.75, y, z + cos(e) * 1.75, e, R.pick(['sit', 'sitPhone', 'sitBack'])); } st.lamps.push([x + 1, y + 3.2, z + 1, .7, 14]);
+    for (let i = 0; i < 160; i++) { const a = R() * TAU, r = 6 + i * .22, x = v.x + cos(a) * r, z = v.z + sin(a) * r; if (!free(x, z, 3) || bent(x, z, 2) > .8) continue; const y = h(x, z); put('yRing', x, z, 0, 2.3, { in: .02 }); k.pave(x, z, 7.2); k.disc(x, z, 1.95, y - .5, y + .44, 12); k.tree(x, y + .3, z, 'umbrella', 1.25); k.bare(x, z, 5); for (let j = 0; j < 5; j++) if (R() < .6) { const e = j * 1.26 + R() * .5; who(x + sin(e) * 1.75, y, z + cos(e) * 1.75, e, R.pick(['sit', 'sitPhone', 'sitBack'])); } st.lamps.push([x + 1, y + 3.2, z + 1, .7, 14]);
       for (let j = 0, n = 0; j < 40 && n < 2; j++) { const e = R() * TAU, u = x + cos(e) * 4.4, w = z + sin(e) * 4.4; const turn = R() * TAU; if (set('gameTable', u, w, turn, 1.4)) { n++; for (let q = 0; q < 4; q++) if (R() < .75) { const f = turn + q * PI / 2; who(u + sin(f) * .98, h(u, w) + .02, w + cos(f) * .98, f + PI, 'sit'); } } } for (let j = 0, n = 0; j < 30 && n < 3; j++) { const e = R() * TAU, u = x + cos(e) * (5 + R() * 6), w = z + sin(e) * (5 + R() * 6); if (free(u, w, .5)) { put('duoLamp', u, w, e, .5); st.lamps.push([u, h(u, w) + 2.8, w, .5, 13]); n++; } } break; }
   }
   // where a fishing village meets the water: nets over rails, fish drying, boats that are being painted, crab pots
@@ -70,4 +71,23 @@ function lanes(k, v, road, doors, { h, dry, roof, ways, low }) {
     if (end < 0) continue; const P = []; for (let q = end; q !== undefined; q = back.get(q)) { P.push(mid(q)); } P.reverse(); for (const [x, z] of P) laid[cell(x, z)] = 1; const Q = [d.w.at(d.t, .9), ...P.filter((_, i) => i % 3 === 0 && i > 0 && i < P.length - 1), P[P.length - 1]]; if (Q.length < 2 || hypot(Q[0][0] - Q[Q.length - 1][0], Q[0][1] - Q[Q.length - 1][1]) < 1) continue;
     const out = k.trail(Q, 1.25, { smoothly: 5, lift: .03, step: .58 }); for (const [x, , z] of out) low.hold(x, z, .62);
   }
+}
+
+// a hut in the hills as somebody's home: a lane from the door to `way`, a fence with a gap in it, beds behind the house, wood and jars at its sides, hens, washing, a bench. hold: what is taken already, [x, z, r]
+export function homestead(k, R, n, x, z, a, way, hold) {
+  const q = HUTS[n], s = sin(a), c = cos(a), at = (u, v) => [x + c * u + s * v, z - s * u + c * v], h = (x, z) => k.h(x, z), W = q.w / 2, B = q.d / 2, F = B + (q.porch ?? .5), door = q.holes.find(l => l[5] === 'door')[1], side = door > 0 ? -1 : 1;
+  const bent = (x, z, r) => { const l = [h(x, z), h(x + r, z), h(x - r, z), h(x, z + r), h(x, z - r)]; return max(...l) - min(...l); }, free = (x, z, r) => hold.every(t => hypot(t[0] - x, t[1] - z) > t[2] + r);
+  const set = (t, u, v, turn, r, o = {}) => { const [px, pz] = at(u, v); if (!free(px, pz, r) || bent(px, pz, r) > (o.flat ?? .9)) return null; const y = h(px, pz) - (o.in ?? .04), g = HARD[t]; k.put(t, px, y, pz, a + turn, o); hold.push([px, pz, r]); if (g) k.box(px, pz, g[1] * 2, g[0] * 2, a + turn, y - .4, y + g[2]); return [px, y, pz]; };
+  const lane = k.trail([at(door, F + .35), at(door, F + 2.4), [lerp(at(door, F + 2.4)[0], way[0], .6), lerp(at(door, F + 2.4)[1], way[1], .6)], way], 1.15, { smoothly: 8, lift: .03, step: .58 }); hold.push([x, z, max(W, B) + .7]); for (const [px, , pz] of lane) hold.push([px, pz, .75]);
+  // the fence: along the front and back along both sides, not where the lane goes through
+  const V = F + 3.1, kind = R() < .5 ? 0 : 1; for (let u = -W - 2.4; u < W + 2.4; u += 2.4) set('yFence' + kind, u + 1.2, V, 0, .55, { in: .08, flat: 1.1 }); for (const e of [-1, 1]) for (let v = V - 1.2; v > -B - 5; v -= 2.4) if (R() < .86) set('yFence' + (R() < .8 ? kind : 1 - kind), e * (W + 2.5), v, PI / 2, .55, { in: .08, flat: 1.2 });
+  // what stands against the house, what lies behind it, who is at home
+  for (const [t, u, v, r, e] of [['yWood', -W - .62, -.2, -PI / 2, .2], ['yJars', W + .7, -.5, PI / 2, .2], ['hmPots', door + side * 1.5, F + .3, 0, .1], ['yBench', door + side * 3.0, F + .35, 0, .3], ['flowerTub', door - side * 1.15, F + .4, 0, .1]]) { const [px, pz] = at(u, v), g = HARD[t], y = h(px, pz) - .03; if (bent(px, pz, .5) > .7) continue; k.put(t, px, y, pz, a + r); if (g) k.box(px, pz, g[1] * 2, g[0] * 2, a + r, y - .3, y + g[2]); hold.push([px, pz, e + .4]); if (t === 'yBench' && R() < .6) { const [e0, e1] = at(u + .3, v + .3); k.who(e0, h(e0, e1), e1, a, R() < .3 ? 'sitPhone' : 'sit'); } }
+  for (const v of [-B - 2.5, -B - 5.0]) for (const u of [-2.4, 2.4]) if (set('yVeg' + R.int(0, 2), u, v, 0, 1.5, { in: .03, flat: 1.0 }) && R() < .35) { const [px, pz] = at(u + .4, v - 1.3); k.who(px, h(px, pz), pz, a + R.range(-.4, .4), R.pick(['hip', 'look', 'behind'])); }
+  for (const [t, r, m] of [['yHens', 1.1, 8], ['washRoof', 1.8, 8], ['yGourds', 1.6, 6], ['yCart', 1.2, 4]]) if (R() < .8) for (let i = 0; i < m; i++) if (set(t, R.range(-W - 1.6, W + 1.6), R.range(F + 1.2, V - .9), t === 'yHens' ? R() * TAU : R.range(-.2, .2), r) || set(t, (R() < .5 ? -1 : 1) * (W + R.range(3.6, 6.5)), R.range(-B - 2, F + 1), R() * TAU, r)) break;
+  if (R() < .6) set(R() < .5 ? 'yDog' : R() < .5 ? 'catSit' : 'catSleep', door + side * R.range(1.2, 2), F + R.range(1.1, 1.8), R() * TAU, .4, { tint: R.pick(COAT) }); if (R() < .5) set('yScare', R.range(-1, 1), -B - 7, 0, .4);
+}
+// what grows by itself round (x, z) between r0 and r1 away: ferns, low bushes, tufts, flowers in the grass. no(x, z): where it does not
+export function green(k, R, x, z, r0, r1, n, no = () => 0) {
+  for (let i = 0; i < n; i++) { const a = R() * TAU, r = lerp(r0, r1, sqrt(R())), px = x + cos(a) * r, pz = z + sin(a) * r; if (no(px, pz) || k.land.water(px, pz) > -90) continue; const y = k.h(px, pz), q = R(); if (q < .30) k.shrub(px, y, pz, R() < .5 ? 'fern' : 'fern2', R.range(.4, .95)); else if (q < .38) k.shrub(px, y, pz, R() < .5 ? 'bush' : 'shrub', R.range(.4, .8)); else k.put(q < .88 ? 'tuft' + R.int(0, 1) : 'bloom', px, y - .05, pz, R() * TAU, { s: .7 + R() * .8, tint: q < .88 ? R.pick([0xd0dc98, 0xb8d088, 0xc8c888]) : R.pick([0xf4f0e4, 0xf0c84a, 0xe89ab0, 0xb89ae0]) }); }
 }

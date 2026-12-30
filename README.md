@@ -13,7 +13,7 @@ Five heroes, five cities, and a whole country around them. Choose who you want t
 | <img src="assets/pick_halyard.webp" width="300" alt="Halyard"> | **Halyard**, the line-runner of **New Meridian** | Swings on steel lines, climbs, glides, fights with kicks and snares. Somebody is stealing the light of the city: the Magpies, and the Rook above them. |
 | <img src="assets/pick_isobar.webp" width="300" alt="Isobar"> | **Isobar**, the storm pilot of **Hanlu Bay** | Flies on two turbines at up to 340 km/h, cuts with lightning, tows cars and boats. Against Skein, the company that owns the rescue network, and Weft, the mind of its machines. |
 | <img src="assets/pick_curfew.webp" width="300" alt="Curfew"> | **Curfew**, the night watchman of **Carillon** | A line to every ledge, a coat that spreads into a wing, and silence. Against the Vestry, whose patrols take people out of the fog. |
-| <img src="assets/pick_orrery.webp" width="300" alt="Orrery"> | **Orrery**, the star-keeper of **Valdorne** | Steps through space, turns shots back with three brass rings, slows the hour. Against the Regent's Grey Guard, walking stones, and what sleeps under the lake. |
+| <img src="assets/pick_orrery.webp" width="300" alt="Orrery"> | **Orrery**, the star-keeper of **Valdorne** | Steps through space, turns everything back with three brass rings, slows the hour. Against the Regent's Grey Guard, walking stones, and what sleeps under the lake. |
 | <img src="assets/pick_noontide.webp" width="300" alt="Noontide"> | **Noontide**, the sun-bearer of **Ravipura** | Flies, lifts a car on one open palm, draws spears out of the light, and is strongest at noon. Against the Ashmen, who sell power by the hour, and Grahan, the eclipse. |
 
 Every hero can go to every city. A story plays at home: six missions each, and in New Meridian four and five side jobs. Who they all are and what happens to them is in [docs/heroes.md](docs/heroes.md), endings included.
@@ -54,7 +54,7 @@ The map shows where they are (Tab or M; on a phone, tap the small one). Pick a s
 
 - A computer with a keyboard and mouse or a gamepad, or a phone or tablet: there the touch controls come up by themselves.
 - A current Chrome, Edge, Firefox or Safari with hardware acceleration on (it is by default). While it loads, the game finds out how sharp a picture your device can draw at a steady 60 frames a second, and draws that one. Quality can also be set by hand in the menu.
-- The first visit downloads everything, all heroes and all cities: 115 MB on a computer, 53 MB on a phone. A page shows how far it is, and as soon as the city you chose is there, **Play now** begins while the rest follows. That happens once. The files stay on your device, and from then on the game starts from there. On a slow line, or one that is paid by the megabyte, it asks first and offers to fetch only the city you chose.
+- The first visit downloads everything, all heroes and all cities: about 126 MB on a computer, about 57 MB on a phone. A page shows how far it is, and as soon as the city you chose is there, **Play now** begins while the rest follows. That happens once. The files stay on your device, and from then on the game starts from there. On a slow line, or one that is paid by the megabyte, it asks first and offers to fetch only the city you chose.
 
 Full screen is best: press Z, or the button with the four corners at the top right. On an iPhone, where a page may not do that by itself, the same button shows how: swipe the page up once, and the bars of the browser are gone. Hold a phone sideways. If holding Shift makes Windows ask about Sticky Keys, say no, or use the right mouse button instead.
 
@@ -62,7 +62,7 @@ Full screen is best: press Z, or the button with the four corners at the top rig
 
 Where the browser can do it, the title screen has an **Install** button. It puts the game on your home screen or desktop with an icon of its own and no browser around it. On an iPhone or iPad the button shows the way: Share, then Add to Home Screen. In Safari on a Mac it is File, then Add to Dock.
 
-- Installed or not, once everything has arrived the game also starts without a connection, in every city and with every hero. The clips of the hints come last; with them it is 174 MB on a computer and 112 MB on a phone. **Free the room** in the settings removes it all again, but never your progress.
+- Installed or not, once everything has arrived the game also starts without a connection, in every city and with every hero. The clips of the hints come last; with them it is about 185 MB on a computer and 115 MB on a phone. What takes long to work out, like the shapes and letters of a city, is worked out once and kept as well. **Free the room** in the settings removes it all again, but never your progress.
 - Updates arrive by themselves, and only the files that changed are downloaded.
 - Progress is kept on your device and nowhere else, for each hero and each city. The app on an iPhone starts with a clean slate, because it does not share its storage with the browser. **Copy progress** in the settings gives you a code, and **Paste progress** in the app goes on from there. That also works from one device to another.
 
@@ -80,7 +80,7 @@ The same buttons for everybody; what they do depends on who you are. The Control
 | **Land on it, drop in, catch them** (whenever an orange button offers it) | E | LT | The orange button |
 | Down, dodge | C | B | Dive, Drop, Dodge |
 | Glide or shield | V | LB | Glide, Shell, Smoke, Rings, Stand |
-| Trick, finisher in a fight | R | Y | Trick, Finish |
+| Trick, big move in a fight | R | Y | Trick, Finish |
 | Hit or fire | Left mouse | X | The button with your weapon |
 | Gadget, heal | G, X | D-pad up, D-pad down | The gadget, the plus next to your health |
 | Talk, pick up, get in and out | F | Y | The button that says so |
@@ -94,7 +94,7 @@ The same buttons for everybody; what they do depends on who you are. The Control
 | Hit (left mouse) | Hold: arc lances | From behind or above, one silent blow | Hold: shards of starlight | Strike, throw |
 | Quick move (Q) | Pressure burst | Line-zip | A step through space, 45 m | Thunderclap |
 | Reach (E) | Tow line | Line, cord | Step onto the mark | Lift a car, a load or a foe |
-| Shield (V) | Shell of pressed air | Smoke | Rings that send shots back | Stand fast |
+| Shield (V) | Shell of pressed air | Smoke | Rings that send it back | Stand fast |
 | Gadget (G) | Flares that find their way | Hush bell | Well of gravity | Hold: spear of light |
 | Trick (R) | Barrel roll | Air trick | The slow hour | Barrel roll |
 

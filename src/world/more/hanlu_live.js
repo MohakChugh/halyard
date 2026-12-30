@@ -1,12 +1,16 @@
 // What moves in the new places of Hanlu Bay, once everything runs. main.js calls update() with every picture; the kit of things to do (game/doings.js) asks for paths, run and on.
 // Every part of the map that moves is a class of its own here or beside its shapes: made with (G, this), it has update(dt, seconds, camera) and enters its ways and answers into paths, acts and calls.
-import { clamp, damp, smooth, angDiff, packRGB, lin } from '../../core/util.js';
+import { clamp, lerp, damp, smooth, angDiff, packRGB, lin } from '../../core/util.js';
 import { SEA, Track, sin, cos, atan2, hypot, min, max, abs, floor, PI, TAU } from './hanlu_kit.js';
 import { TURTLE, pose, onHead } from './hanlu_sea.js';
 import { Kites } from './hanlu_kites.js';
 import { Hills } from './hanlu_moon.js';
 import { Lake } from './hanlu_lake.js';
 import { Springs } from './hanlu_springs.js';
+import { Rolling } from './hanlu_landing.js';
+import { Hush } from './hanlu_hush.js';
+import { Garden } from './hanlu_garden.js';
+import { Wash } from './hanlu_wash.js';
 const WHITE = packRGB(lin('#ffffff')), CELL = 80;
 
 export class Alive {
@@ -14,7 +18,7 @@ export class Alive {
     Object.assign(this, { G, k: G.country.more, t: 0, paths: {}, acts: {}, calls: {}, hard: [] });
     this.calm(); const { rails } = G, old = rails.boxes; // what moves and carries somebody is asked for together with the boats and trains
     rails.boxes = (x, z, r, out) => { old.call(rails, x, z, r, out); for (const o of this.hard) if (hypot(o.x - x, o.z - z) < r + o.r) out.push(o); return out; };
-    this.parts = [Turtle, Kites, Ferries, Hills, Lake, Springs, Bells, Steam].map(P => new P(G, this));
+    this.parts = [Turtle, Kites, Ferries, Hills, Lake, Springs, Rolling, Hush, Garden, Wash, Bells, Steam].map(P => new P(G, this));
   }
   // the boats of the bay keep out of the new places; whoever has started in one of them starts further out
   calm() {
@@ -57,7 +61,7 @@ class Turtle {
 }
 
 // ---- two long boats with a lantern that take people over to the turtle and back. Each waits at its own pier and goes home by itself
-const OVER = [[-396.4, 1756], [-396.2, 1772], [-392, 1800], [-380, 1880], [-345, 2150], [-300, 2500], [-262, 2800], [-252, 2960], [-256.5, 3018], [-259, 3040], [-259.1, 3050]], HOME = [[-264.5, 3054.95], [-254, 3055], [-240, 3047], [-231, 3012], [-234, 2950], [-250, 2700], [-310, 2350], [-352, 2100], [-372, 1880], [-381, 1800], [-388, 1760], [-394, 1738], [-396.4, 1723]];
+const OVER = [[-396.4, 1756], [-396.2, 1772], [-392, 1800], [-380, 1880], [-345, 2150], [-300, 2500], [-262, 2800], [-252, 2960], [-256.5, 3018], [-259, 3040], [-259.1, 3050]], HOME = [[-264.5, 3054.95], [-254, 3055], [-240, 3047], [-231, 3012], [-234, 2950], [-250, 2700], [-310, 2350], [-352, 2100], [-372, 1880], [-380, 1800], [-386, 1762], [-391.5, 1743], [-396, 1731], [-397.3, 1722]];
 class Ferries {
   constructor(G, A) {
     this.G = G; this.d = G.props.dynamic('boFerry', null, 2); this.b = [OVER, HOME].map((l, i) => { const w = new Track(l.map(([x, z]) => [x, SEA, z])), q = [0, 0, 0, 0]; w.at(0, q); const o = { w, s: 0, v: 0, yaw: q[3], q, p: q.slice(), T: w.L / 15, on: -9, wait: 0, i, man: G.crowd.add({ type: i ? 2 : 0, seed: .3 + i * .4 }), res: [0, 0, 0, 0, 0, 0] }; G.crowd.play(o.man, 'idle', .01); A.paths[i ? 'ferry2' : 'ferry'] = t => this.go(o, t); return o; });
@@ -76,13 +80,15 @@ class Ferries {
 }
 
 // ---- bells and gongs: k.bell() has put up the frame, here they swing after a press. [id of the thing to do, prefab, x, y, z, yaw]
+const SWING = { gongDisc: [2.6, 1], hcBell: [2.1, .05], hcLog: [2.1, .24] }; /* how fast, how far: a bell of two tons hardly moves, the log that strikes it does */
 class Bells {
   constructor(G, A) { this.G = G; this.d = {}; this.l = A.k.bells.map(([id, n, x, y, z, yaw]) => ({ id, n, q: [x, y, z, yaw], was: 0 })); for (const o of this.l) this.d[o.n] ??= G.props.dynamic(o.n, null, this.l.filter(e => e.n === o.n).length); }
-  update(dt, t, c) { const { G, d } = this; for (const o of this.l) { if (hypot(c.x - o.q[0], c.z - o.q[2]) > 420) continue; const a = G.doings?.sway(o.id, o.n === 'gongDisc' ? 2.6 : 3.4) ?? 0; d[o.n].push(o.q, o.q, WHITE, .5, false, 1, a, 0); } for (const n in d) d[n].flush(); }
+  update(dt, t, c) { const { G, d } = this; for (const o of this.l) { if (hypot(c.x - o.q[0], c.z - o.q[2]) > 420) continue; const [w, m] = SWING[o.n] ?? [3.4, 1], a = (G.doings?.sway(o.id, w) ?? 0) * m; d[o.n].push(o.q, o.q, WHITE, .5, false, 1, a, 0); } for (const n in d) d[n].flush(); }
 }
 
 // ---- steam over pots, kettles and hot water. Every spot: [x, y, z, how wide, how much]
 class Steam {
   constructor(G, A) { this.G = G; this.l = A.k.steam.map(s => ({ s, n: 0 })); }
-  update(dt, t, c) { const { G } = this, R = G.R; for (const o of this.l) { const [x, y, z, w = .3, m = 1] = o.s, d = hypot(c.x - x, c.y - y, c.z - z); if (d > 60 + w * 60 || (o.n += dt * 7 * m * (G.P.lean ? .5 : 1)) < 1) continue; o.n = o.n % 1; const a = R() * TAU, r = w * R() ** .5; G.fx.add(0, x + cos(a) * r, y, z + sin(a) * r, .25 + (R() - .5) * .3, .7 + R() * .6 + w * .15, (R() - .5) * .4, .16 + w * .22, 2.2 + R() * 1.4 + w * .3, [.86, .88, .90], .10 + min(.1, w * .03), { gr: 1.1 + w * .3, dr: .35 }); } }
+  update(dt, t, c) { const { G } = this, R = G.R; for (const o of this.l) { const [x, y, z, w = .3, m = 1] = o.s, d = hypot(c.x - x, c.y - y, c.z - z); if (d > 60 + w * 60 || (o.n += dt * 7 * m * (G.P.lean ? .5 : 1)) < 1) continue; o.n = o.n % 1; const a = R() * TAU, r = w * R() ** .5, q = clamp((w - .3) / .7); /* a pot has a thin wisp, a hot spring a cloud */
+    G.fx.add(0, x + cos(a) * r, y, z + sin(a) * r, .25 + (R() - .5) * .3, .7 + R() * .6 + w * .15, (R() - .5) * .4, lerp(.06 + w * .25, .16 + w * .22, q), lerp(1.2 + R() * .9, 2.2 + R() * 1.4 + w * .3, q), [.86, .88, .90], lerp(.075, .10 + min(.1, w * .03), q), { gr: lerp(.16 + w * .3, 1.1 + w * .3, q), dr: .35 }); } }
 }

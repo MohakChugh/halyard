@@ -8,7 +8,7 @@ import { H } from '../hero/sim.js';
 import { here } from '../world/here.js';
 import { EXTRA } from './extra/index.js';
 import { LET, release, scatter, flock, hands } from './letgo.js';
-const { sin, cos, asin, atan2, hypot, min, max, abs, sign, sqrt, exp, round, floor, PI } = Math, TAU = PI * 2, FALL = 23;
+const { sin, cos, asin, atan2, hypot, min, max, abs, sign, sqrt, exp, log, round, floor, PI } = Math, TAU = PI * 2, FALL = 23;
 const UP = { x: 0, y: 1, z: 0 }, P0 = { x: 0, y: 0, z: 0 }, P1 = { x: 0, y: 0, z: 0 };
 const HAZE = [.80, .80, .78], LEAF = [0xb5561c, 0xc98a25, 0x6f7a24, 0x8c3a1a].map(h => packRGB(lin(h)));
 const far = d => d > 995 ? (d / 1000).toFixed(1) + ' km' : max(5, round(d / 5) * 5) + ' m';
@@ -51,7 +51,7 @@ const KIND = {
 
   // sits or stands on something that moves, for as long as they like
   ride: { ask: 'Get on', may: (D, o) => !!D.path(o),
-    start(D, o) { D.G.more?.on?.(o.id, 1); const c = D.take(o, o.pose === 'stand' ? 'idle' : 'sit', { d: o.far ?? 7, h: 1.5, k: 0, p: -.12 }); c.path = D.path(o); c.on = 1; },
+    start(D, o) { D.G.more?.on?.(o.id, 1); const c = D.take(o, { stand: 'idle', lie: 'lie' }[o.pose] ?? 'sit', { d: o.far ?? 7, h: 1.5, k: o.trail ?? 0, p: -.12 }); c.path = D.path(o); c.on = 1; },
     move(D, c, dt) {
       const { o } = c, d = o.dur, q = !d ? c.path(c.t) : o.loop ? c.path(c.t % d) : c.t < d ? c.path(c.t) : null; if (!q) return D.leave('step', 1);
       D.put(c, q[0], q[1], q[2], q[3] ?? c.yaw, q[4], q[5], dt); if (c.t > min(6, (d ?? 9) * .6)) D.did(o);
@@ -61,16 +61,14 @@ const KIND = {
   slide: { ask: 'Slide down',
     start(D, o) {
       const c = D.take(o, { stand: 'idle', hang: 'ropeway' }[o.pose] ?? 'slide', { d: 5.4, h: 1.1, k: 2.6, p: -.2 }), hang = o.pose === 'hang'; if (hang) D.G.S.seat.grip = 1.3;
-      Object.assign(c, { way: o.way ??= new Way(o.line), s: 0, sp: 3, top: 0, q: {}, lean: 0, bend: 0, wide: 0, dust: 0, hang, hx: 0, hy: ROPE - BAR, hz: 0 });
+      Object.assign(c, { way: o.way ??= new Way(o.line), s: 0, sp: 3, top: 0, q: {}, b: {}, e: {}, hit: {}, lean: 0, bend: 0, wide: 0, dust: 0, hang, hx: 0, hy: ROPE - BAR, hz: 0 });
     },
     move(D, c, dt) {
       const { o, q, way, hang } = c, { G } = D, I = G.input, v = o.v ?? 10; way.at(c.s, q); if (hang) D.fists(c, dt);
       c.sp = damp(c.sp, v * (1 + .4 * clamp(I.my, -1, 1)) * lerp(.75, 1.25, smooth(0, .7, -q.dy)), 1.1, dt); c.top = max(c.top, c.sp); c.s += c.sp * dt; way.at(c.s, q);
       const yaw = atan2(q.dx, q.dz), nose = -asin(clamp(q.dy, -1, 1)), turn = dt > 0 ? angDiff(c.last ?? yaw, yaw) / dt : 0; c.last = yaw;
       c.lean = damp(c.lean, clamp(-turn * c.sp * .03, -.5, .5) + I.mx * .16, 6, dt); D.put(c, q.x, q.y + (hang ? ROPE - BAR - c.hy : 0), q.z, yaw, nose * (hang ? .25 : 1), c.lean, dt);
-      // round a tower there is only wall behind them: the camera swings out and looks in
-      c.bend = damp(c.bend, turn, 2, dt); c.wide = damp(c.wide, smooth(.18, .30, abs(c.bend) / c.sp) * sign(c.bend), 1, dt); const w = abs(c.wide), cam = G.S.cam;
-      cam.yaw = yaw + c.wide * 1.15 + w * clamp(c.bend, -5, 5) / 4; cam.k = lerp(2.6, 4, w); cam.d = lerp(5.4, 6.4, w);
+      if (!hang) D.trail(c, q, yaw, turn, dt);
       c.vx = q.dx * c.sp; c.vy = q.dy * c.sp; c.vz = q.dz * c.sp; G.S.v.set(c.vx, c.vy, c.vz); if (hang) D.wheels(c, q, yaw, nose);
       if ((c.dust -= dt) < 0 && c.sp > 5) { c.dust = o.wet ? .02 : .06; if (o.wet) D.spatter(c, q); else G.fx.puff({ x: q.x, y: q.y + (hang ? ROPE : .08), z: q.z }, 1, .6, .14); }
       if (c.s >= way.L) { D.did(o); const k = round(c.top * 3.6); D.leave('run'); D.score(o, k, `${k} km/h`); }
@@ -117,18 +115,20 @@ const KIND = {
   // lets something go
   free: { ask: o => LET[o.what]?.ask ?? 'Let it go', may: D => !D.held, start(D, o) { release(D, o); D.G.more?.on?.(o.id, 1); D.did(o); } },
 
-  // a telescope. to: what it points at. Whatever has a name says it when the view rests on it
+  // a telescope. to: what it points at. Whatever has a name says it when the view rests on it. What a hill hides from here is left out
   look: { ask: 'Look through',
     start(D, o) {
-      const c = D.take(o, 'idle', { d: 4, h: 1, k: 0, p: 0 }), [x, y, z] = o.to, a = atan2(x - o.x, z - o.z);
-      Object.assign(c, { ex: o.x + sin(a) * .9, ey: o.y + (o.eye ?? 1.6), ez: o.z + cos(a) * .9, a, fov: 40, want: 15, rest: 0, on: null });
+      const l = o.sights ??= (o.names ?? []).filter(n => D.sees(o, n[1], n[2], n[3])), [x, y, z] = l[0] && !D.sees(o, ...o.to) ? l[0].slice(1) : o.to, a = atan2(x - o.x, z - o.z);
+      const c = D.take(o, 'idle', { d: 4, h: 1, k: 0, p: 0 });
+      Object.assign(c, { ex: o.x + sin(a) * .9, ey: o.y + (o.eye ?? 1.6), ez: o.z + cos(a) * .9, a, fov: 40, want: o.close ?? 15, rest: 0, on: null });
       c.b = atan2(y - c.ey, hypot(x - c.ex, z - c.ez)); D.G.view.m.setVisible(false); D.glass(1);
       D.G.P.peep = 6; // neither the tube nor the edge of the terrace is in its way
     },
     move(D, c, dt) { D.put(c, c.o.x, c.o.y, c.o.z, c.a, 0, 0, dt); if (c.t > 4) D.did(c.o); },
     eye(D, c, dt, cam) {
       const I = D.G.input, z = c.fov / 60, stick = I.mode !== 'pad' ? 0 : (I.held('point') ? 1 : 0) - (I.held('swing') ? 1 : 0);
-      if (I.pressed('attack')) c.want = c.want > 10 ? 6 : c.want > 5 ? 24 : 15; c.want = clamp(c.want * exp(I.wheel * .06 + stick * dt), 4, 32); I.wheel = 0; c.fov = damp(c.fov, c.want, 7, dt);
+      const near = c.o.close, w = c.want; if (I.pressed('attack')) c.want = w > 20 ? 15 : w > 10 ? 6 : near && w > near * 1.1 ? near : 24; c.want = clamp(c.want * exp(I.wheel * .06 + stick * dt), near ?? 4, 32); I.wheel = 0;
+      c.fov = near ? exp(damp(log(c.fov), log(c.want), 1.1, dt)) : damp(c.fov, c.want, 7, dt); // a long way in takes its time, the same for every halving
       c.a -= (I.lx + I.mx * dt * .9) * z; c.b = clamp(c.b - I.ly * z + I.my * dt * .9 * z, -1.2, 1.2); const p = cos(c.b); cam.position.set(c.ex, c.ey, c.ez); cam.fov = c.fov;
       cam.lookAt(c.ex + sin(c.a) * p, c.ey + sin(c.b), c.ez + cos(c.a) * p); cam.updateProjectionMatrix(); D.name(c, dt);
     },
@@ -136,7 +136,7 @@ const KIND = {
 
   // sits down, and time passes quickly
   sit: { ask: 'Sit down',
-    start(D, o) { const c = D.take(o, 'sit', { d: 5, h: .8, k: 0, p: -.06 }); c.held = D.G.sky.hold; c.run = c.go = 0; c.view = D.roomy(o, o.yaw ?? c.yaw0); },
+    start(D, o) { const c = D.take(o, o.pose ?? 'sit', { d: 5, h: .8, k: 0, p: -.06 }); c.held = D.G.sky.hold; c.run = c.go = 0; c.view = D.roomy(o, o.yaw ?? c.yaw0); },
     move(D, c, dt) {
       const { o } = c, { sky, cam, input: I } = D.G, go = hypot(I.mx, I.my) > .4;
       D.put(c, o.x, o.y + (o.high ?? .45) - .45, o.z, o.yaw ?? c.yaw0, 0, 0, dt); cam.yaw += .045 * smooth(4, 8, cam.idle) * smooth(2.6, 3.6, cam.clip) * dt;
@@ -150,6 +150,8 @@ const KIND = {
   own: { ask: 'Try it', may: D => !!D.G.more?.run,
     start(D, o) { const r = D.G.more.run(o.id, D.G); if (!r?.update) return D.did(o); D.owns(); D.mine = { o, r }; } }
 };
+// the place BACK metres behind s on a way; before its beginning it goes on straight
+const BACK = 4.8, behind = (way, s, b) => { way.at(s - BACK, b); const m = max(0, BACK - s); b.x -= b.dx * m; b.y -= b.dy * m; b.z -= b.dz * m; };
 const ROPE = 2.1, BAR = .14, WET = 45; // a rope is that high over the line of its slide, the bar hangs that far under it. WET: seconds until somebody is dry again
 const FLOWN = ['sail', 'fly', 'coat', 'air'], GOAL = [.9, .7, .3], SPOT = [1.6, 1.5, 1.3], FOAM = [.80, .86, .88], CHAFF = [.52, .44, .30], GLINT = [1.6, 1.1, .5];
 // the three buttons under the right thumb while something is going on: [what it presses, its name]
@@ -220,21 +222,30 @@ export class Doings {
   // from now on the pose, the place and the tilt are given here, until leave()
   take(o, clip, cam) {
     const { G } = this, { S, view } = G, x = S.p.x, y = S.feet, z = S.p.z, yaw = atan2(S.f.x, S.f.z);
-    const c = this.cur = { o, k: o.K ?? {}, t: 0, x, y, z, yaw, yaw0: yaw, vx: 0, vy: 0, vz: 0, bx: x, by: y, bz: z }; G.pow?.rest(); view.flip = null;
-    view.lines.forEach((l, i) => { view.lines[i] = null; view.m.line(i, null); }); S.reset(x, y, z); S.set('drive'); S.seat = { clip, q: this.q4, at: [0, 0, 0] }; S.cam = { yaw, ...cam };
+    const c = this.cur = { o, k: o.K ?? {}, t: 0, x, y, z, yaw, yaw0: yaw, vx: 0, vy: 0, vz: 0, bx: x, by: y, bz: z, high: cam.h }; G.pow?.rest(); view.flip = null;
+    view.lines.forEach((l, i) => { view.lines[i] = null; view.m.line(i, null); }); S.reset(x, y, z); S.set('drive');
+    S.seat = { clip, q: this.q4, at: [0, 0, 0], bed: clip === 'lie' && this.bed }; S.cam = { yaw, ...cam };
     G.combat.at = S.faceTo = null; G.cam.idle = 1.2; G.ui.ask(null); this.put(c, x, y, z, yaw); return c;
   }
+  // the hammock under whoever lies in it, so that coats and scarves do not hang through: its height over the line of the feet, x and z from there.
+  // It comes up slowly from below: a skirt has to lie over the legs before. (On a seat they may hang down, it looks right, and on a swing they fly)
+  up = new Vector3();
+  bed = (x, z) => {
+    const { f } = this.G.S, { up } = this, h = .44; x -= h * up.x; z -= h * up.z; const a = x * f.z - z * f.x, b = x * f.x + z * f.z;
+    return h * up.y - (x * up.x + z * up.z) / up.y + .17 * b * b + a * a - .7 * (1 - smooth(.4, 1.5, this.cur?.t ?? 9));
+  };
   // feet at (x, y, z), turned to yaw, nose down by pitch, leaning right by roll. mid: turns about the middle of the body, not about the feet
   put(c, x, y, z, yaw, pitch = 0, roll = 0, dt = 0, mid) {
     const S = this.G.S, k = mid ? 1 : smooth(0, .4, c.t), low = mid ? 0 : H, w = 1 - exp(-14 * dt);
     if (k < 1) { x = lerp(c.bx, x, k); y = lerp(c.by, y, k) + sin(PI * k) * .3; z = lerp(c.bz, z, k); yaw = c.yaw0 + angDiff(c.yaw0, yaw) * k; }
     if (dt > 0) { c.vx += ((x - c.x) / dt - c.vx) * w; c.vy += ((y - c.y) / dt - c.vy) * w; c.vz += ((z - c.z) / dt - c.vz) * w; }
     c.x = x; c.y = y; c.z = z; c.yaw = S.cam.yaw = yaw; S.f.set(sin(yaw), 0, cos(yaw)); S.v.set(c.vx, c.vy, c.vz); this.q4.setFromEuler(this.e.set(pitch, yaw, roll));
-    S.p.set(0, low, 0).applyQuaternion(this.q4); S.p.x += x; S.p.y += y + H - low; S.p.z += z; S.prev.copy(S.p);
+    S.p.set(0, low, 0).applyQuaternion(this.q4); this.up.copy(S.p).divideScalar(H); S.p.x += x; S.p.y += y + H - low; S.p.z += z; S.prev.copy(S.p);
   }
   // one frame of it. Whoever wants out presses the same button again, or jumps
   carry(dt) {
-    const c = this.cur, { G } = this, I = G.input; c.t += dt; if (G.over || G.cineOn || G.S.locked || G.combat.hp <= 0) return this.leave('step');
+    const c = this.cur, { G } = this, I = G.input, m = G.S.cam; c.t += dt; if (G.over || G.cineOn || G.S.locked || G.combat.hp <= 0) return this.leave('step');
+    m.h = damp(m.h, c.high * clamp(G.cam.clip / m.d, .35, 1), 3, dt); // under a roof the camera is close: there it looks at them, not over them
     c.k.move(this, c, dt); if (this.cur !== c || c.out || c.t < .3) return; if (c.o.wet && c.t > .7) this.dries = WET;
     if (c.k === KIND.dive) { if (I.pressed('swing') || I.pressed('zip') || I.pressed('sail')) this.leave('run'); } else if (I.pressed('jump') && !c.k.eye) this.leave('leap');
   }
@@ -256,6 +267,16 @@ export class Doings {
   // without ceremony: the hero is needed elsewhere
   drop() { this.owns(); this.leave('step'); }
   owns() { const m = this.mine; this.mine = null; m?.r.stop?.(); }
+  // the camera of a slide goes where they have just been, over the trail: no bend and no edge hides them there.
+  // Only round a tower there is nothing but wall behind them: then it swings out and looks in
+  trail(c, q, yaw, turn, dt) {
+    const { col, S } = this.G, { way, b, e, hit } = c, cam = S.cam, side = sign(c.bend = damp(c.bend, turn, 2, dt)), tight = smooth(.18, .30, abs(c.bend) / c.sp), lead = clamp(c.bend, -5, 5) / 5;
+    const wall = tight && col.ray(q.x, q.y + 1, q.z, side * cos(yaw), 0, -side * sin(yaw), 2.4, hit), w = abs(c.wide = damp(c.wide, wall ? tight * side : 0, 1, dt));
+    behind(way, c.s, b); const to = atan2(q.x - b.x, q.z - b.z) + lead, s = min(way.L, c.s + c.sp * .3);
+    // how high and how far is measured for where they are in a moment, or it would come over an edge too late. Where the way drops like a wall it stands high over the edge
+    way.at(s, e); behind(way, s, b); const l = hypot(e.x - b.x, e.z - b.z), up = b.y - e.y, dy = cam.h - max(up * .6 + 1.8, up + .9 + 1.7 * smooth(.65, .9, up / BACK));
+    cam.yaw = to + angDiff(to, yaw + c.wide * 1.15 + lead) * w; cam.p = lerp(max(-1.3, atan2(dy, l)), -.2, w); cam.d = lerp(clamp(hypot(l, dy), 3.4, 6.4), 6.4, w); cam.k = 5;
+  }
   // how far their fists are from where they hang: no two heroes are the same height, and the bar has to lie in all of their hands
   fists(c, dt) {
     const a = this.pl, b = this.pr; if (c.t < .5) return; hands(this, this.G.view);
@@ -284,7 +305,7 @@ export class Doings {
         const a = R() * TAU, h = R(), w = R() * 1.3;
         G.fx.add(2, x + cos(a) * .12, y + h * s, z + sin(a) * .12, cos(a) * w, (3 + 5 * h) * s, sin(a) * w, .008 + R() ** 3 * .035, 1.1, FOAM, .8, { g: 13, dr: .3 });
       }
-      G.P.waves?.press(x, z, 0, 0, 1.2 + 1.1 * s, .025, 0, 1.6); // a wide patch of foam, hardly a wave: a deep wide hole would be a mirror
+      G.P.waves?.drop(x, z, 1.1 + .7 * s, .12, 1.4); // and one more ring
     }]);
   }
   // the thrown water of this frame, and what comes a moment after a splash
@@ -293,12 +314,14 @@ export class Doings {
     for (let n = l.length - 1; n >= 0; n--) { const i = l[n]; i.t += dt; if (i.t > i.T) l.splice(n, 1); else if (i.t > 0) this.air.put(i.k, i, i.s, i.t / i.T, i.t / i.T); }
     for (let n = e.length - 1; n >= 0; n--) if ((e[n][0] -= dt) < 0) e.splice(n, 1)[0][1]();
   }
-  // the moment of landing in it: water, or hay that flies about
+  // the moment of landing in it: water, or what flies about: hay, or whatever else it says there
   soaked(o, p, n) {
     const { G } = this, R = G.R, at = { x: p.x, y: o.pool[1] + .1, z: p.z }; G.cam.shake(.3); G.input.rumble(.6, .4, 220);
     if (!o.hay) { this.dries = WET; if (p.wet) return; G.audio.play('splash'); return this.plunge(at, n); } // whoever fell into it by themselves has made their splash already
-    G.audio.play('whump'); G.fx.puff(at, 16, 2.2, .5, CHAFF, .20, 1.3, 1.4); for (let i = 0, m = G.P.lean ? 40 : 100; i < m; i++) {
-      const a = R() * TAU, v = .5 + R() * 3.6, r = R() * .8; scatter(this, i % 5 < 2 ? 'tuft' : 'straw', at.x + cos(a) * r, at.y + .2, at.z + sin(a) * r, cos(a) * v, 1.5 + R() * 5.5, sin(a) * v, 12);
+    const fruit = typeof o.hay === 'string'; G.audio.play('whump'); if (!fruit) G.fx.puff(at, 16, 2.2, .5, CHAFF, .20, 1.3, 1.4);
+    for (let i = 0, m = (fruit ? 50 : 100) * (G.P.lean ? .4 : 1); i < m; i++) {
+      const a = R() * TAU, v = .5 + R() * 3.6, r = R() * .8, k = fruit ? o.hay : i % 5 < 2 ? 'tuft' : 'straw';
+      scatter(this, k, at.x + cos(a) * r, at.y + .2, at.z + sin(a) * r, cos(a) * v, 1.5 + R() * 5.5, sin(a) * v, 12);
     }
   }
   // under it for a moment, and with a roll onto the edge
@@ -391,13 +414,18 @@ export class Doings {
     e.classList.toggle('on', !!on); e.classList.remove('hit'); if (on) e.firstChild.textContent = e.lastChild.textContent = '';
   }
   name(c, dt) {
-    const { o } = c, { G } = this, l = o.names ?? [], sx = sin(c.a) * cos(c.b), sy = sin(c.b), sz = cos(c.a) * cos(c.b); let on = null, m = cos(c.fov * .11 * PI / 180);
+    const { o } = c, { G } = this, l = o.sights, sx = sin(c.a) * cos(c.b), sy = sin(c.b), sz = cos(c.a) * cos(c.b); let on = null, m = cos(c.fov * .11 * PI / 180);
     for (const n of l) { const x = n[1] - c.ex, y = n[2] - c.ey, z = n[3] - c.ez, d = hypot(x, y, z), k = (x * sx + y * sy + z * sz) / d; if (k > m) { m = k; on = n; c.d = d; } }
     const e = this.el; if (on !== c.on) { c.on = on; c.rest = 0; if (!on) e.classList.remove('hit'); } if (!on || (c.rest += dt) < .35 || e.classList.contains('hit')) return;
     const got = o.got ??= new Set(), anew = !got.has(on[0]); got.add(on[0]); e.classList.add('hit'); e.firstChild.textContent = on[0]; G.audio.play('tick', { ui: 1 });
     e.lastChild.textContent = far(c.d) + (l.length > 1 ? `  ·  ${got.size} of ${l.length}` : ''); if (!anew) return;
     this.did(o); if (got.size > this.best(o)) { G.save.d.best['do_' + o.id] = got.size; G.save.put(); }
     if (l.length > 1 && got.size === l.length) { G.audio.sting('find'); this.say(o.n, `All ${l.length} found.`, ''); }
+  }
+  // no ground stands between the eyepiece and that point. The last of the way does not count: the thing itself stands there
+  sees(o, x, y, z) {
+    const { col } = this.G, h = o.y + (o.eye ?? 1.6), X = x - o.x, Y = y - h, Z = z - o.z, d = hypot(X, Y, Z), end = 1 - max(.02, 25 / d);
+    for (let k = 5 / d; k < end; k += 10 / d) if (col.base(o.x + X * k, o.z + Z * k) > h + Y * k) return false; return true;
   }
 
   // ---- hidden places

@@ -3,7 +3,7 @@
 // Chart of the world: tools/build-world.mjs. Streets, masts, names and roads of the cities: tools/build-maps.mjs.
 import { PLACES } from '../game/cast.js';
 import { here } from '../world/here.js';
-import { PLACE, W, H, SIDE } from '../world/atlas.js';
+import { PLACE, W, H, SIDE, LINKS } from '../world/atlas.js';
 import { CHART } from '../world/chart.js';
 import { COL, ICON, isles } from './map.js';
 import { km } from '../game/border.js';
@@ -24,6 +24,11 @@ export class WorldMap {
     // the north-west corner of the world, in the measure of this land
     const o = this.o = [b.from[0] - b.at[0], b.from[1] - b.at[1]];
     this.all = IDS.map(id => this.land(id, o)); this.others = this.all.filter(l => !l.home); this.home = this.all.find(l => l.home);
+    // the tunnels from one land into another: where their two mouths are, the short way from one to the other (it may run over the edge of the sheet), and whether trains use them
+    this.links = LINKS.map(L => {
+      const [p, q] = L.map(([id, , x, z]) => { const l = this.all.find(l => l.id === id); return { x: x + l.dx, z: z + l.dz, name: l.name }; }), short = (d, m) => d - Math.round(d / m) * m;
+      return { p, q, dx: short(q.x - p.x, W), dz: short(q.z - p.z, H), rail: CHART[L[0][0]].ways.some(w => w[1] === L[0][1] && w[0] !== 'road') };
+    });
     // the map of the city goes on to draw itself; the world comes in below, between and on top
     const { sheet, names, big } = map; map.lim = [0, 0, 0, 0, .01];
     map.sheet = (g, x, z, q) => {
@@ -42,7 +47,7 @@ export class WorldMap {
   // cx, cz: the middle of the city, half: from there to its southern end
   land(id, o) {
     const { at, from } = PLACE[id], c = CHART[id], [x0, z0, x1, z1] = c.box, dx = o[0] + at[0] - from[0], dz = o[1] + at[1] - from[1];
-    const lines = c.ways.map(([kind, , w, p]) => { const l = new Path2D(); for (let i = 0; i < p.length; i += 2) l.lineTo(p[i], p[i + 1]); return [kind === 'road', w, l]; });
+    const lines = c.ways.filter(([kind]) => kind !== 'metro' /* the picture of the town has it */).map(([kind, , w, p]) => { const l = new Path2D(); for (let i = 0; i < p.length; i += 2) l.lineTo(p[i], p[i + 1]); return [kind === 'road', w, l]; });
     return {
       id, dx, dz, home: id === here.id, ...c, x: c.at[0] + dx, z: c.at[1] + dz,
       cx: (x0 + x1) / 2 + dx, cz: (z0 + z1) / 2 + dz, half: (z1 - z0) / 2, name: PLACES[id].name, lines };
@@ -103,13 +108,19 @@ export class WorldMap {
       }
       g.restore(); if (in_(X, Z, X + c - a, Z + d - b)) put(this.pic(l.id), X, Z, c - a, d - b);
     }
+    g.save(); g.beginPath(); g.rect(o[0], o[1], W, H); g.clip(); g.lineWidth = 1.6 / v.k; g.lineCap = 'butt'; g.globalAlpha = .55 + .45 * near; // as on any map: what runs below the ground is a broken line
+    for (const { p, q, dx, dz, rail } of this.links) {
+      g.strokeStyle = rail ? '#c9b48a' : '#a9b6bd'; g.setLineDash((rail ? [2, 4] : [7, 5]).map(n => n / v.k)); g.beginPath(); g.moveTo(p.x, p.z); g.lineTo(p.x + dx, p.z + dz);
+      if (hypot(p.x + dx - q.x, p.z + dz - q.z) > 1) { g.moveTo(q.x, q.z); g.lineTo(q.x - dx, q.z - dz); } g.stroke();
+    }
+    g.restore();
   }
-  // names of the other lands: the city from further away, its quarters from close by, places in the country always
+  // names of the other lands: the city from further away, its quarters from close by, places in the country always. A whole city has its name above it, inside stand too many signs
   names(own) {
-    const { k } = this.map.view, { home } = this, { sel } = this.G.ui.chart; if (this.far) return [];
-    const l = k < .12 && home.id === 'meridian' ? [[here.city, home.cx, home.cz, 1], ...own.filter(n => n[4])] : own.slice();
+    const { k } = this.map.view, { home } = this, { sel } = this.G.ui.chart, over = l => [l.name, l.cx, l.cz - l.half - 14 / k, 1]; if (this.far) return [];
+    const l = k < .12 && home.id === 'meridian' ? [over(home), ...own.filter(n => n[4])] : own.map(n => n[0] === home.name ? over(home) : n);
     for (const o of this.others) {
-      if (k < .17 && sel !== o.entry) l.push([o.name, o.cx, o.cz, 1]); // whoever is picked has the name on the card
+      if (k < .17 && sel !== o.entry) l.push(over(o)); // whoever is picked has the name on the card
       for (const [n, x, z, place] of o.names) if (place || k >= .17) l.push([n, x + o.dx, z + o.dz, 1, place]);
     }
     return l;
@@ -127,8 +138,8 @@ export class WorldMap {
       if (k > .014) for (const [n, u, v] of SEAS) { g.font = `italic 500 ${clamp(620 * k, 12, 22)}${TX}`; g.fillText(n, ...S(o[0] + u, o[1] + v)); } // on a small sheet the cities need the room
       g.letterSpacing = '0px';
       if (goal) { g.strokeStyle = COL.sig; g.lineWidth = 2; g.setLineDash([7, 6]); g.beginPath(); g.moveTo(...S(p.x, p.z)); g.lineTo(...S(goal.x, goal.z)); g.stroke(); g.setLineDash([]); }
-      for (const l of this.all) this.label(g, l, sel, k, S);
-    }
+      for (const l of this.all) this.label(g, l, sel, k, S, Y - 6);
+    } else for (const { p, q, dx, dz } of this.links) { this.mouth(g, w, h, S(p.x, p.z), q.name, dx, dz); this.mouth(g, w, h, S(q.x, q.z), p.name, -dx, -dz); }
     this.scale(g, h, k); g.restore();
   }
   // a border in black and white, two kilometres each, with fine lines across the sheet and nothing outside
@@ -142,9 +153,20 @@ export class WorldMap {
     for (let i = 0; i < 16; i += 2) { g.fillRect(x - 6, y + i * n, 4, n); g.fillRect(X + 2, y + (i + 1) * n, 4, n); }
     g.strokeStyle = PALE; g.strokeRect(x - 7.5, y - 7.5, X - x + 15, Y - y + 15); g.strokeRect(x - 1, y - 1, X - x + 2, Y - y + 2);
   }
-  // the name of a city and how far it is; both can be picked like its sign
-  label(g, l, sel, k, S) {
-    const e = this.entry(l), [x, y] = S(l.cx, l.cz), fs = clamp(900 * k, 15, 34), Y = y + l.half * k + fs * .75, t = l.name.toUpperCase(), s = l.home ? 'You are here' : km(this.away(l));
+  // where a road or a railway goes into a tunnel that leads to another land: its arch, and what lies behind it, written where there is room, best on the side it leads to
+  mouth(g, w, h, [x, y], name, dx, dz) {
+    if (x < -9 || y < -9 || x > w + 9 || y > h + 9) return;
+    g.globalAlpha = 1; g.fillStyle = '#0b0f12'; g.strokeStyle = COL.bone; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - 5, y + 5); g.lineTo(x - 5, y); g.arc(x, y, 5, PI, 0); g.lineTo(x + 5, y + 5); g.closePath(); g.fill(); g.stroke();
+    g.font = `600 13${TX}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = DARK; g.fillStyle = COL.bone;
+    const { put, shown } = this.map, t = `${name}, ${km(hypot(dx, dz))}`, a = g.measureText(t).width / 2 + 4, b = 9, r = dx > 0 ? 1 : -1, u = dz > 0 ? 1 : -1, side = [[r, 0], [-r, 0]], over = [[0, u], [0, -u]];
+    for (const [i, j] of abs(dx) > .5 * abs(dz) ? [...side, ...over] : [...over, ...side]) {
+      const X = x + i * (a + 8), Y = y + j * 18; if (X - a < 4 || X + a > w - 4 || put.some(o => abs(o[0] - X) < o[2] + a && abs(o[1] - Y) < o[3] + b) || shown.some(([, p, q]) => abs(p - X) < a + 11 && abs(q - Y) < b + 11)) continue;
+      put.push([X, Y, a, b]); g.strokeText(t, X, Y); g.fillText(t, X, Y); return;
+    }
+  }
+  // the name of a city and how far it is; both can be picked like its sign. low: where the sheet ends. Who has no room below has them above
+  label(g, l, sel, k, S, low) {
+    const e = this.entry(l), [x, y] = S(l.cx, l.cz), fs = clamp(900 * k, 15, 34), r = l.half * k, Y = y + r + fs * 1.25 + 16 > low ? y - r - fs * 1.1 - 8 : y + r + fs * .75, t = l.name.toUpperCase(), s = l.home ? 'You are here' : km(this.away(l));
     g.strokeStyle = DARK; g.lineWidth = 5; g.font = `800 ${fs}${HD}`; g.strokeText(t, x, Y); g.fillStyle = sel?.id === e.id ? COL.sig : COL.bone; g.fillText(t, x, Y);
     const b = g.measureText(t).width / 2, z = Y + fs * .5 + 8; for (const q of [-b, -b / 2, 0, b / 2, b]) this.map.shown.push([e, x + q, Y + fs * .3]);
     g.font = `600 ${clamp(fs * .6, 12, 17)}${TX}`; g.lineWidth = 4; g.strokeText(s, x, z); g.fillStyle = COL.bone; g.fillText(s, x, z);
@@ -177,7 +199,7 @@ export class WorldMap {
       const own = l.id === 'meridian' ? all.mast : all.lands?.[l.id]?.mast; list.push(this.entry(l));
       for (const [id, n, x, z] of l.masts) {
         const on = G.roam || own?.[id], p = { id: `${l.id}_${id}`, icon: 'mast', x: x + l.dx, z: z + l.dz, y: 0, dim: on, name: `${n} mast`, sub: `${l.name}. ${on ? 'You can go there.' : 'Not synced yet.'}` };
-        if (on) p.jump = () => this.go(l, id); list.push(p);
+        p.jump = on ? () => this.go(l, id) : null; list.push(p);
       }
     }
   }
@@ -195,10 +217,11 @@ export class WorldMap {
     b.onclick = e => { const q = e.target.closest('button'); if (q) { q.blur(); this.show(+q.dataset.i); } };
   }
   lit() { for (const q of this.box.children) q.classList.toggle('on', +q.dataset.i === this.at); }
-  show(i) {
-    const { chart: c } = this.G.ui, { lim } = this.map, l = this.all[i]; this.at = l ? i : -1; this.lit(); if (l) this.G.ahead?.(l.id, 1); c.blip(); c.fly = null; c.aim = false;
-    c.sel = l && !l.home ? this.entry(l) : null; c.held = !!c.sel; c.said = 0; c.card(); if (!l) return this.fly(this.o[0] + W / 2, this.o[1] + H / 2, lim[4]);
-    const [x0, z0, x1, z1] = l.box; this.fly(l.cx, l.cz, min((this.w - 60) / (x1 - x0), (this.h - 90) / (z1 - z0)) * .92);
+  // keyed: somebody plays with keys or a gamepad, so the card says which one goes there
+  show(i, keyed) {
+    const { chart: c } = this.G.ui, { lim } = this.map, l = this.all[i]; if (!this.w) this.tick(c.w, c.page.clientHeight, 0); /* a key came before the first picture */ this.at = l ? i : -1; this.lit(); if (l) this.G.ahead?.(l.id, 1); c.blip(); c.fly = null; c.aim = false;
+    c.sel = l && !l.home ? this.entry(l) : null; c.held = c.sel ? keyed ? 2 : 1 : 0; c.said = 0; c.card(); if (!l) return this.fly(this.o[0] + W / 2, this.o[1] + H / 2, lim[4]);
+    const [x0, z0, x1, z1] = l.box; this.fly(l.cx, l.cz, max(1.1 * this.FAR /* the longest city in a small window */, min((this.w - 60) / (x1 - x0), (this.h - 90) / (z1 - z0)) * .92));
   }
   // The way there: out until both places are in the picture, across, and in again. The path is the one of van Wijk and Nuij, "Smooth and efficient zooming and panning"
   fly(x, z, k) {
@@ -214,7 +237,7 @@ export class WorldMap {
     t.t += dt / t.T; [v.x, v.z, v.k] = t.at(smooth(0, 1, t.t)); if (t.t >= 1) this.trip = null;
   }
   // all five one after the other, then the world, then from the start
-  step(d) { this.show((this.at + 1 + d + 6) % 6 - 1); }
-  key(e) { const n = !e.repeat && /^(Digit|Numpad)([0-5])$/.exec(e.code); if (n) this.show(+n[2] - 1); return !!n; }
+  step(d) { this.show((this.at + 1 + d + 6) % 6 - 1, true); }
+  key(e) { const n = !e.repeat && /^(Digit|Numpad)([0-5])$/.exec(e.code); if (n) this.show(+n[2] - 1, true); return !!n; }
   pad({ buttons: b }) { const d = b[15]?.pressed || b[13]?.pressed ? 1 : b[14]?.pressed || b[12]?.pressed ? -1 : 0; if (d && d !== this.hat) this.step(d); this.hat = d; }
 }

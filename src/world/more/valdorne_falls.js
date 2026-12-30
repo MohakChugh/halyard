@@ -8,11 +8,13 @@ import { AT, WIRE, at } from './valdorne_at.js';
 import * as F from './valdorne_fine.js';
 import * as P from './valdorne_pens.js';
 import * as Q from './valdorne_parts.js';
-import { ball, disc, hoop, tube, turned } from './valdorne_shapes.js';
+import { ball, hoop, tube, turned } from './valdorne_shapes.js';
 import { blob, boulder, brick, egg, parts, su } from './valdorne_blob.js';
 import { lid, outline, thin, wall } from './valdorne_solid.js';
 import { otter, placed } from './valdorne_animals.js';
 import { bow, drop, mist, sheet } from './valdorne_water.js';
+import { film } from './valdorne_calc.js';
+import { guide } from './valdorne_guide.js';
 const { TAU, bev, beam, boards, clamp, cos, lerp, noise, sin, skin, smooth } = F, { put } = Q;
 const hyp = (x, z) => Math.sqrt(x * x + z * z), C = 9, FLOOR = 6.2, LIP = 12.4;
 // lanterns under the roof of the gallery: they also shine into the water
@@ -37,6 +39,7 @@ function shapes() {
     let d = Math.max((Math.sqrt(Math.sqrt(pp)) - 1) * 17, y - 24.6 - 1.6 * smooth(6, 14, x - C) + 9 * smooth(-6, -14, x) + (z + 6) * .02, -42 - y);
     d = su(d, brick(x - 28.5, y + 15, z + 7, 8, 25, 12.5, 5), 3); // a shoulder in the south, lower than the rest
     d += (layer(y + .16 * x + .08 * z) - .5) * 1.7 + (noise(x * .085, y * .1, z * .085) - .5) * 7 + (noise(x * .27 + 7, y * .36, z * .27) - .5) * 2.4 + (noise(x * .9, y * .9 + 3, z * .9) - .5) * .5;
+    if (y > 22 && Math.abs(x + 2.6) < 5 && Math.abs(z + 3) < 5) d = su(d, hyp(hyp(x + 2.6, (z + 3) * 1.08) - 2.72, y - 24.25) - .52 + (noise(x * 1.3, 4, z * 1.3) - .5) * .5, .5); // the rim of the otters' pool
     for (const [c, k] of CRACKS) d += 1.5 * smooth(.75, 0, Math.abs(x - c - z * k - (noise(y * .16, c, z * .1) - .5) * 5));
     return d;
   };
@@ -165,9 +168,6 @@ function door(b, R) {
   put(b, -5.3, FLOOR, 1.7, .5, () => {
     P.larch(b, 0x8a7458); beam(b, [0, -.1, 0], [0, 1.5, 0], .07, .07, .01);
     P.painted(b, 0x2f5a6e); bev(b, -.32, .98, .035, .32, 1.5, .065, .008);
-    b.s(0xf6efdc, .7);
-    const n = 10, o = b.v([0, 1.2, .068], [0, 0, 1]); for (let i = 0; i <= n; i++) { const a = i / n * Math.PI; b.v([cos(a) * .19, 1.2 + sin(a) * .19, .068], [0, 0, 1]); if (i) b.I.push(o, o + i, o + i + 1); }
-    b.box(-.01, 1.05, .066, .01, 1.2, .07, 'k'); b.box(.01, 1.05, .066, .06, 1.07, .07, 'k');
   });
 }
 // a deck of boards out in the spray, with a box to start from; over it the frame the wire comes out of
@@ -228,7 +228,6 @@ function stairs(b, R, g) {
 }
 // the bathroom of the otters: a pool beside the river, a line with towels, soap, a duck
 function bathroom(b, R) {
-  b.s(0x2d5b5c, .03); disc(b, -2.6, 24.58, -3, 2.1, 26);
   b.s(0xf4f8f8, .35); for (let i = 0; i < 46; i++) { const a = R() * TAU, q = 1.1 + R() * .9, r = .03 + R() ** 2 * .1; ball(b, [-2.6 + cos(a) * q, 24.58 + r * .3, -3 + sin(a) * q * .92], [r, r * .8, r], 7, 5); }
   placed(b, -2.9, 24.6, -3.1, .7, 1.15, () => otter(b));
   placed(b, -.95, 25.05, -4.9, -.6, 1.15, () => otter(b, { pose: 1 }));
@@ -293,6 +292,7 @@ export function build(c) {
   for (const x of [5.4, 12.6]) { s.box(x, 3.4, 2.7, .4, FLOOR, FLOOR + .46); s.box(x, 3.12, 2.5, .1, FLOOR + .4, FLOOR + .92); } s.box(9.1, -5.6, 1.9, .8, FLOOR, FLOOR + .76); s.disc(-4.6, 1.5, .32, FLOOR, FLOOR + .8, 8);
   s.ramp(STAIR[0][0], STAIR[0][2], STAIR[0][1], STAIR[1][0], STAIR[1][2], STAIR[1][1], 2.3, 2); s.disc(CREST[0], CREST[2], 3.35, 8, CREST[1], 12); s.box(CREST[0] + .2, CREST[2] + 1.3, 2.2, .42, CREST[1], CREST[1] + .46, TAU / 8);
   s.curve(CREST[0], CREST[2], 3.05, 3.55, -5.3, -1.2, CREST[1] - 2, CREST[1] + .7, 9);
+  s.sign('umbrellas', -5.3 + .069 * F.sin(.5), FLOOR + 1.24, 1.7 + .069 * F.cos(.5), .5, .6, { room: .6 }); guide(s, CREST[0] - 2.1, CREST[1], CREST[2] - .5, 2.3, [['Hut', 'summit'], ['Hall', 'ice'], ['Basins', 'basins']], { seed: 61 });
   LIGHTS.forEach(([x, h, z]) => s.lamp(x, h - .3, z, .8, 12)); s.lamp(CREST[0] + 1.85, CREST[1] + 2.1, CREST[2] - 1.9, .9, 14);
   s.body(9.4, FLOOR, 8.7, .1, 'look'); s.body(12.2, FLOOR + .02, 3.55, 0, 'sitBack', 'sit'); s.body(-2.6, FLOOR, 3.2, 1.2, 'point'); s.body(CREST[0] - .9, CREST[1], CREST[2] - 1.6, .9, 'look');
   const f = new Spot(c, ...AT.raft); f.draw(steps(66, [raft]), b => { P.larch(b, 0xa08a6c); b.box(-4.6, .3, -3.8, 4.6, .62, 3.8); P.dark(b); for (const s of [1, -1]) b.bar([s * 1.5, .6, -3.3], [s * .45, 3.6, -3.5], .16); P.cloth(b, 0xc23a2c); b.box(-1.05, .97, -3.05, 1.05, 2.67, -2.8); }, 8, { split: 130 });
@@ -302,16 +302,16 @@ export function build(c) {
 
 // The water, the mist and the bow; the raft's bell of light is a lamp and stays where it is
 export function live(G) {
-  const s = new Spot({ land: G.col.land }, ...AT.veil), g = s.table(-20, -134, 34, 150, 3), up = course(g, UP, 9.5), down = course(g, DOWN, 11), pos = (x, y, z) => s.pos(x, y, z);
+  const S = shapes(), s = new Spot({ land: G.col.land }, ...AT.veil), g = s.table(-20, -134, 34, 150, 3), up = course(g, UP, 9.5), down = course(g, DOWN, 11), pos = (x, y, z) => s.pos(x, y, z);
   const glows = LIGHTS.map(([x, y, z]) => [...pos(x, y - .3, z), 1.5]), out = [s.s, s.k];
   const flow = (q, w, seed) => sheet(G, (u, v) => { const d = v * q.len, k = 1 + .25 * (noise(d * .13, seed, 2) - .5), p = q.pos(u * w * k / q.half, d), t = q.torn(d); return [...pos(p[0], q.top(d) + .32 + t * .5 * (1 - u * u), p[2]), q.time(d), w * k, t]; }, 6, 150, { seed, glows, k: 1.15 });
   // over the brow it runs in its bed, then it jumps
   const brim = sheet(G, (u, v) => { const z = lerp(-23, LIP, v), w = lerp(5.4, 6.7, smooth(-20, 6, z)); return [...pos(C + u * w, 24.25 - .55 * smooth(4, LIP, z) - .25 * u * u, z), v * 9, w, .12]; }, 6, 16, { seed: 3, glows, k: 1.1 });
   const fall = (seed, dz, wide, k, tear) => sheet(G, (u, v) => { const t = Math.sqrt(v) * 5.02 + 1e-3, y = 23.7 - 4.7 * t * t, z = LIP + 3 * t; return [...pos(C + u * (6.8 + 1.5 * t) * wide, y, z + dz * Math.min(1, t) - .9 * u * u * Math.min(1, t * .5)), t, (6.8 + 1.5 * t) * wide, clamp(tear + t * .17, 0, .95)]; }, 10, 44, { seed, glows, k, sway: out });
   const M = [], R = rng(9), puff = (n, x, y, z, r, size, up, away, life, dense) => { for (let i = 0; i < n; i++) { const p = pos(x + (R() - .5) * r * 2, y + R() * r * .3, z + (R() - .5) * r); M.push([...p, size * (.7 + R() * .7), out[0] * away, up * (.6 + R() * .8), out[1] * away, life * (.8 + R() * .5), dense]); } };
-  puff(26, 9, -98, 30, 11, 13, 3.2, 2.2, 8, .5); puff(8, 9, 25, -19, 5, 4.5, 1.2, .5, 5, .34); puff(9, 8.4, -229, 138, 7, 7, 1.2, 1.4, 7, .4); puff(6, 9, 8.5, 13.5, 9, 3.4, -.2, -1, 5, .10);
+  puff(26, 9, -98, 30, 11, 13, 3.2, 2.2, 8, .5); puff(8, 9, 25, -19, 5, 4.5, 1.2, .5, 5, .34); puff(9, 8.4, -229, 138, 7, 7, 1.2, 1.4, 7, .4); puff(6, 9, 8.5, 13.5, 9, 3.4, -.2, -1, 5, .05);
   for (const k of [2, 4, 6, 8, 10]) { const d = down.steps[k]; if (d < down.len) { const p = down.pos(0, d); puff(3, p[0], p[1] + 1, p[2], 3, 4.5, 1, .8, 5, .3); } }
-  const all = [flow(up, 3.6, 5), brim, fall(1, 0, 1, 1.05, .02), fall(2, -.8, .92, .8, .2), fall(4, .9, .8, .7, .34), flow(down, 4.2, 6), mist(G, M, { glows, far: 2200 }), bow(G, pos(9, -70, 46), 95)], c = pos(9, -30, 16);
+  const all = [flow(up, 3.6, 5), brim, fall(1, 0, 1, 1.05, .02), fall(2, -.8, .92, .8, .2), fall(4, .9, .8, .7, .34), flow(down, 4.2, 6), mist(G, M, { glows, far: 2200 }), bow(G, pos(9, -70, 46), 95), film(G, pos(-2.6, 24.5, -3), [{ at: pos(-2.6, 24.58, -3), edge: a => { const u = cos(a * TAU), w = sin(a * TAU); let r = .8; while (r < 3 && S.rock(-2.6 + u * r, 24.58, -3 + w * r) > 0) r += .05; return s.at(-2.6 + u * (r + .12), -3 + w * (r + .12)); } }])], c = pos(9, -30, 16);
   let t = 0;
   return {
     // how loud the water is where p stands

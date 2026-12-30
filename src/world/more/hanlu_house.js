@@ -1,6 +1,6 @@
 // Small houses of Hanlu Bay's country people: timber frames, boards or plaster, lattice windows, roofs of tiles or straw, a veranda, stilts where the water is near.
 // house() draws one, HUTS lists those that exist as props, settle() puts one into the land with walls and a roof one can stand on.
-import { add, pen, glow, skin, tube, eaves, boards, blend, chance, lantern, nrm, sub, sin, cos, min, max, abs, round, PI } from './hanlu_kit.js';
+import { add, pen, glow, skin, tube, eaves, boards, blend, chance, sin, cos, max, round } from './hanlu_kit.js';
 import { rng } from '../../core/util.js';
 // one side of a house as a drawing board: u along it from left to right as one looks at it, y up, d out of the wall
 const face = (b, s, W, D) => {
@@ -12,8 +12,8 @@ const face = (b, s, W, D) => {
     lath(u0, y0, u1, y1, d0, d1, all = 1) { this.flat(u0, y0, u1, y1, d1); const e = [[u0, y0], [u1, y0], [u1, y1], [u0, y1]]; for (let i = 0; i < 4; i++) { if (!all && i % 2 === 0) continue; const [a, c] = e[i], [f, g] = e[(i + 1) % 4]; b.quad(q(f, g, d1), q(a, c, d1), q(a, c, d0), q(f, g, d0)); } }
   };
 };
-// w along x, d along z, h: height of the walls, y: the floor. wall: plank, plaster or mat, c: its colour, frame: that of the timber. holes: [side (0 front, 1 right, 2 back, 3 left), middle, width, y0, y1, kind: door, win, open]. roof: { over, h, straw, tiles, trim }. porch: how deep, stilts: how long
-export function house(b, { w = 4.6, d = 3.6, h = 2.35, y = .3, wall = 'plank', c = 0x8a7458, frame = 0x4a3526, holes = [[0, -.7, 1.1, 0, 2, 'door'], [0, 1.2, 1.3, .8, 1.8, 'win']], roof = {}, porch = 0, stilts = 0, curtain = 0x35507a, pipe = null, seed = 5 }, fine = 1) {
+// w along x, d along z, h: height of the walls, y: the floor. wall: plank, plaster or mat, c: its colour, frame: that of the timber. holes: [side (0 front, 1 right, 2 back, 3 left), middle, width, y0, y1, kind: door, win, open]. roof: { over, h, straw, tiles, trim }. porch: how deep, stilts: how long, bare: no stone under it. roof.tin: somebody else puts the roof on (hanlu_rafts.js)
+export function house(b, { w = 4.6, d = 3.6, h = 2.35, y = .3, wall = 'plank', c = 0x8a7458, frame = 0x4a3526, holes = [[0, -.7, 1.1, 0, 2, 'door'], [0, 1.2, 1.3, .8, 1.8, 'win']], roof = {}, porch = 0, stilts = 0, curtain = 0x35507a, pipe = null, bare = 0, seed = 5 }, fine = 1) {
   const R = rng(seed), T = y + h, { over = .75, rh = 1.35, straw = 0, tiles, trim = 0x7f8478, edge = frame, ridge } = roof;
   for (let s = 0; s < 4; s++) {
     const F = face(b, s, w, d), H = F.L / 2, list = holes.filter(o => o[0] === s).sort((a, e) => a[1] - e[1]), bits = []; let u = -H;
@@ -27,21 +27,21 @@ export function house(b, { w = 4.6, d = 3.6, h = 2.35, y = .3, wall = 'plank', c
       const x0 = m - k / 2, x1 = m + k / 2, y0 = y + a, y1 = y + e; pen(b, 'timber', frame); F.lath(x0 - .08, y0 - (a ? .05 : 0), x0, y1 + .08, -.12, .06, 0); F.lath(x1, y0 - (a ? .05 : 0), x1 + .08, y1 + .08, -.12, .06, 0); F.lath(x0 - .14, y1, x1 + .14, y1 + .1, -.12, .09); if (a) F.lath(x0 - .16, y0 - .08, x1 + .16, y0, -.12, .14);
       if (kind === 'win') { glow(b, blend(0xf0c478, 0xe89a50, R()), .3); F.flat(x0, y0, x1, y1, -.09); pen(b, 'timber', 0x3a281c); const n = max(2, round(k / .26)), v = max(2, round((e - a) / .26)); if (fine) { for (let i = 1; i < n; i++) F.lath(x0 + k * i / n - .012, y0, x0 + k * i / n + .012, y1, -.09, -.05, 0); for (let i = 1; i < v; i++) F.lath(x0, y0 + (e - a) * i / v - .012, x1, y0 + (e - a) * i / v + .012, -.09, -.052); } F.lath(m - .025, y0, m + .025, y1, -.09, -.035, 0); }
       else if (kind === 'door') {
-        glow(b, 0x7a4a22, .7); F.flat(x0, y0, x1, y1, -.6); pen(b, 'timber', 0x2a1e16); for (const [p, q2, g] of [[x0, x0, 1], [x1, x1, -1]]) { void q2; const L = [F.q(p, y0, -.6), F.q(p, y0, 0), F.q(p, y1, 0), F.q(p, y1, -.6)]; b.quad(...(g > 0 ? L : L.reverse())); }
+        glow(b, 0x7a4a22, .7); F.flat(x0, y0, x1, y1, -.6); pen(b, 'timber', 0x2a1e16); for (const [p, q2, g] of [[x0, x0, 1], [x1, x1, -1]]) { const L = [F.q(p, y0, -.6), F.q(p, y0, 0), F.q(p, y1, 0), F.q(p, y1, -.6)]; b.quad(...(g > 0 ? L : L.reverse())); }
         const lx = x0 + k * .46; pen(b, 'timber', 0x6a4a32); F.flat(x0, y0, lx, y1, -.05); if (fine) { pen(b, 'timber', 0x3a281c); for (let i = 0; i < 4; i++) F.lath(x0, y0 + .1 + i * (e - .2) / 3 - .03, lx, y0 + .1 + i * (e - .2) / 3 + .03, -.05, -.02); F.lath(lx - .06, y0, lx, y1, -.05, -.01, 0); pen(b, 'brass', 0x9a8450); F.lath(lx - .16, y0 + .95, lx - .1, y0 + 1.12, -.05, .0); }
         if (curtain && fine) { pen(b, 'cloth', curtain); const n = 3, cw = (k + .1) / n; for (let i = 0; i < n; i++) { const P = [0, .5, 1].map(t => [0, .5, 1].map(g => F.q(x0 - .05 + (i + g) * cw - (g - .5) * .03, y1 - .02 - t * .55, .1 + sin(i * 2 + g * 3) * .02 * t + t * .02))); skin(b, P); } pen(b, 'bamboo', 0x8a7440); F.lath(x0 - .16, y1 - .03, x1 + .16, y1 + .005, .06, .1); }
       } else { pen(b, 'dark', 0x17120e); F.flat(x0, y0, x1, y1, -.5); }
     }
   }
   if (stilts) { pen(b, 'bark', 0x5a4a38); for (const x of [-w / 2 + .15, 0, w / 2 - .15]) for (const z of [-d / 2 + .15, d / 2 - .15 + porch]) { if (!fine && x === 0) continue; b.cyl([x + (chance(x, z, 1) - .5) * .12, y - stilts, z], [x, y, z], .12, .1, fine ? 9 : 4, 0); } if (fine) for (const z of [-d / 2 + .15, d / 2 - .15 + porch]) { b.bar([-w / 2 + .15, y - 1.6, z], [0, y - .35, z], .07); b.bar([w / 2 - .15, y - 1.6, z], [0, y - .35, z], .07); } pen(b, 'timber', 0x4a3a2a); for (const x of [-w / 2 + .15, 0, w / 2 - .15]) b.box(x - .08, y - .24, -d / 2 - .15, x + .08, y - .06, d / 2 + .1 + porch); }
-  else { pen(b, 'blocks', 0x8f897c); b.box(-w / 2 - .12, y - .7, -d / 2 - .12, w / 2 + .12, y - .08, d / 2 + .12, 'b'); }
+  else if (!bare) { pen(b, 'blocks', 0x8f897c); b.box(-w / 2 - .12, y - .7, -d / 2 - .12, w / 2 + .12, y - .08, d / 2 + .12, 'b'); }
   if (fine) boards(b, w + .3, -d / 2, d / 2 + porch, y - .02, R, 0x86694a, .19); else { pen(b, 'plank', 0x86694a); b.box(-w / 2 - .15, y - .1, -d / 2, w / 2 + .15, y - .02, d / 2 + porch, 'b'); }
   if (porch) {
-    const z = d / 2 + porch - .1; pen(b, 'timber', frame); for (const x of [-w / 2 + .05, w / 2 - .05]) b.box(x - .06, y, z - .06, x + .06, T - .1, z + .06, 'tb'); b.box(-w / 2 - .1, T - .24, z - .07, w / 2 + .1, T - .1, z + .07); if (!stilts) { pen(b, 'blocks', 0x8f897c); for (const x of [-w / 2 + .1, 0, w / 2 - .1]) b.box(x - .16, y - .7, z - .16, x + .16, y - .1, z + .16, 'b'); }
+    const z = d / 2 + porch - .1; pen(b, 'timber', frame); for (const x of [-w / 2 + .05, w / 2 - .05]) b.box(x - .06, y, z - .06, x + .06, T - .1, z + .06, 'tb'); b.box(-w / 2 - .1, T - .24, z - .07, w / 2 + .1, T - .1, z + .07); if (!stilts && !bare) { pen(b, 'blocks', 0x8f897c); for (const x of [-w / 2 + .1, 0, w / 2 - .1]) b.box(x - .16, y - .7, z - .16, x + .16, y - .1, z + .16, 'b'); }
     if (fine) { pen(b, 'timber', blend(frame, 0x8a7a60, .35)); const dx = holes.find(o => o[0] === 0 && o[5] === 'door')?.[1] ?? 0; for (const [a, e] of [[-w / 2 + .05, dx - .7], [dx + .7, w / 2 - .05]]) { if (e - a < .4) continue; b.bar([a, y + .82, z], [e, y + .82, z], .07, .06); b.bar([a, y + .42, z], [e, y + .42, z], .04); const n = max(1, round((e - a) / .5)); for (let i = 0; i <= n; i++) b.bar([a + (e - a) * i / n, y, z], [a + (e - a) * i / n, y + .82, z], .045); } }
   }
   const rw = w + over * 2, rd = d + over * 2 + porch, rz = porch / 2;
-  if (straw) thatch(b, 0, T - .1, rz, rw, rd, rh, { fine, ridge: ridge ?? max(.6, rw - rd * .8), seed }); else eaves(b, 0, T + .02, rz, rw, rd, rh, { fine, tiles, trim, edge, ridge: ridge ?? max(.8, rw - rd * .75), raft: fine ? over + .05 : 0, lift: .22, rows: fine ? 3 : 2, step: 1.1, c: .3 });
+  if (straw) thatch(b, 0, T - .1, rz, rw, rd, rh, { fine, ridge: ridge ?? max(.6, rw - rd * .8), seed }); else if (!roof.tin) eaves(b, 0, T + .02, rz, rw, rd, rh, { fine, tiles, trim, edge, ridge: ridge ?? max(.8, rw - rd * .75), raft: fine ? over + .05 : 0, lift: .22, rows: fine ? 3 : 2, step: 1.1, c: .3 });
   if (pipe) { pen(b, 'iron', 0x4a4a48); const [x, z, t] = pipe; b.cyl([x, T, z], [x, T + t, z], .09, .09, fine ? 10 : 5, 0); b.lathe([[.17, T + t - .02], [.02, T + t + .16]], fine ? 10 : 5, x, z); if (fine) for (const g of [.4, .7]) b.lathe([[.09, T + t * g - .02], [.105, T + t * g], [.09, T + t * g + .02]], 10, x, z); }
 }
 // a thick roof of straw, combed downwards, its lower edge cut straight, its ridge tied with sticks
@@ -76,4 +76,3 @@ export function settle(k, n, x, y, z, yaw, o = {}) {
   k.lamp(...(([a, e]) => [a, y + f + 1.9, e])(at((q.holes.find(l => l[5] === 'door')?.[1] ?? 0) + .9, d / 2 + .5)), .4, 9);
   return at;
 }
-void lantern; void tube; void nrm; void sub; void min; void abs; void PI;

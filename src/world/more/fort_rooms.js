@@ -1,6 +1,6 @@
 // What Fort Contrary is full of: the parapet and the railing of its walk, umbrellas that hang the wrong way up with flowers in them, a swing twelve metres high, a fountain that runs upwards,
 // a post office for late letters, a library where silence is not allowed, a shipwright's shop, and a room that stands on its ceiling. b: seen from afar, f: only close by. Rooms lie behind z = 0 and look along +z.
-import { sin, cos, atan2 } from '../../core/exact.js';
+import { sin, cos, atan2, pow } from '../../core/exact.js';
 import { rng, lerp } from '../../core/util.js';
 import { TAU, slab, post, beam, surf, turn, tube, hang, ring, ball, cloth, write, ladder, bulb, leaf } from './craft.js';
 import { rampart, stone } from './fort_parts.js';
@@ -104,7 +104,16 @@ export function library(b, f, put) {
   pen.gloss(b, 0xb8392e); turn(b, [[.36, .1], [.36, .56]], 22, -.9, -2.2); pen.brass(b); for (const y of [.1, .56]) turn(b, [[.36, y - .03], [.385, y - .025], [.385, y + .025], [.355, y + .03]], 22, -.9, -2.2); pen.plain(b, 0xf0e6cc, .8); turn(b, [[.36, .565], [0, .57]], 22, -.9, -2.2); pen.timber(f, 0xd8b890); for (const q of [-.08, .1]) tube(f, [[-1.1, .59, -2.2 + q], [-.72, .6, -2.05 + q]], .012, 6); pendant(b, 0, 3.2, -3.2, 5.9); pendant(b, 0, 3.2, -6.6, 5.7);
 }
 // an armchair with buttons; ry: where it looks
-export function armchair(b, x, z, ry, t) { const q = b.t ?? [0, 0, 0, 1, 0, 1, 0]; b.at(q[0] + x * q[3] + z * q[4], q[1], q[2] - x * q[4] + z * q[3], atan2(q[4], q[3]) + ry); pen.canvas(b, t); slab(b, -.36, .16, -.34, .36, .42, .4, .06); for (const s of [-1, 1]) { slab(b, s * .43 - .1, .14, -.4, s * .43 + .1, .62, .42, .07); } slab(b, -.44, .3, -.5, .44, 1.08, -.28, .09); pen.timber(b, 0x4a3422); for (const a of [-.42, .42]) for (const c of [-.4, .34]) b.cyl([a, 0, c], [a, .15, c], .02, .032, 7, 0); b.t = b.t && q; }
+export function armchair(b, x, z, ry, t) {
+  const q = b.t ?? [0, 0, 0, 1, 0, 1, 0]; b.at(q[0] + x * q[3] + z * q[4], q[1], q[2] - x * q[4] + z * q[3], atan2(q[4], q[3]) + ry); pen.canvas(b, t);
+  // something stuffed: a box without corners, e: 1 for a ball, near 0 for a box
+  const p = (v, e) => Math.sign(v) * pow(abs(v), e), stuffed = (X, Y, Z, l, h, d, e = .45, nu = 20, nv = 10) => surf(b, (u, v) => { const a = u * TAU, c = (v - .5) * PI; return [X + p(cos(a), e) * p(cos(c), e) * l, Y + p(sin(c), e) * h, Z + p(sin(a), e) * p(cos(c), e) * d]; }, nu, nv);
+  stuffed(0, .25, .02, .37, .12, .40, .3); stuffed(0, .44, .09, .325, .085, .345, .42); for (const s of [-1, 1]) { stuffed(s * .45, .33, .03, .095, .20, .43, .3, 16, 8); tube(b, [[s * .455, .555, -.36], [s * .46, .56, 0], [s * .46, .555, .44]], [.10, .105, .108], 14); }
+  // the back leans, and buttons pull it in
+  surf(b, (u, v) => { const X = (u - .5) * 2, y = lerp(.42, 1.10, v), k = pow(max(0, 1 - abs(X) ** 5), .5) * pow(max(0, 1 - abs(v * 2 - 1) ** 6), .4), g = abs(sin((X * 1.5 + .5) * PI)) * .5 + abs(sin(v * 3 * PI)) * .5; return [X * .43, y, -.34 - .14 * v + k * (.10 + .035 * g)]; }, 18, 14, { flip: false }); stuffed(0, .76, -.44, .43, .37, .10, .35);
+  pen.plain(b, 0xc9a24a, .5); for (const [X, v] of [[-.21, .36], [.07 - .07, .36], [.21, .36], [-.21, .68], [0, .68], [.21, .68]]) ball(b, X, lerp(.42, 1.10, v), -.34 - .14 * v + .118, .014, 6);
+  pen.timber(b, 0x6a4a34); for (const a of [-.38, .38]) for (const c of [-.34, .36]) turn(b, [[.018, 0], [.03, .02], [.022, .06], [.036, .13], [.036, .15]], 9, a, c); b.t = b.t && q;
+}
 
 // ---- the shipwright: a boat with its ribs showing on trestles, planks, a bench with tools, shavings
 export function boatShop(b, f, R) {
@@ -139,7 +148,7 @@ export function downside(b, f) {
   // the cat asleep on the carpet: a loaf with two ears
   pen.canvas(b, 0xd98a4a); surf(b, (u, v) => { const a = u * TAU, t = v * PI, s = 1 + .12 * sin(a); return [-1.1 + cos(a) * sin(t) * .24 * s, .12 - cos(t) * .11, -6.3 + sin(a) * sin(t) * .17]; }, 18, 9, { flip: true }); ball(b, -.93, .17, -6.2, .085, 12); for (const s of [-1, 1]) b.tri([-.93 + s * .06 - .03, .23, -6.18], [-.93 + s * .06 + .03, .23, -6.18], [-.93 + s * .065, .29, -6.19]); tube(b, [[-1.3, .06, -6.3], [-1.32, .05, -6.12], [-1.15, .045, -6.05], [-.98, .05, -6.08]], [.035, .032, .03, .02], 8);
   // all of that turned over: the ceiling is now what one stands on
-  for (const [q, from] of [[b, nb], [f, nf]]) for (let i = from; i < q.n; i++) { const j = i * 3, x = -q.P[j], y = H - q.P[j + 1], z = q.P[j + 2], w = q.N.length / q.P.length * 3 | 0, e = i * w, nx = -q.N[e], nz = q.N[e + 2]; q.P[j] = base[0] + x * base[3] + z * base[4]; q.P[j + 1] = base[1] + y + .03; q.P[j + 2] = base[2] - x * base[4] + z * base[3]; q.N[e] = nx * base[3] + nz * base[4]; q.N[e + 1] = -q.N[e + 1]; q.N[e + 2] = -nx * base[4] + nz * base[3]; }
+  for (const [q, from] of [[b, nb], [f, nf]]) for (let i = from; i < q.n; i++) { const j = i * 3, x = -q.P[j], y = H - q.P[j + 1], z = q.P[j + 2], e = i * 4, nx = -q.N[e], nz = q.N[e + 2]; q.P[j] = base[0] + x * base[3] + z * base[4]; q.P[j + 1] = base[1] + y + .03; q.P[j + 2] = base[2] - x * base[4] + z * base[3]; q.N[e] = nx * base[3] + nz * base[4]; q.N[e + 1] = -q.N[e + 1]; q.N[e + 2] = -nx * base[4] + nz * base[3]; }
   b.t = f.t = base.slice();
 }
 // what hangs from that ceiling, and therefore stands up: a chandelier; its foot at the origin

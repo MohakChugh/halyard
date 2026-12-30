@@ -49,7 +49,7 @@ A small thread ties the stories together. In every city somebody has been buying
 **Moves.** A line to any ledge that flings him over it, glide on the coat, dive for speed and climb on it, run up walls, silent landings.
 **Powers.** Echo sight (everybody in the block, walls or not), silent take-downs from above and from behind, hush bell (a dome where nothing makes a sound), ringing forks that stagger, a cord that pulls and binds, smoke. A gauge shows how much they have noticed.
 **With.** Inspector Odile Farrow, who has stopped trusting her own station. Pip, a chimney-sweep who hears everything.
-**Against.** The **Vestry**, a private night patrol in stiff collars and brass lanterns: *Lanterns* (they light you up and call the rest), *Hookmen*, *Bolters* (crossbows), *Porters* (huge, padded). Their captain is **the Beadle**, their master **Provost Hale**.
+**Against.** The **Vestry**, a private night patrol in stiff collars and brass lanterns: *Lanterns* (they light you up and call the rest), *Hookmen*, *Bolters* (fog horns), *Porters* (huge, padded). Their captain is **the Beadle**, their master **Provost Hale**.
 
 1. **First Bell** — Cross the roofs, open the old belfry, ring it.
 2. **Lost and Found** — Follow a lantern patrol unseen and learn where people are taken.
@@ -70,9 +70,9 @@ A small thread ties the stories together. In every city somebody has been buying
 **Look.** Pleated ivory robe with a midnight-blue mantle, sewn with stars, over the left shoulder; grey bob with a braid, bare face, round brass spectacles; three brass rings turn around her in the air, larger when she works.
 
 **Moves.** Float standing on a pale star chart, step through space to any ledge or point in sight, slow fall.
-**Powers.** Star shards that find their target, brass rings that send shots back where they came from, a gravity well that lifts a crowd off its feet, the slow hour (everything crawls but her).
+**Powers.** Star shards that find their target, brass rings that send everything back where it came from, a gravity well that lifts a crowd off its feet, the slow hour (everything crawls but her).
 **With.** Emil, the railway's youngest signalman. Mother Aldine, who keeps the ferry and the old songs.
-**Against.** The Regent's **Grey Guard** (rifles, shield-bearers, a captain) and the **Hollow**: stone figures walking on broken lenses, small, large and winged. Beneath the lake sleeps the **Tarn King**.
+**Against.** The Regent's **Grey Guard** (dazzlers, shield-bearers, a captain) and the **Hollow**: stone figures walking on broken lenses, small, large and winged. Beneath the lake sleeps the **Tarn King**.
 
 1. **Small Hours** — Take the third ring out of the Regent's Cabinet, learn to use it, and wind the clock.
 2. **The 6:10 to Hochfirn** — A giant throws rocks at the mountain train, which stands on a viaduct with its brake on. Break the rocks, bring the passengers down to the ferry, let the train roll home.

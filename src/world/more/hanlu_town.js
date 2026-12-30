@@ -5,6 +5,7 @@ import { rng } from '../../core/util.js';
 import { sin, cos, atan2, hypot, min, max, abs, floor, ceil, PI, TAU } from './hanlu_kit.js';
 import './hanlu_shops.js';
 import './hanlu_yard.js';
+import { lawns } from './hanlu_lawns.js';
 const Y = .16, N = 13, fr = x => x - floor(x), { fround } = Math;
 // the same dice as in the shader (render/glsl.js): where the door of a shop is, and whether its shutter is down
 export const hash12 = (x, y) => { let a = fr(fround(x * .1031)), b = fr(fround(y * .1031)), c = a; const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); a += d; b += d; c += d; return fr((a + b) * c); };
@@ -14,8 +15,8 @@ const LIT = { spFruit: .55, spFish: .5, spTea: .5, spFlower: .5, spDry: .55 }, D
 
 // what is there already: low, high: places taken on the ground and up on the roofs, in cells of four metres; roof(x, z): how high the houses stand there; each(walls, f): goes along the walls, which hanlu.js has read before their points were given to the graphics chip
 export function survey(st, c) {
-  const { C, plan } = c, keep = st.keep ?? [], kept = (x, z) => keep.some(q => hypot(q[0] - x, q[1] - z) < q[2] + .6);
-  const key = (i, j) => i * 8192 + j, books = () => { const m = new Map(); return { hold(x, z, r) { const q = key(floor(x / 4), floor(z / 4)), l = m.get(q); l ? l.push(x, z, r) : m.set(q, [x, z, r]); }, clash(x, z, r) { const i = floor(x / 4), j = floor(z / 4); for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) { const l = m.get(key(a, b)); if (l) for (let n = 0; n < l.length; n += 3) if (hypot(l[n] - x, l[n + 1] - z) < l[n + 2] + r) return true; } return false; } }; }, low = books(), high = books();
+  const { C, plan } = c, keep = st.keep ?? [], kept = (x, z) => keep.some(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 < (q[2] + .6) ** 2); // (hypot is ten times slower, and this is asked very often)
+  const key = (i, j) => i * 8192 + j, books = () => { const m = new Map(); return { hold(x, z, r) { const q = key(floor(x / 4), floor(z / 4)), l = m.get(q); l ? l.push(x, z, r) : m.set(q, [x, z, r]); }, clash(x, z, r) { const i = floor(x / 4), j = floor(z / 4); for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) { const l = m.get(key(a, b)); if (l) for (let n = 0; n < l.length; n += 3) if ((l[n] - x) ** 2 + (l[n + 1] - z) ** 2 < (l[n + 2] + r) ** 2) return true; } return false; } }; }, low = books(), high = books();
   const SIZE = { cafe: 1.5, kiosk: 1.9, shelter: 2.2, stall: 1.7, crates: 1.4, bench: 1.1, rack: 1.1, fountain: 5, clothesline: 2.2, stair: 2.7, hvacBig: 3, tankR: 1.7, roofDeck: 3, coop: 2, parasol: 1.4, crane: 5, skylight: 1.6, duct: 2, helipad: 9, billboard: 4, playset: 3.4 };
   for (const [t, a] of [...st.lists, ...C.props]) if (!/^(car_|balcony|awning|blade|fence|hoop)/.test(t)) for (let i = 0; i < a.length; i += 9) (a[i + 1] < 1 || !plan.district(a[i], a[i + 2]) ? low : high).hold(a[i], a[i + 2], (SIZE[t] ?? .6) * max(1, a[i + 4] * .8)); for (const t of st.trees) low.hold(t[0], t[2], .7);
   // how high the houses are at a place; m: with a rim of so many metres
@@ -55,7 +56,8 @@ export function town(k, st, c, { low, high, roof, each, walls, kept }) {
   // ---- at the kerb: tricycles with their loads
   for (const b of plan.blocks) { if (!b.site || b.sw < 2.4 || b.kind === 'landmark') continue; for (let i = 0; i < b.poly.length; i++) { const e = G.edge(b.poly, i); if (e.f !== 1 || e.l < 22 || R() > (b.D === 'quays' ? .12 : .42)) continue; const t = R.range(6, e.l - 6), d = .72, x = e.a[0] + e.tx * t - e.nx * d, z = e.a[1] + e.tz * t - e.nz * d; if (kept(x, z) || low.clash(x, z, 1.3)) continue; const a = atan2(e.tx, e.tz) + (R() < .5 ? PI : 0); put('triCart' + R.int(0, 2), x, Y, z, a); low.hold(x, z, 1.3); solid(x, z, 1.15, .45, 1, a); } }
 
-  // ---- the lawns between the towers: a pavilion, tables for games, a concrete elephant to slide from
+  // ---- the lawns between the towers: paths, a round place under a tree, a covered way, a court (hanlu_lawns.js); then, where there is room left, a pavilion, tables for games, a concrete elephant to slide from
+  lawns(k, st, { plan, C, low, roof, kept, who, put, solid });
   for (const b of plan.blocks) {
     if (!b.green || !b.site) continue; const s = b.site, [x0, z0, x1, z1] = G.bbox(s), want = ['pavilion', 'gameTable', 'pingpong', 'elephant', 'gameTable', 'rockGarden', 'gameTable'], big = { pavilion: 4.4, gameTable: 1.9, pingpong: 2.6, elephant: 4, rockGarden: 2.6 }; let n = min(want.length, ceil(G.area(s) / 520));
     for (let q = 0; q < n; q++) for (let tries = 0; tries < 14; tries++) {
