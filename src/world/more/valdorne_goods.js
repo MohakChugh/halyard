@@ -3,7 +3,7 @@
 import { ShapeUtils, Vector2 } from 'three';
 import { rng } from '../../core/util.js';
 import { PREFABS as D } from '../prefabs.js';
-import { LOD, RANGE } from '../props.js';
+import { LOD, RANGE, SHADE } from '../props.js';
 import { coarse } from './valdorne_coarse.js';
 import * as F from './valdorne_fine.js';
 import * as P from './valdorne_pens.js';
@@ -14,11 +14,14 @@ import { cat, cow, goat, hen, marmot, bear, placed } from './valdorne_animals.js
 const { sin, cos, TAU, lerp, vary, bev, beam, skin, hypot } = F, { put } = Q, { PI, max, min, abs, floor } = Math;
 
 // name, what it looks like, boxes for the distance [x0, y0, z0, x1, y1, z1, colour], how far it is drawn, and mid: how coarse it may be at twenty metres (0: it has so few triangles that it stays as it is).
-// Up to forty metres every single one is looked at before it goes to the graphics chip, farther out whole blocks of the town: so the fine ones end there
-export function known(name, fn, boxes, range = 240, mid = .05) {
-  D[name] = fn; RANGE[name] = range; if (mid) D[name + 'Mid'] = coarse(fn, mid);
+// Up to forty metres every single one is looked at before it goes to the graphics chip, farther out whole blocks of the town: so the fine ones end there.
+// Every kind that is in sight is one more thing to draw, however few there are: on phones they end sooner. And farther than 28 m from the hero the plain version throws the shadow, or none does
+export function known(name, fn, boxes, range = 180, mid = .05) {
+  D[name] = fn; if (mid) D[name + 'Mid'] = coarse(fn, mid);
   D[name + 'Far'] = typeof boxes === 'function' ? boxes : b => { for (const [x0, y0, z0, x1, y1, z1, c] of boxes) { b.s(c, .85); b.box(x0, y0, z0, x1, y1, z1, 'b'); } };
-  LOD[name] = mid ? [[name, 17], [name + 'Mid', 38], [name + 'Far', range]] : [[name, 38], [name + 'Far', range]]; if (mid) LOD[name].small = [[name + 'Mid', 30], [name + 'Far', range]];
+  // only four different distances: what ends equally far away shares a material (props.js, same)
+  const far = name + 'Far', end = range > 310 ? 420 : range > 230 ? 260 : range > 140 ? 180 : 120, large = end > 400; SHADE[name] = [far, large ? 175 : mid ? 120 : 0, large ? 70 : /^vc/.test(name) ? -1 : 0]; RANGE[name] = end;
+  LOD[name] = mid ? [[name, 17], [name + 'Mid', 38], [far, end]] : [[name, 38], [far, end]]; LOD[name].small = [[mid ? name + 'Mid' : name, 30], [far, end * (large ? .7 : .54)]];
 }
 
 // writing stays whole even in the version for twenty metres (coarse leaves these corners alone)
@@ -317,6 +320,18 @@ known('vgBarrels', b => {
   put(b, .56, .836, .5, .4, () => { P.planed(b, 0xb98a5a); turned(b, [[.13, 0], [.135, .006], [.135, .016], [.001, .017]], 20); loaf(b, -.02, .017, 0, .4, .055, .085, R); b.s(0xf1d88a, .6); set(b, .07, .017, .04, .6, 0, 0, 1, () => plate(b, [[-.03, 0], [.03, 0], [.03, .035], [-.03, .035]], .05, .004)); });
   slate(b, 1.02, .55, -.12, .42, .92, ['TODAY', 'SOUP', 'OF', 'STARS'], { s: .1, dy: .165 }); P.planed(b, 0x8a5e38); for (let i = 0; i < 2; i++) { b.s(0x4a6a34, .85); } },
   [[-.9, 0, .22, -.34, .8, .78, 0x8a6a48], [.14, 0, .22, .7, .8, .78, 0x8a6a48], [-1, .8, .28, .8, .84, .72, 0xa87a48], [.8, 0, .32, 1.24, .92, .76, 0x2a2f30], [-.78, .5, .9, -.46, .56, 1.2, 0x9a6c40], [-.22, .5, .98, .1, .56, 1.3, 0x9a6c40]]);
+
+// ---- a milk bar: churns in a row, a crate of bottles with caps of foil, tall glasses in three colours, each with a straw
+known('vgMilk', b => {
+  const R = rng(31), bottle = (x, y, z, c = 0xf6f2e8) => { b.s(c, .12); turned(b, [[.03, y], [.034, y + .006], [.034, y + .11], [.017, y + .155], [.016, y + .18]], 12, x, z); P.steel(b, R() < .5 ? 0xb8c4d0 : 0xd8b04a); turned(b, [[.019, y + .178], [.02, y + .19], [.001, y + .194]], 12, x, z); };
+  trestle(b, 1.1, .5, .78, R, { col: 0xb58a5c });
+  for (const [x, z, c, k] of [[-.4, .5, 0xf6efe2, 0xd8281a], [-.26, .58, 0xf0a8b0, 0xf6f2ea], [-.12, .5, 0x9a6844, 0x3a6fb0], [.02, .58, 0xf6efe2, 0xe0a020]]) {
+    b.s(c, .14); turned(b, [[.026, .784], [.03, .79], [.034, .8], [.044, .95], [.04, .952], [.001, .94]], 14, x, z); b.s(0xfcf8f0, .6); ball(b, [x, .955, z], [.036, .02, .036], 10, 6); b.s(k, .5); tube(b, [[x - .012, .88, z], [x + .02, 1.06, z - .01], [x + .05, 1.085, z - .012]], .0045, 6, 3);
+  }
+  put(b, .34, .782, .42, .12, () => { P.steel(b, 0xa8b0b6); for (const y of [.012, .07, .13]) for (const s of [1, -1]) { b.bar([-.18, y, s * .11], [.18, y, s * .11], .006); b.bar([s * .18, y, -.11], [s * .18, y, .11], .006); } for (const x of [-.18, -.06, .06, .18]) for (const s of [1, -1]) b.bar([x, .012, s * .11], [x, .13, s * .11], .005); for (let i = 0; i < 8; i++) bottle(-.12 + (i % 4) * .08, .012, i < 4 ? -.05 : .05); });
+  for (const [x, z, a] of [[-.86, .3, .3], [-.98, .66, 1.2]]) put(b, x, 0, z, a, () => Q.churn(b)); put(b, -.6, 0, .3, 2, () => Q.churn(b)); P.enamel(b, 0x3a6fb0); turned(b, [[.09, .782], [.1, .79], [.1, .9], [.104, .906], [.094, .906], [.092, .8], [.001, .795]], 18, -.46, .3); b.s(0xfbf8f0, .12); disc(b, -.46, .885, .3, .093, 16);
+  slate(b, .98, .55, -.15, .42, .92, ['MILK', 'PLAIN', 'PINK', 'BROWN'], { s: .1, dy: .165 }); },
+  [[-.55, .74, .2, .55, .8, .74, 0xb58a5c], [-.5, 0, .26, .5, .72, .3, 0x9a744c], [-1.14, 0, .14, -.44, .6, .8, 0xb4babc], [.14, .8, .3, .54, .97, .54, 0xe8e6de], [-.46, .8, .44, .08, .97, .62, 0xe8c8bc], [.76, 0, .32, 1.2, .92, .76, 0x2a2f30]]);
 
 // ---- a café: two round tables with chairs, cups that are still warm, cake with one bite gone
 const cup = (b, x, y, z, R, c = 0xf6f2ea) => { P.glaze(b, c); turned(b, [[.03, y], [.066, y + .008], [.074, y + .014], [.03, y + .007]], 16, x, z); turned(b, [[.022, y + .009], [.036, y + .03], [.041, y + .062], [.037, y + .062], [.03, y + .03]], 14, x, z); b.s(0x4a2a18, .15); disc(b, x, y + .053, z, .037, 12); P.glaze(b, c); hoop(b, x + .046, y + .038, z, .015, .0045, 9, 4, 0, -1.7, 1.7); };
