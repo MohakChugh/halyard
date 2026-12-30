@@ -113,10 +113,11 @@ const look = async L => {
     // near by everything is drawn finer, and that takes a moment
     let air = bare(); for (let i = 0; i < 6 && air > 3; i++) { await wait(20); air = bare(); }
     if (air > 3) no.push(`hardly anything drawn under the feet (nothing at ${air} of 8 points)`);
-    // whoever arrives sees themselves, and not only the corn, a bush or a post right before the eye: twelve points from the knees to the neck
+    // whoever arrives sees themselves, and not only the corn, a bush or a post right before the eye: twelve points from the knees to the neck.
+    // In a narrow place the eye comes close, and some of them lie outside of the picture. The view is turned up or down for it, as the game does
     if (up !== undefined) { G.cam.pitch = up; await wait(4); G.skip(.6); await wait(4); }
-    const see = [-.18, 0, .18].flatMap(s => [.5, .85, 1.2, 1.5].filter(h => before(S.p.x + Math.cos(a) * s, S.feet + h, S.p.z - Math.sin(a) * s) < .8)).length;
-    if (see < 6) no.push(`the hero is hardly in the picture (${see} of 12 points)`);
+    const own = [-.18, 0, .18].flatMap(s => [.5, .85, 1.2, 1.5].map(h => before(S.p.x + Math.cos(a) * s, S.feet + h, S.p.z - Math.sin(a) * s))), hid = own.filter(q => q >= .8 && q < 1e6).length;
+    if (hid > 4) no.push(`something stands before the hero (${hid} of 12 points)`); else if (!own.some(q => q < .8)) no.push('the hero is not in the picture');
     if (S.water) no.push('in the water'); if (!S.grounded) no.push('not on the ground');
     // whoever is about to ring a bell or to slide may touch it, as long as nothing pushes them away and there is a way out. A slope is as high as it is right there, just as for somebody who walks on it
     const clear = (X, Z) => { let ok = true; C.near(X, Z, .35, i => { if (C.Y[i * 3] < S.feet + 1.7 && (C.sl?.[i] ? C.top(i, X, Z) : C.Y[i * 3 + 2]) > S.feet + .5 && C.dist(i, X, Z) < .35) ok = false; }); return ok; };
