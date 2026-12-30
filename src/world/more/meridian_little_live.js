@@ -11,6 +11,7 @@ import { hoop } from './little_hoop.js';
 import { BRIDGES } from '../landmarks.js';
 import * as L from './little_parts.js';
 import { DUCK, CAT } from './meridian_little.js';
+import { duck, cat } from './pets.js';
 const { PI, min, max, abs, sign } = Math, WHITE = 0xffffff, [ox, , oz] = SMALL.o;
 
 // who of the small city has come to look, in its own measure: round the cat at a distance that is thought to be safe, and at both barriers of the closed bridge, where a few cars have been waiting for days
@@ -40,22 +41,22 @@ export function littleLive(G, stage, gulls) {
   stage.at(K, 260, dt => { lean = damp(lean, small.day.goal % 24 ? -.2 : .2, 1.4, dt); q[0] = K.x; q[1] = K.y + L.SKY.h + .12; q[2] = K.z; q[3] = K.yaw; beam.push(q, q, WHITE, .5, false, 1, 0, lean); const [x, z] = K.w(0, .16); q[0] = x; q[1] = K.y + 1.22; q[2] = z; lever.push(q, q, WHITE, .5, false, 1, 0, lean * 3.4); }, beam, lever);
 
   // ---- ducks: a family that swims in rounds, a few who sleep on the water, one who is a road block
-  const drake = D(b => L.duck(b, true), null, 4), hen = D(b => L.duck(b, false), null, 4), young = D(L.duckling, null, 6), trail = (t, r, x, z, k) => { const a = t / r; return [ox + x + cos(a) * r + sin(a * 2.3) * k, oz + z + sin(a) * r * .8 + cos(a * 1.7) * k]; };
-  const swim = (o, t, [r, x, z, k], bob = 0, sc = 1) => { const [a, c] = trail(t, r, x, z, k), [u, v] = trail(t + .4, r, x, z, k); q[0] = a; q[1] = SMALL.o[1] - 1.7 * SMALL.k + .008 * sin(t * 5 + bob); q[2] = c; q[3] = atan2(u - a, v - c); o.push(q, q, WHITE, .5, false, sc); };
+  const eye = G.P.camera.position, near = G.P.lean ? 3 : 9, drake = D(b => duck(b, true), b => duck(b, true, 2.2), 4), hen = D(b => duck(b, false), b => duck(b, false, 2.2), 4), young = D(L.duckling, null, 6), trail = (t, r, x, z, k) => { const a = t / r; return [ox + x + cos(a) * r + sin(a * 2.3) * k, oz + z + sin(a) * r * .8 + cos(a * 1.7) * k]; };
+  const swim = (o, t, [r, x, z, k], bob = 0, sc = 1) => { const [a, c] = trail(t, r, x, z, k), [u, v] = trail(t + .4, r, x, z, k); q[0] = a; q[1] = SMALL.o[1] - 1.7 * SMALL.k + .008 * sin(t * 5 + bob); q[2] = c; q[3] = atan2(u - a, v - c); o.push(q, q, WHITE, .5, o !== young && hypot(eye.x - a, eye.y - 2, eye.z - c) > near, sc); };
   stage.at({ x: ox, y: 2, z: oz + 60 }, 260, (dt, t) => {
     const A = [11, 14, 158, 2.2], B = [7, -76, 60, 1.4], C = [16, 120, 20, 5]; swim(hen, t * .42, A); for (let i = 0; i < 5; i++) swim(young, t * .42 - .62 - i * .3 + .05 * sin(t * 1.7 + i * 2), [A[0] + .1 * sin(t * .6 + i), ...A.slice(1)], i, .9 + i % 2 * .15); swim(drake, t * .36, B); swim(hen, t * .36 - 1.4, B, 2); swim(drake, t * .3, C, 1); swim(hen, t * .3 + 1.7, C, 3);
   }, drake, hen, young);
 
   // ---- the duck on her nest in the middle of the bridge looks round for whoever comes, and says what she thinks. The cat breathes
-  const broody = D(b => L.duck(b, false), null), puss = D(L.sleeper, null), nest = { x: ox + DUCK.x, y: DUCK.y + .04, z: oz + DUCK.z }, bed = { x: ox + CAT.x, y: CAT.y, z: oz + CAT.z }; let look = PI / 2 - .4, quiet = 1, purr = 0;
+  const broody = D(b => duck(b, false), b => duck(b, false, 2.2)), puss = D(b => cat(b, { pose: 'curl', coat: 'ginger', seed: 3 }), b => cat(b, { pose: 'curl', coat: 'ginger', seed: 3, g: 2.2 })), away = p => hypot(eye.x - p.x, eye.y - p.y, eye.z - p.z) > near, nest = { x: ox + DUCK.x, y: DUCK.y + .04, z: oz + DUCK.z }, bed = { x: ox + CAT.x, y: CAT.y, z: oz + CAT.z }; let look = PI / 2 - .4, quiet = 1, purr = 0;
   const quack = n => { for (let i = 0; i < n; i++) G.later(i * .24, () => G.audio.play('quack', { v: .8, r: .92 + G.R() * .16, at: nest, ref: 5 })); };
   stage.at(nest, 60, (dt, t) => {
     const h = G.S.p, d = hypot(h.x - nest.x, h.z - nest.z); let turn = 0; if (d < 6) { const a = atan2(h.x - nest.x, h.z - nest.z), e = atan2(sin(a - look), cos(a - look)); if (abs(e) > .3) { turn = sign(e) * min(abs(e), .9 * dt); look += turn; } }
     quiet -= dt; if (d < 2.6 && quiet < 0) { quiet = 5 + G.R() * 6; quack(1 + G.R() * 3 | 0); }
-    q[0] = nest.x; q[1] = nest.y + .003 * sin(t * 2.1) + (turn ? .006 * abs(sin(t * 9)) : 0); q[2] = nest.z; q[3] = look; broody.push(q, q, WHITE, .5, false, 1.05, 0, turn ? .05 * sin(t * 9) : 0);
+    q[0] = nest.x; q[1] = nest.y + .003 * sin(t * 2.1) + (turn ? .006 * abs(sin(t * 9)) : 0); q[2] = nest.z; q[3] = look; broody.push(q, q, WHITE, .5, away(nest), 1.05, 0, turn ? .05 * sin(t * 9) : 0);
   }, broody);
   stage.at(bed, 60, (dt, t) => {
-    const h = G.S.p; q[0] = bed.x; q[1] = bed.y; q[2] = bed.z; q[3] = CAT.yaw; puss.push(q, q, WHITE, .5, false, 1.2 * (1 + .011 * sin(t * 1.7)));
+    const h = G.S.p; q[0] = bed.x; q[1] = bed.y; q[2] = bed.z; q[3] = CAT.yaw; puss.push(q, q, WHITE, .5, away(bed), 1.2 * (1 + .011 * sin(t * 1.7)));
     if ((purr -= dt) < 0 && hypot(h.x - bed.x, h.z - bed.z) < 2.4) { purr = 2.35; G.audio.play('purr', { v: .7, at: bed, ref: 3 }); }
   }, puss);
 

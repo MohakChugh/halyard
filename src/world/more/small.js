@@ -17,7 +17,7 @@ export class Small {
     // all: the small city with everything in it, own: what only the small one has; few: what one still sees of it when it is as large as a table; me: the hero, folk: whoever stands beside them
     this.n = -1; this.all = scene(); this.own = scene(); this.few = scene(); this.me = scene();
     const m = new M4().makeScale(k, k, k).setPosition(new V3(...o)), mm = m.clone().multiply(m), up = m.clone().invert(), step = (m, k, list, o = {}) => ({ m, k, i: m.clone().invert(), list, e: new V3(), ...o });
-    this.city = step(m, k, this.all, { live: true }); this.second = step(mm, k * k, this.few); this.third = step(mm.clone().multiply(m), k ** 3, this.few); this.giant = step(up, 1 / k, this.me); this.top = up.elements[13]; this.big = 0; // 0: under water, 1: there
+    this.city = step(m, k, this.all, { live: true }); this.second = step(mm, k * k, this.few, { close: 6 }); this.third = step(mm.clone().multiply(m), k ** 3, this.few, { close: 6 * k }); /* closer than that every house is drawn as it is */ this.giant = step(up, 1 / k, this.me); this.top = up.elements[13]; this.big = 0; // 0: under water, 1: there
     this.ball = new THREE.Sphere(new V3(o[0] + (x0 + x1) / 2, o[1], o[2] + (z0 + z1) / 2), hypot(x1 - x0, z1 - z0) / 2 + 6);
     this.balls = [m, mm].map((m, i) => new THREE.Sphere(this.ball.center.clone().applyMatrix4(m), this.ball.radius * k ** (i + 1)));
     // lists of props for the giant's eye. Whatever they would add to the shadows, the dark spots or the headlights of the real world goes nowhere
@@ -89,9 +89,9 @@ export class Small {
     K.cam.copy(cam); K.hero.copy(H); K.vp.copy(vp); K.pvp.copy(pvp); K.view.copy(view); sh.forEach((q, i) => { K.sh[i].copy(q); K.r[i].copy(sr[i]); }); K.nz = U.uNite.value.z; K.n = U.uLampN.value; K.f.copy(wood);
     U.uNite.value.z = 0; U.uLampN.value = 0; wood.set(-2, -1, 1e7, 2e7); const plots = G.city.plots ?? [], was = plots.map(s => [s.F, s.B, s.G].map(o => o?.visible));
     // the hero is there, too, small: on the small island, wherever they are on the large one. Also for their own eye behind a telescope
-    this.all.children = C.distanceTo(this.v.copy(K.hero).applyMatrix4(this.city.m)) * c.fov < 1800 ? this.with : this.alone; const self = G.doings?.cur?.o.k === 'look' && this.all.children === this.with; if (self) G.view.m.setVisible(true); this.few.children = C.distanceTo(b2.center) < 9 ? this.near : this.far; if (this.day.on) this.day.swap(true);
+    this.all.children = C.distanceTo(this.v.copy(K.hero).applyMatrix4(this.city.m)) * c.fov < 1800 ? this.with : this.alone; const self = G.doings?.cur?.o.k === 'look' && this.all.children === this.with; if (self) G.view.m.setVisible(true); if (this.day.on) this.day.swap(true);
     for (const s of L) {
-      const q = this.see(c, s), { m, k, i: back, e } = s, own = s === this.giant; if (own && this.day.on) this.day.swap(false);
+      const q = this.see(c, s), { m, k, i: back, e, close } = s, own = s === this.giant; if (close) this.few.children = C.distanceTo((s === this.second ? b2 : b3).center) < close ? this.near : this.far; if (own && this.day.on) this.day.swap(false);
       U.uMini.value = 1 / k; cam.copy(e); H.copy(K.hero); if (!own) H.applyMatrix4(back); vp.multiplyMatrices(K.vp, m); pvp.multiplyMatrices(K.pvp, m); view.multiplyMatrices(K.view, m); sh.forEach((x, j) => { x.multiplyMatrices(K.sh[j], m); sr[j].copy(K.r[j]); sr[j].x /= k; sr[j].w /= k; });
       if (s.live) this.props.update(q); if (!own) { isleLook(G.ground, e, this.P.lod); for (const s of plots) { const d = hypot(s.x - e.x, s.y - e.y, s.z - e.z); if (s.F) s.F.visible = d < s.near; if (s.B) s.B.visible = d < s.mid; if (s.G) s.G.visible = d > s.mid * .85; } }
       if (own) for (const o of this.bed) o.visible = true; r.render(s.list, q); if (own && this.day.on) this.day.swap(true);

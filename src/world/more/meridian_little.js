@@ -39,7 +39,7 @@ function garden(c) {
   for (let i = 0; i < 150; i++) { const S = RIM.all * R(), m = 10.5 + R() * R() * 14, [x, z] = rimAt(S, m), y = gy(x, z); if (y < 2 || abs(x + 8) < 17 && z > 0 || works(x, z) && hypot(x + 119, z - 218) < 13 || climb(x, z) && hypot(x + 128, z + 137) < 17 || sin(S * .061) + sin(S * .023 + 2) * .7 < -.15) continue; s.tree(x, z, ['maple', 'pear', 'oak', 'broad', 'pear', 'maple'][i % 6], .62 + R() * .5, y); }
   for (let i = 0; i < 1300; i++) { const [x, z] = rimAt(RIM.all * R(), 8.6 + R() * 36), y = gy(x, z); if (y < -3 || abs(x + 8) < 8 && z > 200) continue; if (y < 1.35) { if (R() < .5) s.plant(x, z, 'rock' + (1 + R() * 6 | 0), .3 + R() ** 3 * 2, y - .12); } else if (y > 2 && y < 9 && R() < .55) s.plant(x, z, ['bush', 'shrub', 'fern', 'heath'][R() * 4 | 0], .4 + R() * .7, y - .04); }
   // people: some look, some point, some take a turn round the world
-  for (let i = 0; i < 26; i++) { const S = i < 12 ? w * .27 + (i - 6) * 3.1 : RIM.all * R(), [x, z, nx, nz] = rimAt(S, .95 + R() * .5); if (abs(x + 8) < 2.5 && z > 0) continue; s.person(x, 1.97, z, atan2(-nx, -nz) + (R() - .5) * .5, ['look', 'point', 'phone', 'idle', 'look', 'behind', 'talk'][i % 7], { type: R() * 12 | 0, ...i % 5 === 2 && { sc: .72 } }); }
+  for (let i = 0; i < 26; i++) { const S = i < 12 ? w * .27 + (i - 6) * 3.1 : RIM.all * R(), [x, z, nx, nz] = rimAt(S, .95 + R() * .5); if (abs(x + 8) < 2.5 && z > 0 || hypot(x + 20.8, z - 203) < 2) continue; /* not in the gate, not in the stand with the boats */ s.person(x, 1.97, z, atan2(-nx, -nz) + (R() - .5) * .5, ['look', 'point', 'phone', 'idle', 'look', 'behind', 'talk'][i % 7], { type: R() * 12 | 0, ...i % 5 === 2 && { sc: .72 } }); }
   const walk = (k, m, dir, o) => { const p = Array.from({ length: 72 }, (_, i) => rimAt(RIM.all * ((i * dir + k) / 72), m + .5 * sin(i * 1.7)).slice(0, 2)); s.stroll(p, { loop: true, ...o }); };
   for (let i = 0; i < 9; i++) walk(i * 8, 2.4 + i % 3 * .9, i % 2 ? 1 : -1, { v: 1.05 + i % 4 * .15, clip: i % 3 ? 'stroll' : 'walk', look: { type: i * 5 % 12 } });
 }
@@ -89,7 +89,7 @@ function here(c) {
   const s = new Site(c, 'lhere', ...AT.lhere, { near: 45, mid: 160, far: 160 }), { b, f, R } = s, y = -.108, z0 = -4.95, z1 = -.52, w = .42;
   pen.deck(b); pen.deck(f); boards(b, f, -w, z0, w, z1, y, R, .11, .03); pen.timber(b, 0x8f7a60); for (const x of [-w + .06, w - .06]) beam(b, [x, y - .065, z0], [x, y - .065, z1], .05, .06, .008); for (const z of [-4.3, -2.9, -1.6, -.62]) for (const x of [-w + .06, w - .06]) post(b, x, -.42, z, .06, .26, .06, .008, 'b'); s.solid([[-w, z0], [w, z0], [w, z1], [-w, z1]], y - .1, y);
   pen.canvas(f, RED); f.at(0, y + .022, -.72); P.cushion(f, .34, .05, .22); f.t = null;
-  pen.brass(b); tube(b, Array.from({ length: 24 }, (_, i) => [cos(i / 24 * TAU) * .085, sin(i / 24 * TAU) * .085, 0]), .007, 6, true); tube(b, [[0, -.085, 0], [0, -.4, 0]], .008, 6);
+  P.loupe(b);
   notice(s, 1.15, 1.96 - s.y, z0 - 1.1, PI, 1.35, .52, .62, [['LIE DOWN', .13], ['AND LOOK THROUGH THE RING', .075]]); notice(s, -1.35, -.4, -1.5, .5, 1.1, .3, .5, [['YOU ARE HERE. AND HERE. AND HERE.', .055]]);
   // the same rim twenty-five times larger, for somebody twenty-five times larger (small.js): nobody of the usual size ever sees it
   const u = new Site(c, 'lgiant', ...AT.lhere, { near: 0, mid: 0, far: 0 }); for (let i = -7; i <= 7; i++) { u.b.at(i * P.STONE, 1.96 - u.y, -4.83, PI); P.coping(u.b); } u.b.t = null;

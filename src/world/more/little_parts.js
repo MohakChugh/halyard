@@ -4,7 +4,6 @@ import { sin, cos, atan2 } from '../../core/exact.js';
 import { TAU, slab, post, beam, surf, turn, tube, hang, ball, mix, write, ladder, boards } from './craft.js';
 import { roof, chimney } from './house.js';
 import { sign } from './meridian_fair.js';
-import { cat } from './valdorne_animals.js';
 import * as pen from './pens.js';
 import { RED, CREAM, GREEN } from './pens.js';
 const { PI, sqrt, max, min, abs, round, floor } = Math;
@@ -111,20 +110,7 @@ export function skyBeam(b) {
 }
 export function skyLever(b) { pen.iron(b); tube(b, [[0, 0, 0], [0, .34, .03]], .014, 7); pen.gloss(b, RED); ball(b, 0, .38, .033, .042, 10); }
 
-// ---- a duck of the usual size, which is a very large one here. It floats at y = 0, swims towards +z. he: with a green head
-export function duck(b, he = true) {
-  const body = he ? 0xb9b4a8 : 0xa98d68, breast = he ? 0x6a4632 : 0x9a7a55, back = he ? 0x8d877c : 0x7f6645;
-  const hullAt = (t, a) => { const z = -.27 + .52 * t, w = .125 * sqrt(max(0, 1 - ((t - .52) / (t > .52 ? .48 : .56)) ** 2)) + .001, h = w * (t < .3 ? .8 : 1.0), up = sin(a), lift = .035 * (1 - t) ** 3 * 3; return [cos(a) * w, .045 + lift + up * h * (up > 0 ? .82 : .62), z]; };
-  pen.plain(b, body, .85); surf(b, (u, v) => hullAt(u, v * TAU), 14, 18);
-  pen.plain(b, breast, .85); surf(b, (u, v) => { const [x, y, z] = hullAt(.7 + u * .3, v * TAU); return [x * 1.02, y * 1.01 + .001, z + .002]; }, 5, 14);
-  // wings folded over the back, their tips crossed, a blue mark on each
-  for (const s of [-1, 1]) { pen.plain(b, back, .85); surf(b, (u, v) => { const [x, y, z] = hullAt(.12 + u * .66, PI / 2 - s * (.1 + v * 1.15)); return [x * 1.05 + s * .004, y + .008 - .01 * v, z - .03 * (1 - v)]; }, 8, 6, { flip: s < 0 }); pen.gloss(b, 0x3a5fae); surf(b, (u, v) => { const [x, y, z] = hullAt(.3 + u * .12, PI / 2 - s * (.72 + v * .3)); return [x * 1.07 + s * .005, y + .009, z]; }, 2, 2, { flip: s < 0 }); }
-  pen.plain(b, he ? 0x1c1d1c : 0x8a6f4b, .8); surf(b, (u, v) => { const a = v * TAU, w = .045 * (1 - u * .75); return [cos(a) * w, .1 + u * .05 + sin(a) * w * .4, -.2 - u * .13]; }, 4, 8, { flip: true });
-  // neck and head
-  const N = [[0, .085, .185], [0, .15, .222], [0, .205, .222], [0, .245, .226]]; pen.gloss(b, he ? 0x1f5a3c : 0xa98d68); tube(b, N, [.056, .042, .04, .044], 10, false, false); ball(b, 0, .262, .238, .052, 14, .92); if (he) { pen.plain(b, 0xf2efe6); tube(b, [[0, .118, .206], [0, .132, .214]], .0475, 12, false, false); }
-  pen.gloss(b, 0xd9b13a); surf(b, (u, v) => { const a = v * TAU, w = .026 * (1 - .15 * u), h = .017 * (1 - .72 * u); return [cos(a) * w, .25 - u * .012 + sin(a) * h, .28 + u * .062]; }, 5, 10, { flip: true }); ball(b, 0, .238, .341, .021, 8, .3);
-  pen.gloss(b, 0x0a0a0a); for (const s of [-1, 1]) ball(b, s * .043, .275, .262, .0085, 6);
-}
+// ---- what swims behind a duck (pets.js)
 export const duckling = b => { pen.plain(b, 0xe3c64f, .95); surf(b, (u, v) => { const a = v * TAU, t = u, w = .05 * sqrt(max(0, 1 - ((t - .5) / .53) ** 2)) + .002; return [cos(a) * w, .028 + sin(a) * w * .8, -.07 + .15 * t]; }, 8, 12); ball(b, 0, .092, .065, .031, 10); pen.plain(b, 0x6b5a2e, .95); surf(b, (u, v) => { const a = PI * (.2 + .6 * v), t = .15 + u * .6, w = .0505 * sqrt(max(0, 1 - ((t - .5) / .53) ** 2)); return [cos(a) * w, .029 + sin(a) * w * .8, -.07 + .15 * t]; }, 5, 5); pen.gloss(b, 0xc98a3a); ball(b, 0, .085, .098, .012, 6, .6); pen.gloss(b, 0x0a0a0a); for (const s of [-1, 1]) ball(b, s * .024, .1, .082, .005, 5); };
 
 // ---- the garden railway: a line on single pillars, an engine as long as a sofa, cars one sits astride on
@@ -258,8 +244,16 @@ export function stop(s) {
   s.lamp(0, top - .5, .8, .55); pen.gloss(b, GREEN); turn(b, [[.16, top - .52], [.12, top - .44], [.03, top - .36], [.02, top]], 14, 0, .8); pen.lit(b, 0xffdca0); ball(b, 0, top - .5, .8, .045, 8); s.hold(0, top + 1, .8); s.perch(-1.6, top + .3, .8);
 }
 
-// ---- she has found the only place in the small city where the sun lies on a warm floor: a cat, asleep, 0.5 m long, which is twelve metres over there. Their ball lies under her chin
-export const sleeper = b => cat(b, { pose: 1, c: [0xc67432, 0x8a4a20, 0xf0e6d4] });
+// ---- the ring one looks through, a hand wide, its middle at 0, 0, 0: the frame of a reading glass without the glass. The edge is ribbed so that fingers hold it, the face has a scale like a rule.
+// It is seen from a hand's breadth away, and once more as an arch as high as a house: hence so many corners
+export function loupe(b) {
+  const R = .0925, r = .0785, w = .0075, k = .0016, n = 120, N = (q, g, z) => [cos(g) * q, sin(g) * q, z];
+  pen.brass(b); b.at(0, 0, 0, 0, PI / 2); turn(b, [[r, -w + k], [r + k, -w], [r + k, -w], [R - k, -w], [R - k, -w], [R, -w + k], [R, -w + k], [R, w - k], [R, w - k], [R - k, w], [R - k, w], [r + k, w], [r + k, w], [r, w - k], [r, w - k], [r, .0022], [r, .0022], [r - .003, .0016], [r - .003, .0016], [r - .003, -.0016], [r - .003, -.0016], [r, -.0022], [r, -.0022], [r, -w + k]], n); b.t = null;
+  for (let i = 0; i < 132; i++) { const g = i / 132 * TAU; b.bar(N(R, g, -w * .62), N(R, g, w * .62), .0011); }
+  // lines and dots cut into both faces, filled with black
+  pen.plain(b, 0x17130c, .7); for (const s of [1, -1]) for (let i = 0; i < 120; i++) { const g = i / 120 * TAU, l = i % 10 ? i % 5 ? .0026 : .0044 : .0066, d = .0004, z = s * (w + .00012), A = N(r + .0032, g - d / r, z), B = N(r + .0032, g + d / r, z), C = N(r + .0032 + l, g + d / R, z), D = N(r + .0032 + l, g - d / R, z); s < 0 ? b.quad(A, B, C, D) : b.quad(D, C, B, A); }
+  pen.iron(b); tube(b, [[0, -R, 0], [0, -.4, 0]], .0065, 10);
+}
 
 // ---- a road over a bridge one metre wide that is closed: two rails in red and white, feet, amber lamps, cones in front (+z)
 export function barrier(b, f, R) {
