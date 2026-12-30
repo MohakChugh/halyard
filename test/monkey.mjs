@@ -220,7 +220,7 @@ const play = async ({ by, seed, from, to, kinds, foes, home, trace, watchful, sh
     if (!t.g && (v ? /heli|jet|liner/.test(wheel.kind) : /air|fly|sail|coat/.test(S.state))) { const h = p.y - G.border.top(p.x, p.z); if (h < 30) fail('close to the ground right after the border', `${h.toFixed(0)} m, ${more}`); }
     if (t.left-- > 0) t.turn = f + range(0, 3000) / C.ms; long = f * C.ms / 1000 + 14; };
   const travel = () => {
-    const t = trip; if (t.f) return landed(); const v = wheel.v; t.who = what(); t.v0 = v ? hypot(v.vx, v.vz) || abs(v.f ?? 0) : S.speed; t.to = G.border.next?.to; t.from = here.id; t.open = here.open; mt = 99; go(0, t.how === 'top' ? 0 : 1); if (!v) { lt = 99; lx = ly = 0; }
+    const t = trip; if (t.f) return landed(); const v = wheel.v; t.who = what(); t.v0 = v ? hypot(v.vx, v.vz) || abs(v.f ?? 0) : S.speed; t.to = G.border.next?.to; t.from = here.id; t.open = here.open; t.roam = G.roam; mt = 99; go(0, t.how === 'top' ? 0 : 1); if (!v) { lt = 99; lx = ly = 0; }
     if (t.turn && f > t.turn) { t.turn = 0; if (t.how !== 'top' && R() < .6 || !here.gates?.length && t.g) { G.border.turn(); log.push(`${f}:turned round`); } else if (t.g) {
         const rail = g => !!g.l && g.l.kind !== 'road', l = here.gates.filter(g => rail(g) === t.rail), g = l.find(g => g.to === t.back) ?? pick(l.length ? l : here.gates); tunnel(g, rail(g) === t.rail ? t.how : undefined); }
       else leaving(RIDE.includes(t.how) || t.how === 'car' ? t.how : 'car'); }
@@ -348,7 +348,7 @@ const play = async ({ by, seed, from, to, kinds, foes, home, trace, watchful, sh
   C.each = () => {
     try {
       if (away()) { gone ||= now(); if (now() - gone > 120000) { fail('no end to the way into another land', G.mode); C.each = null; done(); } if (child) kid(); return; }
-      if (gone) { gone = 0; take(); if (back) { back = false; tidy(); return next(); } crossed++; log.push(`${f}:now in ${here.id}`); calm(); free = 0; from_.copy(S.p); long = f * C.ms / 1000 + 10; if ((f - chosen) * C.ms < 3000 || !trip?.from) trip = null; /* that was the menu: a journey by the map ends in the dark for a second. Or one that the scene before had begun */ if (trip) { trip.f = f; trip.back = trip.from; if (!trip.open) fail('into another land during a job'); } }
+      if (gone) { gone = 0; take(); if (back) { back = false; tidy(); return next(); } crossed++; log.push(`${f}:now in ${here.id}`); calm(); free = 0; from_.copy(S.p); long = f * C.ms / 1000 + 10; if ((f - chosen) * C.ms < 3000 || !trip?.from || trip.roam !== G.roam) trip = null; /* that was the menu: a journey by the map ends in the dark for a second, and so does the change between Story and Explore. Or one that the scene before had begun */ if (trip) { trip.f = f; trip.back = trip.from; if (!trip.open) fail('into another land during a job'); } }
       f++; const m = watch();
       // out of a vehicle anybody gets, at any time, and away from every thing to do
       if (leave) {
