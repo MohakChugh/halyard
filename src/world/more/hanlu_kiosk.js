@@ -101,7 +101,7 @@ const FRONT = [
     for (let i = 0; i < 6; i++) { const x = -.62 + i * .25; b.s(0x2a2118, .9); b.bar([x, 2.50, 1.60], [x, 2.36, 1.60], .004); pen(b, 'bamboo', 0xb08c4c); ball(b, x, 2.33, 1.60, .032, 9, 6); for (let k = 0; k < 4; k++) { const a = k * PI / 2 + i; b.cyl([x + cos(a) * .022, 2.31, 1.60 + sin(a) * .022], [x + cos(a) * .024, 2.18 - (k & 1) * .03, 1.60 + sin(a) * .024], .006, .006, 6, 3); } } for (const [x, h] of [[-1.3, .55], [-.95, .40]]) { pen(b, 'mat', 0xb8924f, { size: .5 }); b.lathe([[.15, 0], [.19, h * .5], [.17, h], [.18, h + .01], [.155, h - .02]], 18, x, 1.24); pen(b, 'dark', 0x5a7a34); for (let i = 0; i < 16; i++) { const a = i * 2.4, r = .03 + R() * .10; b.at(x + cos(a) * r, h - .04, 1.24 + sin(a) * r, a, .3 + R() * .5); b.box(-.03, 0, -.004, .03, .12 + R() * .06, .004); b.at(); } } stool(b, F, .45, 1.40, 0xc22d20, 0, .36); stool(b, F, .98, 1.44, 0xc22d20, 0, .36);
   },
 ];
-for (const v of [0, 1, 2]) add('kiosk:' + v, 320, b => kiosk(b, v, 2), { near: 21, mid: b => kiosk(b, v, 1), upto: 60, far: b => kiosk(b, v, 0), big: 1 });
+for (const v of [0, 1, 2]) add('kiosk:' + v, 320, b => kiosk(b, v, 2), { near: 21, mid: b => kiosk(b, v, 1), upto: 60, far: b => kiosk(b, v, 0), shade: 1 });
 // takes the plain kiosks out of a street and puts these there; somebody stands behind the counter, a lamp hangs over it
 export function kiosks(k, st) {
   const l = st.lists.get('kiosk'); if (!l) return; const R = rng(4242), to = [0, 1, 2].map(v => { const t = 'kiosk:' + v; st.lists.has(t) || st.lists.set(t, []); return st.lists.get(t); });
