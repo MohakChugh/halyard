@@ -7,7 +7,7 @@ const key = (i, j) => i * 4096 + j, cell = (m, x, z, c, v) => { const k = key(Ma
 export const busy = h => .12 + .88 * smooth(4.6, 7.4, h) * (1 - smooth(20.5, 24, h));
 export class Folk extends Walkers {
   // st: what buildLandStreet() returned; parked cars and planted trees are walked around too
-  constructor(crowd, plan, traffic, things, st, ghats) { super(crowd, plan, traffic, [...things, ...st.cars.map(([k, x, z, yaw]) => ({ x, z, c: Math.cos(yaw), s: Math.sin(yaw), hx: SPEC[k].w, hz: SPEC[k].l })), ...st.trees.map(([x, , z, , s]) => ({ x, z, c: 1, s: 0, hx: .3 * s, hz: .3 * s }))], { st, ghats }); this.first = 5; }
+  constructor(crowd, plan, traffic, things, st, ghats) { super(crowd, plan, traffic, things.concat(st.cars.flatMap(([k, x, z, yaw]) => [x, z, Math.cos(yaw), Math.sin(yaw), SPEC[k].w, SPEC[k].l]), st.trees.flatMap(([x, , z, , s]) => [x, z, 1, 0, .3 * s, .3 * s])), { st, ghats }); this.first = 5; }
   low(b) { return b.sw < 2.4 ? -.9 : .5; } deep(b) { return b.kind === 'plaza' ? 9.5 : b.kind === 'belt' && b.wet ? 7 : b.sw - .35; } fit(b, off) { return clamp(off, this.low(b), this.deep(b)); } dense(b) { return DENSE[b.D] ?? .5; }
   level(a) { return a.off + a.sh < -.1 ? ROAD : KERB; } round(b, i, off) { return this.open(b, i) ? this.fit(b, off) || .1 : 0; } open(b, i) { const e = G.edge(b.poly, i); return e.f === 1 && e.l >= 12; }
   lane(b) { const R = this.R; return b.sw < 2.4 ? R.range(-.8, b.sw - .4) || .1 : R.range(1.75, Math.max(1.9, this.deep(b) - .2)); }
