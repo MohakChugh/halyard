@@ -68,7 +68,8 @@ const { open, serve, loud, port } = await import('./browser.mjs'), srv = await s
 // runs in the page: L is the list of that city
 const look = async L => {
   const G = window.__game, S = G.S, C = G.col, [x0, z0, x1, z1] = G.here.edge, o = { kinds: 0, rides: [], out: [], fall: [], folk: [], fast: 0, n: 0 }, f = v => v.map(q => +q.toFixed(1)).join(' ');
-  const wait = n => new Promise(r => { const k = () => n-- ? requestAnimationFrame(k) : r(); k(); }); await wait(30);
+  // so many pictures from now on. With PICS=10 (browser.mjs) most frames draw none, and what is read from the picture would still be the place before
+  const wait = n => new Promise(r => { let s = G.P.stats; const k = () => { if (G.P.stats !== s) { s = G.P.stats; n--; } n > 0 ? requestAnimationFrame(k) : r(); }; k(); }); await wait(20);
   // the place that the picture shows where a point would be: read from the depth of that pixel. null for what is outside of the picture
   const T = G.THREE, dot = new T.WebGLRenderTarget(1, 1, { type: T.FloatType }), px = new Float32Array(4), v = new T.Vector3(), u = { d: { value: null }, at: { value: new T.Vector2() } };
   const sheet = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: u, depthTest: false, vertexShader: 'void main(){ gl_Position=vec4(position.xy,0.,1.); }',
@@ -104,18 +105,18 @@ const look = async L => {
     if (!to) { if (m.when === 'done') o.fall.push(m.id + ': nowhere to stand beside it'); continue; }
     // set down there: a moment later still there, dry, on both feet, with room around, and no wall in front of the nose.
     // Railings, trees and cars push only once a picture has looked for those nearby, so a few pictures come first
-    o.n++; const [x, y, z, a = 0, up] = to; G.place([x, y, z], a); await wait(4); G.skip(1.6); await wait(4);
+    o.n++; const [x, y, z, a = 0, up] = to; G.place([x, y, z], a); await wait(3); G.skip(1.6); await wait(3);
     const d = Math.hypot(S.p.x - x, S.p.z - z), h = S.feet - y, no = [];
     if (d > 2.5 || Math.abs(h) > 1.2) no.push(`went ${d.toFixed(1)} m away and ${h.toFixed(1)} m up`);
     // what carries somebody can be wider than what is drawn: nobody may stand on air. The legs hide some of the eight points, and a ledge may end beside a foot
     const eight = g => [0, 1, 2, 3, 4, 5, 6, 7].filter(i => g(Math.sin(i * .785), Math.cos(i * .785))).length;
     const bare = () => eight((u, w) => below(S.p.x + u * .35, S.feet, S.p.z + w * .35) > .45);
     // near by everything is drawn finer, and that takes a moment
-    let air = bare(); for (let i = 0; i < 6 && air > 3; i++) { await wait(20); air = bare(); }
+    let air = bare(); for (const t = performance.now(); air > 3 && performance.now() - t < 2500;) { await wait(2); air = bare(); }
     if (air > 3) no.push(`hardly anything drawn under the feet (nothing at ${air} of 8 points)`);
     // whoever arrives sees themselves, and not only the corn, a bush or a post right before the eye: twelve points from the knees to the neck.
     // In a narrow place the eye comes close, and some of them lie outside of the picture. The view is turned up or down for it, as the game does
-    if (up !== undefined) { G.cam.pitch = up; await wait(4); G.skip(.6); await wait(4); }
+    if (up !== undefined) { G.cam.pitch = up; await wait(1); G.skip(.6); await wait(3); }
     const own = [-.18, 0, .18].flatMap(s => [.5, .85, 1.2, 1.5].map(h => before(S.p.x + Math.cos(a) * s, S.feet + h, S.p.z - Math.sin(a) * s))), hid = own.filter(q => q >= .8 && q < 1e6).length;
     if (hid > 4) no.push(`something stands before the hero (${hid} of 12 points)`); else if (!own.some(q => q < .8)) no.push('the hero is not in the picture');
     if (S.water) no.push('in the water'); if (!S.grounded) no.push('not on the ground');
