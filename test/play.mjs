@@ -101,6 +101,9 @@ const tests = {
     // by car
     await G(at('Field Road', 12, `G.place([o.x + 2, o.y, o.z], o.yaw); const it=G.wheel.park({ type: 'taxi', x: o.x, y: o.y + .02, z: o.z, yaw: o.yaw, tint: 9000000 }); G.wheel.enter(['car', it]); const v=G.wheel.v; v.vx=Math.sin(o.yaw)*22; v.vz=Math.cos(o.yaw)*22; v.f=22;`)); await hold('KeyW'); await until(`/Hanlu Bay/.test(document.querySelector('#ahead.on')?.textContent)`, 1500, 'at a tunnel, too'); v = 0; for (let i = 0; i < 100 && await G('!G.border.going && !G.busy'); i++) { v = await G('G.wheel.v?.f ?? 0') || v; await p.waitForTimeout(40); }
     await there('hanlu', 'the tunnel leads to Hanlu Bay'); w = await G('[G.wheel.kind,G.wheel.v?.it.type,G.wheel.v?.f]'); await up('KeyW'); ok(w[0] === 'car' && w[1] === 'taxi' && w[2] > v * .7, `in the same taxi, ${v.toFixed(0)} m/s before and ${w[2]?.toFixed(0)} after`); await p.waitForTimeout(900); await pic('world_tunnel');
+    // on foot straight against the wall of a railway tunnel: one could walk through it and came out on top of the hill
+    w = await G(`(()=>{ const m=G.here.mouths.find(m=>m.l.kind==='rail'), q=G.here.ways.pos(m.l,m.s-m.d*9,0,{}); G.place([q.x,q.y+.9,q.z],Math.atan2(q.nx,q.nz)); return [q.x,q.z,q.nx,q.nz,m.l.h]; })()`); await hold('KeyW'); await p.waitForTimeout(1500); await up('KeyW');
+    v = await G(`(G.S.p.x-(${w[0]}))*${w[2]}+(G.S.p.z-(${w[1]}))*${w[3]}`); ok(v > w[4] - .5 && v < w[4] + .5, `the wall of a tunnel holds whoever walks: ${v.toFixed(1)} m from the middle, it stands at ${(w[4] + .7).toFixed(1)}`);
   },
   async worldt(o) {
     const { p, G, ok, until, pic, cont } = o, { there, still, card, spot, at } = world(o), [press, lift] = hands('touch', G); await cont();
