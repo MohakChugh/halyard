@@ -24,7 +24,7 @@ vec4 mirWin(float a,float y,float bh,float t){ vec2 m=vec2(2.2+2.1*fract(bh*7.3)
 // the same in open country: hills, fields and water stand in the mirror as well
 bool mFar=false; /* the mirror is small on the screen: half as many steps do */
 vec3 inCity(vec3 P,vec3 R){ float j=ign(gl_FragCoord.xy); float t=3.0+2.4*j,st=mFar?5.0+3.0*j:3.6,gr=mFar?1.36:1.17; int N=mFar?13:28; vec3 q=P; bool h=false; float pt=0.0; for(int i=0;i<N;i++){ q=P+R*t; if(q.y>uGIH) break; vec2 u=worldUV(q.xz),e=min(u,1.0-u); float H=min(e.x,e.y)>0.0?textureLod(tHeight,u,0.0).r:gnd(q.xz); if(q.y<H){ h=true; break; } pt=t; t+=st; st*=gr; }
- if(!h&&R.y<.7){ t=max(t,500.0); for(int i=0;i<6;i++){ q=P+R*t; if(q.y<gnd(q.xz)){ h=true; break; } t*=1.0+.62*(1.0+.2*j); } if(h){ vec2 s=textureLod(tLS,ldM(q.xz),0.0).rg; vec3 c=uLA*(uSunCol*max(uSun.y,.0)*smoothstep(s.r-20.0,s.r+20.0,q.y+9.0)+irr(vec3(0,1,0))*.8)/PI; return mix(c,skyGas(normalize(vec3(R.x,.03,R.z))),1.0-exp(-t*.00017*uHaze)); } }
+ if(!h&&R.y<.7){ t=max(t,500.0); for(int i=0;i<6;i++){ q=P+R*t; if(q.y<gnd(q.xz)){ h=true; break; } t*=1.0+.62*(1.0+.2*j); } if(h){ vec2 s=textureLod(tLS,lsM(q.xz),0.0).rg; vec3 c=uLA*(uSunCol*max(uSun.y,.0)*smoothstep(s.r-20.0,s.r+20.0,q.y+9.0)+irr(vec3(0,1,0))*.8)/PI; return mix(c,skyGas(normalize(vec3(R.x,.03,R.z))),1.0-exp(-t*.00017*uHaze)); } }
  if(!h) return skyFull(vec3(R.x,max(R.y,.004),R.z));
  for(int k=0;k<5;k++){ float m=(pt+t)*.5; q=P+R*m; if(q.y<textureLod(tHeight,worldUV(q.xz),0.0).r) t=m; else pt=m; } q=P+R*t; float gy=gnd(q.xz); if(gy<-1.75&&q.y<-.9){ vec3 u=skyGas(normalize(vec3(R.x,abs(R.y)+.04,R.z))); return mix(vec3(.010,.030,.034)*(irr(vec3(0,1,0))/PI*1.6+uSunCol*max(uSun.y,0.0)*.12),u,.02+.6*pow(1.0-abs(R.y),5.0)); } bool g=q.y<gy+2.1; vec3 n=g?vec3(0,1,0):(abs(R.x)>abs(R.z)?vec3(-sign(R.x),0,0):vec3(0,0,-sign(R.z))); n=normalize(mix(n,vec3(-R.x,.05,-R.z),g?0.0:.35));
  vec2 sh=textureLod(tShH,worldUV(q.xz-R.xz*5.0),0.0).rg; float lit=smoothstep(sh.r-4.0,sh.r+4.0,q.y+1.0)*max(dot(n,uSun),0.0)*landShadow(q); float bh=hash12(floor(q.xz/46.0)); vec3 al=g?(abs(gy+.6)<.12?vec3(.085):uLA):mix(vec3(.36,.29,.23),vec3(.32,.33,.34),bh); float a=abs(R.x)>abs(R.z)?q.z:q.x; vec4 mw=mirWin(a,q.y,bh,t); float fd=(1.0-smoothstep(120.0,380.0,t))*(1.0-sat(reflB*t*.3)); if(!g) al*=mix(.72,mix(1.0,.30,mw.x),fd);
@@ -330,11 +330,11 @@ const PAINT = { hanlu: [[.085, .19, .135], [.27, .105, .06], [.33, .35, .34], [.
 // walls, shops and lobbies, large bits, thin bits (ledges and sills: three fifths of all triangles, and thinner than a pixel a few blocks away). all: every block of the city, for whoever asks what is in sight
 function shape(cs, all) {
   let n = 0, m = 0, v = 0, i = 0; for (const c of cs) { n += c.n; m += c.m; }
-  const g = new THREE.BufferGeometry(), P = new Float32Array(n * 3), N = new Int8Array(n * 4), K = new Uint8Array(n * 4), C = new Float32Array(n * 4), I = new Uint32Array(m);
+  const g = new THREE.BufferGeometry(), cut = g.userData.cut = [] /* walls, shops, large bits of every block (more/small.js) */, P = new Float32Array(n * 3), N = new Int8Array(n * 4), K = new Uint8Array(n * 4), C = new Float32Array(n * 4), I = new Uint32Array(m);
   for (const c of cs) {
     const w = c.whole(), k = w.K, sort = v => { const q = k[v * 4]; return q === KIND.trim ? k[v * 4 + 1] === 9 ? 2 : 3 : q === KIND.shop || q === KIND.lobby ? 1 : q > KIND.trim && q < KIND.plain || q >= KIND.deck ? 2 : 0; }, n = [0, 0, 0, 0];
     P.set(w.P, v * 3); N.set(w.N, v * 4); K.set(k, v * 4); C.set(w.C, v * 4); for (let j = 0; j < c.m; j += 3) n[sort(w.I[j])] += 3;
-    const a = i + n[0], b = a + n[1], body = b + n[2], end = i + c.m, at = [i, a, b, body]; all.push({ g, box: new THREE.Box3().setFromArray(w.P), at: i, a, b, body, end, d: 0, on: false });
+    const a = i + n[0], b = a + n[1], body = b + n[2], end = i + c.m, at = [i, a, b, body]; all.push({ g, box: new THREE.Box3().setFromArray(w.P), at: i, a, b, body, end, d: 0, on: false }); cut.push([i, a, b, body]);
     for (let j = 0; j < c.m; j += 3) { const q = sort(w.I[j]), o = at[q]; I[o] = w.I[j] + v; I[o + 1] = w.I[j + 1] + v; I[o + 2] = w.I[j + 2] + v; at[q] += 3; } v += c.n; i = end; }
   for (const [k, a, s, f] of [['position', P, 3], ['aN', N, 4, true], ['aK', K, 4, true], ['aC', C, 4]]) g.setAttribute(k, new THREE.BufferAttribute(a, s, f)); /* aK as well: whole numbers have to be turned into fractions for Apple's chips, and take four times the room there */
   g.setIndex(new THREE.BufferAttribute(I, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); return g; }

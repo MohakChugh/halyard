@@ -8,7 +8,7 @@ import { H } from '../hero/sim.js';
 import { here } from '../world/here.js';
 import { EXTRA } from './extra/index.js';
 import { LET, release, scatter, flock, hands } from './letgo.js';
-const { sin, cos, asin, atan2, hypot, min, max, abs, sign, sqrt, exp, round, floor, PI } = Math, TAU = PI * 2, FALL = 23;
+const { sin, cos, asin, atan2, hypot, min, max, abs, sign, sqrt, exp, log, round, floor, PI } = Math, TAU = PI * 2, FALL = 23;
 const UP = { x: 0, y: 1, z: 0 }, P0 = { x: 0, y: 0, z: 0 }, P1 = { x: 0, y: 0, z: 0 };
 const HAZE = [.80, .80, .78], LEAF = [0xb5561c, 0xc98a25, 0x6f7a24, 0x8c3a1a].map(h => packRGB(lin(h)));
 const far = d => d > 995 ? (d / 1000).toFixed(1) + ' km' : max(5, round(d / 5) * 5) + ' m';
@@ -51,7 +51,7 @@ const KIND = {
 
   // sits or stands on something that moves, for as long as they like
   ride: { ask: 'Get on', may: (D, o) => !!D.path(o),
-    start(D, o) { D.G.more?.on?.(o.id, 1); const c = D.take(o, { stand: 'idle', lie: 'lie' }[o.pose] ?? 'sit', { d: o.far ?? 7, h: 1.5, k: 0, p: -.12 }); c.path = D.path(o); c.on = 1; },
+    start(D, o) { D.G.more?.on?.(o.id, 1); const c = D.take(o, { stand: 'idle', lie: 'lie' }[o.pose] ?? 'sit', { d: o.far ?? 7, h: 1.5, k: o.trail ?? 0, p: -.12 }); c.path = D.path(o); c.on = 1; },
     move(D, c, dt) {
       const { o } = c, d = o.dur, q = !d ? c.path(c.t) : o.loop ? c.path(c.t % d) : c.t < d ? c.path(c.t) : null; if (!q) return D.leave('step', 1);
       D.put(c, q[0], q[1], q[2], q[3] ?? c.yaw, q[4], q[5], dt); if (c.t > min(6, (d ?? 9) * .6)) D.did(o);
@@ -115,18 +115,20 @@ const KIND = {
   // lets something go
   free: { ask: o => LET[o.what]?.ask ?? 'Let it go', may: D => !D.held, start(D, o) { release(D, o); D.G.more?.on?.(o.id, 1); D.did(o); } },
 
-  // a telescope. to: what it points at. Whatever has a name says it when the view rests on it
+  // a telescope. to: what it points at. Whatever has a name says it when the view rests on it. What a hill hides from here is left out
   look: { ask: 'Look through',
     start(D, o) {
-      const c = D.take(o, 'idle', { d: 4, h: 1, k: 0, p: 0 }), [x, y, z] = o.to, a = atan2(x - o.x, z - o.z);
-      Object.assign(c, { ex: o.x + sin(a) * .9, ey: o.y + (o.eye ?? 1.6), ez: o.z + cos(a) * .9, a, fov: 40, want: 15, rest: 0, on: null });
+      const l = o.sights ??= (o.names ?? []).filter(n => D.sees(o, n[1], n[2], n[3])), [x, y, z] = l[0] && !D.sees(o, ...o.to) ? l[0].slice(1) : o.to, a = atan2(x - o.x, z - o.z);
+      const c = D.take(o, 'idle', { d: 4, h: 1, k: 0, p: 0 });
+      Object.assign(c, { ex: o.x + sin(a) * .9, ey: o.y + (o.eye ?? 1.6), ez: o.z + cos(a) * .9, a, fov: 40, want: o.close ?? 15, rest: 0, on: null });
       c.b = atan2(y - c.ey, hypot(x - c.ex, z - c.ez)); D.G.view.m.setVisible(false); D.glass(1);
       D.G.P.peep = 6; // neither the tube nor the edge of the terrace is in its way
     },
     move(D, c, dt) { D.put(c, c.o.x, c.o.y, c.o.z, c.a, 0, 0, dt); if (c.t > 4) D.did(c.o); },
     eye(D, c, dt, cam) {
       const I = D.G.input, z = c.fov / 60, stick = I.mode !== 'pad' ? 0 : (I.held('point') ? 1 : 0) - (I.held('swing') ? 1 : 0);
-      if (I.pressed('attack')) c.want = c.want > 10 ? 6 : c.want > 5 ? 24 : 15; c.want = clamp(c.want * exp(I.wheel * .06 + stick * dt), 4, 32); I.wheel = 0; c.fov = damp(c.fov, c.want, 7, dt);
+      const near = c.o.close, w = c.want; if (I.pressed('attack')) c.want = w > 20 ? 15 : w > 10 ? 6 : near && w > near * 1.1 ? near : 24; c.want = clamp(c.want * exp(I.wheel * .06 + stick * dt), near ?? 4, 32); I.wheel = 0;
+      c.fov = near ? exp(damp(log(c.fov), log(c.want), 1.1, dt)) : damp(c.fov, c.want, 7, dt); // a long way in takes its time, the same for every halving
       c.a -= (I.lx + I.mx * dt * .9) * z; c.b = clamp(c.b - I.ly * z + I.my * dt * .9 * z, -1.2, 1.2); const p = cos(c.b); cam.position.set(c.ex, c.ey, c.ez); cam.fov = c.fov;
       cam.lookAt(c.ex + sin(c.a) * p, c.ey + sin(c.b), c.ez + cos(c.a) * p); cam.updateProjectionMatrix(); D.name(c, dt);
     },
@@ -134,7 +136,7 @@ const KIND = {
 
   // sits down, and time passes quickly
   sit: { ask: 'Sit down',
-    start(D, o) { const c = D.take(o, o.pose === 'lie' ? 'lie' : 'sit', { d: 5, h: .8, k: 0, p: -.06 }); c.held = D.G.sky.hold; c.run = c.go = 0; c.view = D.roomy(o, o.yaw ?? c.yaw0); },
+    start(D, o) { const c = D.take(o, o.pose ?? 'sit', { d: 5, h: .8, k: 0, p: -.06 }); c.held = D.G.sky.hold; c.run = c.go = 0; c.view = D.roomy(o, o.yaw ?? c.yaw0); },
     move(D, c, dt) {
       const { o } = c, { sky, cam, input: I } = D.G, go = hypot(I.mx, I.my) > .4;
       D.put(c, o.x, o.y + (o.high ?? .45) - .45, o.z, o.yaw ?? c.yaw0, 0, 0, dt); cam.yaw += .045 * smooth(4, 8, cam.idle) * smooth(2.6, 3.6, cam.clip) * dt;
@@ -312,12 +314,14 @@ export class Doings {
     for (let n = l.length - 1; n >= 0; n--) { const i = l[n]; i.t += dt; if (i.t > i.T) l.splice(n, 1); else if (i.t > 0) this.air.put(i.k, i, i.s, i.t / i.T, i.t / i.T); }
     for (let n = e.length - 1; n >= 0; n--) if ((e[n][0] -= dt) < 0) e.splice(n, 1)[0][1]();
   }
-  // the moment of landing in it: water, or hay that flies about
+  // the moment of landing in it: water, or what flies about: hay, or whatever else it says there
   soaked(o, p, n) {
     const { G } = this, R = G.R, at = { x: p.x, y: o.pool[1] + .1, z: p.z }; G.cam.shake(.3); G.input.rumble(.6, .4, 220);
     if (!o.hay) { this.dries = WET; if (p.wet) return; G.audio.play('splash'); return this.plunge(at, n); } // whoever fell into it by themselves has made their splash already
-    G.audio.play('whump'); G.fx.puff(at, 16, 2.2, .5, CHAFF, .20, 1.3, 1.4); for (let i = 0, m = G.P.lean ? 40 : 100; i < m; i++) {
-      const a = R() * TAU, v = .5 + R() * 3.6, r = R() * .8; scatter(this, i % 5 < 2 ? 'tuft' : 'straw', at.x + cos(a) * r, at.y + .2, at.z + sin(a) * r, cos(a) * v, 1.5 + R() * 5.5, sin(a) * v, 12);
+    const fruit = typeof o.hay === 'string'; G.audio.play('whump'); if (!fruit) G.fx.puff(at, 16, 2.2, .5, CHAFF, .20, 1.3, 1.4);
+    for (let i = 0, m = (fruit ? 50 : 100) * (G.P.lean ? .4 : 1); i < m; i++) {
+      const a = R() * TAU, v = .5 + R() * 3.6, r = R() * .8, k = fruit ? o.hay : i % 5 < 2 ? 'tuft' : 'straw';
+      scatter(this, k, at.x + cos(a) * r, at.y + .2, at.z + sin(a) * r, cos(a) * v, 1.5 + R() * 5.5, sin(a) * v, 12);
     }
   }
   // under it for a moment, and with a roll onto the edge
@@ -410,13 +414,18 @@ export class Doings {
     e.classList.toggle('on', !!on); e.classList.remove('hit'); if (on) e.firstChild.textContent = e.lastChild.textContent = '';
   }
   name(c, dt) {
-    const { o } = c, { G } = this, l = o.names ?? [], sx = sin(c.a) * cos(c.b), sy = sin(c.b), sz = cos(c.a) * cos(c.b); let on = null, m = cos(c.fov * .11 * PI / 180);
+    const { o } = c, { G } = this, l = o.sights, sx = sin(c.a) * cos(c.b), sy = sin(c.b), sz = cos(c.a) * cos(c.b); let on = null, m = cos(c.fov * .11 * PI / 180);
     for (const n of l) { const x = n[1] - c.ex, y = n[2] - c.ey, z = n[3] - c.ez, d = hypot(x, y, z), k = (x * sx + y * sy + z * sz) / d; if (k > m) { m = k; on = n; c.d = d; } }
     const e = this.el; if (on !== c.on) { c.on = on; c.rest = 0; if (!on) e.classList.remove('hit'); } if (!on || (c.rest += dt) < .35 || e.classList.contains('hit')) return;
     const got = o.got ??= new Set(), anew = !got.has(on[0]); got.add(on[0]); e.classList.add('hit'); e.firstChild.textContent = on[0]; G.audio.play('tick', { ui: 1 });
     e.lastChild.textContent = far(c.d) + (l.length > 1 ? `  ·  ${got.size} of ${l.length}` : ''); if (!anew) return;
     this.did(o); if (got.size > this.best(o)) { G.save.d.best['do_' + o.id] = got.size; G.save.put(); }
     if (l.length > 1 && got.size === l.length) { G.audio.sting('find'); this.say(o.n, `All ${l.length} found.`, ''); }
+  }
+  // no ground stands between the eyepiece and that point. The last of the way does not count: the thing itself stands there
+  sees(o, x, y, z) {
+    const { col } = this.G, h = o.y + (o.eye ?? 1.6), X = x - o.x, Y = y - h, Z = z - o.z, d = hypot(X, Y, Z), end = 1 - max(.02, 25 / d);
+    for (let k = 5 / d; k < end; k += 10 / d) if (col.base(o.x + X * k, o.z + Z * k) > h + Y * k) return false; return true;
   }
 
   // ---- hidden places

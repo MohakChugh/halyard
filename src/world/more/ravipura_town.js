@@ -102,6 +102,8 @@ function steps({ put, solid, who, lamp, free, low, R, st, c, land, ground }) {
     for (let t = 9, k = 0; t < e.l - 9; t += 7, k++) if ((k / 9 | 0) % 2 === 0) { const [x, z] = P(t, -.42); if (!low.clash(x, z, .25)) { put('rvSkyPole', x, Y, z, yaw + PI / 2 * (k & 1 ? 1 : -1) * .3); if (k % 3 === 1) lamp(x, 7.7, z, .4, 15); } }
     for (let t = 20; t < e.l - 12; t += R.range(34, 70)) { const [x, z] = P(t, STEPS.n * STEPS.d + R.range(1.6, 5)), y = land.water(x, z), a = yaw + PI / 2 * (R() < .5 ? 1 : -1) + R.range(-.3, .3); if (y < -90 || low.clash(x, z, 3)) continue; put('rvFlowerBoat', x, y, z, a); low.hold(x, z, 3); st.solids.push([x, z, 2, .8, .45, a, 'boat', y]); }
     for (let t = 12; t < e.l - 8; t += R.range(12, 30)) { const [x, z] = P(t, STEPS.n * STEPS.d + R.range(-2, 9)), y = land.water(x, z); if (y > -90 && !low.clash(x, z, 1.4)) put('rvAfloat', x, y + .03, z, R() * TAU); } }
+  // in the east the steps end in a meadow: a parasol on a tread below it stands in the grass instead of lying on it
+  const P = st.lists.get('parasol') ?? []; for (let i = 0; i < P.length; i += 9) P[i + 1] = max(P[i + 1], land.h(P[i], P[i + 2]) - .03);
 }
 
 // ---- out in the plains: every mud house has a yard. Left of the door what one works with, right of it where one sits, in front the animals and the cart

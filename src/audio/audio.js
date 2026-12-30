@@ -33,6 +33,9 @@ const S = {
   bird: [4, .5, v => { let p = 0; return (t, sr) => { const k = Math.floor(t * (9 + v * 2)), u = t * (9 + v * 2) - k; p += TAU * (3200 + v * 420 + 900 * Math.sin(u * 5 + k)) / sr; return Math.sin(p) * bell(u, .8) * (k < 3 + v ? .5 : 0); }; }, .10],
   gull: [2, .95, v => { let p = 0; return (t, sr) => { const u = (t % .32) / .32; p += TAU * (1150 + v * 90 + 620 * Math.sin(u * 2.6)) / sr; return (Math.sin(p) + Math.sin(p * 2) * .5 + Math.sin(p * 3) * .25) * bell(u, 1) * (t < .9 ? .4 : 0); }; }, .12],
   meow: [2, .8, v => { const b = bp(), c = bp(); let p = 0; return (t, sr) => { p += (560 + v * 60 + 210 * bell(t, .7) - 140 * t) / sr; const s = ((p % 1) * 2 - 1); return (b(s, 900 + 900 * bell(t, .7), 5, sr) + c(s, 2300, 6, sr) * .5) * bell(t, .75) * 1.4; }; }, .12],
+  // a duck that has something to say, a cat that has not
+  quack: [3, .21, v => { const b = bp(), c = bp(); let p = 0; return (t, sr) => { const u = clamp(t / .2); p += (288 + v * 34 + 60 * bell(u, .7) - 70 * u) / sr; const s = ((p % 1) * 2 - 1) * (.72 + .28 * Math.sin(TAU * 62 * t)); return (b(s, 1050 + 380 * bell(u, .8), 4.5, sr) * 1.2 + c(s, 2450, 6, sr) * .6) * bell(t, .2) ** .6 * 1.5; }; }, .13],
+  purr: [1, 2.4, () => { const l = lp(), b = bp(); return (t, sr) => { const g = t % 1.2 / 1.2, n = n1(); return (l(n, 240, sr) * 3 + b(n, 520, 1.5, sr) * .35) * (.5 + .5 * Math.sin(TAU * 24 * t)) ** 3 * (.5 + .5 * bell(g, 1)) * clamp(t * 6) * clamp((2.4 - t) * 6); }; }, .3],
   siren: [1, 5.2, () => { const l = lp(); let p = 0; return (t, sr) => { p += (640 + 420 * (.5 - .5 * Math.cos(t * 1.21 * 2))) / sr; return l(((p % 1) * 2 - 1), 1500, sr) * bell(t, 5.2) * .5; }; }, .10],
   engine: [1, 2, () => { const l = lp(); let p = 0; return (t, sr) => { p += 46 / sr; return l(((p % 1) * 2 - 1) * .7 + (((p * 1.5) % 1) - .5) * .5 + n1() * .25, 340, sr) * 1.5; }; }, .2],
   // a bell of two tons

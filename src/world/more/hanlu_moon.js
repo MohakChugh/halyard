@@ -1,6 +1,6 @@
 // What moves at the Moon Gate and on the slope below it: the bronze hares that run round the ring when somebody turns the dial, the moon that comes up in it, and the tea rope with its baskets.
 import { rng, lerp, clamp, smooth, packRGB, lin } from '../../core/util.js';
-import { add, pen, glow, skin, tube, curve, ball, boards, blend, chance, sin, cos, hypot, min, max, abs, floor, PI, TAU } from './hanlu_kit.js';
+import { add, pen, skin, tube, curve, ball, boards, blend, chance, sin, cos, hypot, min, max, abs, floor, PI, TAU } from './hanlu_kit.js';
 import { GATE, YAW, C, DEEP, at } from './hanlu_hills.js';
 const WHITE = packRGB(lin('#ffffff')), [GX, GY, GZ] = GATE;
 
@@ -41,7 +41,7 @@ function station(b, down, dir) {
   pen(b, 'iron', 0x44423c); b.cyl([0, 2.5, z(-.0)], [0, 3.62, z(-.0)], .055, .055, 10, 2); b.box(-.22, 3.42, -.22, .22, 3.60, .22); b.cyl([FAST, 2.95, z(-.12)], [FAST, 2.95, z(.12)], .09, .09, 10, 3); b.bar([FAST, 2.95, 0], [FAST, 3.60, 0], .06, .06); pen(b, 'rope', 0x9a845a); for (let i = 0; i < 5; i++) tube(b, Array.from({ length: 9 }, (_, q) => [FAST + cos(q / 8 * TAU) * .055, 2.95 + sin(q / 8 * TAU) * .055, z(.22 + i * .05)]), .016, 5, [0, 0, 1]);
 }
 const wheel = b => { pen(b, 'timber', 0x6a4830); tube(b, Array.from({ length: 33 }, (_, i) => [cos(i / 32 * TAU) * (HALF - .05), 0, sin(i / 32 * TAU) * (HALF - .05)]), .075, 7); pen(b, 'plank', 0x8a6844); for (let i = 0; i < 4; i++) { const a = i / 4 * PI, x = cos(a) * (HALF - .1), y = sin(a) * (HALF - .1); b.bar([-x, 0, -y], [x, 0, y], .11, .07); } pen(b, 'iron', 0x3a3a38); b.cyl([0, -.12, 0], [0, .12, 0], .16, .16, 12, 3); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; b.bar([cos(a) * (HALF - .02), -.10, sin(a) * (HALF - .02)], [cos(a) * (HALF - .02), .10, sin(a) * (HALF - .02)], .03, .03); } };
-add('teaWheel', 700, wheel); add('teaBasketF', 900, b => { pen(b, 'straw', 0xb89a62); b.lathe([[.2, 0], [.36, .48], [0, .52]], 6); b.bar([0, .5, 0], [0, 1.2, 0], .03); });
+add('teaWheel', 700, wheel);
 // one sits here among sacks of leaves at the end of a ride: a heap, a bench, a scale
 const sacks = b => {
   const R = rng(12), pinch = u => 1 - .93 * abs(u) ** 5;
@@ -65,7 +65,7 @@ export function rope(k) {
 const T = 38, NOTES = [262, 294, 330, 392, 440, 524, 440, 392, 330, 392, 440, 524, 588, 660, 588, 524, 440, 524, 588, 660, 784, 880, 784, 660, 588, 660, 784, 1048];
 export class Hills {
   constructor(G, A) {
-    this.G = G; this.k = A.k; const d = (n, f, c) => G.props.dynamic(n, f, c); this.h = [0, 1, 2].map(i => d('gateHare' + i, 'gateHareF' + i, 32)); this.m = d('moonOrb', null, 1); this.b = d('teaBasket', 'teaBasketF', 26); this.w = d('teaWheel', null, 2); this.a = 0; this.run = -1; this.s = 0; this.old = []; this.q = [0, 0, 0, 0]; this.p = [0, 0, 0, 0];
+    this.G = G; this.k = A.k; const d = (n, f, c) => G.props.dynamic(n, f, c); this.h = [0, 1, 2].map(i => d('gateHare' + i, 'gateHareF' + i, 32)); this.m = d('moonOrb', null, 1); this.b = d('teaBasketR', 'teaBasketRFar', 26); this.w = d('teaWheel', null, 2); this.a = 0; this.run = -1; this.s = 0; this.old = []; this.q = [0, 0, 0, 0]; this.p = [0, 0, 0, 0];
     this.L = hypot(TOP[1] - BOTTOM[1], ropeY(this.k, 0) - ropeY(this.k, 1)) * 1.002; A.acts.moondial = () => this.turn();
   }
   // somebody turns the dial: one face of the moon after the other lights up, the hares begin to run, and in the ring the moon comes up
@@ -90,6 +90,6 @@ export class Hills {
         q[0] = lerp(TOP[0], BOTTOM[0], clamp((z - TOP[1]) / (BOTTOM[1] - TOP[1]))) + x; q[1] = y - 1.3; q[2] = z; q[3] = a; this.b.push(q, q, WHITE, .4, hypot(c.x - q[0], c.y - y, c.z - z) > 90, 1, .10 * sin(t * 1.3 + i * 2), .06 * sin(t * .9 + i)); }
       for (const [x, z, y] of [[TOP[0], TOP[1], ropeY(k, 0)], [BOTTOM[0], BOTTOM[1], ropeY(k, 1)]]) { q[0] = x; q[1] = y; q[2] = z; q[3] = this.s / HALF; this.w.push(q, q, WHITE, .4, false); }
     }
-    this.b.flush(); this.w.flush(); void p;
+    this.b.flush(); this.w.flush();
   }
 }

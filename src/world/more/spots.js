@@ -12,10 +12,22 @@ export const AT = {
   tub: [4700, 1.2, 700, -PI / 2 + .35],
   // The Perpetua, middle 2500, 4800: amidships, on the sand; x is towards the bow, which looks at the city
   ship: [2500, 1.4, 4800, PI / 2 - .16],
+  // Little Meridian: the middle of the small city lies at -3100, 2, -900, its heights here are those of the world. The gate, the landing, the workshop, the hill, the board at the rim one lies down on (FIX), the machine that makes night,
+  // the station of the garden railway and the board for ducks
+  little: [-3100, 0, -900, 0], lgate: [-3108, 2, -677, 0], lpier: [-3108, 1.3, -662, 0], lworks: [-3219, 3.4, -681.5, 2.725], lhill: [-3228, 10.6, -1037, .752], lhere: [-3229.17, 2.0833, -937.5, PI / 2], lsky: [-3091, 1.96, -696.6, 0], lrail: [-3151.3, 4.15, -887.2, -PI / 2],
   men: [-2478, 21.6, 1298, 0], arch2: [-2392, -1.7, 1300, .35], plank: [-2497.2, 19.35, 1372.5, -PI / 2],
 };
+// Little Meridian: what stands at p in New Meridian stands at SMALL.o + p * SMALL.k in the small one, and so on for ever: FIX is the one point that stays where it is, however often one does that
+export const SMALL = { o: [-3100, 2, -900], k: 1 / 25 }, FIX = SMALL.o.map(v => v * 25 / 24);
+// the line of its garden railway, a loop above two of the wide cross streets (0 and 640 in the large city): the tops of the rails s metres from the station, the way the train goes: [x, y, z, yaw]
+export const LINE = (() => { const r = 12.8, w = 41, e = 42; return { r, w, e, y: 4.15, len: 2 * (w + e) + 2 * PI * r }; })();
+export const line = s => { const { r, w, e, y, len } = LINE, q = PI * r / 2, d = w + e; s = ((s + 0) % len + len) % len; const at = (x, z, a) => [-3100 + x, y, -900 + z, a];
+  // from the station in the west up through the northern street, round over the river, back through the southern one
+  if (s < q) { const a = s / r; return at(-w - r * cos(a), r - r * sin(a), PI - a); } s -= q; if (s < d) return at(-w + s, 0, PI / 2); s -= d; if (s < 2 * q) { const a = s / r; return at(e + r * sin(a), r - r * cos(a), PI / 2 - a); } s -= 2 * q; if (s < d) return at(e - s, 2 * r, -PI / 2); s -= d; const a = s / r; return at(-w - r * sin(a), r + r * cos(a), -PI / 2 - a); };
 // a point of a site in the world, with a direction: x, y, z from its middle
 export const on = (id, x = 0, y = 0, z = 0, yaw = 0) => { const [X, Y, Z, A] = AT[id], c = cos(A), s = sin(A), r = v => Math.round(v * 100) / 100; return [r(X + x * c + z * s), r(Y + y), r(Z - x * s + z * c), r(yaw + A)]; };
+// the same point in the small city: what is at x, y, z of a site out here is there, twenty-five times smaller
+export const wee = (id, x = 0, y = 0, z = 0, yaw = 0) => { const [X, Y, Z, A] = AT[id], c = cos(A), s = sin(A), { o, k } = SMALL, r = v => Math.round(v * 1000) / 1000; return [r(o[0] + (X + x * c + z * s) * k), r(o[1] + (Y + y) * k), r(o[2] + (Z - x * s + z * c) * k), r(yaw + A)]; };
 // the bays round the court of the fort, 24 of them, 0 is the gate, then clockwise as seen from above: a point in front of (z above 0) or behind the arch of bay k
 export const BAY = { r: 46.598, w: 6.135 };
 export const bay = (k, x = 0, y = 0, z = 0, yaw = 0) => { const a = -PI / 2 + k * PI / 12, t = -PI / 2 - a, c = cos(t), s = sin(t); return on('fort', cos(a) * BAY.r + x * c + z * s, y, sin(a) * BAY.r - x * s + z * c, t + yaw); };

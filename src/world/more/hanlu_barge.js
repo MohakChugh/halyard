@@ -1,6 +1,6 @@
 // The Red Kettle: a tea house of two storeys on an old river barge, with the largest lantern of the bay on its roof. 35 m long; its origin is the middle of it at the water line, the bow at -x.
 import { hull } from '../lands/landprefabs.js';
-import { add, pen, glow, sin, cos, hypot, max, abs, PI, TAU, skin, tube, curve, plate, eaves, lantern, fence, blend, chance, sqrt } from './hanlu_kit.js';
+import { add, pen, glow, sin, cos, max, abs, PI, TAU, skin, tube, curve, plate, eaves, lantern, chance, sqrt } from './hanlu_kit.js';
 const RED = 0x9c2b1e, DEEP = 0x6f2118, GOLD = 0xc89a3c, TEAL = 0x2f6f6a, WOOD = 0x8a5e3c;
 const RIBS = [[-17.6, 3, 3.1, .7], [-16.6, 4.3, 2.45, 0], [-15.2, 5.2, 1.9, -.6], [-12.5, 5.85, 1.45, -1.0], [-8, 6, 1.3, -1.2], [8, 6, 1.3, -1.2], [12.5, 5.85, 1.45, -1.0], [15.2, 5.2, 1.9, -.6], [16.6, 4.3, 2.45, 0], [17.6, 3, 3.1, .7]];
 // a flat piece on the long side s (1 or -1) of a wall at z
@@ -27,7 +27,7 @@ export function barge(b) {
   for (let i = 0; i < 9; i++) for (const s of [1, -1]) { pen(b, 'rope', 0x6a2018); b.bar([-12 + i * 3, 4.85, s * 5.9], [-12 + i * 3, 4.3, s * 5.9], .02); lantern(b, -12 + i * 3, 3.98, s * 5.9, .27, i & 1 ? 0xe8a21c : 0xd8321f, 1.1, 14); }
   // the counter, shelves full of tea, the stove with its pipe, and the kettle that gave the house its name
   pen(b, 'lacquer', 0x5a2a1c); b.box(-3.4, 1, .6, 3.4, 1.98, 1.3); for (let i = 0; i < 5; i++) { pen(b, 'lacquer', 0x7a3a26); b.box(-3.2 + i * 1.3, 1.16, .57, -2.1 + i * 1.3, 1.84, .6); } pen(b, 'timber', 0x4a2418); b.box(-3.55, 1.98, .46, 3.55, 2.06, 1.44); pen(b, 'timber', 0x5a3422); for (const y of [2.0, 2.55, 3.1]) b.box(-6.2, y, 3.9, -2.4, y + .05, 4.3); for (const x of [-6.2, -4.3, -2.45]) b.box(x, 1, 3.9, x + .05, 3.5, 4.3);
-  for (let i = 0; i < 24; i++) { const x = -6.0 + (i % 8) * .46, y = [2.05, 2.6, 3.15][i >> 3] ; pen(b, 'glaze', [0x3f6f9a, 0xd8d0ba, 0x4f8a7a, 0x7a3a22][(i * 5) % 4]); b.lathe([[.1, y], [.16, y + .16], [.1, y + .3], [.11, y + .34], [.04, y + .38]], 7, x, 4.1); }
+  for (let i = 0; i < 24; i++) { const x = -6.0 + (i % 8) * .46, y = [2.05, 2.6, 3.15][i >> 3] ; pen(b, 'glaze', [0x3f6f9a, 0xd8d0ba, 0x4f8a7a, 0x7a3a22][(i * 5) % 4]); b.lathe([[.1, y], [.16, y + .16], [.1, y + .3], [.11, y + .34], [.04, y + .38]], 14, x, 4.1); }
   for (let i = 0; i < 9; i++) { pen(b, 'glaze', [0x3f6f9a, 0xe4ddc8, 0x4f8a7a][i % 3]); b.lathe([[.1, 2.06], [.17, 2.22], [.09, 2.38], [.1, 2.42], [.03, 2.47]], 12, -3 + i * .75, 1.1); }
   pen(b, 'blocks', 0x6a6258); b.box(-1.4, 1, 2.0, 1.4, 1.82, 3.9, 'b'); pen(b, 'iron', 0x2f2d2b); b.box(-1.5, 1.82, 1.92, 1.5, 1.92, 3.98); tube(b, curve([[-1.1, 1.9, 3.6], [-1.1, 3.6, 3.7], [-1.1, 4.4, 4.4]], 5), .13, 10); glow(b, 0xff7a2a, 1); b.box(-.6, 1.2, 1.97, .6, 1.55, 2.0); pen(b, 'iron', 0x2f2d2b); for (let i = 0; i < 6; i++) b.box(-.6 + i * .22, 1.15, 1.93, -.56 + i * .22, 1.6, 1.98);
   pen(b, 'brass', 0xa84e2a); b.lathe([[.85, 1.92], [1.12, 2.05], [1.26, 2.35], [1.24, 2.7], [1.0, 3.05], [.62, 3.24], [.42, 3.28], [.44, 3.36], [.36, 3.42], [.12, 3.48], [.1, 3.56], [.17, 3.62], [.12, 3.7], [0, 3.73]], 32, 0, 2.9); tube(b, curve([[1.0, 2.35, 2.9], [1.5, 2.5, 2.9], [1.72, 3.0, 2.9], [2.05, 3.24, 2.9]], 6), i => .22 - i * .007, 12); tube(b, curve([[-.86, 3.06, 2.9], [-.78, 3.75, 2.9], [0, 4.05, 2.9], [.78, 3.75, 2.9], [.86, 3.06, 2.9]], 5), .055, 8);
@@ -57,4 +57,3 @@ export function bargeFar(b) {
 }
 // the gong of the barge hangs by itself: (0, 0, 0) is where its ropes are tied, it swings about x and looks along z
 add('gongDisc', 260, b => { pen(b, 'brass', 0xa8803a, { rough: .28 }); b.at(0, -1.05, 0, 0, PI / 2); b.lathe([[0, .12], [.16, .1], [.2, .03], [.5, .015], [.72, 0], [.78, -.06], [.76, -.12]], 36); b.lathe([[.74, -.11], [.70, -.03], [.2, .0], [.15, .07], [0, .09]], 30); b.at(); pen(b, 'rope', 0x7a3a2a); for (const s of [-.35, .35]) tube(b, [[s, -.40, 0], [s * .97, -.2, .01], [s, 0, 0]], .022, 6); }, { flat: 1 });
-void blend; void hypot;
