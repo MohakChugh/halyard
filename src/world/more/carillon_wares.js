@@ -11,7 +11,7 @@ import { rng } from '../../core/util.js';
 const { sin, cos, PI, abs, max, min, round, floor, sqrt, hypot, atan2 } = Math;
 
 // from the end of the street: boxes [x0, y0, z0, x1, y1, z1, colour, glow] without backs and bottoms
-const away = (b, L) => { for (const [x0, y0, z0, x1, y1, z1, c, e] of L) { b.s(c, .7, 0, 0, 0, e ?? 0); b.box(x0, y0, z0, x1, y1, z1, 'kb'); } };
+export const away = (b, L) => { for (const [x0, y0, z0, x1, y1, z1, c, e] of L) { b.s(c, .7, 0, 0, 0, e ?? 0); b.box(x0, y0, z0, x1, y1, z1, 'kb'); } };
 
 // ---- Pell's candles and the three lamps: lanterns on a beam, candles hanging by their wicks, a table of bundles
 export const lamp = (b, x, y, z, s, c, k, q) => { // hangs from (x, y, z)
@@ -256,7 +256,7 @@ const toys = (b, q, R) => {
 };
 
 // ---- Crake and Daughters, the Halfpenny Goose: cheese in wheels, eggs, honey, and a goose who thinks it is all hers
-const round4 = (b, x, y, z, r, h, pen, inside, q, a0 = 0, a1 = T, turn4 = 0) => put(b, x, y, z, turn4, 1, () => { const n = q > 1 ? 24 : 8; pen(); const P = [[0, 0], [r * .96, 0], [r, h * .14], [r * 1.012, h * .5], [r, h * .86], [r * .96, h], [0, h]]; round3(b, q > 1 ? P : [P[1], P[2], P[4], P[5], P[6]], n, a0, a1); if (a1 - a0 < T - .1) { b.scan('stucco', inside, { own: true, size: .2, wear: .1, rough: .5 }); for (const [a, k] of [[a0, 0], [a1, 1]]) { const A = P.slice(1, 6).map(([v, h]) => [cos(a) * v, h, sin(a) * v]), O = [0, 0, 0], H = [0, h, 0], L = [O, ...A, H]; for (let i = 1; i < L.length - 1; i++) k ? b.tri(L[0], L[i + 1], L[i]) : b.tri(L[0], L[i], L[i + 1]); } } });
+export const round4 = (b, x, y, z, r, h, pen, inside, q, a0 = 0, a1 = T, turn4 = 0) => put(b, x, y, z, turn4, 1, () => { const n = q > 1 ? 24 : 8; pen(); const P = [[0, 0], [r * .96, 0], [r, h * .14], [r * 1.012, h * .5], [r, h * .86], [r * .96, h], [0, h]]; round3(b, q > 1 ? P : [P[1], P[2], P[4], P[5], P[6]], n, a0, a1); if (a1 - a0 < T - .1) { b.scan('stucco', inside, { own: true, size: .2, wear: .1, rough: .5 }); for (const [a, k] of [[a0, 0], [a1, 1]]) { const A = P.slice(1, 6).map(([v, h]) => [cos(a) * v, h, sin(a) * v]), O = [0, 0, 0], H = [0, h, 0], L = [O, ...A, H]; for (let i = 1; i < L.length - 1; i++) k ? b.tri(L[0], L[i + 1], L[i]) : b.tri(L[0], L[i], L[i + 1]); } } });
 const cheeses = (b, q, R) => {
   if (!q) return away(b, [[-.97, .62, .08, .73, .7, .62, 0x8a7048], [-.9, .0, .5, -.8, .62, .6, 0x8a7048], [.55, .0, .5, .65, .62, .6, 0x8a7048], [-.88, .7, .22, -.52, .95, .58, 0xb08a48], [-.44, .7, .26, -.12, .8, .56, 0xa82e26], [-.05, .7, .18, .2, .91, .42, 0xc89a30], [-.94, .92, .04, .42, .945, .26, 0x8a7048], [-.86, .945, .06, .36, 1.12, .24, 0xd0b070], [.68, 0, .16, .96, .6, .44, 0x98a2a4], [.42, .16, .74, .6, .5, 1.05, 0xf0eee6], [-.75, 0, .74, -.25, .42, .88, 0x2b3131]]);
   const rind = (c, w = .5) => () => b.scan('stucco', c, { own: true, size: .3, wear: w, rough: .7 }), wax = c => () => b.s(c, .3);

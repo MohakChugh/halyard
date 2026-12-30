@@ -85,9 +85,9 @@ export const heap = (b, R, x0, x1, z0, z1, y, kind, q, most = 22) => {
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) if (R() < p) { b.s(vary(R.pick(C), R, .08), rough); turn(b, [[1, 0], [.92, .4 * flat], [.64, .78 * flat], [.26, .97 * flat], [0, flat]], 7, lerp(x0 + r, x1 - r, nx > 1 ? i / (nx - 1) : .5) + (R() - .5) * r * .5, Y - r * .25 + R() * r * .5, lerp(z0 + r, z1 - r, nz > 1 ? j / (nz - 1) : .5) + (R() - .5) * r * .5, r); }
 };
 // a shallow box of fruit, its front tipped down
-const tray = (b, R, x, y, z, w, d, a, kind, q) => tip(b, x, y, z, a, () => {
+export const tray = (b, R, x, y, z, w, d, a, kind, q, most = 22) => tip(b, x, y, z, a, () => {
   if (q > 1) crate(b, R, w, d, .13, 0xa88a5e); else { oak(b, 0xa88a5e); b.box(-w / 2, 0, -d / 2, w / 2, .13, d / 2, q ? 'tkb' : 'tkblr'); }
-  if (typeof kind === 'function') { b.s(0x4a3a2c, .9); b.quad([-w / 2, .06, d / 2], [w / 2, .06, d / 2], [w / 2, .06, -d / 2], [-w / 2, .06, -d / 2]); kind(b, R, w, d, .08); } else heap(b, R, -w / 2 + .015, w / 2 - .015, -d / 2 + .015, d / 2 - .015, .095, kind, q);
+  if (typeof kind === 'function') { b.s(0x4a3a2c, .9); b.quad([-w / 2, .06, d / 2], [w / 2, .06, d / 2], [w / 2, .06, -d / 2], [-w / 2, .06, -d / 2]); kind(b, R, w, d, .08); } else heap(b, R, -w / 2 + .015, w / 2 - .015, -d / 2 + .015, d / 2 - .015, .095, kind, q, most);
 });
 
 // ---- books: two troughs of them, backs to the street, more in boxes below
@@ -154,7 +154,15 @@ export const cabbage = (b, R, x, y, z, s, q) => {
   const c = vary(R.pick([0x7f9e58, 0x8fae66, 0x5f8a5a]), R, .06); grow(b, q > 1 ? 0xaac67c : c, .6); turn(b, [[.7, 0], [1, .4], [.94, .95], [.56, 1.34], [0, 1.46]], q > 1 ? 10 : 6, x, y, z, s); if (q < 2) return;
   for (let i = 0; i < 7; i++) { const g = i * 2.4 + R(), o = i > 3 ? 1.12 : 1.03, top = i > 3 ? 1.02 : 1.3; for (const vein of [0, 1]) { grow(b, vein ? 0xc8d8a0 : vary(c, R, .1)); skin(b, vein ? 1 : 6, 4, (u, v) => { if (vein) { u = .5 + (u - .5) * .07 * (1.2 - v); v *= .94; } const e = abs(u * 2 - 1), a = g + (.5 - u) * 1.7 * (1 - .25 * v), t = v * (1 - .22 * e * e), k = o * (.7 + .34 * sin(min(1, t * 1.05) * 2.35)) + (i > 3 && v > .9 ? .1 + .06 * sin(u * 19 + i) : .012 * abs(sin(u * 12.6))); return [x + cos(a) * (k + vein * .02) * s, y + s * t * top * 1.08, z + sin(a) * (k + vein * .02) * s]; }); } }
 };
-const carrots = (b, R, w, d, y) => { for (let i = 0; i < 9; i++) { const x = lerp(-w / 2 + .05, w / 2 - .05, i / 8), Y = y + .012 + (i % 2) * .022; b.s(vary(0xdc6a1c, R, .08), .6); b.cyl([x, Y, d * .3], [x + (R() - .5) * .05, Y - .01, -d * .28], .019, .005, 7, 1); for (let k = 0; k < 3; k++) { const a = (R() - .5) * 1.2; grow(b, vary(0x5a8a3a, R, .15)); const p = [x, Y + .01, d * .3], e = [x + sin(a) * .1, Y + .04 + R() * .03, d * .3 + cos(a) * .13]; b.tri([p[0] - .006, p[1], p[2]], [p[0] + .006, p[1], p[2]], [e[0] + .018, e[1], e[2]]); b.tri([p[0] - .006, p[1], p[2]], [e[0] + .018, e[1], e[2]], [e[0] - .018, e[1], e[2]]); } } };
+export const carrots = (b, R, w, d, y) => { for (let i = 0; i < 9; i++) { const x = lerp(-w / 2 + .05, w / 2 - .05, i / 8), Y = y + .012 + (i % 2) * .022; b.s(vary(0xdc6a1c, R, .08), .6); b.cyl([x, Y, d * .3], [x + (R() - .5) * .05, Y - .01, -d * .28], .019, .005, 7, 1); for (let k = 0; k < 3; k++) { const a = (R() - .5) * 1.2; grow(b, vary(0x5a8a3a, R, .15)); const p = [x, Y + .01, d * .3], e = [x + sin(a) * .1, Y + .04 + R() * .03, d * .3 + cos(a) * .13]; b.tri([p[0] - .006, p[1], p[2]], [p[0] + .006, p[1], p[2]], [e[0] + .018, e[1], e[2]]); b.tri([p[0] - .006, p[1], p[2]], [e[0] + .018, e[1], e[2]], [e[0] - .018, e[1], e[2]]); } } };
+// a balance on a hook at (x, y, z): a face with a pointer, a pan on three chains
+export const balance = (b, R, x, y, z, q) => put(b, x - .955, y - 1.67, z - .52, 0, 1, () => {
+  iron(b); b.cyl([.955, 1.56, .52], [.955, 1.67, .52], .006, .006, 5, 0); brass(b, 0xa88444); b.cyl([.955, 1.47, .5], [.955, 1.47, .54], .085, .085, 22, 3); b.s(0xf0e8d6, .5); b.cyl([.955, 1.47, .54], [.955, 1.47, .543], .072, .072, 22, 2);
+  b.s(0x1c1c1c, .6); b.quad([.95, 1.47, .545], [.96, 1.47, .545], [.984, 1.525, .545], [.98, 1.527, .545]);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * T; b.quad(...[[.058, -.04], [.058, .04], [.067, .04], [.067, -.04]].map(([r, e]) => [.955 + cos(a + e) * r, 1.47 + sin(a + e) * r, .5445])); }
+  brass(b, 0xb08a45); for (let i = 0; i < 3; i++) { const a = i / 3 * T; b.bar([.955, 1.39, .52], [.955 + cos(a) * .13, 1.12, .52 + sin(a) * .13], .004); }
+  turn(b, [[0, 0], [.08, .008], [.13, .035], [.138, .04], [.128, .038], [.075, .014], [0, .008]], 22, .955, 1.085, .52); heap(b, R, .9, 1.01, .47, .57, 1.085, 'apple', q, 3);
+});
 const greens = (b, q, R) => {
   oak(b, 0x6f5a40); for (const x of [-.96, -.32, .32, .96]) cut(b, x, .034, [[.08, .5], [.92, .18], [.92, .36], [.08, .73]]);
   for (const x of [-.96, -.32, .32, .96]) for (const z of [.1, .88]) b.box(x - .02, 0, z - .025, x + .02, z < .5 ? .7 : .34, z + .025, 'tb');
@@ -164,10 +172,8 @@ const greens = (b, q, R) => {
   oak(b, 0x6f5a40); b.box(-.98, .79, .02, .98, .82, .26);
   sack(b, R, -.66, 0, .66, .2, .34, q); heap(b, R, -.8, -.52, .55, .78, .3, 'onion', q, 8); for (const [x, z, s] of [[.1, .72, .15], [.44, .76, .11]]) { b.scan('stucco', 0xd07a24, { own: true, size: .3, wear: .2, rough: .5 }); const i = b.n; skin(b, side(q, 20), 6, (u, v) => { const a = -u * T, g = v * PI, k = sin(g) * (1 + .06 * abs(cos(a * 5))); return [x + cos(a) * k * s, s * .72 * (1 - cos(g) * (1 - .12 * sin(g))), z + sin(a) * k * s]; }); mellow(b, i); grow(b, 0x6f7a48); b.cyl([x, s * 1.36, z], [x + .02, s * 1.62, z + .01], .016, .011, 6, 2); }
   if (q < 2) return;
-  // the balance: a face with a pointer, a pan on three chains
-  oak(b, 0x6f5a40); b.box(.93, .7, .04, .98, 1.72, .09); b.bar([.955, 1.68, .06], [.955, 1.68, .56], .035); plank(b, [.955, 1.4, .08], [.955, 1.66, .34], .025, .025, [1, 0, 0]); iron(b); b.cyl([.955, 1.56, .52], [.955, 1.67, .52], .006, .006, 5, 0);
-  brass(b, 0xa88444); b.cyl([.955, 1.47, .5], [.955, 1.47, .54], .085, .085, 22, 3); b.s(0xf0e8d6, .5); b.cyl([.955, 1.47, .54], [.955, 1.47, .543], .072, .072, 22, 2); b.s(0x1c1c1c, .6); b.quad([.95, 1.47, .545], [.96, 1.47, .545], [.984, 1.525, .545], [.98, 1.527, .545]); for (let i = 0; i < 8; i++) { const a = i / 8 * T; b.quad(...[[.058, -.04], [.058, .04], [.067, .04], [.067, -.04]].map(([r, e]) => [.955 + cos(a + e) * r, 1.47 + sin(a + e) * r, .5445])); }
-  brass(b, 0xb08a45); for (let i = 0; i < 3; i++) { const a = i / 3 * T; b.bar([.955, 1.39, .52], [.955 + cos(a) * .13, 1.12, .52 + sin(a) * .13], .004); } turn(b, [[0, 0], [.08, .008], [.13, .035], [.138, .04], [.128, .038], [.075, .014], [0, .008]], 22, .955, 1.085, .52); heap(b, R, .9, 1.01, .47, .57, 1.085, 'apple', q, 3);
+  // a post with an arm for the balance
+  oak(b, 0x6f5a40); b.box(.93, .7, .04, .98, 1.72, .09); b.bar([.955, 1.68, .06], [.955, 1.68, .56], .035); plank(b, [.955, 1.4, .08], [.955, 1.66, .34], .025, .025, [1, 0, 0]); balance(b, R, .955, 1.67, .52, q);
 };
 
 // ---- the baker: loaves on slanting shelves, pies on a cloth, long loaves in a basket
@@ -175,7 +181,7 @@ export const loaf = (b, x, y, z, a, l, w, h, c, q, cuts = 4, flour = .5) => put(
   const i = b.n; crust(b, c); skin(b, q > 1 ? 14 : 5, q > 1 ? 7 : 3, (u, v) => { const t = u * 2 - 1, e = sqrt(max(0, 1 - abs(t) ** 2.6)), g = PI * (1 - v); return [t * l / 2, sin(g) * h * (.35 + .65 * e) * (e > 0 ? 1 : 0) + .001, -cos(g) * w / 2 * -e * -1]; });
   if (q > 1) { wash(b, i, (X, Y, Z) => { const k = abs(((X / l * cuts + Z / w * .9 + 9.5) % 1) - .5); return Y > h * .55 && k < .16 ? [0xf0dcb0, .9] : Y > h * .8 ? [0xf4ead4, flour * .5] : [0x7a4416, clamp(1 - Y / h * 1.6) * .5]; }); mellow(b, i); }
 });
-const pie = (b, R, x, y, z, r, q) => {
+export const pie = (b, R, x, y, z, r, q) => {
   zinc(b, 0x8a9294); b.cyl([x, y, z], [x, y + r * .35, z], r * .8, r * 1.04, q > 1 ? 20 : 8, 0); const i = b.n; crust(b, 0xc88a44); turn(b, q > 1 ? [[r * 1.04, r * .33], [r * 1.08, r * .4], [r * .98, r * .46], [r * .86, r * .42], [r * .5, r * .56], [0, r * .6]] : [[r * 1.06, r * .35], [r * .9, r * .46], [0, r * .6]], q > 1 ? 20 : 8, x, y, z);
   if (q > 1) { wash(b, i, (X, Y, Z, u, k) => [0x8a4c1c, hypot(X - x, Z - z) > r * .9 ? (k % 2) * .7 : .15]); mellow(b, i); b.s(0x5a2410, .4); for (let k = 0; k < 5; k++) { const a = k / 5 * T; b.quad(...[[.2, -.12], [.45, -.05], [.45, .05], [.2, .12]].map(([d, e]) => [x + cos(a + e) * d * r, y + r * (.61 - d * .1), z + sin(a + e) * d * r])); } }
 };
