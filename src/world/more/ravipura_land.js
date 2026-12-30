@@ -1,5 +1,5 @@
 // The ground of the new places around Ravipura: pits, terraces, dunes. Works on the measured heights before anything is built or planted.
-import { SITE } from './ravipura_spots.js'; import { smooth, lerp, clamp } from '../../core/util.js'; import { SPAN, NH as N, NW } from '../lands/geo.js'; import { U } from '../../render/glsl.js'; import { sin, cos, hypot, atan2 } from '../../core/exact.js';
+import { SITE, beside } from './ravipura_spots.js'; import { smooth, lerp, clamp } from '../../core/util.js'; import { SPAN, NH as N, NW } from '../lands/geo.js'; import { U } from '../../render/glsl.js'; import { sin, cos, hypot, atan2 } from '../../core/exact.js';
 const CELL = SPAN / N, WET = SPAN / NW, { max, min, abs, floor } = Math;
 export { SITE };
 // ---- the tool. at: every measured point within r of the middle gets the height f(east, south, old height). pool: still water in the squares whose middle f says yes to
@@ -38,8 +38,10 @@ export function shape(L) { const M = new Mould(L), S = SITE;
   M.at(S.hours, 135, (u, v, o) => lerp(S.hours[1] - .12, o, smooth(92, 128, hypot(u, v))));
   // the fair, from the road to the wagons
   M.at([S.fair[0] + 66, 0, S.fair[2]], 74, (u, v, o) => lerp(S.fair[1], o, smooth(58, 73, hypot(u, v))));
+  // the ridge of the Stone Herd: a level way along the crest, and a round place at its end
+  M.at([S.herd[0] + 40, 0, S.herd[2] + 22], 140, (u, v, o) => { const [e, h] = beside(u + 40, v + 22); return lerp(S.herd[1] + h, o, smooth(8, 32, e)); });
   // the summit gets a level top
   M.at(S.winds, 44, (u, v, o) => lerp(S.winds[1] - 2.4, o, smooth(15, 38, hypot(u, v))));
-  // the quarry is cut into the hill: a deep pool, and behind it the steps, which are built
-  { const y = S.quarry[1]; M.at(S.quarry, 125, (u, v, o) => { const pit = sq(u, v + 6, 34, 30), w = 1 - smooth(2, 16, pit), back = max(0, -v - 30), t = y - 11 + smooth(8, 40, back) * 12; return min(o, lerp(max(o, y + 1.4), t, w)); }); M.pool(S.quarry, 60, y, (u, v) => sq(u, v, 45, 45) < 0); U.uPool.value.set(S.quarry[0], S.quarry[2], 90, 1); U.uPoolC.value.set(.012, .105, .108, 1); }
+  // the quarry is cut into the hill: a deep pool, and behind its walls (ravipura_quarry.js) the ground keeps well below their steps. In the south a level place to look down from
+  { const y = S.quarry[1], out = (u, v) => max(-39 - u, u - 37, -34 - v, v - 33.5); M.at(S.quarry, 125, (u, v, o) => { const d = out(u, v), t = y - 11 + 8 * smooth(-6, 1, d) + 2.05 * max(0, d - 1), rim = smooth(-24, -12, u) * smooth(58, 46, u) * smooth(41, 46, v) * smooth(76, 62, v), low = smooth(-60, -50, u) * smooth(-10, -20, u) * smooth(36, 42, v) * smooth(66, 52, v); return min(lerp(lerp(o, max(o, y + 6.1), low), y + 11.85, rim), t); }); M.pool(S.quarry, 60, y, (u, v) => sq(u, v, 45, 45) < 0); U.uPool.value.set(S.quarry[0], S.quarry[2], 90, 1); U.uPoolC.value.set(.012, .105, .108, 1); }
   M.done(); }
