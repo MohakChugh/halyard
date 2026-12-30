@@ -138,7 +138,7 @@ void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; if(d<3000.0){ bool gone=fa
 #ifdef ENVPASS
  vec3 ph=texture(tLC,vec3(m,0)).rgb; Surf s=surf(vP,N,V); s.alb=ph; s.rough=.95; s.ao=q.w; s.spec=.02; emit(shade(s,N),N,.9,vec2(0),0.0);
 #else
- vec4 ns=texture(tNoise,vP.xz/430.0),nt=texture(tNoise,vP.xz/61.0),mk=texture(tLM,m); if(uAir.z>.9) mk.g*=smoothstep(.985,.93,N.y); /* on level ground in Hanlu what looked like rock were villages */ vec2 p=vP.xz; vec3 dx=dFdx(vP),dy=dFdy(vP); vec2 px=dx.xz,pz=dy.xz; float fp=sqrt(length(px)*length(pz));
+ vec4 ns=texture(tNoise,vP.xz/430.0),nt=texture(tNoise,(vP.xz+(ns.rg-.5)*70.0)/61.0),mk=texture(tLM,m); /* bent by the larger one, or its squares would show in the fields */ if(uAir.z>.9) mk.g*=smoothstep(.985,.93,N.y); /* on level ground in Hanlu what looked like rock were villages */ vec2 p=vP.xz; vec3 dx=dFdx(vP),dy=dFdy(vP); vec2 px=dx.xz,pz=dy.xz; float fp=sqrt(length(px)*length(pz));
 #ifdef VERGE
  float gv=smoothstep(.35,-.35,vE.x-mix(.30+1.1*texture(tNoise,vP.xz/7.0).g,1.55,vE.y)+.55*(texture(tNoise,vP.xz/1.3).r-.5)); /* loose stones, then what grows there */
 #else
@@ -156,27 +156,31 @@ void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; if(d<3000.0){ bool gone=fa
  float green=smoothstep(-.02,.10,(ph.g-ph.r)/(lum+.004)),steep=smoothstep(.80,.60,N.y+.12*(nt.r-.5)),over=uAir.z*green*smoothstep(.40,.60,N.y+.16*(ns.g-.5)),rock=max(mk.g*.9*(1.0-.85*smoothstep(.90,.975,N.y)*smoothstep(.47,.60,nt.g*.45+nt.a*.25+texture(tNoise,p/11.3).r*.3)),steep*(1.0-sd)*(1.0-over)),f=mk.r*(1.0-rock),can=mk.r>.05&&d<uTree?smoothstep(.08,.40,mk.r)*(.45+.55*thick(p,smoothstep(.06,.5,mk.r))):0.0,hu=0.0;
  if(rock*green>.01){ ph=mix(ph,uMean[5]*(1.35*lum/luma(uMean[5])),.8*rock*green); lum=luma(ph); } // what is bare is not green, even if the photograph saw a veil of plants there
  if(f>.02&&d<160.0){ vec4 e=texture(tNoise,p/13.7); float k=smoothstep(160.0,60.0,d),mo; hu=f*k*smoothstep(.56,.66,e.r*.65+nt.g*.35)*.9; mo=(f*k-hu)*smoothstep(.52,.64,e.g*.65+nt.b*.35); { vec4 g=texture(tNoise,p/2.9); ph*=mix(1.0,.52+.96*smoothstep(.28,.72,g.r*.55+e.b*.45),f*k*.85); } ph*=mix(vec3(1),vec3(.44,.37,.32),hu); ph=mix(ph,luma(ph)*vec3(.94,1.20,.30),mo*uMoss); lum=luma(ph); } // bare black earth between the leaves, and moss
- float shore=smoothstep(2.4,.5,up+1.6*(nt.g-.5)); if(shore>.0&&uLoose.x<3.5){ ph=mix(ph,uMean[3]*clamp(1.6*lum/luma(uMean[3]),1.15,1.90),shore*.88); lum=luma(ph); } // a photograph shows water there: a beach is made of sand
+ float shore=smoothstep(2.4,.5,up+1.6*(nt.g-.5)); if(shore>.0){ bool pb=uLoose.x>3.5; vec3 c=uMean[pb?4:3]; ph=mix(ph,c*(pb?clamp(1.3*lum/luma(c),.55,1.15):clamp(1.6*lum/luma(c),1.15,1.90)),shore*.88); lum=luma(ph); } // a photograph shows water there: a beach is made of sand or of pebbles
  float loose=max(shore,(1.0-f)*smoothstep(.93,.83,N.y)*(1.0-rock)*(1.0-over)*.8*uLoose.y)*(1.0-rock); loose=max(loose,sd);
  float sn=uSnow.z*smoothstep(uSnow.x-uSnow.y,uSnow.x+uSnow.y,vP.y+(ns.g-.5)*500.0+(q.w-.5)*700.0+(nt.b-.5)*160.0)*smoothstep(.55,.74,N.y+.12*(nt.r-.5)),turf=max(0.0,1.0-rock-f-loose),scrub=over*smoothstep(.93,.80,N.y+.1*(nt.b-.5))*(1.0-f)*(1.0-loose)*(1.0-rock);
  vec3 al=ph,Ns=N,n=vec3(0),nr=vec3(1); float ro=.93,sp=.025; const mat2 R=mat2(.8,.6,-.6,.8),R3=mat2(.342,.940,-.940,.342); vec3 t=pow(abs(N),vec3(5)); t/=t.x+t.y+t.z; t*=step(.1,t); t/=t.x+t.y+t.z;
  // farmland
- Plot fd; float fw=0.0,bank=smoothstep(2.7,1.3,(q.b*255.0-128.0)/16.0+.9*(nt.g-.5)); /* beside roads and houses nobody ploughs */ if(d<9000.0&&turf>.02&&textureLod(tLM,m,3.5).a>.02){ fd=plot(p); if(texelFetch(tLM,ivec2(ldM(fd.mid)*${NM}.0),0).a>.5){ float k=1.0-smoothstep(.38,.55,mk.r); fw=max(turf,k*(1.0-rock)*(1.0-loose))*k*smoothstep(1.0,1.8,up)*(1.0-shore*step(3.5,uLoose.x))*(1.0-bank); f*=1.0-fw; } } /* a few trees in the photograph do not stop a farmer */
+ Plot fd; float fw=0.0,bank=smoothstep(2.7,1.3,(q.b*255.0-128.0)/16.0+.9*(nt.g-.5)); /* beside roads and houses nobody ploughs */ if(d<9000.0&&turf>.02&&textureLod(tLM,m,3.5).a>.02){ fd=plot(p); if(texelFetch(tLM,ivec2(ldM(fd.mid)*${NM}.0),0).a>.5){ float k=1.0-smoothstep(.38,.55,mk.r); fw=max(turf,k*(1.0-rock)*(1.0-loose))*k*smoothstep(1.0,1.8,up-.8*step(3.5,uLoose.x))*(1.0-shore*step(3.5,uLoose.x))*(1.0-bank); f*=1.0-fw; } } /* a few trees in the photograph do not stop a farmer */
  // close up
  if(d<160.0){ G g; g.r=g.o=g.n=vec3(0); g.ro=g.w=0.0; float n1=smoothstep(.45,.55,nt.a),n2=1.0-n1,tf=turf*(1.0-fw)*(1.0-gv),fr=smoothstep(.36,.64,green+.5*(nt.b-.5)),dr=1.0-fr; /* few pictures at a time: that is what this costs */ vec2 p2=R*p+17.3,x2=R*px,z2=R*pz;
   flatTap(g,tf*fr*n2,0,p,px,pz,2.3); flatTap(g,tf*fr*n1,0,p2,x2,z2,3.1); flatTap(g,tf*dr*n2,2,p,px,pz,2.4); flatTap(g,tf*dr*n1,2,p2,x2,z2,3.3); flatTap(g,fw,11,p,px,pz,2.2);
   { float e=f-hu; flatTap(g,e*n2,1,p,px,pz,1.7); flatTap(g,e*n1,1,p2,x2,z2,2.5); flatTap(g,hu,11,p2,x2,z2,1.9); } { float sa=loose*sd,lo=loose-sa; g.r+=sa; g.o+=sa*ph; g.ro+=sa*.93; g.w+=sa; flatTap(g,lo*n2,int(uLoose.x),p,px,pz,uLoose.z); flatTap(g,lo*n1,int(uLoose.x),p2,x2,z2,uLoose.z*1.43); } rockTap(g,rock*(1.0-gv),5,vP,dx,dy,t,7.6); flatTap(g,gv,12,p,px,pz,1.5);
-  float iw=1.0/max(g.w,1e-4); g.r*=iw; g.r=mix(g.r,g.r*g.r,.5*f); g.o*=iw; g.n*=iw; g.ro*=iw; float k=1.0-smoothstep(50.0,160.0,d),od=.42*k*(1.0-smoothstep(8.0,160.0,d)*.5); al=mix(ph*mix(vec3(1),g.r,k),g.o*(lum/max(luma(g.o/max(g.r,vec3(.01))),.01)),od); ro=mix(.93,g.ro,k); n=g.n*k; nr=mix(vec3(1),vec3(luma(g.r)),k*.8);
+  float iw=1.0/max(g.w,1e-4); g.r*=iw; g.r=mix(g.r,g.r*g.r,.5*f); g.r=mix(g.r,sqrt(max(g.r,vec3(0))),.5*rock); g.o*=iw; g.n*=iw; g.ro*=iw; float k=1.0-smoothstep(50.0,160.0,d),od=.42*k*(1.0-smoothstep(8.0,160.0,d)*.5); al=mix(ph*mix(vec3(1),g.r,k),g.o*(lum/max(luma(g.o/max(g.r,vec3(.01))),.01)),od); ro=mix(.93,g.ro,k); n=g.n*k; nr=mix(vec3(1),vec3(luma(g.r)),k*.8);
 #ifdef VERGE
  al=mix(al,mix(uMean[12],uMean[11],.30+.3*nt.g)*mix(.50,.30,vE.y)*mix(vec3(1),g.r,k)*(.8+.4*ns.b),gv);
 #endif
  }
+ if(rock>.03&&d<26.0){ vec2 e=t.y>max(t.x,t.z)?p:t.x>t.z?vP.zy:vP.xy; vec4 a=texture(tNoise,e/.53),b=texture(tNoise,e.yx/2.1+.37); float k=rock*smoothstep(26.0,7.0,d); al*=1.0+k*((a.r-.52)*.60+(b.g-.52)*.42); n+=k*(.34*(a.gbr-.52)+.22*(b.brg-.52)); } // the grain of rock underfoot, finer than any picture of eight metres can show
+ if(rock>.05&&d<900.0&&N.y<.75){ float w=smoothstep(.54,.70,texture(tNoise,vec2(p.x*.7+p.y*.7,vP.y*.05)/3.7).b)*smoothstep(.75,.35,N.y)*rock; al*=1.0-.34*w; ro=mix(ro,.6,w); } // where water runs down a wall
  if(uFall.x>0.0&&d<60.0){ float w=uFall.x*smoothstep(.015,.22,mk.r)*(1.0-rock)*(1.0-sn)*(1.0-gv)*step(.05,up)*smoothstep(.22,.62,nt.b*.4+ns.a*.2+texture(tNoise,p/5.3).g*.4)*(1.0-.7*hu); if(w>.02) leaves(al,n,p,w,fp); }
  // from the air
  if(d>12.0&&d<7000.0){ float k=smoothstep(12.0,48.0,d); G b; b.r=b.o=b.n=vec3(0); b.ro=b.w=0.0; float a=(1.0-f)*(1.0-rock)*(1.0-scrub)*(1.0-.8*shore)*(1.0-.75*fw)*(1.0-sd); { float gw=smoothstep(.43,.57,green+.5*(nt.b-.5)); hexFlat(b,a*k*gw,9,p,px,pz,uAir.x); hexFlat(b,a*k*(1.0-gw),13,p,px,pz,uAir.x*.95); } if(rock>.02){ float w=rock*k; if(t.y>0.0) hexFlat(b,w*t.y,6,p,px,pz,uAir.y); hexRock(b,w,5,vP,dx,dy,vec3(t.x,0,t.z),uAir.y*.62); } hexFlat(b,scrub*k,10,p,px,pz,46.0);
   if(b.w>.0001){ float iw=1.0/b.w,all=min(1.0,(a+rock+scrub))*k; vec3 r=b.r*iw; r=mix(r,vec3(luma(r)),.55); al*=mix(vec3(1),r,all); n+=b.n*iw*all*1.15; }
-  if(rock>.02){ vec3 a=vng(p/36.0),b2=vng(R*p/15.0),c=vng(R3*p/6.3); a.x=a.x*2.0-1.0; b2.x=b2.x*2.0-1.0; c.x=c.x*2.0-1.0; float w=rock*smoothstep(30.0,90.0,d),fa=smoothstep(14.0,6.0,fp),fb=smoothstep(6.0,2.4,fp),fc=smoothstep(2.6,1.0,fp);
-   n.xz+=w*2.0*(sign(a.x)*a.yz*(4.2/36.0)*fa+sign(b2.x)*(b2.yz*R)*(1.9/15.0)*fb+sign(c.x)*(c.yz*R3)*(.8/6.3)*fc); al*=1.0-w*(.30*smoothstep(.30,.0,abs(a.x))*fa+.26*smoothstep(.30,.0,abs(b2.x))*fb+.2*smoothstep(.3,.0,abs(c.x))*fc); } // ribs with dark gullies between them, of three sizes
+ }
+ if(d<7000.0){ if(rock>.02){ vec3 a=vng(p/36.0),b2=vng(R*p/15.0),c=vng(R3*p/6.3); a.x=a.x*2.0-1.0; b2.x=b2.x*2.0-1.0; c.x=c.x*2.0-1.0; float w=rock*(.42+.58*smoothstep(15.0,90.0,d)),fa=smoothstep(14.0,6.0,fp),fb=smoothstep(6.0,2.4,fp),fc=smoothstep(2.6,1.0,fp);
+   n.xz+=w*2.0*(sign(a.x)*a.yz*(4.2/36.0)*fa+sign(b2.x)*(b2.yz*R)*(1.9/15.0)*fb+sign(c.x)*(c.yz*R3)*(.8/6.3)*fc); al*=1.0-w*(.30*smoothstep(.30,.0,abs(a.x))*fa+.26*smoothstep(.30,.0,abs(b2.x))*fb+.2*smoothstep(.3,.0,abs(c.x))*fc);
+   if(d<90.0){ vec3 e=vng(R*p/2.3); e.x=e.x*2.0-1.0; w=rock*smoothstep(90.0,40.0,d); n.xz+=w*2.0*sign(e.x)*(e.yz*R)*(.24/2.3); al*=1.0-w*.20*smoothstep(.28,.0,abs(e.x)); } } // ribs with dark gullies between them, of three sizes, close by of four
   al*=mix(1.0,.70+.30*vng(R3*p/37.0).x+.30*vng(R*p/93.0).x,(turf+scrub)*(1.0-fw)*.8*smoothstep(40.0,200.0,d)); }
  if(fw>.01){ vec2 b=vec2(-fd.a.y,fd.a.x); crop(al,n,ro,sp,fd,fw*smoothstep(60.0,20.0,max(length(px),length(pz))),fp,length(vec2(dot(px,b),dot(pz,b))),d,nt,ns,luma(lo),nr); }
  float damp=0.0; if(sd>0.0){ damp=smoothstep(.95,.22,up+.55*(nt.g-.5)+.45*(texture(tNoise,p*.19).b-.5)); vec3 m=N; float r; vec3 c=sandy(p,fp,damp,m,r); al=mix(al,c,sd); n=mix(n,m-N,sd); ro=mix(ro,r,sd); damp*=sd; } // damp round a pool
@@ -192,8 +196,8 @@ void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; if(d<3000.0){ bool gone=fa
   vec3 sw=swash(p,wl); float g=up-.10*(nt.g-.5)-.05*(texture(tNoise,p/6.7).r-.5),film=smoothstep(sw.y*.95,sw.y*.45,g+sw.y*.5*sw.z)*step(-.05,up),damp=smoothstep(sw.y*1.6+.30,sw.y*.9,g); wet=max(wet,damp);
   float top=sw.y*1.5+.16+.22*(ns.a-.5),b=abs(g-top)/(.05+.12*nt.b),wr=smoothstep(1.0,.2,b)*smoothstep(.42,.62,texture(tNoise,p/2.9).g*.55+texture(tNoise,p/.61).r*.45)*loose*smoothstep(150.0,50.0,d)*step(.02,sw.y); // the wrack line
   al=mix(al,mix(vec3(.035,.030,.012),vec3(.11,.085,.05),smoothstep(.4,.7,texture(tNoise,p/.37).b)),wr*.92); n+=vec3(.8,0,.8)*wr*(texture(tNoise,p/.5).rgb-.5); ro=mix(ro,.55,wr);
-  ro=mix(ro,.07+.10*sw.z,film*(1.0-wr)); sp=mix(sp,.055,film); Ns=normalize(mix(Ns,N,film*.92)); al*=1.0-.25*film; }
- wet=sat(max(wet,damp*.9)); al*=mix(1.0,.52,wet*(1.0-damp)); ro=min(ro,mix(ro,.36,wet*.8)); al=min(al,vec3(.86));
+  ro=mix(ro,.07+.10*sw.z,film*(1.0-wr)); sp=mix(sp,.055,film); Ns=normalize(mix(Ns,N,film*.92)); al*=1.0-.12*film; }
+ wet=sat(max(wet,damp*.9)); al*=mix(1.0,mix(.52,.70,loose*step(uLoose.x,3.5)),wet*(1.0-damp)); ro=min(ro,mix(ro,.36,wet*.8)); al=min(al,vec3(.86));
  if(up<0.0&&d>1750.0){ vec3 P=vec3(vP.x,wl,vP.z); float sh=farShadow(P); vec3 c=tone(mix(uBack*(.5+texture(tNoise,p/2300.0).g),al,exp(uEat*up*2.6)),sh); // water, too far away for a surface of its own: no pictures of waves, only what they do to it
   emit(vec4(seen(rough(p,uSea.x*mix(1.0,3.0,smoothstep(5.0,22.0,-up)),uSea.y*wind(p,d)),P,V,c,sh),.3),vec3(0,1,0),.2,vec2(0),0.0); return; }
  Surf s=surf(vP,Ns,V); s.alb=al; s.rough=clamp(ro,.12,1.0); s.ao=mix(1.0,sat(q.w*1.5+.1),.55*(1.0-.8*sd))*(1.0-.62*can); s.spec=mix(sp,.04,wet); s.trans=.16*turf*green+.30*f*smoothstep(uTree*.6,uTree,d);

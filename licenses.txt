@@ -24,8 +24,9 @@ rocks, rooms    Poly Haven (polyhaven.com) and ambientCG (ambientcg.com), CC0 1.
                 anthurium_botany_01, calathea_orbifolia_01, shrub_02, shrub_04,
                 didelta_spinosa, dead_tree_trunk, dead_tree_trunk_02,
                 tree_stump_01, dry_branches_medium_01; namaqualand_boulder_05,
-                namaqualand_cliff_01, rock_moss_set_01, rock_moss_set_02,
-                mountainside
+                namaqualand_boulder_02, namaqualand_boulder_04,
+                namaqualand_boulder_06, namaqualand_cliff_01,
+                namaqualand_cliff_02, rock_moss_set_01, rock_moss_set_02
 Open country    Elevation and aerial photographs of the U.S. Geological Survey
                 (3D Elevation Program, The National Map), public domain. Elevation
                 was read from the Terrain Tiles of Mapzen and Tilezen in the open
