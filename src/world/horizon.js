@@ -91,6 +91,7 @@ export class Around {
   }
   // everything for the graphics chip. step: gives the page a moment between two pieces of work
   async paint(P, q, step = () => {}) {
+    const later = [FACE, LAY, SWEEP].map(f => mat(f)); // the browser compiles them while the pictures are unpacked
     const r = this.r = P.r, { w, h, lo, step: dy } = this.head, S = this.lean ? 2048 : 4096, [, pic, mask] = Around.files(this.lean), un = this.un = {}, g = this.lean ? 768 : 1536;
     const data = (d, x, y, t, f) => { const o = new THREE.DataTexture(d, x, y, THREE.RedIntegerFormat, t); o.internalFormat = f; o.needsUpdate = true; return o; };
     const plain = (im, more) => { const t = Object.assign(new THREE.Texture(im), FINE, { flipY: false, needsUpdate: true, ...more }); r.initTexture(t); return t; };
@@ -106,7 +107,7 @@ export class Around {
       im.close(); un.tWC = val(t);
     }
     const bit = data(this.bit, w / 8, h, THREE.UnsignedByteType, 'R8UI'), a = this.face = rt(w, h, { type: THREE.UnsignedByteType, ...FINE }), m = mat(FACE, { ...un, tBit: val(bit) });
-    for (let i = 0, n = 8; i < n; i++) { a.scissorTest = true; a.scissor.set(0, i * h / n, w, h / n); a.texture.generateMipmaps = i === n - 1; blit(r, m, a); await step(); }
+    await P.have(...later); for (let i = 0, n = 8; i < n; i++) { a.scissorTest = true; a.scissor.set(0, i * h / n, w, h / n); a.texture.generateMipmaps = i === n - 1; blit(r, m, a); await step(); }
     a.scissorTest = false; bit.dispose(); m.dispose(); un.tWA = val(a.texture);
     this.sh = [0, 1, 2].map(() => rt(g, g * 2 / 3, { format: THREE.RGFormat, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }));
     this.lay = mat(LAY, un); this.mS = mat(SWEEP, { tS: val(null), uOff: val(new THREE.Vector4()) });
