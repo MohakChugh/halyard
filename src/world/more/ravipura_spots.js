@@ -17,3 +17,5 @@ export const ROW = [[24, 'B', 1.35], [46, 'Home', 1.25], [74, 'A', 1.25], [92.6,
 // a point beside the one at d metres, right, up and forward in its own measure, in the world, with its direction. six: the same for the one with the door, rounded for the tables
 export const pace = (d, s, x = 0, y = 0, z = 0) => { const [u, v, a, h] = way(d), c = cos(a), e = sin(a), [X, Y, Z] = SITE.herd; return [X + u + (x * c + z * e) * s, Y + h + y * s, Z + v + (z * c - x * e) * s, a]; };
 export const six = (x, y, z, a = 0) => { const q = pace(46, 1.25, x, y, z); return [q[0], q[1], q[2], q[3] + a].map(v => Math.round(v * 100) / 100); };
+// what the nine pipes at the House of Winds play, the longest first
+export const AIR = [220, 262, 294, 330, 392, 440, 523, 587, 659];

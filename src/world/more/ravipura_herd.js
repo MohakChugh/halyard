@@ -142,7 +142,7 @@ const tiny = (b, s) => { room(b.scan('marble', 0xf2ece0, { wear: .2, rough: .5, 
 known('rvElephHome', house, 48, 5200, { mid: 190 });
 
 // a stone slab with a line cut into it, half sunk in the grass
-const slab = known('rvHerdStone', b => { b.solid(-1.5, -.4, -.3, 1.5, 1.2, .3); if (!b.I) return; old(b, 3); b.at(0, 0, 0, 0, -.10); b.bev(-1.5, -.5, -.18, 1.5, 1.22, .18, .05); if (b.far) return; b.s(0x5a5248, .95); [['SEVEN WALK HERE', .82], ['THE EIGHTH IS LATE', .46]].forEach(([t, y]) => { const h = .17, l = script({ I: 0 }, t, 0, 0, 0, h); script(b, t, -l / 2 + .02, y, .184, h); }); b.t = null; }, 60, 500);
+const slab = known('rvHerdStone', b => { b.solid(-1.5, -.4, -.3, 1.5, 1.2, .3); if (!b.I) return; old(b, 3); b.at(0, 0, 0, 0, -.10); b.bev(-1.5, -.5, -.18, 1.5, 1.22, .18, .05); if (b.far) return; b.s(0x5a5248, .95); [['SEVEN WALK HERE', .82], ['THE EIGHTH IS LATE', .46]].forEach(([t, y]) => { const h = .17, l = script({ I: 0 }, t, 0, 0, 0, h); script(b, t, -l / 2 + .02, y, .194, h); }); b.t = null; }, 60, 500);
 
 // ---- where they walk: along the crest, from the north down to the south-east, the calf close behind its mother (ROW in ravipura_spots.js)
 const [X, Y, Z] = SITE.herd, S = 1.25;
