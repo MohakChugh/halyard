@@ -89,7 +89,7 @@ const CITY = {
     { id: 'm_cabin', g: 'drive', n: 'The cable car', ride: 'cabin', air: 5,
       call: 'Red cabins hang over the river, over the park and over the harbour. Nobody talks in them. Everybody looks out.' },
 
-    { id: 'm_spire', g: 'see', n: 'Meridian Spire', at: [-40, 60, 360, 270], to: [-240, 80.6, 420, 1.86, .5],
+    { id: 'm_spire', g: 'see', n: 'Meridian Spire', at: [-40, 60, 360, 270], to: [-57.73, 71.26, 606.4, 3.07, .42],
       call: 'Everybody in this city looks up at the Spire once a day. Mostly to see what the weather is doing.' },
     { id: 'm_top', g: 'see', n: 'The very top of the Spire', at: [-42, 396, 362, 26], to: [-44.47, 386.4, 359.51, 3.14, -.2],
       call: 'Three hundred and ninety-seven metres, and the last of them is no wider than your two feet. The lamp up there has never had a visitor, because nobody but you could get that far.' },
