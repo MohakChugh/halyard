@@ -45,3 +45,10 @@ test('The Tube of New Meridian: all of it can be drawn and is solid, and its roa
   for (let u = 20; u > -90; u -= 2) for (const t of [-3, 0, 3]) { const x = TUBE.x + TUBE.tx * u, z = TUBE.z + t; assert.ok(!prisms.some(({ poly, y0, y1 }) => y0 < 3.5 && y1 > .5 && poly.reduce((i, [ax, az], k) => { const [bx, bz] = poly[(k + 1) % poly.length]; return (az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax ? !i : i; }, false)), `${u} m before the mouth`); }
   const g = new GB(); tubeWay(g); const xs = g.p.filter((_, i) => i % 3 === 0); assert.ok(xs.every(Number.isFinite) && Math.max(...xs) > TUBE.x + 140 && Math.min(...xs) < 2540);
 });
+
+test('on foot at the wall of a tunnel one is held, and does not slide down the slope of the mountain above', async () => {
+  const { LandCollider } = await import('../src/world/lands/landcollide.js'), S = { p: { x: 4, y: .9, z: 0 }, v: { x: 5, y: 0, z: 0 }, feet: 0, groundP: -1 };
+  const c = Object.assign(Object.create(LandCollider.prototype), { town: () => false, land: { gx: 0, gz: 3, h: () => 40 }, ways: { at: () => null, bore: () => ({ l: { h: 2.6 }, side: 4, nx: 1, nz: 0, y: 0 }) } });
+  c.meet(S, true); assert.equal(S.p.x.toFixed(2), '2.80'); c.grip(S, .1); assert.deepEqual(S.v, { x: 5, y: 0, z: 0 });
+  c.ways.bore = () => null; c.grip(S, .1); assert.ok(S.v.z < 0, 'out in the open it does slide');
+});
