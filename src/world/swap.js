@@ -29,7 +29,7 @@ const clone = v => Array.isArray(v) ? v.map(clone) : v?.clone?.() ?? v, back = (
 // called once, when everything that stays is there and nothing of a land is
 export function lands(G) {
   const { P } = G, five = [P.scene, P.shadow, P.env, P.fx, P.over], first = live(), keys = new Set([...Object.keys(G), 'tune', 'pulse', 'cross', 'ahead', 'crossed', 'clips', 'crowd']), rules = { ...T }, shapes = { ...PREFABS };
-  const own = ['land', 'lamps', 'night', 'onShadowPass', 'again', 'eye', 'near', 'far', 'air'].map(k => [k, P[k]]), nums = ['uWorld', 'uLd', 'uCty', 'uLA', 'uSea', 'uSand', 'uPool', 'uHush', 'tLS', 'uGap', 'uGapK', 'uBow', 'uGrid', 'uPow', 'uLawn', 'uLampN'].map(k => [k, clone(U[k].value)]); /* what lands write into the numbers all shaders share. The rest is the sky's and the camera's */
+  const own = ['land', 'lamps', 'night', 'onShadowPass', 'again', 'below', 'eye', 'near', 'far', 'air'].map(k => [k, P[k]]), nums = ['uWorld', 'uLd', 'uCty', 'uLA', 'uSea', 'uSand', 'uPool', 'uHush', 'tLS', 'uGap', 'uGapK', 'uBow', 'uGrid', 'uPow', 'uLawn', 'uLampN'].map(k => [k, clone(U[k].value)]); /* what lands write into the numbers all shaders share. The rest is the sky's and the camera's */
   let old = [], both = false;
   // What was compiled once is never compiled again: Safari needs seconds for the shaders of a land. three.js forgets one as soon as nobody has it, so the last material that is thrown away with it stays, emptied
   const kept = new Set(), held = new Set(), { dispose } = Material.prototype;
@@ -42,6 +42,7 @@ export function lands(G) {
   return {
     // the land that is open goes. Its shaders stay until settle(): the next one wants most of them again
     clear() {
+      P.rise(); /* whoever leaves from a room below the ground gives its light back first */
       for (const s of five) for (const o of [...s.children]) if (!o.userData.stay) s.remove(o);
       for (const k of Object.keys(G)) if (!keys.has(k)) delete G[k];
       for (const [k, v] of own) P[k] = v; P.mVol.uniforms.uAer.value.set(1, 0); /* the air is that over a city again */
