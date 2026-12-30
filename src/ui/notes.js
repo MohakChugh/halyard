@@ -23,9 +23,10 @@ export class Notes {
     // far enough or fast enough and it is gone, in the direction it was pushed. A finger that has not moved presses what it is on
     const up = q => {
       if (!d || q.pointerId !== d.id) return; const { c, b, dx, dy, far } = d, ms = Math.max(1, q.timeStamp - d.t), w = Math.max(Math.abs(dx), -dy), side = Math.abs(dx) >= -dy; d.b?.classList.remove('hit'); d = null; c.held = false; c.e.classList.remove('drag');
-      if (q.type === 'pointercancel') return slide(c, 0, 0); if (!far) { if (b) this.press(c, b.dataset.n); return; }
+      if (q.type === 'pointercancel' || !this.l.includes(c)) return slide(c, 0, 0); if (!far) { if (b) this.press(c, b.dataset.n); return; }
       /* there is less room above it than beside it */ if (w > (side ? 50 : 30) || w > 16 && w / ms > .35) this.press(c, 'x', side ? Math.sign(dx) * 24 : 0, side ? 0 : -9); else slide(c, 0, 0); };
-    on('pointerup', up); on('pointercancel', up);
+    // heard wherever it ends: a card can leave from under the finger, and an app can be put away with a finger still on one. Otherwise no card would answer any more
+    addEventListener('pointerup', up); addEventListener('pointercancel', up); document.addEventListener('visibilitychange', () => d && up({ type: 'pointercancel', pointerId: d.id }));
   }
   // a card. who: the name on it; tag: a word beside it; text; sub: a small line below; icon: call or tick; yes, no: [the words on the button, what it does];
   // ms: how long it stays; end(how): called when it goes, with x, yes, no or time. The same words again only make it stay longer
