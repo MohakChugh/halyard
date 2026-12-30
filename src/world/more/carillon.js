@@ -34,5 +34,5 @@ export default { boards,
   street(st, c, ground) { const n = c.C.prisms.length; town(st, c, ground, c.cr.walls); c.cr.walls = null; for (const s of c.cr.sites) s.street?.(st, c, ground); turned(c.C, n); c.cr.names = fit(st, rng(40961)); const P = c.C.props, l = P.get('clothesline'); /* on the flat roofs */ if (l) { P.delete('clothesline'); P.set('cr_line', l); } },
   async dress(props, c, breath) { c.cr.names(); for (const s of c.cr.sites) { s.dress?.(props, c, c.cr.more); await breath(); } },
   // while one plays: what moves there
-  live(G) { const { sites, more } = G.country.cr, L = sites.map(s => s.live?.(G)).filter(Boolean), see = () => { const p = G.P.camera.position; drawLarge(more, p.x, p.y, p.z, t); }; let t = 0; see();
+  live(G) { const { sites, more } = G.country.cr, L = sites.map(s => s.live?.(G)).filter(Boolean), see = () => drawLarge(more, G.P.camera, t); let t = 0; see();
     return { paths: Object.assign({}, ...L.map(l => l.paths)), run: (id, g) => { for (const l of L) { const r = l.run?.(id, g); if (r) return r; } }, on: (id, n) => { for (const l of L) l.on?.(id, n); }, update: dt => { t += dt; see(); for (const l of L) l.update?.(dt); } }; } };

@@ -1,7 +1,11 @@
 // What the prop shader (props.js) draws on ships, trains and aircraft, how their parts move, and the glass one looks through.
 // The corners come from tools.js: aN.w says which part turns and how, aU is then the point it turns about; everywhere else aU is the place on the surface in metres.
+import { DYE } from './art.js'; const f5 = v => v.toFixed(5);
+const OURS = `bool OURS(float c){ return min(floor(c/65536.0),min(mod(floor(c/256.0),256.0),mod(c,256.0)))>200.0; } // a white lorry is that firm's, any other colour belongs to somebody else
+`;
 export const RIGV = /* glsl */`
-#ifdef DYN
+uniform float uFirm; // which city's firm drives here
+${OURS}#ifdef DYN
 #ifndef CAR
 in vec4 iS; // metres rolled or an angle, steering, undercarriage, one more
 #endif
@@ -12,6 +16,7 @@ in vec4 iS; // metres rolled or an angle, steering, undercarriage, one more
 vec3 rot(vec3 p,float a);
 void spin(inout vec2 p,inout vec2 n,vec2 c,float a){ float x=cos(a),y=sin(a); mat2 m=mat2(x,y,-y,x); p=c+m*(p-c); n=m*n; }
 vec3 rig(int k,vec3 p,vec2 c,vec4 s,inout vec3 n){ vec2 a,b;
+ if(k==26||k==27){ /* two kinds of doors at the back of a lorry: 26 two leaves with bars, and a cooler over the cab, 27 one that rolls up. What there is not shrinks to a point */ if((uFirm>2.5)!=OURS(iC.x)==(k==26)) p=vec3(0,1.2,0); return p; }
  float g=1.0-smoothstep(.8,1.05,s.z); /* a leg that is up draws in to its joint, then the doors close over it */
  if(k<3||k==5||k==10){ /* about the axle: wheels on rails, on the ground, a tail rotor, a leg that folds */ float t=k==1?s.x/max(c.x-.15,.05):k==2?s.x/max(c.x,.05):k==5?s.x:min(s.z*1.6,1.5); a=p.yz; b=n.yz; spin(a,b,c,t); p.yz=a; n.yz=b; if(k==5&&s.w>.6) p=vec3(p.x,c); if(k==10) p=vec3(p.x*g,c+(p.yz-c)*g); }
  else if(k==3) p.yz+=c.x*vec2(cos(s.x/.82+c.y),sin(s.x/.82+c.y)); /* rods on the pins of the big wheels */
@@ -32,6 +37,10 @@ export const RIGF = /* glsl */`uniform sampler2D tArt;
 #else
 #define OWN fract(vI.x*.0137)
 #endif
+uniform float uFirm;
+${OURS}vec3 dye(float k){ return textureLod(tArt,vec2(${f5(DYE.x)}+uFirm*${f5(DYE.step)},k<.5?${f5(DYE.y[0])}:${f5(DYE.y[1])}),0.0).rgb; } // the colours of the firm: its box, the stripe along the foot
+float hem(float x){ float f=uFirm,z=abs(fract(x*1.35)-.5)*2.0; return f<.5?.27:f<1.5?.26+.065*sin(x*3.6)+.035*sin(x*8.3+1.0):f<2.5?.24+.12*abs(sin(x*6.07)):f<3.5?.10+max(.40*abs(fract(x*.53)-.5)*2.0,.33*abs(fract(x*.91+.3)-.5)*2.0):.20+.17*z; } // the upper edge of that stripe: straight, waves, the rim of a biscuit, mountains, points
+float grime(vec3 l,float id){ float t=step(l.z,-3.7); vec2 q=mix(l.zy,l.xy+9.0,t); float a=texture(tNoise,q*vec2(.31,.27)+id*7.0).g,b=texture(tNoise,q*vec2(2.3,.11)+id*3.0).r,c=texture(tNoise,q*1.7+id).b,h=smoothstep(mix(1.9,3.2,t),.95,l.y); return sat(mix(.05+.50*h*h,.10+.85*h,t)*(.40+.9*a)*(.50+.55*b+.40*c)*(.70+.6*id)); } // road dirt on the box of a lorry: from the foot up, most of it on the doors at the back, where the wind draws it in; rain has run through it
 float seam(float d,float w,float px){ return clamp((w+px*.5-abs(d))/max(px,1e-5),0.0,1.0)*min(1.0,2.0*w/max(px,1e-5)); } // a line 2w wide, thinner than a pixel: fainter
 void knob(vec2 d,float r,float w,inout vec2 g,inout Surf s){ float l=length(d),k=smoothstep(r+w*.6,r-w*.6,l)*smoothstep(r*1.4,r*.5,w); g-=d/r*1.1*k; s.alb*=1.0-.40*smoothstep(r*.45,.0,abs(l-r*1.08))*smoothstep(r*1.4,r*.5,w); } // the round head of a rivet, dirt round its foot
 float scab(vec2 p,float b){ return b+texture(tNoise,vec2(p.x*.31,p.y*.47+.3)).g*.30+texture(tNoise,vec2(p.x*1.31+p.y*.37,p.y*1.17-p.x*.29)).b*.24; } // how thin the paint of a ship is at a place
@@ -88,10 +97,12 @@ void gear(int m,vec3 tint,float v,float lit,vec4 nz,vec4 nf,inout vec3 N,inout S
   float P=max(vK.x*.25,.01); vec2 c=u/P,e=vec2(0); float r=floor(c.y*2.0),l=1.0; for(int i=0;i<2;i++){ float R=r+float(i); e=vec2(fract(c.x+.5*mod(R,2.0))-.5,c.y-R*.5); l=length(e); if(l<.5) break; }
   float q=w/P,fd=smoothstep(.45,.12,q),k=seam(.455-l,.040,q); s.metal=0.0; s.alb*=mix(.78,.50+.75*smoothstep(-.35,.5,e.y),fd); s.alb=mix(s.alb,vec3(.68,.40,.07),k*.9); s.rough=mix(vC.w,.28,k); g+=e*vec2(.5,.9)*fd; clear=.6; }
  else if(m==50){ /* pressed ribs, 5 cm apart along v */ float P=.052,x=u.y/P,fd=1.0-smoothstep(.22,.55,w/P); g.y-=sin(6.2832*x)*.62*fd; s.alb*=(.90+.14*nz.r)*mix(.92,.78+.22*smoothstep(-.9,-.2,cos(6.2832*x)),fd); s.rough=mix(vC.w*(.8+.6*nz.g),.52,.75*(1.0-fd)); }
- else if(m==51){ /* pictures and letters from the sheet (art.js) */ vec4 t=texture(tArt,u,uMip.x); gone=gone||t.a<mix(.5,ign(gl_FragCoord.xy+5.0),smoothstep(.0,.004,w)); vec3 c=t.rgb/max(t.a,.05); s.alb=c*s.alb; s.emi=c*vK.z*mix(.06,1.25,lit)*step(.02,v); s.metal=0.0; if(vC.w<.2) clear=.8; }
+ else if(m==51){ /* pictures and letters from the sheet (art.js). vK.y 1: the firm's, .5: written into the dust with a finger, on one box in four */ bool ours=vK.y>.9,fin=vK.y>.4&&!ours; vec4 t=texture(tArt,ours?u+vec2(uFirm*${f5(DYE.step)},0):u,uMip.x); gone=gone||t.a<mix(.5,ign(gl_FragCoord.xy+5.0),smoothstep(.0,.004,w))||ours&&!OURS(vI.x)||fin&&fract(id*7.0)>.25; vec3 c=t.rgb/max(t.a,.05); s.alb=c*vC.rgb; s.emi=c*vK.z*mix(.06,1.25,lit)*step(.02,v); s.metal=0.0; if(vC.w<.2) clear=.8;
+  if(ours){ float d=grime(vL,id)*.85; s.alb=mix(s.alb,vec3(.105,.094,.080),d); clear=1.0-d*.9; s.rough=mix(.40,.75,d); } if(fin){ s.alb=OURS(vI.x)?dye(0.0):tint; s.alb*=.9; } }
  else if(m==63){ /* the paint of a car: colour with fine flakes under clear varnish, dust along the sills. vK.z>.5: where two sheets meet, u runs across and is 0 in the gap */
+  bool box=vK.z>.1&&vK.z<.5; if(box){ /* the box of a lorry. vK.z .15: the colour of the firm, .3: its own, .45: the stripe, two pale lines on those that belong to nobody */ bool ours=OURS(vI.x); if(vK.z>.4){ gone=gone||(ours?u.y>hem(u.x)&&!(uFirm<.5&&abs(u.y-.345)<.022):abs(u.y-.24)>.055&&abs(u.y-.34)>.014); if(!ours) s.alb=mix(tint,vec3(.62,.60,.54),.8); } if(ours&&abs(vK.z-.3)>.1) s.alb=dye(step(.4,vK.z)); }
   s.metal=.55*vK.x; s.rough=mix(.42,.34,vK.x); clear=1.0; vec2 q=vec2(vL.z+vL.x*.7,y); float n=texture(tNoise,q*1.3+id).g,h=texture(tNoise,vec2(vL.z-vL.x,y+vL.x*.5)*.37+id*3.0).b,l=length(px)+length(py),fl=smoothstep(.004,.001,l)*vK.x; if(fl>0.0) s.alb*=1.0+(texture(tNoise,(vL.zy+vL.xx*vec2(.61,.83))*31.0).r-.5)*.55*fl;
-  float d=sat(smoothstep(.64,.12,y)*(.06+.42*n)*(.45+id)+.07*h*(.4+id)); s.alb=mix(s.alb,vec3(.105,.094,.080),d*.65); clear*=1.0-d*.85; s.rough=mix(s.rough,.7,d); s.metal*=1.0-d*.6;
+  float d=sat(smoothstep(.64,.12,y)*(.06+.42*n)*(.45+id)+.07*h*(.4+id)); s.alb=mix(s.alb,vec3(.105,.094,.080),d*.65); clear*=1.0-d*.85; s.rough=mix(s.rough,.7,d); s.metal*=1.0-d*.6; if(box){ d=grime(vL,id); s.alb=mix(s.alb,vec3(.105,.094,.080)*(.75+.5*h),d*.9); clear*=1.0-d*.9; s.rough=mix(s.rough,.75,d); }
   if(vK.z>.5){ float x=abs(u.x),wu=length(vec2(dx.x,dy.x)),k=seam(x,.0023,wu); g.x+=sign(u.x)*smoothstep(.0078,.0026,x)*.75*smoothstep(.014,.003,wu); s.alb=mix(s.alb,vec3(.0025),k); s.metal*=1.0-k; clear*=1.0-k; s.ao*=1.0-.8*k; } }
  else if(m==39){ /* the lamps of a car. vK.x: 0 day light, .25 the beam, .5 tail, .75 brake, 1 amber; v: .3 on the move, .9 braking, 0 left standing. vK.z>.5: u and v run over it from 0 to 1, and what is inside is drawn (vK.y: how many lenses) */
   float q=floor(vK.x*4.0+.5),on=step(.02,v),brk=smoothstep(.5,.8,v),wv=max(length(vec2(dx.y,dy.y)),1e-4),wx=max(length(vec2(dx.x,dy.x)),1e-4); vec3 e=vec3(0),red=vec3(1.0,.020,.010),wh=vec3(1.0,.97,.92); s.metal=0.0; s.rough=.10; clear=.9;
@@ -109,7 +120,9 @@ export const PANE = /* glsl */`in vec3 vP,vN,vL; in vec2 vU; flat in vec4 vC,vK;
 void main(){ float z=texture(tFx,gl_FragCoord.xy*uRes.zw).r*2.0-1.0,d=uProj[3][2]/(z+uProj[2][2]),me=1.0/gl_FragCoord.w; if(d<me-.004-me*.0004||vF<.5) discard;
  if(vK.x>.5&&vK.y>.5){ /* smoke and steam: lit from above, soft where it touches something. vL: which cloud, its age, how thick it still is */ float r=length(vU); if(r>1.0) discard; vec2 q=vU*.5; float n=texture(tNoise,q*.42+vL.x*7.3).r*.6+texture(tNoise,q*1.1+vL.x*3.1-vec2(0,vL.y*.06)).g*.4,a=smoothstep(1.0,.25,r+(n-.5)*1.3)*vL.z*vC.a*sat((d-me)/.8)*smoothstep(.5,3.0,me); vec3 c=vC.rgb*vC.rgb*(irr(vec3(0,1,0))*(.8+.25*vU.y)+uSunCol*.24*sunShadow(vP,vec3(0,1,0))*(.7+.5*vU.y+.8*(n-.5))); o=vec4(c*a,a); return; }
  if(vK.x>.5){ /* blades that turn too fast to be seen: four soft sweeps that wander slowly round as they do on film, thicker towards the hub, a light rim where the tips are painted; the sun glides over them. vU.y: 0 at the hub, 1 at the tip, vK.z: under .3 the rotor at the tail */ float r=vU.y,w=fwidth(r),q=.5+.5*sin((vU.x*6.2832-vI.z)*4.0+uTime*13.0),a=min(.6,(.07+.36*q*q*(3.0-2.0*q))/(.45+.9*r)),t=smoothstep(.935,.955,r); a*=1.0-.4*t; a*=smoothstep(1.0,1.0-max(w,.012),r)*smoothstep(.0,.05,r); vec3 X=normalize(vN),H=normalize(uSun+normalize(cameraPosition-vP)),S=uSunCol*sunShadow(vP,vec3(0,1,0)),c=mix(vC.rgb*vC.rgb,vK.z<.3?vec3(.45,.16,.12):vec3(.55,.40,.05),t)*(irr(vec3(0,1,0))+S*.25)+S*.05*pow(abs(dot(X,H)),14.0); o=vec4(c*a,a); return; }
- vec3 V=normalize(cameraPosition-vP),N=normalize(vN); if(!gl_FrontFacing) N=-N; float nv=max(dot(N,V),0.0),F=.043+.957*pow(1.0-nv,5.0),R=2.0*F/(1.0+F),vis; vec3 b; giAt(vP,N,vis,b); vec3 c=envSample(reflect(-V,N),mix(.02,.26,uLit))*R*sat(vis*1.6+.12);
+ vec3 V=normalize(cameraPosition-vP),N=normalize(vN); if(!gl_FrontFacing) N=-N;
+ float rub=0.0; if(vK.x>.2){ /* a pane with round corners in black rubber. vU: how far it is to its two nearest edges */ vec2 q=.095-min(vU,.095); float e=.095-length(q),w=fwidth(e); rub=1.0-smoothstep(.013-w,.013+w,e); if(e<.0135-w*2.0){ o=vec4(irr(N)*vec3(.011)*(1.0+smoothstep(.007,.0,abs(e-.005))*1.6),1.0); return; } }
+ float nv=max(dot(N,V),0.0),F=.043+.957*pow(1.0-nv,5.0),R=2.0*F/(1.0+F),vis; vec3 b; giAt(vP,N,vis,b); vec3 c=envSample(reflect(-V,N),mix(.02,.26,uLit))*R*sat(vis*1.6+.12);
  float n=max(dot(N,normalize(uSun+V)),0.0); c+=uSunCol*sunShadow(vP,N)*F*.16*D_GGX(n,.012);
  vec4 A=texture(tNoise,vL.xy*.9+vL.z*vec2(.7,.4)),C=texture(tNoise,vec2((vL.x+vL.z)*2.6,vL.y*.35)); float dust=.014+.048*smoothstep(.48,.82,A.r*.6+C.g*.4),k=1.0-vK.z; c+=vC.rgb*vC.rgb*irr(N)*(dust*.55+vK.z*.05);
- o=vec4(c,1.0-(1.0-R)*k*(1.0-dust)); }`;
+ o=mix(vec4(c,1.0-(1.0-R)*k*(1.0-dust)),vec4(irr(N)*.011,1.0),rub); }`;

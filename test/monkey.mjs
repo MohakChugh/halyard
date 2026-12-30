@@ -16,6 +16,7 @@ const clock = () => {
   const raf = window.requestAnimationFrame.bind(window), C = window.CLK = { t: 0, ms: 1000 / 30, n: 1, last: true, each: null };
   let q = [], on = false;
   const tick = () => {
+    if (C.off) return void raf(tick); // another app is in front
     on = false;
     for (let k = 0; k < C.n && q.length; k++) { const l = q; q = []; C.t += C.ms; C.last = k === C.n - 1; C.each?.(); for (const f of l) f(C.t); }
   };
@@ -66,7 +67,7 @@ const play = async ({ by, seed, from, to, kinds, foes, home, trace, watchful, sh
     const q = { identifier: i, clientX: x, clientY: y, target: el }; fire(el, type, { changedTouches: [q], targetTouches: type === 'touchend' ? [] : [q] }); if (type === 'touchend') delete T[i];
   };
   const glass = () => [...document.querySelectorAll('#pad .pl button:not(.off)')].filter(e => e.offsetParent), mid = e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; };
-  const HANDS = {
+  const glassy = by === 'touch' || by === 'child', HANDS = {
     key: {
       put: (a, on) => a === 'attack' ? on ? fire(view, 'mousedown', { button: 0 }) : fire(window, 'mouseup', { button: 0 }) : key(KEY[a], on),
       look: (x, y) => { I.loose = true; fire(window, 'mousemove', { movementX: x, movementY: y }); },
@@ -81,7 +82,7 @@ const play = async ({ by, seed, from, to, kinds, foes, home, trace, watchful, sh
         const l = T.eye, end = () => { if (l) thumb('touchend', 2, l[0], l[1]); T.eye = null; }; if (!x && !y) return end();
         if (!l || l[0] < innerWidth * .5 || l[0] > innerWidth - 8 || l[1] < 60 || l[1] > innerHeight - 8) { end(); T.eye = [innerWidth * .62, innerHeight * .4]; return thumb('touchstart', 2, ...T.eye); }
         l[0] += x; l[1] += y; thumb('touchmove', 2, ...l); },
-      move: (x, y) => { const c = [110, innerHeight - 110]; if (!x && !y) return T[1] && thumb('touchend', 1, ...c); if (!T[1]) thumb('touchstart', 1, ...c); thumb('touchmove', 1, c[0] + x * 50, c[1] - y * 50); } } }[by];
+      move: (x, y) => { const c = [110, innerHeight - 110]; if (!x && !y) return T[1] && thumb('touchend', 1, ...c); if (!T[1]) thumb('touchstart', 1, ...c); thumb('touchmove', 1, c[0] + x * 50, c[1] - y * 50); } } }[by === 'child' ? 'touch' : by];
   if (by === 'pad') navigator.getGamepads = () => [gp];
   const down = new Map(), lift = a => { HANDS.put(a, false); down.delete(a); };
   const press = (a, k) => { if (down.has(a)) return; HANDS.put(a, true); down.set(a, k); presses++; log.push(`${f}:${a}${k > 3 ? '*' + k : ''}`); };
@@ -96,7 +97,7 @@ const play = async ({ by, seed, from, to, kinds, foes, home, trace, watchful, sh
     if (--lt < 0) { lt = range(4, 50); const k = pick([0, 0, 4, 12, 40]); lx = range(-k, k); ly = range(-k, k) * .5; }
     HANDS.look(lx, ly);
     if (R() < .12) press(weigh({ ...LIKE, ...wish }), pick([1, 1, 2, 3, 8, 20, floor(range(20, 90))]));
-    if (by === 'touch' && R() < .012) { const x = range(0, innerWidth), y = range(0, innerHeight); log.push(`${f}:tap ${x | 0} ${y | 0}`); thumb('touchstart', 5, x, y); thumb('touchend', 5, x, y); }
+    if (glassy && R() < .012) { const x = range(0, innerWidth), y = range(0, innerHeight); log.push(`${f}:tap ${x | 0} ${y | 0}`); thumb('touchstart', 5, x, y); thumb('touchend', 5, x, y); }
   };
   // a menu is open: a few things in it, never those that lead out of the game, and back again
   let inMenu = 0, chosen = 0; const told = e => { chosen = f; if (e) log.push(`${f}:menu "${(e.innerText || e.id).trim().slice(0, 24)}"`); return e; }, safe = e => !e.dataset.x && !e.dataset.z && e.id !== 'code' && !e.closest('#pick');
@@ -106,7 +107,7 @@ const play = async ({ by, seed, from, to, kinds, foes, home, trace, watchful, sh
     if (inMenu % 4) { if (by === 'pad') for (const b of gp.buttons) b.pressed = b.value = 0; return; }
     const out = inMenu > 60, photo = G.mode === 'photo', a = document.activeElement;
     if (by === 'pad') { const i = out ? 1 : pick([12, 13, 14, 15, 4, 5, ...!photo && a && safe(a) ? [0] : []]); if (!i) told(a); gp.buttons[i] = { pressed: true, value: 1 }; return; }
-    if (by === 'touch') {
+    if (glassy) {
       if (out && !photo) return document.querySelector('#bk')?.click();
       const l = [...document.querySelectorAll(photo ? '#pad .ph button:not(.off)' : '[data-f],[data-t]')].filter(e => e.offsetParent && safe(e) && e.contains(document.elementFromPoint(...mid(e)))); // only what lies on top
       if (!photo) return told(pick(l))?.click();
@@ -116,6 +117,49 @@ const play = async ({ by, seed, from, to, kinds, foes, home, trace, watchful, sh
     const c = out ? 'Escape' : pick(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyQ', 'KeyE', ...photo ? ['KeyF', 'KeyB', 'KeyH', 'Enter'] : [], ...a && a !== document.body && safe(a) ? ['Enter'] : []]); if (c === 'Enter') told(a);
     key(c, true); key(c, false);
   };
+
+  // ---- a small child with a phone (BY=child): fingers everywhere, notices pushed off the picture, the phone turned, another app in front and back again, a mission begun and left alone
+  const child = by === 'child', hold = new Map(), acts = new Set(), CARD = '#notes .nt:not(.out),#toast>div'; let hid = false, upright = 0, turning = false, sized = 0, off = 0, wander = 0, tried = null;
+  // what a browser makes of a finger: a pointer event and a touch event. The touch stays with what it began on, the pointer goes to what lies there once that is gone; a short tap ends with a click
+  const finger = (type, i, x, y) => {
+    let o = hold.get(i); const at = () => document.elementFromPoint(x, y) ?? document.body; if (type === 'start') hold.set(i, o = { el: at(), x0: x, y0: y, first: !hold.size }); if (!o) return;
+    x ??= o.x; y ??= o.y; o.x = x; o.y = y; o.far ||= hypot(x - o.x0, y - o.y0) > 10; if (type === 'end' || type === 'cancel') hold.delete(i);
+    const more = { clientX: x, clientY: y, bubbles: true, cancelable: true }, q = { identifier: 30 + i, clientX: x, clientY: y, target: o.el }, all = [...hold].map(([k, h]) => ({ identifier: 30 + k, clientX: h.x, clientY: h.y, target: h.el }));
+    (o.el.isConnected ? o.el : at()).dispatchEvent(new PointerEvent('pointer' + { start: 'down', move: 'move', end: 'up', cancel: 'cancel' }[type], { ...more, pointerId: 50 + i, pointerType: 'touch', isPrimary: o.first }));
+    const free = fire(o.el, 'touch' + type, { changedTouches: [q], targetTouches: all.filter(t => t.target === o.el), touches: [...all, ...Object.keys(T).filter(k => +k && T[k]).map(k => ({ identifier: +k }))] }), b = o.el.closest('button,[data-f],[data-t]'); o.free = (o.free ?? true) && free; if (type === 'end' && !o.far && o.free && b?.isConnected && safe(b)) b.click(); };
+  function* touchAt(x, y, k) { const i = [0, 1, 2, 3, 4, 5].find(i => !hold.has(i)); if (i === undefined) return; finger('start', i, x, y); while (k-- > 0) yield; finger('end', i); }
+  function* wipe(a, b, k, stay = 0) { const i = [0, 1, 2, 3, 4, 5].find(i => !hold.has(i)); if (i === undefined) return; finger('start', i, ...a); while (stay-- > 0) yield; for (let n = 1; n <= k; n++) { finger('move', i, a[0] + (b[0] - a[0]) * n / k, a[1] + (b[1] - a[1]) * n / k); yield; } finger('end', i); }
+  const spot = () => [range(2, innerWidth - 2), range(2, innerHeight - 2)], mash = () => { const b = pick(glass()); return b && R() < .8 ? mid(b).map(v => v + range(-14, 14)) : spot(); };
+  const GEST = {
+    mash: [5, () => { for (let k = range(3, 12); k > 0; k--) acts.add(function* () { for (let w = range(0, 40); w > 0; w--) yield; yield* touchAt(...mash(), range(1, 9)); }()); }],
+    slide: [2, () => acts.add(wipe(mash(), mash(), range(3, 20), range(0, 12)))],
+    wipe: [1, () => acts.add(wipe(spot(), spot(), range(2, 12)))],
+    palm: [1, () => { const [x, y] = spot(); for (let k = 0; k < 4; k++) acts.add(touchAt(min(innerWidth - 2, x + range(0, 90)), min(innerHeight - 2, y + range(0, 90)), range(20, 90))); }],
+    card: [4, () => { const e = pick([...document.querySelectorAll(CARD)]); if (!e) return; const [x, y] = mid(e), a = [x + range(-60, 60), y + range(-8, 8)]; acts.add(R() < .3 ? touchAt(...a, range(1, 200)) : wipe(a, R() < .7 ? [a[0] + pick([-1, 1]) * range(20, 200), a[1]] : [a[0], a[1] - range(10, 60)], range(2, 14), pick([0, 0, 0, 30, 150]))); }] };
+  // no finger is left, and nothing in the game may think there is one. Half of the time nobody told the page: fingers that left the glass while it was away
+  const lift_ = told => { acts.clear(); for (const i of [...hold.keys()]) told ? finger('cancel', i) : hold.delete(i); for (const i in T) if (T[i]) { const el = i === 'eye' ? 0 : T[i]; if (el && told) fire(el, 'touchcancel', { changedTouches: [{ identifier: +i, clientX: 0, clientY: 0, target: el }] }); delete T[i]; } down.clear(); mx = my = lx = ly = 0; mt = lt = 0; };
+  const other = ms => {
+    hid = true; log.push(`${f}:another app${away() ? ', on the way over' : ''}`); lift_(R() < .5); if (trip?.f) trip = null; fire(document, 'visibilitychange'); if (R() < .3) fire(window, 'pagehide', { persisted: true }); C.off = true;
+    setTimeout(() => { hid = C.off = false; fire(window, 'pageshow', { persisted: true }); fire(document, 'visibilitychange'); log.push(`${f}:and back`); off = 40; }, ms); };
+  const turn = (w, h, ms) => { log.push(`${f}:turned to ${w} x ${h}${away() ? ', on the way over' : ''}`); if (trip?.f) trip = null; turning = true; upright = now() + ms; window.turnPhone(w, h).then(() => { turning = false; sized = now(); }); };
+  // every frame, whatever is on. True: nothing else happens in this one
+  const kid = () => {
+    for (const g of acts) if (g.next().done) acts.delete(g); const over = away(), r = R(), { touch, ui } = G, tall = innerHeight > innerWidth;
+    if (free) { if (hold.size || acts.size) lift_(true); return false; }
+    if (turning); else if (tall) { if (now() > upright) { off = 40; turn(...pick([[667, 375], [667, 375], [667, 331]])); } else if (R() < .1) acts.add(touchAt(...spot(), 2)); }
+    else if (r < (over ? .03 : .0012)) other(range(60, over ? 2500 : 900)); else if (r < (over ? .06 : .0025)) turn(...pick([[375, 667], [375, 667], [375, 553], [667, 331], [667, 375]]), range(200, 2500));
+    if (over) return true; const lone = !hold.size && !Object.values(T).some(Boolean) && !down.size && !mx && !my, quiet = !turning && now() - sized > 1000;
+    if (quiet) { const c = P.camera.aspect, w = innerWidth / innerHeight, b = view.getBoundingClientRect(); tick('the picture has the wrong shape', abs(c - w) > .01 || abs(b.width - innerWidth) > 1 || abs(b.height - innerHeight) > 1, .5, () => `${c.toFixed(3)}, the window ${w.toFixed(3)}, on the page ${b.width.toFixed(0)} x ${b.height.toFixed(0)}`); }
+    tick('goes on although the phone is upright', G.mode === 'play' && tall && quiet, .5);
+    if (lone) { const on = Object.keys(I.now).filter(k => I.now[k]); tick('a finger that is not there any more', G.mode === 'play' && (touch.f.size || on.length && !touch.latch || I.mx || I.my || document.querySelector('#pad .pl .hit')), .4, () => `${touch.f.size} fingers, ${on}, stick ${I.mx.toFixed(1)},${I.my.toFixed(1)}, pressed: ${[...document.querySelectorAll('#pad .pl .hit')].map(e => (e.dataset.s ?? '') + ' ' + e.dataset.a)}`); tick('a notice held by nobody', ui.notes.l.some(c => c.held), .4); }
+    if (G.mode !== 'play') return tall || turning; if (G.roam && R() < .004) R() < .5 ? G.explore.next = 0 : ui.note({ who: 'Test', text: 'Something has happened somewhere, and it takes two lines to say what it was. ' + f, ms: 5000, ...R() < .4 && { yes: ['Go on', () => { }], no: ['Not now', () => { }] } });
+    // hands off for a moment. After that a notice has to go when it is pushed
+    if (off > 0) { if (off-- === 40) { rest(); lift_(true); } if (off === 20 && G.roam && !film() && !G.hop) { tried = ui.notes.add({ who: 'Test', text: 'Push me ' + f, ms: 9000 }); } if (off === 14 && tried) { const [x, y] = mid(tried.e); if (tried.e.contains(document.elementFromPoint(x, y))) acts.add(wipe([x, y], [x + 150, y], 5)); else tried = null; }
+      if (off === 0 && tried) { if (ui.notes.l.includes(tried)) fail('a notice that cannot be pushed away'); tried = null; } return true; }
+    if (R() < .0015) off = 40; if (R() < .035) GEST[weigh(Object.fromEntries(Object.entries(GEST).map(([k, [w]]) => [k, w])))][1]();
+    if (wander && f > wander) { wander = 0; const l = ['far', 'ride', 'leave', ...here.gates?.length ? ['tunnel'] : [], 'job', 'map'], k = pick(l); log.push(`${f}:off: ${k}`); if (G.over || G.talk) G.cut();
+      if (k === 'far') put(high(wild(), range(0, 80))); else if (k === 'ride') SCENES.ride[1](); else if (k === 'leave') leaving(); else if (k === 'tunnel') tunnel(pick(here.gates)); else if (k === 'job') G.quests.start(pick(G.quests.jobs).id); else { G.ui.tab = 0; G.setMode('pause'); } long = f * C.ms / 1000 + 20; } };
+  if (child) for (const [k, v] of [['hidden', () => hid], ['visibilityState', () => hid ? 'hidden' : 'visible']]) Object.defineProperty(document, k, { configurable: true, get: v });
 
   // ---- places to start from
   const road = () => { const r = pick(G.plan.roads), t = R(); return [r.ax + (r.bx - r.ax) * t, r.az + (r.bz - r.az) * t]; }, wild = () => [range(x0 + 150, x1 - 150), range(z0 + 150, z1 - 150)];
@@ -197,11 +241,11 @@ const play = async ({ by, seed, from, to, kinds, foes, home, trace, watchful, sh
       ahead = .95; put(high([x, z], pick([.1, 60])), [-PI / 2, PI / 2, PI, 0][side]); }],
     // into another land and back: through a tunnel, or in what flies and floats
     tunnel: [() => here.gates?.length ? 4 : 0, () => {
-      wish = { use: .1, map: 0, hint: 0 }; long = 16; if (R() < .25) wish.pause = wish.photo = wish.map = .6; const r = R();
+      wish = { use: .1, trick: .1 /* the same button of a gamepad */, map: 0, hint: 0 }; long = 16; if (R() < .25) wish.pause = wish.photo = wish.map = .6; const r = R();
       if (G.roam && r < .3) { const m = pick(G.explore.list); G.explore.goal(m.id, 'way'); log.push('way: ' + m.id); }
       if (!G.roam && r < .2 && G.quests.jobs.length) { const j = pick(G.quests.jobs); put(street()); G.quests.start(j.id); if (G.over || G.talk) G.cut(); log.push('job ' + j.id); }
       tunnel(pick(here.gates)); }],
-    over: [3, () => { wish = { use: .1, map: 0, hint: 0 }; long = 18; leaving(); }],
+    over: [3, () => { wish = { use: .1, trick: .1, map: 0, hint: 0 }; long = 18; leaving(); }],
     top: [1, () => { const [x, z] = wild(); ahead = .7; put([x, top - 20, z]); G.cam.pitch = .5; }],
     // at the wheel of anything
     ride: [6, () => {
@@ -222,6 +266,8 @@ const play = async ({ by, seed, from, to, kinds, foes, home, trace, watchful, sh
     job: [() => G.quests.jobs.length && !G.roam ? 4 : 0, () => { const j = pick(G.quests.jobs); put(street()); G.quests.start(j.id); wish = { use: 8, attack: 6 }; long = 45; skip = pick([0, 4, 7]); log.push('job ' + j.id); }],
     trouble: [() => G.roam ? 0 : 3, () => {
       put(street()); W.trouble(pick(['roof', 'street', 'car', 'ledge', 'blaze'])); wish = { attack: 8, use: 5 }; long = 20; const c = W.crime; if (c && Number.isFinite(c.x)) put(high([c.x + 4, c.z + 4])); }],
+    // a mission is begun, and then comes something else altogether
+    wander: [() => child && G.quests.jobs.length && !G.roam ? 9 : 0, () => { const j = pick(G.quests.jobs); put(street()); G.quests.start(j.id); wish = { use: 6 }; long = 45; skip = pick([0, 0, 5]); wander = range(60, 700); log.push('job ' + j.id); }],
     race: [() => W.trials.length && !G.roam ? 2 : 0, () => { const t = pick(W.trials); put(street()); W.race(t, 1); long = 20; ahead = .8; log.push('race ' + t.id); }],
     // a thing to do, or a hidden place
     doing: [() => G.doings?.list.length ? 4 : 0, () => { const l = [...G.doings.list, ...G.doings.secrets], o = pick(l); put([o.x, o.y + .1, o.z]); wish = { use: 12, trick: 4 }; long = 20; log.push('at ' + o.id); }],
@@ -292,16 +338,16 @@ const play = async ({ by, seed, from, to, kinds, foes, home, trace, watchful, sh
   const tidy = () => { rest(); trip = null; if (G.mode !== 'play') G.setMode('play'); if (G.over || G.talk) G.cut(); G.quests.stop(); G.combat.clear(); G.loads.clear(); W.crime = null; W.next = 1e9; };
   const begin = () => {
     s = Math.imul(seed * 7919 + n, 2654435761) | 0; f = 0; log.length = 0; said.clear(); for (const k in run) run[k] = 0;
-    wish = {}; ahead = .55; long = 12; skip = free = inMenu = mt = lt = 0; chosen = -99; calm(); over = false; C.ms = pick([1000 / 60, 1000 / 30]); W.next = 1e9; const j = G.quests.jobs[0]; if (j) (G.save.d.done ??= {})[j.id] = 1;
+    wish = {}; ahead = .55; long = 12; wander = skip = free = inMenu = mt = lt = 0; chosen = -99; calm(); over = false; C.ms = pick([1000 / 60, 1000 / 30]); W.next = 1e9; const j = G.quests.jobs[0]; if (j) (G.save.d.done ??= {})[j.id] = 1;
     scene = weigh(Object.fromEntries(Object.entries(SCENES).filter(([k]) => !kinds || kinds.includes(k)).map(([k, [w]]) => [k, w.call ? w() : w]))) ?? 'street';
-    how[scene] = (how[scene] ?? 0) + 1; SCENES[scene][1](); from_.copy(S.p); };
+    how[scene] = (how[scene] ?? 0) + 1; SCENES[scene][1](); from_.copy(S.p); if (child && innerHeight > innerWidth) G.setMode('pause'); };
   const next = () => { if (n >= to) { C.each = null; done(); } else begin(); };
   // whoever ended up in another land goes home the way the menu does it
   let leave = 0, gone = 0, back = false;
   const end = () => { time += f * C.ms / 1000; tidy(); n++; if (here.id === home) return next(); back = true; G.cross(home); };
   C.each = () => {
     try {
-      if (away()) { gone ||= now(); if (now() - gone > 120000) { fail('no end to the way into another land', G.mode); C.each = null; done(); } return; }
+      if (away()) { gone ||= now(); if (now() - gone > 120000) { fail('no end to the way into another land', G.mode); C.each = null; done(); } if (child) kid(); return; }
       if (gone) { gone = 0; take(); if (back) { back = false; tidy(); return next(); } crossed++; log.push(`${f}:now in ${here.id}`); calm(); free = 0; from_.copy(S.p); long = f * C.ms / 1000 + 10; if ((f - chosen) * C.ms < 3000 || !trip?.from) trip = null; /* that was the menu: a journey by the map ends in the dark for a second. Or one that the scene before had begun */ if (trip) { trip.f = f; trip.back = trip.from; if (!trip.open) fail('into another land during a job'); } }
       f++; const m = watch();
       // out of a vehicle anybody gets, at any time, and away from every thing to do
@@ -310,7 +356,7 @@ const play = async ({ by, seed, from, to, kinds, foes, home, trace, watchful, sh
         if (!on || --leave === 0) { if (on) fail('no way out of ' + on); leave = 0; end(); } else if (leave % 12 === 6) press(leave % 24 > 12 || wheel.on ? 'use' : 'zip', 2);
         return; }
       if (over || f * C.ms / 1000 > long && !free) { if (over || !wheel.on && !G.doings?.on || G.mode !== 'play') return end(); rest(); leave = 200; return; }
-      if (m === 'busy' || trip && G.mode === 'play' && travel()) return;
+      if (child && kid()) return; if (m === 'busy' || trip && G.mode === 'play' && travel()) return;
       if (!['play', 'pause', 'photo'].includes(G.mode)) { fail('left the game', G.mode); G.setMode('play'); }
       if (G.mode !== 'play') return menu();
       inMenu = 0; fumble(); if (skip && f % floor(skip * 1000 / C.ms) === 0) { log.push(`${f}:NEXTSTEP`); G.ui.cheat('NEXTSTEP'); }
@@ -325,11 +371,11 @@ const play = async ({ by, seed, from, to, kinds, foes, home, trace, watchful, sh
 // one hero in one city, in a page of their own
 let wrong = 0; const add = (a, b) => { for (const k in b) a[k] = (a[k] ?? 0) + b[k]; };
 const one = async ({ hero, land, by, roam }) => {
-  const t0 = Date.now(), touch = by === 'touch', err = new Map(), only = E.ONLY?.split('-'), last = only ? +only.at(-1) + 1 : SCENES, seed = SEED * 100 + HEROES.indexOf(hero) * 10 + LANDS.indexOf(land);
+  const t0 = Date.now(), touch = by === 'touch' || by === 'child', err = new Map(), only = E.ONLY?.split('-'), last = only ? +only.at(-1) + 1 : SCENES, seed = SEED * 100 + HEROES.indexOf(hero) * 10 + LANDS.indexOf(land);
   const cx = await b.newContext(touch ? { viewport: { width: 667, height: 375 }, hasTouch: true, ...(kind !== 'firefox' && { isMobile: true }) } : { viewport: { width: 640, height: 360 } }), p = await cx.newPage();
   let scene = 'loading'; const oops = t => { err.set(t, err.get(t) ?? scene); };
   p.on('pageerror', e => oops(e.stack?.slice(0, 700) || e.message)); p.on('console', m => { if (/^TRACE/.test(m.text())) return console.log(m.text().slice(6)); if (loud(m) && !/404/.test(m.text())) oops(m.text().slice(0, 400)); }); p.on('crash', () => oops('the page has crashed'));
-  await p.addInitScript(clock); await p.goto(`http://127.0.0.1:${port}/?test=1&ui${land === 'meridian' ? '' : '&land=' + land}${hero === 'halyard' ? '' : '&hero=' + hero}${touch ? '&touch' : ''}`);
+  await p.addInitScript(clock); await p.exposeFunction('turnPhone', (width, height) => p.setViewportSize({ width, height })); await p.goto(`http://127.0.0.1:${port}/?test=1&ui${land === 'meridian' ? '' : '&land=' + land}${hero === 'halyard' ? '' : '&hero=' + hero}${touch ? '&touch' : ''}`);
   await p.waitForFunction(() => window.__game?.ready, null, { timeout: 120000 });
   if (roam) await p.evaluate(() => { const G = window.__game; G.set.play = 'explore'; return G.begin(false); });
   const r = { bad: [], pics: [], been: {}, how: {}, led: {}, sum: { presses: 0, time: 0, crossed: 0 }, far: 0 };

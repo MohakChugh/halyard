@@ -62,7 +62,7 @@ export class Kit {
   scales(c, p = .08, tint = 0) { return this.s(c, .3, p * 4, K.scale, tint); }
   lining(c = 0x3a3d40, r = .7, glow = .35) { return this.s(c, r, 0, K.lining, 0, glow); }
   // see-through glass: d how much light it keeps back, e how bright the room behind it looks from afar at night
-  glass(d = .25, e = .5, c = 0x9fb4b0) { return this.far ? this.port(e) : this.s(c, .04, 0, K.pane, 0, d); }
+  glass(d = .25, e = .5, c = 0x9fb4b0, framed = false) { return this.far ? this.port(e) : this.s(c, .04, framed ? .25 : 0, K.pane, 0, d); }
   // a window one does not look through: dark by day, a warm room at night
   port(e = .8, c = 0x10161a) { return this.s(c, .06, 0, K.port, 0, e); }
   lamp(c = 0xfff4dc, e = 1) { return this.s(c, .1, 0, M.lens, 0, e); }
@@ -82,7 +82,7 @@ export class Kit {
   // things that move: how (shade.js RIG), round which point of the plane they turn in: [y, z], or x first for what turns about the length or the upright, and that lies on the other side in the second half of both()
   // smoke or steam that rises from p: n clouds, r: how large they begin, life: how many seconds they last, al: how thick. Nothing but corners that craft/shade.js (part 15) spreads out towards the eye
   smoke(p, n = 22, r = .3, life = 3, c = 0x9a9a98, al = .5) { const b = this.b, m = this.m, q = m ? [0, 4, 8].map(i => m[i] * p[0] + m[i + 1] * p[1] + m[i + 2] * p[2] + m[i + 3]) : p; this.s(c, al, 1, K.pane, 1); for (let i = 0; i < n; i++) { const o = b.n; for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { b.E.push(0, 0, 127, 127); b.P.push(...q); b.N.push(x * 127, y * 127, i / n * 127, 15); b.C.push(...b.c); b.K.push(...b.k); b.U.push(r, life); b.n++; } b.I.push(o, o + 1, o + 2, o, o + 2, o + 3); } return this; }
-  moves(how, a, b, f) { const r = this.rig, p = this.piv; this.rig = how; this.piv = how === 13 ? null : [this.sw && ACROSS.has(how) ? -a : a, b]; f(); this.rig = r; this.piv = p; return this; }
+  moves(how, a, b, f) { const r = this.rig, p = this.piv; this.rig = how; this.piv = how === 13 || how > 25 ? null : [this.sw && ACROSS.has(how) ? -a : a, b]; f(); this.rig = r; this.piv = p; return this; }
   // ---- one corner, one triangle
   v(p, n, u = 0, w = 0) { const b = this.b, m = this.m; let x = p[0], y = p[1], z = p[2], a = n[0], c = n[1], d = n[2];
     if (m) { const X = m[0] * x + m[1] * y + m[2] * z + m[3], Y = m[4] * x + m[5] * y + m[6] * z + m[7], Z = m[8] * x + m[9] * y + m[10] * z + m[11]; x = X; y = Y; z = Z;
@@ -210,8 +210,8 @@ export class Kit {
   // hand rails: a round bar at height h over a line of feet, thinner ones below it, a post every step metres
   rail(pts, h, { r = .016, step = 1, mid = 1, foot = .03, loop = false, up = null } = {}) { const U = up ?? (() => [0, 1, 0]), top = pts.map((p, i) => add(p, U(i, p), h)), o = { loop }; this.tube(top, r, 7, o); for (let q = 1; q <= mid; q++) if (!this.far || q === 1) this.tube(pts.map((p, i) => add(p, U(i, p), h * q / (mid + 1))), r * .62, 5, o);
     let run = 0, next = 0; const m = pts.length; for (let i = 0; i < m; i++) { if (i) run += len(sub(pts[i], pts[i - 1])); if (run < next && i < m - 1 || loop && i === m - 1) continue; next = run + step; this.tube([pts[i], top[i]], r * .85, 6, { shut: false }); if (foot && !this.far) this.turn([[foot, 0], [foot, .006], [r, .012]], 8, pts[i], U(i, pts[i])); } return this; }
-  // a picture from the sheet of letters and signs (craft/art.js): its name, its middle, to its right, up, width and height in metres; e: how much it shines at night
-  decal(q, c, x, y, w, h, e = 0, rough = .45) { if (this.far && w * h < .12) return this; this.s(0xffffff, rough); const [u, v, a, d] = ART[q], n = nrm(cross(x, y)), o = add(c, n, .004), p = (i, j) => add(add(o, nrm(x), i * w / 2), nrm(y), j * h / 2); this.b.k = [this.b.k[0], this.b.k[1], e * 255, K.decal]; return this.quad(p(-1, -1), p(1, -1), p(1, 1), p(-1, 1), [u, v, u + a, v + d], n); }
+  // a picture from the sheet of letters and signs (craft/art.js): its name, its middle, to its right, up, width and height in metres; e: how much it shines at night. own 1: the picture of the firm of this city, only on white lorries, .5: what a finger wrote into the dust of the box
+  decal(q, c, x, y, w, h, e = 0, rough = .45, own = 0) { if (this.far && w * h < .12) return this; this.s(0xffffff, rough, 0, 0, own); const [u, v, a, d] = ART[q], n = nrm(cross(x, y)), o = add(c, n, .004), p = (i, j) => add(add(o, nrm(x), i * w / 2), nrm(y), j * h / 2); this.b.k = [this.b.k[0], this.b.k[1], e * 255, K.decal]; return this.quad(p(-1, -1), p(1, -1), p(1, 1), p(-1, 1), [u, v, u + a, v + d], n); }
 }
 // whoever stands within reach of a pole or a strap takes hold of it: they step to where their right hand is on it (the poses grab and strap in crowd.js)
 const settle = b => { const F = b.F ?? [], H = b.H ?? []; for (let i = 0; i < F.length; i += 7) { if (F[i + 5]) continue; const c = cos(F[i + 3]), s = sin(F[i + 3]); let d = 1, to; for (const [x, y, z, how] of H) { const [hx, hz] = how === 3 ? [-.17, .36] : [-.18, .16], X = x - hx * c - hz * s, Z = z + hx * s - hz * c, e = hypot(X - F[i], Z - F[i + 2]); if (abs(y - F[i + 1]) < .3 && e < d && !F.some((_, j) => j % 7 === 0 && j !== i && hypot(F[j] - X, F[j + 2] - Z) < .45)) { d = e; to = [X, Z, how]; } } if (to) [F[i], F[i + 2], F[i + 5]] = to; } };
