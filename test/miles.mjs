@@ -83,6 +83,9 @@ const look = async L => {
     const c = m.from ? G.rides.field(...m.from) : G.rides.verge(m.at[0], m.at[2], m.run ?? 240);
     if (!c || C.water(c.x, c.z) > c.y || !C.clear(c.x, c.y + .3, c.z, .9)) o.rides.push('a car for ' + m.id);
   }
+  // whoever lets a paper boat go needs water within reach: game/letgo.js looks 9 m around
+  const wet = (x, z) => [2, 4, 6, 8].some(r => [0, 1, 2, 3, 4, 5, 6, 7].some(i => C.water(x + r * Math.sin(i * .785), z + r * Math.cos(i * .785)) > -90));
+  for (const d of G.doings.list) if (d.what === 'boat' && !wet(d.x, d.z)) o.out.push(d.id + ' (no water for its boats)');
   // where people are on foot: along every block, and whoever has a place of their own
   const folk = [...G.walkers.spotsIn?.values() ?? []].flat().map(q => [q.x, q.z]);
   for (const b of G.walkers.blocks) b.poly.forEach(([x, z], i, l) => { const [u, v] = l[(i + 1) % l.length]; folk.push([x, z], [(x + u) / 2, (z + v) / 2]); });

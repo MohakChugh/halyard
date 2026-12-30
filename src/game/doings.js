@@ -115,10 +115,11 @@ const KIND = {
   // lets something go
   free: { ask: o => LET[o.what]?.ask ?? 'Let it go', may: D => !D.held, start(D, o) { release(D, o); D.G.more?.on?.(o.id, 1); D.did(o); } },
 
-  // a telescope. to: what it points at. Whatever has a name says it when the view rests on it
+  // a telescope. to: what it points at. Whatever has a name says it when the view rests on it. What a hill hides from here is left out
   look: { ask: 'Look through',
     start(D, o) {
-      const c = D.take(o, 'idle', { d: 4, h: 1, k: 0, p: 0 }), [x, y, z] = o.to, a = atan2(x - o.x, z - o.z);
+      const l = o.sights ??= (o.names ?? []).filter(n => D.sees(o, n[1], n[2], n[3])), [x, y, z] = l[0] && !D.sees(o, ...o.to) ? l[0].slice(1) : o.to, a = atan2(x - o.x, z - o.z);
+      const c = D.take(o, 'idle', { d: 4, h: 1, k: 0, p: 0 });
       Object.assign(c, { ex: o.x + sin(a) * .9, ey: o.y + (o.eye ?? 1.6), ez: o.z + cos(a) * .9, a, fov: 40, want: 15, rest: 0, on: null });
       c.b = atan2(y - c.ey, hypot(x - c.ex, z - c.ez)); D.G.view.m.setVisible(false); D.glass(1);
       D.G.P.peep = 6; // neither the tube nor the edge of the terrace is in its way
@@ -412,13 +413,18 @@ export class Doings {
     e.classList.toggle('on', !!on); e.classList.remove('hit'); if (on) e.firstChild.textContent = e.lastChild.textContent = '';
   }
   name(c, dt) {
-    const { o } = c, { G } = this, l = o.names ?? [], sx = sin(c.a) * cos(c.b), sy = sin(c.b), sz = cos(c.a) * cos(c.b); let on = null, m = cos(c.fov * .11 * PI / 180);
+    const { o } = c, { G } = this, l = o.sights, sx = sin(c.a) * cos(c.b), sy = sin(c.b), sz = cos(c.a) * cos(c.b); let on = null, m = cos(c.fov * .11 * PI / 180);
     for (const n of l) { const x = n[1] - c.ex, y = n[2] - c.ey, z = n[3] - c.ez, d = hypot(x, y, z), k = (x * sx + y * sy + z * sz) / d; if (k > m) { m = k; on = n; c.d = d; } }
     const e = this.el; if (on !== c.on) { c.on = on; c.rest = 0; if (!on) e.classList.remove('hit'); } if (!on || (c.rest += dt) < .35 || e.classList.contains('hit')) return;
     const got = o.got ??= new Set(), anew = !got.has(on[0]); got.add(on[0]); e.classList.add('hit'); e.firstChild.textContent = on[0]; G.audio.play('tick', { ui: 1 });
     e.lastChild.textContent = far(c.d) + (l.length > 1 ? `  ·  ${got.size} of ${l.length}` : ''); if (!anew) return;
     this.did(o); if (got.size > this.best(o)) { G.save.d.best['do_' + o.id] = got.size; G.save.put(); }
     if (l.length > 1 && got.size === l.length) { G.audio.sting('find'); this.say(o.n, `All ${l.length} found.`, ''); }
+  }
+  // no ground stands between the eyepiece and that point. The last of the way does not count: the thing itself stands there
+  sees(o, x, y, z) {
+    const { col } = this.G, h = o.y + (o.eye ?? 1.6), X = x - o.x, Y = y - h, Z = z - o.z, d = hypot(X, Y, Z), end = 1 - max(.02, 25 / d);
+    for (let k = 5 / d; k < end; k += 10 / d) if (col.base(o.x + X * k, o.z + Z * k) > h + Y * k) return false; return true;
   }
 
   // ---- hidden places

@@ -22,7 +22,7 @@ export const DOINGS = [
   { id: 'chimney', k: 'lift', n: 'Warm chimney', at: [60, 30, 8], r: 10, h: 90, up: 9 },
   // lets something go: lantern kite dove balloon boat petal. many: how many at once, the others from people around. A boat needs water within 9 m; a kite is tied to a peg when they walk away
   { id: 'wish', k: 'free', n: 'Wish lanterns', at: [3, 1, 9], what: 'lantern', many: 6 },
-  // a telescope. to is what it points at here; names light up when the view rests on them
+  // a telescope. to is what it points at here; names light up when the view rests on them. Give the point of each that can be seen from here: what a hill hides is left out
   { id: 'glass', k: 'look', n: 'Old telescope', at: [0, 60, 0], to: [400, 90, 300], names: [['Cloud Needle', 400, 90, 300], ['The ferry', 150, 2, 260]] },
   // a seat: at is the ground below it, high its height (.45; the bench of prefabs.js: .62), yaw where one looks. Time passes quickly. wet: true in a bath, pose: 'lie' in a hammock (yaw: where the feet are)
   { id: 'bench', k: 'sit', n: 'Bench at the pier', at: [7, 1, 7], yaw: 1.6 },
