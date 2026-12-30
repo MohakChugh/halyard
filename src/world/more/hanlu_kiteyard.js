@@ -38,7 +38,7 @@ thing('kiTable', 180, (b, f, R) => {
 });
 // a bamboo pole as high as a house, bent by the wind, and a long streamer. The wind blows towards +z
 thing('windPole', 700, (b, f, R) => {
-  const P = curve([[0, -.5, 0], [0, 2.4, .05], [.02, 5.0, .26], [.03, 7.2, .8]], f ? 7 : 2); pen(b, 'bamboo', 0xa89048); tube(b, P, i => .062 - .042 * i / P.length, f ? 9 : 4); if (f) for (let i = 1; i < 16; i++) { const q = P[round(i / 16 * (P.length - 1))], r = .066 - .042 * i / 16; b.at(q[0], q[1], q[2], 0, .03 * i / 3); b.lathe([[r * .9, -.014], [r * 1.14, 0], [r * .9, .014]], 9); b.at(); } void R;
+  const P = curve([[0, -.5, 0], [0, 2.4, .05], [.02, 5.0, .26], [.03, 7.2, .8]], f ? 7 : 2); pen(b, 'bamboo', 0xa89048); tube(b, P, i => .062 - .042 * i / P.length, f ? 9 : 4); if (f) for (let i = 1; i < 16; i++) { const q = P[round(i / 16 * (P.length - 1))], r = .066 - .042 * i / 16; b.at(q[0], q[1], q[2], 0, .03 * i / 3); b.lathe([[r * .9, -.014], [r * 1.14, 0], [r * .9, .014]], 9); b.at(); }
   for (const [y, z, w, l, c, e] of [[6.95, .74, .62, 4.6, 0xc8321f, 0xe8b040], [5.9, .46, .34, 2.4, 0x2a8a86, 0xf0e6d0]]) { const n = f ? 14 : 4, m = f ? 3 : 1; for (let j = 0; j < m; j++) { b.s(j === 1 ? e : c, .92, 0, M.cloth); const o = b.n; for (let i = 0; i <= n; i++) for (const s of [j, j + 1]) { const t = i / n, v = s / m, cut = t > .8 ? 1 - Math.abs(v - .5) * 2 : 0, T = t - cut * (t - .8) * 1.1; b.v([.05 * sin(t * 6), y - v * w * (1 - t * .25) - t * t * .9 + .05 * sin(t * 8), z + .03 + T * l], [1, 0, 0], T, v); } for (let i = 0; i < n; i++) { const a = o + i * 2; b.I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } }
 });
 // the kite maker's house: blue boards, a red curtain, a kite over the door

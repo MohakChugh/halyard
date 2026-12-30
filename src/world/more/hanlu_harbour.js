@@ -1,9 +1,9 @@
 // The face of Hanlu Bay: a boardwalk, the floating market with the tea barge Red Kettle, the mosaic dragon that sleeps along the west cape, the bank with the paper boats, and Kite Hill.
 import { M } from '../prefabs.js';
-import { hull } from '../lands/landprefabs.js';
-import { rng, lerp, smooth, clamp } from '../../core/util.js';
-import { add, pen, sin, cos, atan2, hypot, max, min, abs, round, PI, TAU, SEA, tone, skin, rings, tube, ball, curve, plate, eaves, lantern, fence, leaves, blend, nrm, boards } from './hanlu_kit.js';
-import { roof8 } from './hanlu_props.js';
+import '../lands/landprefabs.js';
+import { rng } from '../../core/util.js';
+import { add, pen, sin, cos, abs, round, PI, TAU, SEA, tone, tube, fence, boards } from './hanlu_kit.js';
+import './hanlu_props.js';
 import { barge, bargeFar } from './hanlu_barge.js';
 import { kiteYard } from './hanlu_kiteyard.js';
 const RED = 0xa62e20, GOLD = 0xd9a441, WOOD = 0x7a5a38, DECK = SEA + .62;
@@ -75,4 +75,3 @@ export function kiteHill(k) {
 }
 add('reelH', 300, b => { pen(b, 'timber', 0x7a5a38); for (const s of [-.7, .7]) { b.bar([s, 0, -.5], [s, 1.2, 0], .12); b.bar([s, 0, .5], [s, 1.2, 0], .12); } b.s(0xc0392b, .5); b.cyl([-.6, 1.1, 0], [.6, 1.1, 0], .42, .42, 14); b.s(0xe8dcc0, .8); b.cyl([-.45, 1.1, 0], [.45, 1.1, 0], .5, .5, 14, 0); b.s(0x3a3d3f, .5, .5); b.bar([.6, 1.1, 0], [.95, 1.1, 0], .05); b.bar([.95, 1.1, 0], [.95, 1.5, 0], .05); });
 add('pinwheel', 260, b => { b.s(0xd8c088, .8); b.cyl([0, 0, 0], [0, 1.5, 0], .025, .02, 5, 0); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, c = a + .75; b.s(0xffffff, .5, 0, M.plain, 1); b.tri([0, 1.5, .06], [sin(a) * .42, 1.5 + cos(a) * .42, .06], [sin(c) * .24, 1.5 + cos(c) * .24, .16]); b.s(0xffffff, .5, 0, M.plain, .5); b.tri([0, 1.5, .06], [sin(c) * .24, 1.5 + cos(c) * .24, .16], [sin(c) * .4, 1.5 + cos(c) * .4, .05]); } pen(b, 'gild', GOLD); b.cyl([0, 1.5, .05], [0, 1.5, .2], .05, .04, 8); }, { flat: 1 });
-void clamp; void hypot; void atan2; void leaves; void roof8; void WOOD;

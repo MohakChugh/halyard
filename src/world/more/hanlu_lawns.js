@@ -2,7 +2,7 @@
 // Metres, y is up, +z looks at whoever stands before a thing. f = 1: for whoever stands beside it, f = 0: from some thirty metres on.
 import { rng } from '../../core/util.js';
 import * as G from '../poly.js';
-import { M } from '../prefabs.js';
+import '../prefabs.js';
 import { write } from './craft.js';
 import { add, pen, glow, skin, tube, ball, curve, leaves, flowerBush, blend, plate, sin, cos, atan2, hypot, min, max, abs, floor, ceil, round, PI, TAU } from './hanlu_kit.js';
 import { sheet, shirt } from './hanlu_yard.js';

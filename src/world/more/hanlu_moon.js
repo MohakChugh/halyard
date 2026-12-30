@@ -1,6 +1,6 @@
 // What moves at the Moon Gate and on the slope below it: the bronze hares that run round the ring when somebody turns the dial, the moon that comes up in it, and the tea rope with its baskets.
 import { rng, lerp, clamp, smooth, packRGB, lin } from '../../core/util.js';
-import { add, pen, glow, skin, tube, curve, ball, boards, blend, chance, sin, cos, hypot, min, max, abs, floor, PI, TAU } from './hanlu_kit.js';
+import { add, pen, skin, tube, curve, ball, boards, blend, chance, sin, cos, hypot, min, max, abs, floor, PI, TAU } from './hanlu_kit.js';
 import { GATE, YAW, C, DEEP, at } from './hanlu_hills.js';
 const WHITE = packRGB(lin('#ffffff')), [GX, GY, GZ] = GATE;
 
@@ -90,6 +90,6 @@ export class Hills {
         q[0] = lerp(TOP[0], BOTTOM[0], clamp((z - TOP[1]) / (BOTTOM[1] - TOP[1]))) + x; q[1] = y - 1.3; q[2] = z; q[3] = a; this.b.push(q, q, WHITE, .4, hypot(c.x - q[0], c.y - y, c.z - z) > 90, 1, .10 * sin(t * 1.3 + i * 2), .06 * sin(t * .9 + i)); }
       for (const [x, z, y] of [[TOP[0], TOP[1], ropeY(k, 0)], [BOTTOM[0], BOTTOM[1], ropeY(k, 1)]]) { q[0] = x; q[1] = y; q[2] = z; q[3] = this.s / HALF; this.w.push(q, q, WHITE, .4, false); }
     }
-    this.b.flush(); this.w.flush(); void p;
+    this.b.flush(); this.w.flush();
   }
 }

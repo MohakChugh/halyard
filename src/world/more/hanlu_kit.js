@@ -103,7 +103,7 @@ export function tiles(b, x0, x1, at, till, out, { c = .36, rows = 4, col = [0x3f
   const n = max(1, round((x1 - x0) / c)), w = (x1 - x0) / n, S = [[0, 0], [.34, 0], [.44, .075], [.67, .12], [.90, .075], [1, 0]];
   for (let i = 0; i < n; i++) {
     const X = x0 + w * i, m = X + w * .67, T = min(1, till(X + w * .5)); if (T < .03) continue;
-    const R = max(1, ceil(rows * T)), e = sub(at(X + w, 0), at(X, 0)), g = [0, 1, 2].map(k => k === 1 ? 0 : 0), v = chance(X * 3.1, out[0] * 7 + 3, out[2] * 7), G = Array.from({ length: R + 1 }, (_, j) => { const t = T * j / R, p = at(m, t), q = at(m, min(1, t + .03)), d = q[1] === p[1] && q[0] === p[0] && q[2] === p[2] ? sub(p, at(m, t - .03)) : sub(q, p); let k = nrm(cross(e, d)); if (k[1] < 0) k = k.map(a => -a); return S.map(([u, h]) => at(X + u * w, t).map((a, q) => a + k[q] * h)); }); void g;
+    const R = max(1, ceil(rows * T)), e = sub(at(X + w, 0), at(X, 0)), v = chance(X * 3.1, out[0] * 7 + 3, out[2] * 7), G = Array.from({ length: R + 1 }, (_, j) => { const t = T * j / R, p = at(m, t), q = at(m, min(1, t + .03)), d = q[1] === p[1] && q[0] === p[0] && q[2] === p[2] ? sub(p, at(m, t - .03)) : sub(q, p); let k = nrm(cross(e, d)); if (k[1] < 0) k = k.map(a => -a); return S.map(([u, h]) => at(X + u * w, t).map((a, q) => a + k[q] * h)); });
     pen(b, 'glaze', blend(blend(col[0], col[1], v), 0x14100c, chance(X * 1.3, 5, out[0] + out[2]) * .3), { rough: .34 }); const up = cross(e, sub(at(m, .1), at(m, 0)))[1] > 0; skin(b, G, { side: up ? 1 : -1 });
     const p = G[0][3], f = [0, 1, 2].map(k => p[k] - (k === 1 ? .07 : 0)), r = w * .27; pen(b, 'glaze', cap); const o = b.v(f.map((a, k) => a + out[k] * .05), out), sx = [out[2], 0, -out[0]]; for (let k = 0; k < 7; k++) { const a = k / 6 * TAU, q = [cos(a) * r, sin(a) * r]; b.v([f[0] + sx[0] * q[0] + out[0] * .03, f[1] + q[1], f[2] + sx[2] * q[0] + out[2] * .03], nrm([out[0] + sx[0] * q[0] * 3, q[1] * 3, out[2] + sx[2] * q[0] * 3])); if (k) b.I.push(o, o + k, o + k + 1); }
     const l = G[0][0], h = G[0][1]; b.tri([l[0] + out[0] * .02, l[1] - .02, l[2] + out[2] * .02], [h[0] + out[0] * .02, h[1] - .02, h[2] + out[2] * .02], [(l[0] + h[0]) / 2 + out[0] * .04, l[1] - .17, (l[2] + h[2]) / 2 + out[2] * .04]);
@@ -177,20 +177,25 @@ export function leaves(b, x, y, z, w, h, d, n, r, dice, light = [150, 190, 110],
   return b;
 }
 
+// one leaf on the skin of a bush at p, whose skin looks along g there: r big
+export function sprig(b, p, g, r, dice, light) { b.s(0xffffff, .8, 0, M.leaf, 0); const K = b.leafCard(p, [g[0] + dice() - .5, g[1] + dice() - .5, g[2] + dice() - .5], r * (.7 + dice() * .6), 0, dice() * 6), k = b.n, s = .7 + dice() * .3; b.c = [light[0] * s, light[1] * s, light[2] * s, floor(dice() * 250)]; for (let q = 0; q < 4; q++) b.v(K[q], g, q === 1 || q === 2 ? .5 : 0, q > 1 ? 1 : 0); b.I.push(k, k + 1, k + 2, k, k + 2, k + 3); }
+// one flower of five petals at p that looks along g: e from its middle to the tips, turned by t
+export function blossom(b, p, g, e, c, t, eye = 0xf0dc8a) {
+  const u = nrm(cross(g, abs(g[1]) > .9 ? [1, 0, 0] : [0, 1, 0])), v = cross(g, u), at = (a, l, up) => [p[0] + (u[0] * cos(a) + v[0] * sin(a)) * l + g[0] * up, p[1] + (u[1] * cos(a) + v[1] * sin(a)) * l + g[1] * up, p[2] + (u[2] * cos(a) + v[2] * sin(a)) * l + g[2] * up];
+  b.s(c, .75); for (let q = 0; q < 5; q++) { const a = t + q / 5 * TAU; const o = at(a, e * .1, .010), l = at(a - .56, e * .7, .024), m = at(a - .30, e * 1.1, .030), w = at(a + .30, e * 1.1, .030), r = at(a + .56, e * .7, .024); b.tri(o, l, m).tri(o, m, w).tri(o, w, r); } b.s(eye, .8); b.tri(at(t, e * .16, .022), at(t + 2.1, e * .16, .022), at(t + 4.2, e * .16, .022));
+}
 // a low bush covered in flowers, r wide and h high above (x, y, z): a dark heart, leaves on it, n flowers of five petals that look outwards
 export function flowerBush(b, f, x, y, z, r, h, c, dice, n = 26, light = [196, 236, 138]) {
   const on = () => { const a = dice() * TAU, s = .06 + .94 * dice(), q = sqrt(1 - s * s); return [[x + cos(a) * q * r, y + s * h, z + sin(a) * q * r], nrm([cos(a) * q, s * r / h, sin(a) * q])]; };
   b.scan('grass', 0x2c3f1c, { own: true, size: .5, rough: .95 }); b.lathe(f ? [[r * .92, y], [r * .86, y + h * .42], [r * .62, y + h * .74], [0, y + h * .93]] : [[r, y], [r * .8, y + h * .6], [0, y + h]], f ? 12 : 6, x, z);
-  b.s(0xffffff, .8, 0, M.leaf, 0); for (let i = 0; i < (f ? 46 : 8); i++) { const [p, g] = on(), K = b.leafCard(p, [g[0] + dice() - .5, g[1] + dice() - .5, g[2] + dice() - .5], (f ? .075 : .2) * (.7 + dice() * .6), 0, dice() * 6), k = b.n, s = .7 + dice() * .3; b.c = [light[0] * s, light[1] * s, light[2] * s, floor(dice() * 250)]; for (let q = 0; q < 4; q++) b.v(K[q], g, q === 1 || q === 2 ? .5 : 0, q > 1 ? 1 : 0); b.I.push(k, k + 1, k + 2, k, k + 2, k + 3); }
+  for (let i = 0; i < (f ? 46 : 8); i++) { const [p, g] = on(); sprig(b, p, g, f ? .075 : .2, dice, light); }
   for (let i = 0; i < (f ? n : n * .4); i++) {
-    const [p, g] = on(), e = (f ? .036 : .075) * (.8 + dice() * .4), u = nrm(cross(g, abs(g[1]) > .9 ? [1, 0, 0] : [0, 1, 0])), v = cross(g, u), t = dice() * TAU, at = (a, l, up) => [p[0] + (u[0] * cos(a) + v[0] * sin(a)) * l + g[0] * up, p[1] + (u[1] * cos(a) + v[1] * sin(a)) * l + g[1] * up, p[2] + (u[2] * cos(a) + v[2] * sin(a)) * l + g[2] * up];
-    b.s(blend(c, dice() < .5 ? 0xffffff : 0x7a1c3a, dice() * .2), .75); if (!f) { b.quad(at(t, e, .02), at(t + PI / 2, e, .02), at(t + PI, e, .02), at(t + PI * 1.5, e, .02)); continue; }
-    for (let q = 0; q < 5; q++) { const a = t + q / 5 * TAU; b.quad(at(a, e * .1, .012), at(a - .52, e * .82, .022), at(a, e * 1.18, .026), at(a + .52, e * .82, .022)); } b.s(0xf0dc8a, .8); b.tri(at(t, e * .16, .022), at(t + 2.1, e * .16, .022), at(t + 4.2, e * .16, .022));
+    const [p, g] = on(), e = (f ? .036 : .075) * (.8 + dice() * .4), t = dice() * TAU, q = blend(c, dice() < .5 ? 0xffffff : 0x7a1c3a, dice() * .2); if (f) { blossom(b, p, g, e, q, t); continue; }
+    const u = nrm(cross(g, abs(g[1]) > .9 ? [1, 0, 0] : [0, 1, 0])), v = cross(g, u); b.s(q, .75); b.quad(...[0, 1, 2, 3].map(k => [0, 1, 2].map(s => p[s] + (u[s] * cos(t + k * PI / 2) + v[s] * sin(t + k * PI / 2)) * e + g[s] * .02)));
   }
   return b;
 }
 
-// ---- one city's worth of additions
 export class Kit {
   constructor(c) { Object.assign(this, { c, C: c.C, land: c.land, R: rng(52001), lists: new Map(), lamps: [], spots: [], trees: [], shrubs: [], shapes: [], wet: [], steam: [], bells: [] }); }
   h(x, z) { return this.land.h(x, z); }
@@ -209,6 +214,12 @@ export class Kit {
   fallow(x, z, r) {
     const { land } = this, F = LAYOUT[land.id].farm;
     for (let u = -r; u <= r; u += 7) for (let v = -r; v <= r; v += 7) { if (hypot(u, v) > r) continue; const p = plot(x + u, z + v, F), i = floor((p.mx - land.x0) / SPAN * NM), j = floor((p.mz - land.z0) / SPAN * NM); if (i >= 0 && j >= 0 && i < NM && j < NM) land.M[(j * NM + i) * 4 + 3] = 0; }
+    const t = land.un?.tLM?.value; if (t) t.needsUpdate = true;
+  }
+  // the floor of a wood within r of (x, z), and none of the country's own trees or bushes on it. The first number of the land's map says how much wood there is
+  wood(x, z, r) {
+    const { land } = this, c = SPAN / NM, a = (x - land.x0) / c, b = (z - land.z0) / c, q = r / c; this.c.plots.push([x, z, r, 1]);
+    for (let j = floor(b - q); j <= b + q; j++) for (let i = floor(a - q); i <= a + q; i++) { const d = hypot(i + .5 - a, j + .5 - b) / q, o = (j * NM + i) * 4; if (d < 1) land.M[o] = max(land.M[o], 255 * min(1, (1 - d) * 5)); }
     const t = land.un?.tLM?.value; if (t) t.needsUpdate = true;
   }
   // a round yard of worn cobbles in a ring of kerbstones. It follows the ground, and its rim goes down into it
@@ -247,20 +258,23 @@ export class Kit {
   // a ramp or stairs from the middle of one end to the middle of the other, w wide; deep: how thick
   ramp(a, b, w, deep = 1) { const l = hypot(b[0] - a[0], b[2] - a[2]), sx = -(b[2] - a[2]) / l * w / 2, sz = (b[0] - a[0]) / l * w / 2, g = (b[1] - a[1]) / l; return this.slab([[a[0] + sx, a[1], a[2] + sz], [a[0] - sx, a[1], a[2] - sz], [b[0] - sx, b[1], b[2] - sz], [b[0] + sx, b[1], b[2] + sz]], g * (b[0] - a[0]) / l, g * (b[2] - a[2]) / l, min(a[1], b[1]) - deep); }
   // a way of stone slabs over the land along a few given points: level pieces that turn into stairs where it is steep. w: how wide, rail: with a rope on posts at one side, lit: a stone lantern every so many metres
-  trail(pts, w = 1.7, { rail = 0, lit = 0, lift = .05, smoothly = 12, kind = 'slab', step = .54, over = (x, z) => this.h(x, z), deep = .9 } = {}) {
+  trail(pts, w = 1.7, { rail = 0, lit = 0, lift = .05, smoothly = 12, kind = 'slab', step = .54, over, deep = .9, edge = over ? 0 : .34 } = {}) {
+    if (!over) { over = (x, z) => this.h(x, z); (this.c.paths ??= []).push({ p: curve(pts, 5).map(p => [p[0], p[1]]), w: w + .9, k: 0 }); } /* the stones lie in trodden earth */
     const L = curve(pts, smoothly), out = []; let [x, z] = L[0], y = null, d = 0, run = 0, i = 0, lamp = lit * .5, post = 0, from = null;
     const top = (x, z, ux, uz) => max(...[[0, 0], [w * .4, 0], [-w * .4, 0], [0, .2], [0, -.2]].map(([a, c]) => over(x - uz * a + ux * c, z + ux * a + uz * c))) + lift;
     while (i < L.length - 1) {
       const [ax, az] = L[i + 1], l = hypot(ax - x, az - z), ux = (ax - x) / (l || 1), uz = (az - z) / (l || 1), s = min(.06, l); x += ux * s; z += uz * s; run += s; if (l < .061) i++;
       if (y !== null && run < .3) continue; const t = top(x, z, ux, uz), up = y === null ? 0 : t - y; if (y !== null && run < step && abs(up) < .19) continue;
-      const Y = y === null ? t : y + clamp(up, -.42, .42), a = atan2(ux, uz); this.put(kind + floor(this.R() * 3), x, Y, z, a + this.R.range(-.05, .05), { sx: w / 1.7 * this.R.range(.94, 1.06), sy: 1, sz: max(1, run / .5) }); out.push([x, Y, z, a]); d += run; y = Y;
+      const Y = y === null ? t : y + clamp(up, -.42, .42), a = atan2(ux, uz); this.put(kind + floor(this.R() * 3), x, Y, z, a + this.R.range(-.05, .05), { sx: w / 1.7 * this.R.range(.94, 1.06), sy: 1, sz: max(1, run / (step > .8 ? step : .5)) }); out.push([x, Y, z, a]); d += run; y = Y;
       if (from === null) from = [x, Y, z]; else if (hypot(x - from[0], z - from[2]) > 1.9) { this.ramp(from, [x, Y, z], w + .1, deep); from = [x, Y, z]; }
       if (lit && (lamp += run) >= lit) { lamp = 0; const q = w * .5 + .55, px = x + uz * q, pz = z - ux * q; this.put('stoneLamp', px, over(px, pz) - .1, pz, a); this.lamp(px, over(px, pz) + 1.5, pz, .45, 12); }
       if (rail && (post += run) >= 2.4) { post = 0; const q = -(w * .5 + .16) * rail; this.put('ropePost', x + uz * q, Y - .1, z - ux * q, a); }
       run = 0;
     }
     if (from && y !== null) this.ramp(from, [x, y, z], w + .1, deep);
-    for (let q = 0; q < out.length; q += 6) this.bare(out[q][0], out[q][2], w * .5 + .8);
+    for (let q = 0; q < out.length; q += 6) this.bare(out[q][0], out[q][2], w * .5 + 1.9); /* the map of what is kept free has a point every seven metres */
+    // what grows at the edge of a way: tufts close to the stones, ferns and flowers behind them. Its dice are its own
+    if (edge) { const E = rng(1 + floor(abs(L[0][0] * 7 + L[0][1] * 3))); for (const [x, , z, a] of out) for (const s of [1, -1]) { if (E() > edge) continue; const q = E(), o = (w * .5 + (q < .72 ? E.range(.12, .7) : E.range(.7, 1.9))) * s, t = E.range(-.3, .3), px = x + cos(a) * o + sin(a) * t, pz = z - sin(a) * o + cos(a) * t; if (this.land.water(px, pz) > -90) continue; const y = this.h(px, pz); if (q < .72 || kind !== 'slab' || w < 1.4) { const l = this.lists.get('tuft0') ?? this.lists.set('tuft0', []).get('tuft0'), k = E.range(.55, 1.15); l.push(px, y - .05, pz, E() * TAU, k, k * E.range(.7, 1.1), k, E.pick([0xd0dc98, 0xb8d088, 0xc8c888]), E()); } else if (q < .92) this.shrub(px, y, pz, q < .82 ? 'fern' : 'fern2', E.range(.35, .7)); else { const l = this.lists.get('bloom') ?? this.lists.set('bloom', []).get('bloom'), k = E.range(.7, 1.2); l.push(px, y - .05, pz, E() * TAU, k, k, k, E.pick([0xf4f0e4, 0xf0c84a, 0xe89ab0, 0xb89ae0]), E()); } } }
     return out;
   }
   // rocks lying about round (x, z): n of them between r0 and r1 away, up to size s
@@ -280,7 +294,8 @@ export class Kit {
     const c = props.P?.camera?.position;
     for (const [fn, x, y, z, r, less, yaw, name] of this.shapes) [[0, fn], ...less ?? []].forEach(([near, f], i) => {
       if (!f) return; /* nothing is seen of it from there */
-      const far = less?.[i]?.[0] ?? 1e6, o = props.fixed(f, x, y, z, r, 0, 0, { yaw, near, far, name }), a = near * .88, e = far * 1.01, seen = { get() { const d = hypot(c.x - x, c.y - y, c.z - z); return d >= a && d < e; }, set() {} };
+      const far = less?.[i]?.[0] ?? 1e6, o = props.fixed(f, x, y, z, 0, 0, 0, { yaw, near, far, name }), a = near * .88, e = far * 1.01, seen = { get() { const d = hypot(c.x - x, c.y - y, c.z - z); return d >= a && d < e; }, set() {} };
+      o.geometry.boundingSphere.radius += 1; /* room for what the wind moves */
       if (c && less?.length) for (const q of [o, o.twin]) Object.defineProperty(q, 'visible', seen);
     });
   }

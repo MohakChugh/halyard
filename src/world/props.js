@@ -67,11 +67,15 @@ vec3 place(){ vec3 p=(int(aK.w*255.0+.5)==24?hand(position):position)*iB; if(int
  vC0=uVP*vec4(vP,1.0); vC1=uPrevVP*vec4(mix(rot(WAS,iP.w)+iP.xyz,vP,uStill),1.0);
 #endif
  return vP; }`;
+// Leaves of bamboo, by numbers instead of a picture: cards whose u starts at 2 or more. Every whole number of u and v is a twig that hangs down along v, with nine narrow leaves. Gives back: how deep inside a leaf (below 0: beside it), how far along it, which one, how far from its middle line
+const LANCE = `vec4 lance(vec2 u){ vec2 c=floor(u),p=fract(u)-vec2(.5,0); float h=fract(c.x*.6180+c.y*.7548+.13); vec4 r=vec4(-1,0,0,0); for(int i=0;i<9;i++){ float f=float(i),s=(i&1)==0?1.0:-1.0,k=floor(f*.5),z=fract(h*7.0+f*.618); if(i==8){ s=.25; k=3.5; }
+ float a=s*(1.06-.20*k)+(z-.5)*.45,l=.46-.02*k+.07*(z-.5); vec2 q=p-vec2(0,.03+k*.135),e=vec2(sin(a),cos(a)); float t=dot(q,e)/l; if(t<=0.0||t>=1.0) continue; float x=q.x*e.y-q.y*e.x+s*.07*t*t,d=.084*pow(t,.45)*(1.0-t)-abs(x); if(d>r.x) r=vec4(d,t,z,x); } return r; }
+`;
 export const PFS = /* glsl */`in vec3 vP,vN,vL; in vec2 vU; flat in vec4 vC,vK; flat in vec3 vI; flat in float vF; uniform sampler2D tNoise,tBoard,tSign,tLeaf;
 #ifdef DYN
 in vec4 vC0,vC1;
 #endif
-vec4 tri(vec3 p,vec3 w){ return texture(tNoise,p.zy)*w.x+texture(tNoise,p.xz)*w.y+texture(tNoise,p.xy)*w.z; } // the same grain whichever way a face looks
+${LANCE}vec4 tri(vec3 p,vec3 w){ return texture(tNoise,p.zy)*w.x+texture(tNoise,p.xz)*w.y+texture(tNoise,p.xy)*w.z; } // the same grain whichever way a face looks
 ${SAND}#ifdef CAR
 #ifdef LAND
 #define PLATE vec2(.26,.056)
@@ -102,6 +106,7 @@ void main(){ GRID(vP.xz) bool gone=vF<.99&&ign(gl_FragCoord.xy+7.0)>vF;
  else if(m==3) s.emi=s.alb*vK.z*mix(.10,5.5,lit);
  else if(m==4){ vec3 c=texture(tBoard,cell(fract(v+vK.y),vec2(4),vU),uMip.x).rgb; s.alb=c*.75; s.emi=c*mix(.05,1.9,lit)*vK.z; }
  else if(m==5){ vec4 g=texture(tSign,cell(v,vec2(4,16),vec2(1.0-vU.y,vU.x)),uMip.x); s.alb=mix(vec3(.02),g.rgb,.35); s.emi=(tint*g.a*3.0+g.rgb*.05)*mix(.22,1.0,lit)*uPow; }
+ else if(m==6&&vU.x>1.5){ /* bamboo: colour from vC, vC.w is chance. Bright where the sun shines through, a pale line along the middle, old tips dry */ float fw=max(fwidth(vU.x),fwidth(vU.y)); vec4 L=lance(vU); float a=clamp(.5+L.x/max(fw,.003),0.0,1.0)*mix(1.0,smoothstep(.66,.34,length(fract(vU)-.5)),smoothstep(.12,.4,fw)); gone=gone||a<mix(.5,.12+.78*ign(gl_FragCoord.xy+13.0),smoothstep(.008,.04,fw)); float h=fract(L.z*5.0+vC.w*7.0+v); vec4 ln=texture(tNoise,vU*.31+vC.w*7.3+v); vec3 b=vC.rgb*vC.rgb*mix(vec3(.21,.27,.22),vec3(.33,.36,.20),h); b=mix(b,vec3(.30,.22,.07),smoothstep(.72,1.0,L.y+.5*(h-.6))*.7); b*=(.70+.6*ln.r)*(1.0+.30*smoothstep(.006,.0,abs(L.w))*(1.0-smoothstep(.004,.012,fw))); s.alb=b; s.rough=.52; s.spec=.012; s.trans=.88; s.ao=vC.g; vec3 fn=normalize(cross(dFdx(vP),dFdy(vP))); if(dot(fn,V)<0.0) fn=-fn; N=normalize(N+fn*.45*smoothstep(120.0,20.0,dist)+(ln.gbr-.5)*.7); s.N=N; s.sh=max(sunShadow(vP+uSun*1.0,uSun),.14*farShadow(vP+vec3(0,3,0)))*mix(.5,1.0,vC.g); }
  else if(m==6){ vec4 g=texture(tLeaf,vU,-1.0); float Lm=max(0.0,log2(max(max(fwidth(vU.x)*1024.0,fwidth(vU.y)*512.0),1.0))),a=g.a*(1.0+.10*Lm); vec4 ln=texture(tNoise,vU*vec2(3.4,1.7)+vC.w*7.3+v); a-=smoothstep(.50,.64,ln.g*.6+ln.b*.4)*.95*smoothstep(.2,1.6,Lm); gone=gone||a<mix(.42,.10+.80*ign(gl_FragCoord.xy+13.0),smoothstep(.6,2.4,Lm)); float h=hash11(v*91.0+vI.z); vec3 au=h<.26?vec3(1.05,.52,.12):h<.50?vec3(1.05,.80,.22):h<.62?vec3(.86,.20,.09):h<.78?vec3(.66,.46,.20):vec3(.50,.66,.26); vec3 gr=mix(vec3(.62,.86,.50),vec3(.98,.94,.46),h); vec3 b=g.rgb*g.rgb; float lb=luma(b); s.alb=vU.x>.5?mix(vec3(lb),b,.55)*au*.62:mix(vec3(lb),b,.80)*gr*.46; s.alb*=mix(.55,1.0,vC.r)*(.35+1.35*ln.r)*(.72+.56*fract(vC.w*37.0)); s.rough=.7; s.trans=.80; s.spec=.006; s.ao=vC.r*vC.r; vec3 fn=normalize(cross(dFdx(vP),dFdy(vP))); if(dot(fn,V)<0.0) fn=-fn; N=normalize(N+fn*.35*smoothstep(120.0,20.0,dist)+(texture(tNoise,vU*vec2(11.0,5.5)+vC.w*3.1,-1.0).rgb-.5)*1.5); s.N=N; s.sh=max(sunShadow(vP+uSun*1.0,uSun),.14*farShadow(vP+vec3(0,3,0)))*mix(.45,1.0,vC.r); }
  else if(m==18){ float k=texture(tNoise,vec2(vU.x*1.6,vU.y*.22+v)).r; s.alb*=.75+1.2*k*k*1.6; s.rough=.95; }
  else if(m==19){ bool hd=vC.b>.5; float on=step(.02,v),x=fract(vU.x*.60)-.5,d=length(vec2(x*1.25,(vU.y-.56)*.80)); if(hd){ float ring=smoothstep(.36,.33,d)-smoothstep(.27,.24,d),drl=smoothstep(.11,.05,abs(vU.y-.13)); s.alb=vec3(.03)+ring*.35+drl*.3; s.metal=.5; s.emi=vec3(1.0,.96,.90)*(drl*on*mix(1.4,4.0,lit)+smoothstep(.24,.08,d)*on*lit*22.0); } else { float b=smoothstep(.34,.22,abs(vU.y-.5)); s.alb=vec3(.26,.010,.008)*(.6+.5*step(.5,fract(vU.x*3.0))); s.emi=vec3(1.0,.028,.012)*(b*on*mix(.25,2.6,lit)); } s.rough=.12; clear=1.0; }
@@ -159,7 +164,7 @@ CARMAIN#endif
  emit(c,s.N,s.rough,vec2(0),0.0);
 #endif
 }`;
-const SFS = `in vec2 vU; flat in vec4 vK; uniform sampler2D tLeaf; out vec4 o; void main(){ int m=int(vK.w*255.0+.5); if(m==6&&texture(tLeaf,vU).a<.4||m==14&&(vK.z>.5?fract(dot(floor(gl_FragCoord.xy),vec2(.7549,.5698)))>.2:mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.0)<.5)) discard; o=vec4(1); }`;
+const SFS = `in vec2 vU; flat in vec4 vK; uniform sampler2D tLeaf; out vec4 o; ${LANCE}void main(){ int m=int(vK.w*255.0+.5); if(m==6&&(vU.x>1.5?lance(vU).x<0.0:texture(tLeaf,vU).a<.4)||m==14&&(vK.z>.5?fract(dot(floor(gl_FragCoord.xy),vec2(.7549,.5698)))>.2:mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.0)<.5)) discard; o=vec4(1); }`;
 const geoFrom = fn => { const b = new PB(); fn(b); return geoOf(null, b.data()); };
 const PART = { P: 'position', N: 'aN', C: 'aC', K: 'aK', U: 'aU', E: 'aE' };
 // d: its numbers, drawn now or read from this device (then its glass is sorted out already)
