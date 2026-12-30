@@ -183,7 +183,7 @@ void main(){ vec3 V=uCam-vP,dx=dFdx(vP),dy=dFdy(vP); float d=length(V); V/=d; ve
   { float s=sat((lum-.13)/.70)*smoothstep(-.02,.02,al.b-al.r); if(s>.01){ float e=mix(.35,.15,z); sn=mix(s,smoothstep(.5-e,.5+e,s+.5*(nt.b-.5)*z+.35*(ns.g-.5)-.45*rib-.5*smoothstep(.72,.45,N.y)*st),max(z,far));
     al=mix(mix(al,vec3(.13,.125,.115),min(1.0,s*1.6)),vec3(.80,.83,.88),sn); } }
   if(d<7000.0){ const mat2 R=mat2(.8,.6,-.6,.8),R3=mat2(.342,.940,-.940,.342); float fw=0.0; vec3 n=vec3(0);
-   vec3 t=pow(abs(N),vec3(5)); t/=t.x+t.y+t.z; t*=step(.1,t); t/=t.x+t.y+t.z;
+   vec3 t=pow(abs(N),vec3(5)); t/=t.x+t.y+t.z; t=max(t-.1,0.0); t/=t.x+t.y+t.z;
    // under trees that are drawn one by one lies what falls from them, and hardly any light gets down there
    { float u=f*(1.0-smoothstep(uTree*.55,uTree*.95,d)); al=mix(al,uWd[2]*(.75+lum*5.0),smoothstep(.1,.5,u)*.85); al*=1.0-.55*smoothstep(.15,.6,u); }
    float over=uAir.z*green*smoothstep(.40,.60,N.y+.16*(ns.g-.5)); rock=max(rock,smoothstep(.80,.60,N.y+.12*(nt.r-.5))*(1.0-over)); f*=1.0-rock; al=mix(al,uMean[5]*(1.35*luma(al)/luma(uMean[5])),.8*rock*green*z*(1.0-sn)); // bare rock is not green
