@@ -147,6 +147,7 @@ export class Veil {
   // Whoever still has something to put right behind it sets `hold` and calls hide() when that is done. g: the mouth of the tunnel one comes out of, v: how fast somebody comes towards it
   hide(g, v = 0) {
     if (!this.on || this.hold) return; if (g && this.stand) this.aim(g, v); this.on = false; this.el.classList.remove('now'); this.el.classList.add('out'); this.el.classList.remove('on');
-    this.gone = setTimeout(() => { this.sky.replaceChildren(); this.el.classList.remove('out'); }, OPEN + 250);
+    // away with it once nobody can see it any more. On a slow device the first picture comes late, and the fading begins with that
+    const clear = () => { if (+getComputedStyle(this.el).opacity) this.gone = setTimeout(clear, 200); else { this.sky.replaceChildren(); this.el.classList.remove('out'); } }; this.gone = setTimeout(clear, OPEN + 250);
   }
 }
