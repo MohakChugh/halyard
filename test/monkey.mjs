@@ -302,7 +302,7 @@ const play = async ({ by, seed, from, to, kinds, foes, home, trace, watchful, sh
   C.each = () => {
     try {
       if (away()) { gone ||= now(); if (now() - gone > 120000) { fail('no end to the way into another land', G.mode); C.each = null; done(); } return; }
-      if (gone) { gone = 0; take(); if (back) { back = false; tidy(); return next(); } crossed++; log.push(`${f}:now in ${here.id}`); calm(); free = 0; from_.copy(S.p); long = f * C.ms / 1000 + 10; if ((f - chosen) * C.ms < 3000) trip = null; /* that was the menu: a journey by the map ends in the dark for a second */ if (trip) { trip.f = f; trip.back = trip.from; if (!trip.open) fail('into another land during a job'); } }
+      if (gone) { gone = 0; take(); if (back) { back = false; tidy(); return next(); } crossed++; log.push(`${f}:now in ${here.id}`); calm(); free = 0; from_.copy(S.p); long = f * C.ms / 1000 + 10; if ((f - chosen) * C.ms < 3000 || !trip?.from) trip = null; /* that was the menu: a journey by the map ends in the dark for a second. Or one that the scene before had begun */ if (trip) { trip.f = f; trip.back = trip.from; if (!trip.open) fail('into another land during a job'); } }
       f++; const m = watch();
       // out of a vehicle anybody gets, at any time, and away from every thing to do
       if (leave) {
