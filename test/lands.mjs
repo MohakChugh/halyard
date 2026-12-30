@@ -22,12 +22,10 @@ await Promise.all(ids.map(async id => { const p = await b.newPage({ viewport: { 
     for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { if (find(i) === find(j)) continue; const a = P[i], b = P[j]; if (side(a, b) && side(b, a) || Math.min(gap(a.ax, a.az, b), gap(a.bx, a.bz, b), gap(b.ax, b.az, a), gap(b.bx, b.bz, a)) < (a.w + b.w) / 2 + 2) up[find(i)] = find(j); } o.roads = { n: P.length, parts: new Set(P.map((_, i) => find(i))).size };
     // nothing to find, to sync or to race for sits in a wall or hangs under a floor
     o.walled = []; const W = G.world, spot = (n, [x, y, z]) => { const p = S.p.clone().set(x, y + .9, z); C.push(p, .3, 0, {}); if (Math.hypot(p.x - x, p.z - z) > .3 || y + 1.1 < C.floor(x, z, y + 1.3).y) o.walled.push(n); }; W.tokens.forEach((t, i) => spot('find ' + i, t)); W.masts.forEach(m => spot('mast ' + m.D, m.at)); W.trials.forEach(t => spot('race ' + t.id, t.start)); o.spots = W.tokens.length + W.masts.length + W.trials.length;
-
     // and where there is something to do, or a hidden place, there is room for somebody: on the spot, or on the table that stands there. A ride is what stands there itself
     for (const { k, id, x, y, z } of [...G.doings?.list ?? [], ...G.doings?.secrets ?? []]) { if (k !== 'ride' && ![.9, 1.4, 1.9].some(u => { let free = true; C.near(x, z, .5, i => { if (C.Y[i * 3] < y + u + .7 && C.Y[i * 3 + 2] > y + u - .4 && C.dist(i, x, z) < -.25) free = false; }); return free; })) o.walled.push('place ' + id); o.spots++; }
     // every block is solid in its middle. One whose outline has a dent or is turned round has no inside at all, and everybody falls through the roof
     o.hollow = []; for (let i = 0; i < C.all.length; i++) { const q = C.all[i].poly; if (!q) continue; let x = 0, z = 0; for (const v of q) { x += v[0] / q.length; z += v[1] / q.length; } if (C.dist(i, x, z) >= 0) o.hollow.push(`${i} at ${x.toFixed(0)},${z.toFixed(0)}`); }
-
     // what waits for a race has room all around: a helicopter, a jet and a boat 5 m, a car a little
     o.shut = W.courses.filter(t => t.at).filter(({ at: [x, y, z], by }) => { const r = by === 'car' ? 1.2 : 5; let on = false; C.near(x, z, r, k => { if (C.Y[k * 3] < y + 3 && C.Y[k * 3 + 2] > Math.max(y + .6, .3) /* not the quay a boat lies at */ && C.dist(k, x, z) < r) on = true; }); return on; }).map(t => t.id);
     // on foot over the border, anywhere along its four sides: set down inside of it, or the way back opens at once
