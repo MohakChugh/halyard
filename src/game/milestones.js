@@ -88,6 +88,8 @@ const CITY = {
       call: 'There is a helicopter on the roof of the Terminal. The pilot went for a sandwich in spring and has not been seen since.' },
     { id: 'm_cabin', g: 'drive', n: 'The cable car', ride: 'cabin', air: 5,
       call: 'Red cabins hang over the river, over the park and over the harbour. Nobody talks in them. Everybody looks out.' },
+    { id: 'm_tube', g: 'drive', n: 'A road under the sea', near: 'car', at: [2552, 2, 504, 36], from: [2477, 514.9, 1.571],
+      call: 'There is a road at Brackwater that goes down under the sea, and at its other end you are in Hanlu Bay. The toll is one wave. I hung the lamps in there. It is the only job I ever had where it did not rain on me.' },
 
     { id: 'm_spire', g: 'see', n: 'Meridian Spire', at: [-40, 60, 360, 270], to: [-57.73, 71.26, 606.4, 3.07, .42],
       call: 'Everybody in this city looks up at the Spire once a day. Mostly to see what the weather is doing.' },
@@ -115,6 +117,8 @@ const CITY = {
       call: 'Somewhere in the middle of the park you cannot hear one single car. I found the spot once, and I have been looking for it ever since.' },
     { id: 'm_east', g: 'see', n: 'The far bank', at: [2000, 10, 0, 520], to: [1503, 0, -80, -1.15, .02],
       call: 'Over on the east bank they say that they have the better view. They are right. They can see us.' },
+    { id: 'm_seawall', g: 'see', n: 'The walk on top of the tunnel', at: [2612, 16, 504, 14], to: [2604.5, 8.2, 506.2, 1.571, .03],
+      call: 'On top of the tunnel at Brackwater somebody has put benches and flowers. There you sit with the sea on both sides, and under your feet people are driving to Hanlu Bay. The tower at the end is how the tunnel breathes.' },
 
     { id: 'm_dawn', g: 'wild', n: 'First light', when: 'dawn', at: [-42, 340, 362, 90], to: [-33.65, 365.4, 353.63, .87, -.08],
       call: 'The sun reaches the top of the Spire four minutes before it reaches the street. Nobody else can get up there, so those four minutes are all yours.' },
@@ -144,7 +148,7 @@ const CITY = {
     { id: 'm_map', g: 'all', n: 'From here to there in a blink', when: 'map',
       call: 'You were on the other side of town a second ago. I looked down at my sandwich, and now you are here. How?' },
     { id: 'm_cross', g: 'all', n: 'Beyond the last buoy', when: 'cross',
-      call: 'The map on my wall ends at the last buoy. The sea does not. Somewhere out there is Hanlu Bay, and it smells of noodles. It is too far for everybody but you.' },
+      call: 'The map on my wall ends at the last buoy. The sea does not. Somewhere out there is Hanlu Bay, and it smells of noodles. By water it is too far for everybody but you.' },
   ],
 
   // ---- Hanlu Bay. Auntie Bo runs the harbour radio from her noodle boat, and has relatives everywhere
@@ -177,6 +181,8 @@ const CITY = {
       call: 'The Harbour Bridge is two kilometres long, and nobody walks on it. We others drive over it slowly and look at the ships. Only you have quick enough hands for anything else.' },
     { id: 'h_leap', g: 'drive', n: 'All four wheels in the air', when: 'leap', of: .2, near: 'car', at: [-1070, 96, -2888, 160], from: [-1070, -3130, 0], max: 99,
       call: 'The hills north of the town have humps like a sea snake. My delivery man drives around them, because of the eggs. Only you could fly over one and come down on four wheels.' },
+    { id: 'h_tunnel', g: 'drive', n: 'Through the mountain to Ravipura', near: 'car', at: [6481, 230, -666, 45], run: 130,
+      call: 'The Pass Road goes into the mountain, and where it comes out again it is Ravipura. I sent a soup through there once. It arrived warm, and the bowl came back with a mango in it.' },
 
     { id: 'h_noodles', g: 'see', n: 'The noodle boat', at: [-344, 1, 1649, 26], to: [-344.5, .16, 1645.5, .05, -.12],
       call: 'My boat is at the south quay, the one with the steam. You may visit. You may not touch the chilli.' },
@@ -260,6 +266,8 @@ const CITY = {
       call: 'The Moor Road\'s all empty up north, miles and miles of it. The coal man goes along it like a snail, and that\'s right, he\'s got coal. You\'re the only one who could do it properly fast.' },
     { id: 'c_leap', g: 'drive', n: 'All four wheels in the air', when: 'leap', of: .2, near: 'car', at: [1168, 62, -1555, 180], max: 99,
       call: 'There\'s a bump on Moor Road. The bread van creeps over it, so the bread doesn\'t notice. You\'re the only one whose car could fly over it and come down on its wheels.' },
+    { id: 'c_tunnel', g: 'drive', n: 'The hole in the hill', near: 'car', at: [1578, 121, -8101, 45], run: 90,
+      call: 'There\'s a hole in the hill at the end of the North Road, with a proper gate round it. You go in and it\'s autumn, and you come out and somebody\'s cooking noodles. I\'ve asked what it is in the middle. Nobody knows.' },
 
     { id: 'c_spire', g: 'see', n: 'The Guild Spire', at: [-73, 15, -665, 120], to: [-45.2, .16, -729.7, -.39, .62],
       call: 'Black stone all the way up, and right at the top a pointy copper roof. It\'s the one chimney I\'m not allowed to sweep. It isn\'t even a chimney.' },
@@ -345,6 +353,8 @@ const CITY = {
       call: 'Everybody drives slowly through our valley, and that is a good rule. There is exactly one exception, for you, on one empty road. I have stamped it myself. Twice.' },
     { id: 'v_leap', g: 'drive', n: 'All four wheels in the air', when: 'leap', of: .2, near: 'car', at: [1418, 29, -600, 150], max: 99,
       call: 'There is a hump on the Lake Road. The post van goes over it very slowly, and so does everybody else. Only your car is allowed to leave the ground there. I have looked it up.' },
+    { id: 'v_tunnel', g: 'drive', n: 'Through the mountain to Carillon', near: 'car', at: [-6384, -30, 558, 45], run: 180,
+      call: 'The River Road goes into the mountain here and comes out in Carillon. On our side I advise sunglasses, on theirs fog lamps. So somewhere in the tunnel there has to be a line. I would like to paint it.' },
 
     { id: 'v_ylva', g: 'see', n: 'St Ylva', at: [298, 12, -268, 100], to: [285, .16, -318, .34, .42],
       call: 'St Ylva wears a green copper hat, and she has not taken it off for four hundred years. Not even in church.' },
@@ -438,6 +448,8 @@ const CITY = {
       call: 'Up in the hills there is a road with nobody on it. Everybody else still drives slowly there, because of the potholes. You are the only one who sees them before they see you.' },
     { id: 'r_leap', g: 'drive', n: 'All four wheels in the air', when: 'leap', of: .2, near: 'car', at: [868, 78, -4512, 150], from: [690, -4690, .79], max: 99,
       call: 'The hills north of the city have humps like a camel. I go over them at walking pace and hold my tea. You are the only one who could fly over one and land on four wheels.' },
+    { id: 'r_tunnel', g: 'drive', n: 'A road into the mountain', near: 'car', at: [5527, 7, -1000, 45], run: 200,
+      call: 'At the end of the Tower Road you drive into a mountain, and when you come out it is Valdorne. They have snow there. It lies about on the mountains, and nobody even charges for it.' },
 
     { id: 'r_palace', g: 'see', n: 'The Lattice Palace', at: [316, 12, -1049, 90], to: [290, 0, -1012, 2.53, .3],
       call: 'The Lattice Palace has nine hundred windows, and behind every one somebody once watched the street and said: look at that hat.' },
