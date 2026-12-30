@@ -206,7 +206,7 @@ export function flowerBush(b, f, x, y, z, r, h, c, dice, n = 26, light = [196, 2
 }
 
 export class Kit {
-  constructor(c) { Object.assign(this, { c, C: c.C, land: c.land, R: rng(52001), lists: new Map(), lamps: [], spots: [], trees: [], shrubs: [], shapes: [], wet: [], steam: [], bells: [] }); }
+  constructor(c) { Object.assign(this, { c, C: c.C, land: c.land, R: rng(52001), lists: new Map(), lamps: [], spots: [], trees: [], shrubs: [], shapes: [], wet: [], steam: [], bells: [], late: [] }); }
   h(x, z) { return this.land.h(x, z); }
   // fn may use the house kit of the land; it draws from the dice of these additions meanwhile
   own(fn) { const { C, c } = this, a = C.R, d = c.R; C.R = c.R = this.R; try { return fn(); } finally { C.R = a; c.R = d; } }
@@ -300,7 +300,7 @@ export class Kit {
   }
   // of a thing with several versions only the one that is seen is drawn, whichever camera looks: the game's, a photograph's, a cut scene's
   async dress(props, breath) {
-    const c = props.P?.camera?.position;
+    const c = props.P?.camera?.position; if (props.P) for (const f of this.late) { await breath(); f(props.P); } /* what draws itself */
     for (const [fn, x, y, z, r, less, yaw, name] of this.shapes) { await breath(); [[0, fn], ...less ?? []].forEach(([near, f], i) => {
       if (!f) return; /* nothing is seen of it from there */
       const far = less?.[i]?.[0] ?? 1e6, o = props.fixed(f, x, y, z, 0, 0, 0, { yaw, near, far, name }), a = near * .88, e = far * 1.01, seen = { get() { const d = hypot(c.x - x, c.y - y, c.z - z); return d >= a && d < e; }, set() {} };

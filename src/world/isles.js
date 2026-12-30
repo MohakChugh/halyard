@@ -6,6 +6,9 @@ const { floor, ceil, min, max, sqrt, abs, PI } = Math, TAU = PI * 2;
 export const SEA = -1.7;
 // the whole square of sea that belongs to New Meridian: west, north, side
 export const WATERS = { x0: -6500, z0: -7000, w: 14000 };
+// rooms below the ground. Each has a rectangle of the map for itself: whoever is lower than -3 in there stands on their floors and not on the street above. y: far below the lowest of them
+export const CELLARS = [{ id: 'whisker', x0: -262, z0: 336, x1: -134, z1: 464, y: -60 }];
+export const cellarAt = (x, z) => { for (const c of CELLARS) if (x > c.x0 && x < c.x1 && z > c.z0 && z < c.z1) return c; return null; };
 
 // soft noise from 0 to 1
 export const soft = (x, z) => { const i = floor(x), j = floor(z), f = x - i, g = z - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g); return lerp(lerp(hash2(i, j), hash2(i + 1, j), u), lerp(hash2(i, j + 1), hash2(i + 1, j + 1), u), v); };

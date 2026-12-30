@@ -1,7 +1,7 @@
 // The White Quarry: a pool as blue as a bottle at the bottom of a hill, walls of marble that go up in steps for giants, a crane of wood with a wheel one walks in,
 // and a hall that was left standing in the water when everything around it was carried away. In the hall the eighth elephant is on its way out of the stone (the other seven: ravipura_herd.js).
 // Everything is measured from the middle of the pool, heights from its surface; x is east, z is south
-import { M, TAU, room, brass, wood, skin, tube, ball, turn, rope, script, known, raise } from './ravipura_kit.js'; import { SITE } from './ravipura_spots.js';
+import { M, TAU, room, brass, wood, skin, tube, ball, turn, rope, script, known, raise, lane } from './ravipura_kit.js'; import { SITE } from './ravipura_spots.js';
 import { rng } from '../../core/util.js'; import { sin, cos, hypot } from '../../core/exact.js';
 const { abs, max, min, PI, round, floor } = Math, [X, Y, Z] = SITE.quarry;
 const TINTS = [0xf3efe6, 0xeeebe4, 0xf1eadc, 0xe9e8e4, 0xf5f2ea, 0xece4d4];
@@ -181,6 +181,8 @@ const at = (c, n, x, y, z, a = 0, o) => c.prop(n, X + x, Y + y, Z + z, a, { v: a
 const SOLID = { rvQStone: b => b.solid(-1.4, -.2, -.75, 1.4, 1.35, .75), rvQStone2: b => { b.solid(-.8, -.2, -.8, .8, 1.2, .8); b.solid(-.6, 1.2, -.6, .8, 2.27, .55); }, rvQWagon: b => b.solid(-1.35, 0, -.62, 1.35, 1.6, .62), rvQSign: b => b.solid(-1.5, 0, -.25, 1.5, 1.45, .25), rvQStage: b => b.solid(-1.4, -5, -.1, 1.4, .54, 3.5) };
 const LIGHTS = [[-20, Q, 31], [14, Q, 31.6], [34.6, Q, 21.4], [34.6, Q, 1], [34.4, PT, -9.6], [23.5, PT, 37.2], [-6.5, PT, 37.4]]; // the lamps on posts, as many as somebody was willing to carry down
 export function build(c) {
+  // the road of the ox carts: from the last lane of the town up the valley, and in one long bend onto the rim
+  lane(c, [[2509.5, -1305], [2510.5, -1328], [2500, -1356], [2477, -1404], [2461, -1482], [2467, -1580], [2479, -1682], [2482, -1790], [2475, -1900], [2467, -2010], [2456, -2110], [2443, -2200], [2433, -2268], [2438, -2314], [2463, -2337], [2496, -2348], [2508, -2355], [2509, -2366], [2498, -2375]], 3.4);
   c.plots.push([X, Z, 64]); raise(c, 'rvQuarry', whole, X, Y, Z); raise(c, 'rvQHall', hall, X, Y, Z); raise(c, 'rvQPier', pier, X, Y, Z); c.prop('rvElephA', X + EL[0], Y + Q, Z + EL[1], 0, { v: .5, tint: 0xffffff });
   // blocks that wait to be fetched: on the beach, on the rim, on the steps of the walls, one half in the water
   for (const [n, x, y, z, a] of [['rvQStone', -14, Q, 30.6, .1], ['rvQStone', -10.4, Q, 31.2, -.2], ['rvQStone2', -17.6, Q, 30.2, .4], ['rvQStone', 2, Q, 31.4, .02], ['rvQStone2', 35.2, Q, 12, .3], ['rvQStone', -36.6, Q, 8.4, 1.5], ['rvQStone2', -36.8, Q, 12.2, .1], ['rvQStone2', -34.3, Q, 4.3, .12], ['rvQStone', -36.9, Q, 17.6, .2], ['rvQStone', -12, 6, -35.3, .04], ['rvQStone2', 6, 12, -37.9, .2], ['rvQStone', 22, 6, -35.3, -.05], ['rvQStone', 12, 18, -40.6, 0], ['rvQStone', 36.6, PT, -17.8, .3], ['rvQStone', -8, PT, 42.3, .1], ['rvQStone2', -12.6, PT, 41.8, .7], ['rvQStone', 24, PT, 42.6, -.08], ['rvQStone2', 40.9, 18, 14, .2], ['rvQStone', -40.3, 6, 2, 1.57]]) stand(c, n, x, y, z, a);
