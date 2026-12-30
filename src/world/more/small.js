@@ -68,7 +68,7 @@ export class Small {
   gather() {
     const { G, P } = this, S = P.scene.children; if (S.length === this.n) return; this.n = S.length; const not = new Set([G.ground.top]);
     for (const T of G.props.types) for (const L of T.L) not.add(L.mesh); for (const D of [G.rails.dyn, G.traffic.dyn]) for (const k in D) for (const o of D[k].meshes) not.add(o);
-    const L = S.filter(o => !o.userData.stay && !o.userData.one && !not.has(o)), here = o => o.parent === P.scene;
+    const L = S.filter(o => !o.userData.stay && !o.userData.one && o.layers.mask !== 2 /* below the ground */ && !not.has(o)), here = o => o.parent === P.scene;
     this.near = [...L, this.water, this.wood]; this.far = [...L.filter(o => !o.geometry.userData.cut), this.water, this.wood, ...this.table]; this.alone = [...L, ...this.own.children];
     // the largest: the hero, and the board, the hoop and the rim they lie on (meridian_little.js, here)
     const body = (G.view?.m?.meshes ?? []).filter(here); this.bed = (G.city.plots ?? []).filter(s => s.id === 'lhere' || s.id === 'lgiant').flatMap(s => [s.F, s.B]).filter(Boolean); this.me.children = [...body, ...this.bed];

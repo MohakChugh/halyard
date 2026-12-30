@@ -65,3 +65,21 @@ export const LONGLINE = t => {
 };
 // a point beside the three piles in the lake where the long line ends: z on along the line, y over the water
 export const LAKE = (x, y, z, turn) => { const { dir: [u, w], end, water } = LONG; return at('central', u * end + x * w + z * u, water + y, w * end - x * u + z * w, turn === undefined ? turn : atan2(u, w) + turn); };
+// The Giant's Breakfast. Its table is 30 m high; where everything stands on it [x, z, which way it is turned]. The giant sits at -z and looks to +z: the knife is on the right hand side
+export const ON = {
+  plate: [0, -8.4], knife: [-8, -8.5], fork: [8, -8.4], bowl: [-14.2, -.5], spoon: [-7.4, 3.8, .5], egg: [6.6, .6], candle: [-1.6, 5, -.5], jug: [10.4, 9.4, .9], board: [18.4, -7.3, .1], bread: [17.6, -.1, .08],
+  cheese: [-15.6, -9.4], honey: [-23.6, 5.4, .5], paper: [19.5, 7.4, -.1]
+};
+// the cushion that fell down, the ball of wool under the table, the rock at the other end of its thread, the two slippers, the floor of the balcony in the heart of the chair [y, z]
+export const PILLOW = [40, -3], BALL = [-19.5, 1.2], ROCK = [-92, -38], SLIP = [[7.2, -9.5, .25], [14.2, -7.6, .62]], HEART = [32.91, -33.73];
+// The folding rule: x, half its width, how thick, where it begins on the table, where the table ends, where it reaches the meadow, where it ends. RULER: its joints; MEASURE: whoever slides down it, t from 0 to 1
+export const RULE = { x: 4.4, w: .66, t: .16, z0: 11.4, edge: 17.5, foot: 53.6, end: 62.6 };
+export const RULER = (() => {
+  const { x, z0, edge, foot, end } = RULE, l = [[z0, 30.2], [edge, 30.2]]; for (let i = 1; i <= 5; i++) l.push([lerp(edge, foot, i / 5), lerp(30.2, .5, i / 5) - sin(i / 5 * Math.PI)]);
+  l.push([end, .34]); return l.map(([z, y]) => [x, y, z]);
+})();
+export const MEASURE = t => {
+  const { x, edge, end } = RULE, z = lerp(edge - 1.4, end - 1, t); let i = 1; while (i < RULER.length - 1 && RULER[i][2] < z) i++;
+  const a = RULER[i - 1], c = RULER[i], soft = [1, 6].reduce((m, k) => { const d = Math.abs(z - RULER[k][2]); return d < 1.6 ? m + (k === 1 ? -1 : 1) * .3 * (1 - d / 1.6) ** 2 : m; }, 0);
+  return [x, lerp(a[1], c[1], (z - a[2]) / (c[2] - a[2])) + RULE.t + .02 + soft, z];
+};

@@ -47,7 +47,7 @@ export class Kit {
   scan(...a) { this.b.scan(...a); return this; }
   steel(c = 0xb9bec2, r = .32) { return this.s(c, r, .92, K.chrome); }
   chrome() { return this.s(0xdfe3e6, .10, 1, K.chrome); }
-  /* .oiled: painted and looked after, no patches of rust */ iron(c = 0x2a2d30, r = .62) { return this.s(c, r, .35, this.oiled ? K.chrome : M.metal); }
+  /* painted iron. .oiled: looked after, no rust; .soot: how much brown dust lies on it, under a train */ iron(c = 0x2a2d30, r = .62) { return this.s(c, r, .3, K.chrome, 0, this.oiled ? this.soot ?? 0 : .4); }
   black(c = 0x141618, r = .6) { return this.s(c, r, 0, 0); }
   rubber(c = 0x17181a, r = .82, tyre = 0) { return this.s(c, r, 0, K.rubber, 0, tyre); }
   rope(c = 0xc9bfa4, r = .014) { return this.s(c, .9, 0, K.rope, 0, min(1, r * 14)); } // r: how thick it is, the thicker the longer its twist
@@ -75,6 +75,8 @@ export class Kit {
   push(q) { this.stack.push([this.m, this.sw]); const p = this.m; this.m = p ? [0, 4, 8].flatMap(r => [0, 1, 2, 3].map(c => p[r] * q[c] + p[r + 1] * q[4 + c] + p[r + 2] * q[8 + c] + (c === 3 ? p[r + 3] : 0))) : q;
     const m = this.m; this.sw = m[0] * (m[5] * m[10] - m[6] * m[9]) - m[1] * (m[4] * m[10] - m[6] * m[8]) + m[2] * (m[4] * m[9] - m[5] * m[8]) < 0; return this; }
   end() { [this.m, this.sw] = this.stack.pop(); return this; }
+  // something to hold on to, for whoever stands there: at (x, z) over the floor y. how: 3 a pole, 4 a strap
+  hold(x, y, z, how) { const m = this.m ?? [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]; (this.b.H ??= []).push([...[0, 4, 8].map(r => m[r] * x + m[r + 1] * y + m[r + 2] * z + m[r + 3]), how]); return this; }
   // the same thing on both sides: made for the left (+x), mirrored to the right. f gets 1, then -1, for what differs (port and starboard light)
   both(f) { f(1); this.push([-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]); f(-1); this.end(); return this; }
   // things that move: how (shade.js RIG), round which point of the plane they turn in: [y, z], or x first for what turns about the length or the upright, and that lies on the other side in the second half of both()
@@ -211,8 +213,10 @@ export class Kit {
   // a picture from the sheet of letters and signs (craft/art.js): its name, its middle, to its right, up, width and height in metres; e: how much it shines at night
   decal(q, c, x, y, w, h, e = 0, rough = .45) { if (this.far && w * h < .12) return this; this.s(0xffffff, rough); const [u, v, a, d] = ART[q], n = nrm(cross(x, y)), o = add(c, n, .004), p = (i, j) => add(add(o, nrm(x), i * w / 2), nrm(y), j * h / 2); this.b.k = [this.b.k[0], this.b.k[1], e * 255, K.decal]; return this.quad(p(-1, -1), p(1, -1), p(1, 1), p(-1, 1), [u, v, u + a, v + d], n); }
 }
-// both distances of a model as two prefabs
-export const make = (D, name, f) => { D[name] = b => f(new Kit(b)); D[name + 'Far'] = b => f(new Kit(b, true)); };
+// whoever stands within reach of a pole or a strap takes hold of it: they step to where their right hand is on it (the poses grab and strap in crowd.js)
+const settle = b => { const F = b.F ?? [], H = b.H ?? []; for (let i = 0; i < F.length; i += 7) { if (F[i + 5]) continue; const c = cos(F[i + 3]), s = sin(F[i + 3]); let d = 1, to; for (const [x, y, z, how] of H) { const [hx, hz] = how === 3 ? [-.17, .36] : [-.18, .16], X = x - hx * c - hz * s, Z = z + hx * s - hz * c, e = hypot(X - F[i], Z - F[i + 2]); if (abs(y - F[i + 1]) < .3 && e < d && !F.some((_, j) => j % 7 === 0 && j !== i && hypot(F[j] - X, F[j + 2] - Z) < .45)) { d = e; to = [X, Z, how]; } } if (to) [F[i], F[i + 2], F[i + 5]] = to; } };
+// both distances of a model as two prefabs, and the people in it as a third (deck.js person)
+export const make = (D, name, f) => { const full = D[name] = b => { const k = f(new Kit(b)); settle(b); full.F = b.F ?? []; return k; }; D[name + 'Far'] = b => f(new Kit(b, true)); D[name + 'Folk'] = b => { if (!full.F) full(new b.constructor()); return make.folk(new Kit(b), full.F); }; };
 // the same with a third one in between: name + 'Close' for what one can touch, k.mid is set in the middle one
-export const make3 = (D, name, f) => { D[name + 'Close'] = b => f(new Kit(b)); D[name] = b => { const k = new Kit(b); k.mid = true; k.fine = .5; return f(k); }; D[name + 'Far'] = b => { const k = new Kit(b, true); k.mid = true; return f(k); }; };
+export const make3 = (D, name, f) => { D[name + 'Close'] = b => { const k = f(new Kit(b)); settle(b); return k; }; D[name] = b => { const k = new Kit(b); k.mid = true; k.fine = .5; return f(k); }; D[name + 'Far'] = b => { const k = new Kit(b, true); k.mid = true; return f(k); }; };
 

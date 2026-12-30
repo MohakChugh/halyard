@@ -108,7 +108,7 @@ function steps({ put, solid, who, lamp, free, low, R, st, c, land, ground }) {
 
 // ---- out in the plains: every mud house has a yard. Left of the door what one works with, right of it where one sits, in front the animals and the cart
 function yards({ put, solid, who, lamp, at, R, st, C, c, land, ways, plan }) {
-  const near = [], flat = (e, f, r) => abs(land.h(e + r, f) - land.h(e - r, f)) < r * .3 && abs(land.h(e, f + r) - land.h(e, f - r)) < r * .3;
+  const near = [], worn = [], flat = (e, f, r) => abs(land.h(e + r, f) - land.h(e - r, f)) < r * .3 && abs(land.h(e, f + r) - land.h(e, f - r)) < r * .3;
   // a yard: the middle of the front wall (x, z), where it looks (a), half as wide as the house is (hw), the floor (y0), how many people are about (k)
   const yard = (x, z, a, hw, y0, k, mud) => {
     near.length = 0; const seat = (o, w, u, v, y) => { const [e, f] = at(o[0], o[2], w, u, v); who(e, o[1] + y, f, w, R.pick(['sit', 'sitBack'])); };
@@ -116,7 +116,7 @@ function yards({ put, solid, who, lamp, at, R, st, C, c, land, ways, plan }) {
     const spot = (u, v, r) => { const [e, f] = at(x, z, a, u, v), h = land.h(e, f); if (abs(h - y0) > 1.3 || !flat(e, f, r) || land.water(e, f) > -90 || ways.at(e, f, 1e9, r + 1.2) || plan.onLand(e, f)) return null; for (const [X, Z, r1] of c.close(e, f)) if (hypot(X - e, Z - f) < r1 * .8 + r && hypot(X - x, Z - z) > r1 + 1) return null; for (const o of near) if (hypot(o[0] - e, o[1] - f) < o[2] + r) return null; near.push([e, f, r]); return [e, h - .02, f]; };
     const some = (t, u, v, r, yaw, o) => { const p = spot(u, v, r); if (p) put(t, ...p, yaw, o); return p; };
     const s = R() < .5 ? 1 : -1; let q = R();
-    { const [e, f] = at(x, z, a, 0, 4.6); if (!plan.onLand(e, f)) c.plots.push([e, f, 6.4]); } // nothing grows where people live
+    { const [e, f] = at(x, z, a, 0, 4.6); if (!plan.onLand(e, f)) { c.plots.push([e, f, 6.4]); const h = land.h(e, f), even = [[4, 0], [0, 4], [3, 3], [3, -3]].every(([u, v]) => abs(land.h(e + u, f + v) + land.h(e - u, f - v) - 2 * h) < .07); if (even && !ways.at(e, f, 1e9, 1) && land.water(e, f) < -90) worn.push([e, f, min(13, hw * 2 + 2.4)]); } } // nothing grows where people live, and the earth is trodden hard
     if (mud) { const [e, f] = at(x, z, a, 0, -.05), y = mud, w = hw / 4.5; if (R() < .68) put('rvMural' + R.int(0, 2), e, y, f, a, { sx: w, sy: 1, sz: 1 }); if (R() < .4) put('rvToran', ...(([g, h]) => [g, y - .16, h])(at(x, z, a, 0, .03)), a, { sx: .86, sy: 1, sz: 1 }); }
     const porch = mud && R() < .5 ? spot(s * hw * .6, 1.3, .9) : null; if (porch) { const [e, f] = at(x, z, a, s * hw * .6, -.04); put('rvPorch', e, porch[1], f, a); near.pop(); }
     // where they cook, or fetch water, or spin
@@ -136,4 +136,6 @@ function yards({ put, solid, who, lamp, at, R, st, C, c, land, ways, plan }) {
   };
   for (const [t, hw] of [['homeMud', 4.5], ['homeMud2', 4]]) { const l = st.lists.get(t) ?? []; for (let i = 0; i < l.length; i += 9) { const [x, z] = at(l[i], l[i + 2], l[i + 3], 0, 3.75); yard(x, z, l[i + 3], hw, l[i + 1] - .12, .6, l[i + 1]); } }
   for (const b of C.b) { if (b.D !== 'wild' || b.h > 16 || b.p.length !== 4) continue; for (let i = 0; i < 4; i++) { const e = G.edge(b.p, i); if (e.f === 1 && e.l > 5) { const x = e.a[0] + e.tx * e.l / 2, z = e.a[1] + e.tz * e.l / 2; yard(x, z, atan2(e.nx, e.nz), e.l / 2, land.h(x + e.nx * 2, z + e.nz * 2), 1); break; } } }
+  // the yards of one region are one mesh
+  const cell = ([x, z]) => floor(z / 420) * 1000 + floor(x / 420); worn.sort((a, b) => cell(a) - cell(b)); worn.forEach((q, i) => (c.paths ??= []).push({ p: [[q[0], q[1]]], w: q[2], k: 0, on: i + 1 < worn.length && cell(worn[i + 1]) === cell(q) ? 1 : 0 }));
 }
