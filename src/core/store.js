@@ -30,7 +30,9 @@ const open = async () => {
   const c = await caches.open('halyard'), l = learnt('shelf'), there = l?.length && await c.match(full(l[0])); // a browser that clears up takes everything
   S = there ? { c, has: new Set([...l.map(full), ...Object.keys(learnt('made') ?? {})]), sure: false } : { c, has: new Set(await urls(c)), sure: true };
 };
-const shelf = LIST && globalThis.caches ? Promise.race([open().catch(() => { }), new Promise(r => setTimeout(r, 2e4))]) /* storage that never answers counts as none */ : Promise.resolve();
+// Storage that never answers counts as none. A device that has been here before gives it a minute: after an update everything is counted anew, a busy one takes long for that, and longer still to fetch it all again
+const before = () => { try { return ['halyard.device', 'halyard.save'].some(k => localStorage.getItem(k)); } catch { return false; } };
+const shelf = LIST && globalThis.caches ? Promise.race([open().catch(() => { }), new Promise(r => setTimeout(r, before() ? 6e4 : 2e4))]) : Promise.resolve();
 const note = () => { pen ||= setTimeout(() => { pen = 0; learnt('shelf', ['./', ...Object.keys(LIST)].filter(n => S.has.has(full(n)))); }, 700); };
 const count = async () => {
   if (S.sure) return; const said = [...S.has];
@@ -54,7 +56,7 @@ const lay = async (u, body, type) => { await S.c.put(u, new Response(body, { hea
 // { stop: 1 } for all nobody waits for. It says { at: [[name, bytes so far]...] }, { name, data } if somebody waits, then { name, ok: it is on the shelf, bad: why it did not come, said: by the server }
 // (somebody who waits is told after three tries, the others wait for the line), { lost: the line is gone, or back } and { full: there is no more room }, and to that it wants an answer: { room: has something been cleared away? }
 // What the game has worked out itself it packs small before it puts it away, { wrap: [address, blob] }, answered by { laid: address, k: bytes }, and unpacks again, { open: address }, answered by { opened: address, data: or null }.
-// { flat: [number, packed bytes, box] } unpacks a file that is here already, answered by { opened: number, data: bytes, or what was in the box }. unpack: the function further down
+// { flat: [number, packed bytes, box] } unpacks a file that is here already, answered by { opened: number, data: bytes, or what was in the box }. While it packs or unpacks it says { busy: 1 } now and then. unpack: the function further down
 function carrier(tell, unpack) {
   const nap = ms => new Promise(r => setTimeout(r, ms)), list = [], busy = new Set(), done = new Set();
   let shelf = null, lanes = 6, full = false, lost = false, told = 0, room = null, freed = null;
@@ -109,13 +111,13 @@ function carrier(tell, unpack) {
   // packs or unpacks, a piece at a time: Safari gives up on a large one that is read faster than it can be packed
   const flow = async (b, How) => {
     const z = new How('deflate'), w = z.writable.getWriter(), n = b.size ?? b.byteLength;
-    const feed = async () => { for (let i = 0; i < n; i += 4e6) { const q = b.slice(i, i + 4e6); await w.write(new Uint8Array(q.arrayBuffer ? await q.arrayBuffer() : q)); } await w.close(); };
+    const feed = async () => { for (let i = 0; i < n; i += 4e6) { const q = b.slice(i, i + 4e6); await w.write(new Uint8Array(q.arrayBuffer ? await q.arrayBuffer() : q)); tell({ busy: 1 }); } await w.close(); };
     return (await Promise.all([new Response(z.readable).arrayBuffer(), feed()]))[0];
   };
   const wrap = async ([url, b]) => { try { const d = await flow(b, CompressionStream); await (await rack()).put(url, new Response(d)); tell({ laid: url, k: d.byteLength }); } catch { /* worked out again next time */ } };
   // everything is handed over, nothing copied
   const give = (opened, data) => tell({ opened, data }, !data ? [] : data.byteLength ? [data] : Object.values(data).flatMap(a => a.buffer ?? []));
-  const unwrap = async url => { let data = null; try { data = unpack(await flow(await (await (await rack()).match(url)).arrayBuffer(), DecompressionStream)); } catch { /* as good as gone */ } give(url, data); };
+  const sign = v => { tell({ busy: 1 }); return v; }, unwrap = async url => { let data = null; try { sign(); const b = await sign(await (await rack()).match(url)).arrayBuffer(); sign(); data = unpack(await flow(b, DecompressionStream)); } catch { /* as good as gone */ } give(url, data); };
   const flat = async ([i, b, box]) => { let data = null; try { data = await flow(b, DecompressionStream); if (box) data = unpack(data); } catch { /* the page tries it itself */ } give(i, data); };
   return m => {
     if (m.wrap) return wrap(m.wrap); if (m.open) return unwrap(m.open); if (m.flat) return flat(m.flat);
@@ -153,6 +155,7 @@ const tell = m => {
   post(m);
 };
 function heard(m) {
+  sign = performance.now(); if (m.busy) return;
   if (m.laid) { S.has.add(m.laid); return learnt('made', { ...learnt('made'), [m.laid]: m.k }); }
   if (m.opened) { mute = false; waits.get(m.opened)?.[0](m.data); return waits.delete(m.opened); }
   if (m.at) for (const [n, k] of m.at) { const j = jobs.get(n); if (j) { j.k = k; j.tick?.(k); } }
@@ -238,10 +241,17 @@ export async function assetPixels(name, flip, size) {
   } catch { /* no such workers here */ }
   return createImageBitmap(b, how);
 }
-// the worker opens it: something on the shelf, or a file that is here already. Nobody waits for ever for what can be done on this page as well, and hardly at all once it has failed to answer (mute)
+// the worker opens it: something on the shelf, or a file that is here already. As long as it says anything it is waited for: a slow or busy device takes long for a whole city, and working that out anew takes longer still.
+// But nobody waits for ever for what can be done on this page as well: six seconds without a word are enough, and once that has happened hardly anybody waits (mute)
 // Where the page itself was busy all that time the answer is at the door already: it is let in first
-let mute = false; const nap = ms => new Promise(r => setTimeout(r, ms));
-const opened = (key, m) => Promise.race([new Promise(r => { waits.set(key, [r, m]); tell(m); }), nap(mute ? 200 : 6000).then(() => nap(100)).then(() => { if (waits.has(key)) mute = true; })]);
+let mute = false, sign = 0; const nap = ms => new Promise(r => setTimeout(r, ms));
+const silent = async key => {
+  while (waits.has(key)) {
+    const left = sign + (mute ? 200 : 6000) - performance.now(), s = sign; await nap(Math.max(left, 100));
+    if (left <= 0 && s === sign && waits.has(key)) return void (mute = true);
+  }
+};
+const opened = (key, m) => Promise.race([new Promise(r => { waits.set(key, [r, m]); sign = performance.now(); tell(m); }), silent(key)]);
 let files = 0; const flat = (buf, box) => { const i = ++files; return web ? opened(i, { flat: [i, buf, box] }) : null; };
 const loose = buf => new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
 export const inflate = async buf => await flat(buf) ?? loose(buf);

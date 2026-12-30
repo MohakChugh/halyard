@@ -9,7 +9,7 @@ export const CHEATS = [
     { code: 'NOCLOCK', story: 1, text: 'Jobs never run out of time.' }]],
   ['Stronger', [
     { code: 'IRONCOAT', story: 1, text: 'Nothing hurts you.' },
-    { code: 'HEAVYHAND', story: 1, text: 'One blow knocks anybody out.' },
+    { code: 'HEAVYHAND', story: 1, text: 'One tap, and they sit down.' },
     { code: 'FULLSPOOL', text: 'Zips, gadgets and focus never run out, and no gauge ever does.' }]],
   ['Other rules', [
     { code: 'FEATHER', text: 'You fall slower and jump higher.', set: on => { T.gravity = gravity * (on ? .5 : 1); } },

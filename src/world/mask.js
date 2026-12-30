@@ -30,7 +30,7 @@ export const FS = /* glsl */`in vec3 vP,vN,vR,vO; in vec2 vU; in vec4 vC0,vC1; f
  if(part==1){ float lv=vU.y*13.0; if(rook){ float f=smoothstep(.46,.36,az+.05*sin(lv*2.3)+.05*nz.b)*smoothstep(4.2,5.2,lv); c=mix(c,bone,f); s.rough=mix(.27,.58,f); } float seam=smoothstep(.10,.05,abs(lv-8.6))*step(.22,az)+smoothstep(.010,.005,abs(az-.60))*step(5.0,lv); float vent=step(.29,az)*step(az,.43)*step(9.3,lv)*step(lv,11.2)*step(.55,fract(lv*1.6)); c*=1.0-.85*sat(seam+vent); s.spec*=1.0-.9*sat(vent); }
  else if(part==2){ c=rook?mix(bone,vec3(.05,.045,.04),smoothstep(.55,1.0,vU.y)*.85):mix(vec3(.030,.031,.034),vec3(.075,.074,.072),smoothstep(.10,.0,az)); s.rough=rook?.50:.33; float gape=smoothstep(.030,.012,abs(az-.565))*smoothstep(.02,.14,vU.y),nost=smoothstep(.09,.05,length(vec2((az-.27)*1.3,(vU.y-.20)*.8))); c*=1.0-.9*sat(gape+nost); s.spec*=1.0-.9*sat(gape+nost); }
  else if(part==3){ c=vec3(.30,.29,.27)*(.7+.5*fz.r); s.metal=1.0; s.rough=.34; }
- else if(part==4){ vec3 g=rook?vec3(1.0,.055,.020):vec3(1.0,.44,.045); float r=1.0-vU.y; c=g*.30; s.rough=.06; s.spec=.07; s.emi=g*mix(.62,.20,smoothstep(.15,1.0,r))*(1.0+1.2*uNight); }
+ else if(part==4){ vec3 g=rook?vec3(1.0,.76,.34):vec3(1.0,.44,.045); float r=1.0-vU.y; c=g*.30; s.rough=.06; s.spec=.07; s.emi=g*mix(.62,.20,smoothstep(.15,1.0,r))*(1.0+1.2*uNight); }
  else if(part==5){ if(rook) { c=mix(c,bone,.0); } s.rough=.30; }
  else { c=mix(c,rook?vec3(.10,.03,.14):vec3(.012,.075,.10),.5)*(.6+.8*step(.5,fract(vU.y*9.0))*.5+.3); s.rough=.42; }
  if(part!=4&&part!=3){ c=mix(c,c*1.5+.022,wear*.7); s.rough=mix(s.rough,.6,wear*.8); } s.alb=c; s.mono=.2; vec4 o=shade(s,N); o.rgb+=filmLight(s)*1.4; o.rgb+=vT.z*(o.rgb*.6+vec3(1.5,.85,.45)*pow(1.0-nv,3.0)*1.3); emit(o,N,s.rough,velOf(vC0,vC1),1.0); }`;
