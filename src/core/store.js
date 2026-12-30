@@ -21,7 +21,7 @@ const open = async () => {
   const c = await caches.open('halyard'), l = learnt('shelf'), there = l?.length && await c.match(full(l[0])); // a browser that clears up takes everything
   S = there ? { c, has: new Set([...l.map(full), ...Object.keys(learnt('made') ?? {})]), sure: false } : { c, has: new Set(await urls(c)), sure: true };
 };
-const shelf = LIST && globalThis.caches ? open().catch(() => { }) : Promise.resolve();
+const shelf = LIST && globalThis.caches ? Promise.race([open().catch(() => { }), new Promise(r => setTimeout(r, 2e4))]) /* storage that never answers counts as none */ : Promise.resolve();
 const note = () => { pen ||= setTimeout(() => { pen = 0; learnt('shelf', ['./', ...Object.keys(LIST)].filter(n => S.has.has(full(n)))); }, 700); };
 const count = async () => {
   if (S.sure) return; const said = [...S.has];
@@ -44,8 +44,9 @@ const lay = async (u, body, type) => { await S.c.put(u, new Response(body, { hea
 // It is told { add: [name, address, fingerprint, bytes], now: somebody waits for it, so it goes first, next: it comes right after those, again: it was here once and is gone }, { lanes: how many at a time },
 // { stop: 1 } for all nobody waits for. It says { at: [[name, bytes so far]...] }, { name, data } if somebody waits, then { name, ok: it is on the shelf, bad: why it did not come, said: by the server }
 // (somebody who waits is told after three tries, the others wait for the line), { lost: the line is gone, or back } and { full: there is no more room }, and to that it wants an answer: { room: has something been cleared away? }
-// What the game has worked out itself it packs small before it puts it away, { wrap: [address, blob] }, answered by { laid: address, k: bytes }, and unpacks again, { open: address }, answered by { opened: address, data: or null }
-function carrier(tell) {
+// What the game has worked out itself it packs small before it puts it away, { wrap: [address, blob] }, answered by { laid: address, k: bytes }, and unpacks again, { open: address }, answered by { opened: address, data: or null }.
+// { flat: [number, packed bytes, box] } unpacks a file that is here already, answered by { opened: number, data: bytes, or what was in the box }. unpack: the function further down
+function carrier(tell, unpack) {
   const nap = ms => new Promise(r => setTimeout(r, ms)), list = [], busy = new Set(), done = new Set();
   let shelf = null, lanes = 6, full = false, lost = false, told = 0, room = null, freed = null;
   const count = () => { const t = performance.now(); if (t - told > 150) { told = t; tell({ at: [...busy].map(f => [f.name, f.k]) }); } };
@@ -97,9 +98,12 @@ function carrier(tell) {
   };
   const flow = (b, How) => new Response(new Blob([b]).stream().pipeThrough(new How('deflate'))).arrayBuffer(), rack = async () => shelf ??= await caches.open('halyard');
   const wrap = async ([url, b]) => { try { const d = await flow(b, CompressionStream); await (await rack()).put(url, new Response(d)); tell({ laid: url, k: d.byteLength }); } catch { /* worked out again next time */ } };
-  const unwrap = async url => { let data = null; try { data = await flow(await (await (await rack()).match(url)).blob(), DecompressionStream); } catch { /* as good as gone */ } tell({ opened: url, data }, data ? [data] : []); };
+  // everything is handed over, nothing copied
+  const give = (opened, data) => tell({ opened, data }, !data ? [] : data.byteLength ? [data] : Object.values(data).flatMap(a => a.buffer ?? []));
+  const unwrap = async url => { let data = null; try { data = unpack(await flow(await (await (await rack()).match(url)).blob(), DecompressionStream)); } catch { /* as good as gone */ } give(url, data); };
+  const flat = async ([i, b, box]) => { let data = null; try { data = await flow(b, DecompressionStream); if (box) data = unpack(data); } catch { /* the page tries it itself */ } give(i, data); };
   return m => {
-    if (m.wrap) return wrap(m.wrap); if (m.open) return unwrap(m.open);
+    if (m.wrap) return wrap(m.wrap); if (m.open) return unwrap(m.open); if (m.flat) return flat(m.flat);
     if (m.lanes) lanes = m.lanes;
     if ('room' in m) { full = !m.room; freed?.(); room = freed = null; }
     if (m.stop) {
@@ -118,16 +122,16 @@ function carrier(tell) {
 }
 
 // ---- the other end of it. jobs: what is on its way. z: its size, k: how much of it is here, home: becomes true once it is on the shelf, false if it never will be, data: its contents, for whoever waits
-const jobs = new Map(), waits = new Map(), was = new Set(), late = n => new Error(`${n.split('/').pop()} did not arrive. Check the connection and reload.`);
+const jobs = new Map(), waits = new Map() /* number or address: [who is told, what was asked] */, was = new Set(), late = n => new Error(`${n.split('/').pop()} did not arrive. Check the connection and reload.`);
 let post = null, wide = 6;
 // how it is going, for whoever shows it. lost: no line. full: no room. left: files still to come. part: bytes that are here of files that are not complete yet
 export const haul = { lost: false, full: '', get left() { return jobs.size; }, get part() { let n = 0; for (const j of jobs.values()) n += Math.min(j.k, j.z); return n; } };
 const order = (n, j) => ({ add: [n, full(n), LIST[n][0], j.z], now: !!j.data, next: !!j.next, again: was.has(n) });
 // no worker, or one that finds no storage: the same on this page
-const alone = () => { post = carrier(heard); post({ lanes: wide }); for (const [n, j] of jobs) post(order(n, j)); for (const open of waits.keys()) post({ open }); };
+const alone = () => { post = carrier(heard, unpack); post({ lanes: wide }); for (const [n, j] of jobs) post(order(n, j)); for (const [, m] of waits.values()) post(m); };
 const tell = m => {
   if (!post) try {
-    const text = `const on=globalThis.caches&&crypto.subtle?(${carrier})((m,l)=>postMessage(m,l??[])):null;if(!on)postMessage({no:1});onmessage=e=>on?.(e.data)`;
+    const text = `const on=globalThis.caches&&crypto.subtle?(${carrier})((m,l)=>postMessage(m,l??[]),${unpack}):null;if(!on)postMessage({no:1});onmessage=e=>on?.(e.data)`;
     const w = new Worker(URL.createObjectURL(new Blob([text], { type: 'text/javascript' }))); post = m => w.postMessage(m); post({ lanes: wide });
     w.onmessage = e => e.data.no ? alone() : heard(e.data); w.onerror = e => { e.preventDefault(); w.terminate(); alone(); };
   } catch { return alone(); }
@@ -135,7 +139,7 @@ const tell = m => {
 };
 function heard(m) {
   if (m.laid) { S.has.add(m.laid); return learnt('made', { ...learnt('made'), [m.laid]: m.k }); }
-  if (m.opened) { waits.get(m.opened)?.(m.data); return waits.delete(m.opened); }
+  if (m.opened) { mute = false; waits.get(m.opened)?.[0](m.data); return waits.delete(m.opened); }
   if (m.at) for (const [n, k] of m.at) { const j = jobs.get(n); if (j) { j.k = k; j.tick?.(k); } }
   if ('lost' in m) haul.lost = m.lost;
   if (m.full) shed().then(n => { if (!n) haul.full = m.full; post({ room: n }); }); // what an older version left goes first
@@ -219,10 +223,14 @@ export async function assetPixels(name, flip, size) {
   } catch { /* no such workers here */ }
   return createImageBitmap(b, how);
 }
-// a box of arrays: [length of the note][the note: what is where, and meta][the arrays], as tools/pack.mjs writes it
-const TA = { Float32Array, Int8Array, Uint8Array, Int16Array, Uint16Array, Uint32Array };
-export const inflate = buf => new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
+// the worker opens it: something on the shelf, or a file that is here already. Nobody waits for ever for what can be done on this page as well, and hardly at all once it has failed to answer (mute)
+let mute = false; const opened = (key, m) => Promise.race([new Promise(r => { waits.set(key, [r, m]); tell(m); }), new Promise(r => setTimeout(() => { if (waits.has(key)) mute = true; r(); }, mute ? 200 : 6000))]);
+let files = 0; const flat = (buf, box) => { const i = ++files; return web ? opened(i, { flat: [i, buf, box] }) : null; };
+const loose = buf => new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
+export const inflate = async buf => await flat(buf) ?? loose(buf);
+// a box of arrays: [length of the note][the note: what is where, and meta][the arrays], as tools/pack.mjs writes it. Goes into the worker as text, so it uses nothing from around it
 const unpack = buf => {
+  const TA = { Float32Array, Int8Array, Uint8Array, Int16Array, Uint16Array, Uint32Array };
   const n = new DataView(buf).getUint32(0, true), meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), out = { meta };
   for (const [k, d] of Object.entries(meta.arrays)) out[k] = new TA[d.t](buf.slice(4 + n + d.o, 4 + n + d.o + d.n * TA[d.t].BYTES_PER_ELEMENT));
   return out;
@@ -231,13 +239,12 @@ const packed = ({ meta, ...l }) => {
   const arrays = {}, parts = []; let o = 0; for (const k in l) { const b = l[k].byteLength, gap = -b & 3; arrays[k] = { t: l[k].constructor.name, o, n: l[k].length }; parts.push(l[k], new Uint8Array(gap)); o += b + gap; }
   const t = new TextEncoder().encode(JSON.stringify({ ...meta, arrays })), n = t.length + 3 & ~3, h = new Uint8Array(4 + n).fill(32); new DataView(h.buffer).setUint32(0, n, true); h.set(t, 4); return new Blob([h, ...parts]);
 };
-export async function assetPack(name) { return unpack(await inflate(await asset(name))); }
+export async function assetPack(name) { const b = await asset(name); return await flat(b, true) ?? unpack(await loose(b)); }
 // what takes long to work out, as this device kept it, or null. The key says what it depends on, the release is added here
 const spot = key => full('made/' + key) + '?v=' + CODE;
 export async function had(key) {
   await shelf; const u = spot(key); if (!S || S.sure && !S.has.has(u)) return null;
-  const d = await Promise.race([new Promise(r => { waits.set(u, r); tell({ open: u }); }), new Promise(r => setTimeout(r, 6000))]); // nobody waits for ever for what can be worked out
-  try { if (d) return unpack(d); } catch { /* broken */ } S.has.delete(u); return null;
+  const d = await opened(u, { open: u }); if (!d) S.has.delete(u); return d ?? null;
 }
 // puts it away for the next time: { meta, name: typed array, ... }
 export const keep = (key, o) => { if (S) tell({ wrap: [spot(key), packed(o)] }); };

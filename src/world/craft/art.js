@@ -1,7 +1,7 @@
 // One sheet of small pictures for everything that drives, swims and flies: instruments, screens, names, numbers, signs, container marks, painted flowers.
 // All drawn here, all invented. ART[name] = [u, v, width, height] on the sheet, known before anything is drawn, so models can use it.
 import * as THREE from 'three';
-import { rng, shed } from '../../core/util.js';
+import { made, rng, shed } from '../../core/util.js';
 const { cos, sin, PI, max, min, abs, floor } = Math, T2 = PI * 2, W = 2048, H = 1024, F = '"Arial Narrow", "Helvetica Neue", Arial, sans-serif';
 const disc = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, T2); g.fill(); };
 const ring = (g, x, y, r, w, c, a = 0, b = T2) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(x, y, r, a, b); g.stroke(); };
@@ -60,7 +60,10 @@ const LIST = [['gSpeed', 128, 128, dial(0, 60, .42, 'KNOTS')], ['gRpm', 128, 128
   ['airline', 512, 64, name('HALYARD AIR', '#f6f4ee', { s: 10, it: 1 })], ['airdark', 512, 64, name('HALYARD AIR', '#22364a', { s: 10, it: 1 })], ['n27', 96, 80, name('27', '#1c2b3a')], ['n04', 96, 80, name('04', '#f6f4ee')], ['n12', 96, 80, name('12', '#f6f4ee')], ['tail', 256, 48, name('HF-MRD', '#22364a', { s: 6 })]];
 // put side by side in rows, tallest first
 export const ART = {}; const SPOT = []; { let x = 4, y = 4, row = 0; for (const e of [...LIST].sort((a, b) => b[2] - a[2])) { if (x + e[1] + 4 > W) { x = 4; y += row + 6; row = 0; } SPOT.push([e, x, y]); ART[e[0]] = [x / W, 1 - (y + e[2]) / H, e[1] / W, e[2] / H]; x += e[1] + 6; row = max(row, e[2]); } if (y + row > H) console.warn('the sheet of small pictures is full', y + row); }
-// the sheet itself, half the size on a phone. Whoever draws it keeps it (props.js: P.art, for all lands)
-export function artSheet(lean) { const z = lean ? .5 : 1, c = document.createElement('canvas'); c.width = W * z; c.height = H * z; const g = c.getContext('2d'); g.scale(z, z); g.lineJoin = 'round';
+// the sheet itself as numbers, half the size on a phone: the lowest row first and every colour times how solid it is, as the graphics chip wants it
+function paint(lean) { const z = lean ? .5 : 1, c = document.createElement('canvas'); c.width = W * z; c.height = H * z; const g = c.getContext('2d', { willReadFrequently: true }); g.scale(z, z); g.lineJoin = 'round';
   for (const [[, w, h, f], x, y] of SPOT) { g.save(); g.translate(x, y); g.beginPath(); g.rect(-1, -1, w + 2, h + 2); g.clip(); f(g, w, h); g.restore(); }
-  const sheet = new THREE.CanvasTexture(c); sheet.colorSpace = THREE.SRGBColorSpace; sheet.premultiplyAlpha = true; sheet.anisotropy = 8; sheet.generateMipmaps = true; sheet.minFilter = THREE.LinearMipmapLinearFilter; sheet.onUpdate = shed; return sheet; }
+  const w = c.width, h = c.height, s = g.getImageData(0, 0, w, h).data, d = new Uint8Array(s.length); for (let y = 0; y < h; y++) d.set(s.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4);
+  for (let i = 3; i < d.length; i += 4) if (d[i] < 255) for (let k = 1; k < 4; k++) d[i - k] = Math.round(d[i - k] * d[i] / 255); return { d }; }
+// one for all lands (P.art). Drawing it takes a phone most of a second, so this device keeps it
+export async function artSheet(P) { if (P.art) return; const { d } = await made('art' + (P.lean ? '_s' : ''), () => paint(P.lean)), z = P.lean ? .5 : 1, sheet = P.art = new THREE.DataTexture(d, W * z, H * z); sheet.colorSpace = THREE.SRGBColorSpace; sheet.anisotropy = 8; sheet.needsUpdate = true; sheet.magFilter = THREE.LinearFilter; sheet.generateMipmaps = true; sheet.minFilter = THREE.LinearMipmapLinearFilter; sheet.onUpdate = shed; }

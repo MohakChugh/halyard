@@ -35,8 +35,8 @@ const sum = d => createHash('sha256').update(d).digest('hex').slice(0, 10), upda
 let bad = 0; const LAX = +process.env.LAX || 1 /* on a busy computer: every time limit that many times longer */, ok = (v, t) => { if (!v) bad++; console.log(`  ${v ? 'ok  ' : 'FAIL'} ${t}`); return v; }, b = await open();
 const PC = { viewport: { width: 1280, height: 720 } }, PHONE = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true };
 // line: what the browser says about its connection. home: opened from the home screen of an iPhone, or not. app: installed on a computer. js: something else to do before the page begins
-const visit = async (o, { line, home, app, js } = {}) => {
-  const c = await visitor(b, o), p = await c.newPage(); Object.assign(net, { up: true, rate: 0, gone: null, log: [] });
+const guests = new Set(), visit = async (o, { line, home, app, js } = {}) => {
+  const c = await visitor(b, o), p = await c.newPage(); guests.add(c); Object.assign(net, { up: true, rate: 0, gone: null, log: [] });
   if (line) await c.addInitScript(v => { Object.defineProperty(Navigator.prototype, 'connection', { get: () => v, configurable: true }); }, line);
   if (home !== undefined) await c.addInitScript(v => { Object.defineProperty(Navigator.prototype, 'standalone', { get: () => v }); }, home);
   if (app) await c.addInitScript(() => { const m = matchMedia.bind(window); window.matchMedia = q => /standalone/.test(q) ? { matches: true, addEventListener() { } } : m(q); });
@@ -47,7 +47,7 @@ const visit = async (o, { line, home, app, js } = {}) => {
   const me = { c, p, G, until, press, shot, says,
     // the first page: who to be. n: which of the five
     pick: async (n = 0) => { await until(`G?.ui?.m==='pick'`, 20000); await nap(400); if (n) { await G(`G.ui.pick.to(${n})`); await nap(200); } await press('#pick [data-a=go]'); },
-    title: async t => { const t0 = Date.now(); await until(`G?.mode==='title' || document.querySelector('#load.bad')`); const good = await G(`G.mode==='title'`); ok(good, `${t}: title after ${((Date.now() - t0) / 1000).toFixed(1)} s`); if (!good) throw new Error(await p.textContent('#load p')); },
+    title: async t => { const t0 = Date.now(); await until(`G?.mode==='title' || document.querySelector('#load.bad')`).catch(async () => { throw new Error(`${t}: no title after ${((Date.now() - t0) / 1000).toFixed(0)} s, it stands at "${await p.textContent('#load p')}", ${await says()}`); }); const good = await G(`G.mode==='title'`); ok(good, `${t}: title after ${((Date.now() - t0) / 1000).toFixed(1)} s`); if (!good) throw new Error(await p.textContent('#load p')); },
     // everything there is for this device has arrived, films too. Gives how many MB
     whole: async (ms = 60000) => { await until(`G.ui.app.size>0 && !G.ui.stock.up && G.ui.app.room.fetch===null`, ms).catch(() => { }); return G('G.ui.app.size/1e6'); },
     // what the game asks for on this device, and what of it is not kept
@@ -113,5 +113,5 @@ const parts = {
       await p.click('#title [data-a=install]'); await nap(100); ok(await G('window.asked===1') && !await p.isVisible('#title [data-a=install]'), 'which asks the browser and goes away'); await c.close(); }
     { const { c, p, G, title, pick, press, shot } = await visit(PHONE, { home: false }); await p.goto(url); await pick(); await title('iPhone, in the browser'); await press('#title [data-a=install]'); await nap(300); ok(await p.isVisible('#add') && /Share menu/.test(await p.textContent('#add')), 'the button explains the Share menu'); await shot('sheet'); await p.tap('#add button:last-child'); await nap(300); ok(!await p.isVisible('#add'), 'and closes'); await c.close(); }
   } };
-for (const [n, f] of Object.entries(parts)) { if (only.length && !only.includes(n)) continue; const t0 = Date.now(); console.log(`${n} (${kind})`); for (const [k, d] of fresh) site.set(k, d); try { await f(); } catch (e) { ok(false, e.message.slice(0, 900)); } console.log(`  ${((Date.now() - t0) / 1000).toFixed(0)} s`); }
+for (const [n, f] of Object.entries(parts)) { if (only.length && !only.includes(n)) continue; const t0 = Date.now(); console.log(`${n} (${kind})`); for (const [k, d] of fresh) site.set(k, d); try { await f(); } catch (e) { ok(false, e.message.slice(0, 900)); } for (const c of guests) await c.close().catch(() => { }); guests.clear(); /* whoever is still there after a mistake would go on fetching */ console.log(`  ${((Date.now() - t0) / 1000).toFixed(0)} s`); }
 await b.close(); srv.close(); srv.closeAllConnections(); console.log(bad ? `${bad} problem(s)` : 'no problems'); process.exit(bad ? 1 : 0);
