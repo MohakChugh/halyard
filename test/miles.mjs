@@ -14,11 +14,13 @@ const KINDS = ['car', 'bus', 'tuk', 'metro', 'rail', 'boat', 'sail', 'ship', 'lo
 // Explore says what there is, never which button to press
 const CONTROLS = /\b(press|tap|click|buttons?|joystick|thumb|swipe|keyboard|mouse|trigger|gamepad|wasd|space ?bar|controls?)\b/i;
 // Small children play this. What would be dangerous for anybody else is told as something only this hero can do (ONLY), never as what somebody ordinary did for fun (KIN):
-// these conditions, these heights, every jump into the water from more than 5 m, whatever throws somebody up at more than 20 m/s, a wind that lifts them, a rope to hang on
+// these conditions, these heights, every jump into the water from more than 5 m, whatever throws somebody up at more than 20 m/s, a wind that lifts them, a rope to hang on,
+// and of the rides the ones in BOLD: out of a cannon, over the sea, up a wall. A new one like that has to be added there
 const DARING = /^(roof|fast|leap|drop|low|fall|wall|swing|trick|launch|ledge|still|sail|coat|swoop)$/, HIGH = /^(m_top|m_dawn|m_night|m_cross|h_summit|c_top|v_summit|r_line|s_axle|._find)$/;
 const ONLY = /\b(nobody (else|but|can|could|may|rides)|only (you|your|one)|exactly one|everybody (else|except|but)|except you|other people)\b/i;
 const KIN = /\b(cousins?|nephews?|nieces?|uncles?|aunts?|brothers?|sisters?|gran|grand\w+|child|children|kids?|boys?|girls?|friends?)\b/i;
-const risky = o => ({ dive: () => o.at[1] - o.pool[1] > 5, spring: () => o.up > 20, lift: () => o.h > 20, slide: () => o.pose === 'hang' })[o.k]?.();
+const BOLD = /^(mailout|mailback|longswing|carp|barrel)$/;
+const risky = o => BOLD.test(o.id) || ({ dive: () => o.at[1] - o.pool[1] > 5, spring: () => o.up > 20, lift: () => o.h > 20, slide: () => o.pose === 'hang' })[o.k]?.();
 const deeds = new Set(LANDS.flatMap(l => (EXTRA[l]?.DOINGS ?? []).filter(risky).map(o => 'd_' + o.id)));
 const daring = m => DARING.test(m.when ?? '') || HIGH.test(m.id) || deeds.has(m.id);
 const list = (a, ...n) => Array.isArray(a) && n.includes(a.length) && a.every(Number.isFinite), kinds = k => [k].flat().every(q => KINDS.includes(q));
@@ -68,20 +70,25 @@ const { open, serve, loud, port } = await import('./browser.mjs'), srv = await s
 // runs in the page: L is the list of that city
 const look = async L => {
   const G = window.__game, S = G.S, C = G.col, [x0, z0, x1, z1] = G.here.edge, o = { kinds: 0, rides: [], out: [], fall: [], folk: [], fast: 0, n: 0 }, f = v => v.map(q => +q.toFixed(1)).join(' ');
-  const wait = n => new Promise(r => { const k = () => n-- ? requestAnimationFrame(k) : r(); k(); }); await wait(30);
-  // how much deeper than a point the picture shows something behind it: read from the depth of that pixel. 0 for what is outside of the picture
+  // so many pictures from now on. With PICS=10 (browser.mjs) most frames draw none, and what is read from the picture would still be the place before
+  const wait = n => new Promise(r => { let s = G.P.stats; const k = () => { if (G.P.stats !== s) { s = G.P.stats; n--; } n > 0 ? requestAnimationFrame(k) : r(); }; k(); }); await wait(20);
+  // the place that the picture shows where a point would be: read from the depth of that pixel. null for what is outside of the picture
   const T = G.THREE, dot = new T.WebGLRenderTarget(1, 1, { type: T.FloatType }), px = new Float32Array(4), v = new T.Vector3(), u = { d: { value: null }, at: { value: new T.Vector2() } };
   const sheet = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: u, depthTest: false, vertexShader: 'void main(){ gl_Position=vec4(position.xy,0.,1.); }',
     fragmentShader: 'uniform sampler2D d; uniform vec2 at; void main(){ gl_FragColor=vec4(texture2D(d,at).r); }' })); sheet.frustumCulled = false;
-  const below = (x, y, z) => {
-    const { r, camera: c, G: seen } = G.P; v.set(x, y, z).project(c); if (Math.abs(v.x) > .98 || Math.abs(v.y) > .98) return 0;
+  const shown = (x, y, z) => {
+    const { r, camera: c, G: seen } = G.P; v.set(x, y, z).project(c); if (Math.abs(v.x) > .98 || Math.abs(v.y) > .98) return null;
     u.d.value = seen.depthTexture; u.at.value.set(v.x / 2 + .5, v.y / 2 + .5); r.setRenderTarget(dot); r.render(sheet, c); r.readRenderTargetPixels(dot, 0, 0, 1, 1, px); r.setRenderTarget(null);
-    v.z = px[0] * 2 - 1; return y - v.unproject(c).y; };
+    v.z = px[0] * 2 - 1; return v.unproject(c); };
+  // how much deeper than a point there is something behind it, and how much nearer to the eye than a point something stands before it (without end if the point is outside of the picture)
+  const below = (x, y, z) => y - (shown(x, y, z)?.y ?? y), before = (x, y, z) => { const e = G.P.camera.position, q = shown(x, y, z); return q ? Math.hypot(x - e.x, y - e.y, z - e.z) - q.distanceTo(e) : Infinity; };
   for (const k of new Set(L.flatMap(m => m.ride ?? m.near ?? []))) { o.kinds++; if (!G.rides.near(k, S.p.x, S.p.z)) o.rides.push(k); }
   // before every empty road a car waits, or on open ground, dry and clear of everything
   for (const m of L) if (m.near === 'car' && m.at) {
     const c = m.from ? G.rides.field(...m.from) : G.rides.verge(m.at[0], m.at[2], m.run ?? 240);
     if (!c || C.water(c.x, c.z) > c.y || !C.clear(c.x, c.y + .3, c.z, .9)) o.rides.push('a car for ' + m.id);
+    // where it is meant to go lies ahead, for whoever just drives on
+    else if (!m.when && Math.cos(Math.atan2(m.at[0] - c.x, m.at[2] - c.z) - c.yaw) < .8) o.rides.push(`the car for ${m.id} looks past it`);
   }
   // whoever lets a paper boat go needs water within reach: game/letgo.js looks 9 m around
   const wet = (x, z) => [2, 4, 6, 8].some(r => [0, 1, 2, 3, 4, 5, 6, 7].some(i => C.water(x + r * Math.sin(i * .785), z + r * Math.cos(i * .785)) > -90));
@@ -105,15 +112,20 @@ const look = async L => {
     if (!to) { if (m.when === 'done') o.fall.push(m.id + ': nowhere to stand beside it'); continue; }
     // set down there: a moment later still there, dry, on both feet, with room around, and no wall in front of the nose.
     // Railings, trees and cars push only once a picture has looked for those nearby, so a few pictures come first
-    o.n++; const [x, y, z, a = 0] = to; G.place([x, y, z], a); await wait(4); G.skip(1.6); await wait(4);
+    o.n++; const [x, y, z, a = 0, up] = to; G.place([x, y, z], a); await wait(3); G.skip(1.6); await wait(3);
     const d = Math.hypot(S.p.x - x, S.p.z - z), h = S.feet - y, no = [];
     if (d > 2.5 || Math.abs(h) > 1.2) no.push(`went ${d.toFixed(1)} m away and ${h.toFixed(1)} m up`);
     // what carries somebody can be wider than what is drawn: nobody may stand on air. The legs hide some of the eight points, and a ledge may end beside a foot
     const eight = g => [0, 1, 2, 3, 4, 5, 6, 7].filter(i => g(Math.sin(i * .785), Math.cos(i * .785))).length;
     const bare = () => eight((u, w) => below(S.p.x + u * .35, S.feet, S.p.z + w * .35) > .45);
     // near by everything is drawn finer, and that takes a moment
-    let air = bare(); for (let i = 0; i < 6 && air > 3; i++) { await wait(20); air = bare(); }
+    let air = bare(); for (const t = performance.now(); air > 3 && performance.now() - t < 2500;) { await wait(2); air = bare(); }
     if (air > 3) no.push(`hardly anything drawn under the feet (nothing at ${air} of 8 points)`);
+    // whoever arrives sees themselves, and not only the corn, a bush or a post right before the eye: twelve points from the knees to the neck.
+    // In a narrow place the eye comes close, and some of them lie outside of the picture. The view is turned up or down for it, as the game does
+    if (up !== undefined) { G.cam.pitch = up; await wait(1); G.skip(.6); await wait(3); }
+    const own = [-.18, 0, .18].flatMap(s => [.5, .85, 1.2, 1.5].map(h => before(S.p.x + Math.cos(a) * s, S.feet + h, S.p.z - Math.sin(a) * s))), hid = own.filter(q => q >= .8 && q < 1e6).length;
+    if (hid > 4) no.push(`something stands before the hero (${hid} of 12 points)`); else if (!own.some(q => q < .8)) no.push('the hero is not in the picture');
     if (S.water) no.push('in the water'); if (!S.grounded) no.push('not on the ground');
     // whoever is about to ring a bell or to slide may touch it, as long as nothing pushes them away and there is a way out. A slope is as high as it is right there, just as for somebody who walks on it
     const clear = (X, Z) => { let ok = true; C.near(X, Z, .35, i => { if (C.Y[i * 3] < S.feet + 1.7 && (C.sl?.[i] ? C.top(i, X, Z) : C.Y[i * 3 + 2]) > S.feet + .5 && C.dist(i, X, Z) < .35) ok = false; }); return ok; };
