@@ -18,7 +18,7 @@ export const LAYOUT = {
   carillon: { fall: [.42, 1], cap: 1.9, wood: [.070, .055, .028, .75], air: [80, 74, .55, 128], farm: [560, 1, .75, .74], aer: [.40, 1.3], steep: .13, top: 210, crops: [[.052, .092, .020, 0], [.104, .116, .044, 0], [.225, .170, .082, 3], [.068, .048, .033, 2], [.044, .092, .018, 5], [.080, .100, .031, 0], [.215, .165, .070, 5], [.064, .092, .028, 0]] },
   valdorne: { fall: [.16, .6], cap: 1.7, wood: [.058, .042, .027, .55], air: [88, 62, .45, 128], farm: [600, 1.1, .35, .92], aer: [.34, 1.4], steep: .10, top: 700, crops: [[.054, .104, .021, 0], [.096, .140, .038, 0], [.032, .070, .017, 1], [.232, .180, .085, 3], [.250, .195, .076, 5], [.082, .058, .038, 2], [.066, .110, .027, 0], [.076, .106, .033, 0]] },
   // wild: what people visit there (more/ravipura_land.js): the well, the dunes, the lake, the sundials, the fair, the banyan, the quarry, the potters' village
-  ravipura: { fall: [.30, .12], cap: 2.1, wood: [.080, .062, .036, .12], air: [80, 82, .12, 128], farm: [520, .8, .4, .55], wild: [[-1010, -5090, 190], [-3650, -8330, 480], [5680, 1440, 440], [4850, -4450, 130], [-92, 2904, 68], [-28, 2900, 28], [8, 2900, 28], [36, 2900, 24], [-2850, -1700, 110, 34, .8], [2486, -2420, 210], [-4950, -600, 60]], aer: [.60, .8], steep: .09, top: 200, crops: [[.340, .275, .032, 5], [.062, .110, .023, 5], [.250, .178, .092, 2], [.142, .122, .044, 1], [.195, .122, .064, 2], [.290, .218, .118, 3], [.078, .116, .029, 5], [.232, .164, .083, 2]] },
+  ravipura: { fall: [.30, .12], cap: 2.1, wood: [.080, .062, .036, .12], air: [80, 82, .12, 128], farm: [520, .8, .4, .55], wild: [[-1010, -5090, 190], [-3650, -8330, 480], [5680, 1440, 440], [4850, -4450, 130], [-92, 2904, 68], [-28, 2900, 28], [8, 2900, 28], [36, 2900, 24], [-2850, -1700, 110, 34, .8], [2486, -2420, 210], [-4950, -600, 60]], yard: [.38, .235, .135, .8], aer: [.60, .8], steep: .09, top: 200, crops: [[.340, .275, .032, 5], [.062, .110, .023, 5], [.250, .178, .092, 2], [.142, .122, .044, 1], [.195, .122, .064, 2], [.290, .218, .118, 3], [.078, .116, .029, 5], [.232, .164, .083, 2]] },
 };
 
 // ---- numbers by chance, and a smooth hill and dale made of them (height, and its two slopes)
@@ -129,12 +129,18 @@ void crop(inout vec3 al,inout vec3 n,inout float ro,inout float sp,Plot f,float 
 #ifdef VERGE
 in vec2 vE; /* beside a road: metres from the edge of the asphalt, how much is ballast */
 #endif
-void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; if(d<3000.0){ bool gone=false; for(int i=0;i<8;i++){ vec2 e=vP.xz-uHole[i].xy; gone=gone||dot(e,e)<uHole[i].w*uHole[i].w&&vP.y<uHole[i].z; }
+void main(){ vec3 V=uCam-vP; float d=length(V); V/=d;
+#if defined(VERGE)||defined(HOLES) /* a way out in the shader, and the chip has to colour in what a hill hides as well: so only the pieces with the mouth of a tunnel have one */
+ if(d<3000.0){ bool gone=false; for(int i=0;i<8;i++){ vec2 e=vP.xz-uHole[i].xy; gone=gone||dot(e,e)<uHole[i].w*uHole[i].w&&vP.y<uHole[i].z; }
 #ifdef VERGE
  gone=gone||vE.x<mix(.0,-.24*smoothstep(.35,.75,texture(tNoise,vP.xz/1.9).r*.6+texture(tNoise,vP.xz/9.0).g*.4),smoothstep(60.0,25.0,d)); /* earth creeps over the edge of the asphalt */
 #endif
  if(gone) discard; }
+#endif
  vec2 m=ldM(vP.xz),mir=1.0-2.0*step(1.0,mod((vP.xz-uLd.xy)/uLd.z,2.0)); vec4 q=texture(tLN,m); vec3 F=vec3((q.x*2.0-1.0)*mir.x,0.0,(q.y*2.0-1.0)*mir.y); F.y=sqrt(max(.02,1.0-dot(F,F))); vec3 N=normalize(mix(normalize(vN),F,smoothstep(450.0,1000.0,d)));
+#ifdef MAINPASS
+ { float w=lvl(vP.xz); if(vP.y<w-3.0&&uCam.y>w&&d<1500.0){ emit(vec4(uBack,.5),N,.9,vec2(0),0.0); return; } } // the bed of a lake or of the sea, seen from above: the water that is laid over it (land.js) lets nothing through
+#endif
 #ifdef ENVPASS
  vec3 ph=texture(tLC,vec3(m,0)).rgb; Surf s=surf(vP,N,V); s.alb=ph; s.rough=.95; s.ao=q.w; s.spec=.02; emit(shade(s,N),N,.9,vec2(0),0.0);
 #else
@@ -145,7 +151,7 @@ void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; if(d<3000.0){ bool gone=fa
  const float gv=0.0;
 #endif
  // the photograph, seven metres to a point: its edges are frayed, and what it shows is set off against what lies around it
- vec3 lo=textureLod(tLC,vec3(m,0),3.3).rgb,ph=texture(tLC,vec3(m+(texture(tNoise,vP.xz/19.0).rg-.5)*.0007,0)).rgb; ph=max(lo*.4,lo+(ph-lo)*1.45); ph=mix(ph,lo*(luma(ph)/max(luma(lo),.003)),.35+.6*max(mk.g,smoothstep(.85,.6,N.y))); { float g=smoothstep(.0,.25,(ph.g-ph.r)/(ph.g+.004)); ph.b=min(ph.b,mix(ph.b,.44*ph.g,g)); ph.r=max(ph.r,.64*ph.g*g); } /* no plant is teal */
+ vec3 lo=textureLod(tLC,vec3(m,0),3.3).rgb,ph=textureGrad(tLC,vec3(m+(fp<4.0?textureLod(tNoise,vP.xz/19.0,max(0.0,log2(fp*13.5))).rg-.5:vec2(0))*.0007,0),dFdx(m),dFdy(m)).rgb; ph=max(lo*.4,lo+(ph-lo)*1.45); ph=mix(ph,lo*(luma(ph)/max(luma(lo),.003)),.35+.6*max(mk.g,smoothstep(.85,.6,N.y))); { float g=smoothstep(.0,.25,(ph.g-ph.r)/(ph.g+.004)); ph.b=min(ph.b,mix(ph.b,.44*ph.g,g)); ph.r=max(ph.r,.64*ph.g*g); } /* no plant is teal */
  { float l=luma(ph); ph=mix(ph,l*uTurf.rgb,uTurf.a*smoothstep(-.02,.12,(ph.g-ph.r)/(l+.004))*(1.0-mk.g)); } // haze has turned some photographs blue
  { float l=luma(ph),c=uCap*luma(uLA); ph=mix(ph,l*vec3(1.06,1.0,.86),smoothstep(.80,1.05,ph.b/max(ph.g,.004))*.9); if(l>c) ph*=mix((c+(l-c)*.16)/l,1.0,max(smoothstep(.05,.3,mk.g)*(1.0-.8*uAir.z),uSnow.z*smoothstep(.93,.85,N.y))); } // and shows white villages where there are none here
  float und=mk.r*(1.0-smoothstep(uTree*.55,uTree*.95,d)); ph=mix(ph,uWd[2]*(.78+3.0*min(luma(ph),.12)),smoothstep(.06,.36,und)*.9); // under trees lies what falls from them; the photograph only saw their tops
@@ -153,7 +159,7 @@ void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; if(d<3000.0){ bool gone=fa
  float lum=luma(ph),wl=lvl(p),up=vP.y-wl,sd=uSand.z>0.0?1.0-smoothstep(.80,1.0,length(p-uSand.xy)/uSand.z+.16*(ns.r-.5)):0.0; // dunes: nothing but sand
  if(sd>0.0){ ph=mix(ph,vec3(.62,.345,.140),sd); mk.rg*=1.0-sd; lum=luma(ph); }
  // how much of the ground is rock, floor of the woods, loose stuff, snow, bushes, grass. can: how much of the sky the trees overhead keep away
- float green=smoothstep(-.02,.10,(ph.g-ph.r)/(lum+.004)),steep=smoothstep(.80,.60,N.y+.12*(nt.r-.5)),over=uAir.z*green*smoothstep(.40,.60,N.y+.16*(ns.g-.5)),rock=max(mk.g*.9*(1.0-.85*smoothstep(.90,.975,N.y)*smoothstep(.47,.60,nt.g*.45+nt.a*.25+texture(tNoise,p/11.3).r*.3)),steep*(1.0-sd)*(1.0-over)),f=mk.r*(1.0-rock),can=mk.r>.05&&d<uTree?smoothstep(.08,.40,mk.r)*(.45+.55*thick(p,smoothstep(.06,.5,mk.r))):0.0,hu=0.0;
+ float green=smoothstep(-.02,.10,(ph.g-ph.r)/(lum+.004)),steep=smoothstep(.80,.60,N.y+.12*(nt.r-.5)),over=uAir.z*green*smoothstep(.40,.60,N.y+.16*(ns.g-.5)),rock=max(mk.g*.9*(1.0-.85*smoothstep(.90,.975,N.y)*smoothstep(.47,.60,nt.g*.45+nt.a*.25+texture(tNoise,p/11.3).r*.3)),steep*(1.0-sd)*(1.0-over)),f=mk.r*(1.0-rock),tk=mk.r>.05?thick(p,smoothstep(.06,.5,mk.r)):0.0,can=mk.r>.05&&d<uTree?smoothstep(.08,.40,mk.r)*(.45+.55*tk):0.0,hu=0.0;
  if(rock*green>.01){ ph=mix(ph,uMean[5]*(1.35*lum/luma(uMean[5])),.8*rock*green); lum=luma(ph); } // what is bare is not green, even if the photograph saw a veil of plants there
  if(f>.02&&d<160.0){ vec4 e=texture(tNoise,p/13.7); float k=smoothstep(160.0,60.0,d),mo; hu=f*k*smoothstep(.56,.66,e.r*.65+nt.g*.35)*.9; mo=(f*k-hu)*smoothstep(.52,.64,e.g*.65+nt.b*.35); { vec4 g=texture(tNoise,p/2.9); ph*=mix(1.0,.52+.96*smoothstep(.28,.72,g.r*.55+e.b*.45),f*k*.85); } ph*=mix(vec3(1),vec3(.44,.37,.32),hu); ph=mix(ph,luma(ph)*vec3(.94,1.20,.30),mo*uMoss); lum=luma(ph); } // bare black earth between the leaves, and moss
  float shore=smoothstep(2.4,.5,up+1.6*(nt.g-.5)); if(shore>.0){ bool pb=uLoose.x>3.5; vec3 c=uMean[pb?4:3]; ph=mix(ph,c*(pb?clamp(1.3*lum/luma(c),.55,1.15):clamp(1.6*lum/luma(c),1.15,1.90)),shore*.88); lum=luma(ph); } // a photograph shows water there: a beach is made of sand or of pebbles
@@ -161,7 +167,7 @@ void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; if(d<3000.0){ bool gone=fa
  float sn=uSnow.z*smoothstep(uSnow.x-uSnow.y,uSnow.x+uSnow.y,vP.y+(ns.g-.5)*500.0+(q.w-.5)*700.0+(nt.b-.5)*160.0)*smoothstep(.55,.74,N.y+.12*(nt.r-.5)),turf=max(0.0,1.0-rock-f-loose),scrub=over*smoothstep(.93,.80,N.y+.1*(nt.b-.5))*(1.0-f)*(1.0-loose)*(1.0-rock);
  vec3 al=ph,Ns=N,n=vec3(0),nr=vec3(1); float ro=.93,sp=.025; const mat2 R=mat2(.8,.6,-.6,.8),R3=mat2(.342,.940,-.940,.342); vec3 t=pow(abs(N),vec3(5)); t/=t.x+t.y+t.z; t*=step(.1,t); t/=t.x+t.y+t.z;
  // farmland
- Plot fd; float fw=0.0,bank=smoothstep(2.7,1.3,(q.b*255.0-128.0)/16.0+.9*(nt.g-.5)); /* beside roads and houses nobody ploughs */ if(d<9000.0&&turf>.02&&textureLod(tLM,m,3.5).a>.02){ fd=plot(p); if(texelFetch(tLM,ivec2(ldM(fd.mid)*${NM}.0),0).a>.5){ float k=1.0-smoothstep(.38,.55,mk.r); fw=max(turf,k*(1.0-rock)*(1.0-loose))*k*smoothstep(1.0,1.8,up-.8*step(3.5,uLoose.x))*(1.0-shore*step(3.5,uLoose.x))*(1.0-bank); f*=1.0-fw; } } /* a few trees in the photograph do not stop a farmer */
+ Plot fd; float fw=0.0,bank=smoothstep(2.7,1.3,(q.b*255.0-128.0)/16.0+.9*(nt.g-.5)); /* beside roads and houses nobody ploughs */ if(d<9000.0&&turf>.02&&F.y>.94&&textureLod(tLM,m,3.5).a>.02){ fd=plot(p); if(texelFetch(tLM,ivec2(ldM(fd.mid)*${NM}.0),0).a>.5){ float k=1.0-smoothstep(.38,.55,mk.r); fw=max(turf,k*(1.0-rock)*(1.0-loose))*k*smoothstep(1.0,1.8,up-.8*step(3.5,uLoose.x))*(1.0-shore*step(3.5,uLoose.x))*(1.0-bank); f*=1.0-fw; } } /* a few trees in the photograph do not stop a farmer */
  // close up
  if(d<160.0){ G g; g.r=g.o=g.n=vec3(0); g.ro=g.w=0.0; float n1=smoothstep(.45,.55,nt.a),n2=1.0-n1,tf=turf*(1.0-fw)*(1.0-gv),fr=smoothstep(.36,.64,green+.5*(nt.b-.5)),dr=1.0-fr; /* few pictures at a time: that is what this costs */ vec2 p2=R*p+17.3,x2=R*px,z2=R*pz;
   flatTap(g,tf*fr*n2,0,p,px,pz,2.3); flatTap(g,tf*fr*n1,0,p2,x2,z2,3.1); flatTap(g,tf*dr*n2,2,p,px,pz,2.4); flatTap(g,tf*dr*n1,2,p2,x2,z2,3.3); flatTap(g,fw,11,p,px,pz,2.2);
@@ -175,19 +181,19 @@ void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; if(d<3000.0){ bool gone=fa
  if(rock>.05&&d<900.0&&N.y<.75){ float w=smoothstep(.54,.70,texture(tNoise,vec2(p.x*.7+p.y*.7,vP.y*.05)/3.7).b)*smoothstep(.75,.35,N.y)*rock; al*=1.0-.34*w; ro=mix(ro,.6,w); } // where water runs down a wall
  if(uFall.x>0.0&&d<60.0){ float w=uFall.x*smoothstep(.015,.22,mk.r)*(1.0-rock)*(1.0-sn)*(1.0-gv)*step(.05,up)*smoothstep(.22,.62,nt.b*.4+ns.a*.2+texture(tNoise,p/5.3).g*.4)*(1.0-.7*hu); if(w>.02) leaves(al,n,p,w,fp); }
  // from the air
- if(d>12.0&&d<7000.0){ float k=smoothstep(12.0,48.0,d); G b; b.r=b.o=b.n=vec3(0); b.ro=b.w=0.0; float a=(1.0-f)*(1.0-rock)*(1.0-scrub)*(1.0-.8*shore)*(1.0-.75*fw)*(1.0-sd); { float gw=smoothstep(.43,.57,green+.5*(nt.b-.5)); hexFlat(b,a*k*gw,9,p,px,pz,uAir.x); hexFlat(b,a*k*(1.0-gw),13,p,px,pz,uAir.x*.95); } if(rock>.02){ float w=rock*k; if(t.y>0.0) hexFlat(b,w*t.y,6,p,px,pz,uAir.y); hexRock(b,w,5,vP,dx,dy,vec3(t.x,0,t.z),uAir.y*.62); } hexFlat(b,scrub*k,10,p,px,pz,46.0);
+ if(d>12.0&&d<7000.0&&up>-3.0){ float k=smoothstep(12.0,48.0,d)*smoothstep(12.0,6.0,fp),z=ign(gl_FragCoord.xy+5.0); vec2 e2=vec2(length(px),length(pz)),ax=px*min(1.0,3.0*e2.y/e2.x),az=pz*min(1.0,3.0*e2.x/e2.y); /* seen from the side a picture is read many times over along the way: three times will do, the pictures before this one do the rest */ G b; b.r=b.o=b.n=vec3(0); b.ro=b.w=0.0; float a=(1.0-f)*(1.0-rock)*(1.0-scrub)*(1.0-.8*shore)*(1.0-.75*fw)*(1.0-sd); if(k>.02){ bool gw=green+.5*(nt.b-.5)>.43+.14*z; hexFlat(b,a*k,gw?9:13,p,ax,az,gw?uAir.x:uAir.x*.95); } /* where two kinds meet, and of the sides of a rock, one is taken, by chance */ if(rock*k>.02){ if(z<t.y) hexFlat(b,rock*k,6,p,ax,az,uAir.y); else hexRock(b,rock*k,5,vP,dx,dy,z<t.y+t.x?vec3(1,0,0):vec3(0,0,1),uAir.y*.62); } hexFlat(b,scrub*k,10,p,ax,az,46.0);
   if(b.w>.0001){ float iw=1.0/b.w,all=min(1.0,(a+rock+scrub))*k; vec3 r=b.r*iw; r=mix(r,vec3(luma(r)),.55); al*=mix(vec3(1),r,all); n+=b.n*iw*all*1.15; }
  }
- if(d<7000.0){ if(rock>.02){ vec3 a=vng(p/36.0),b2=vng(R*p/15.0),c=vng(R3*p/6.3); a.x=a.x*2.0-1.0; b2.x=b2.x*2.0-1.0; c.x=c.x*2.0-1.0; float w=rock*(.42+.58*smoothstep(15.0,90.0,d)),fa=smoothstep(14.0,6.0,fp),fb=smoothstep(6.0,2.4,fp),fc=smoothstep(2.6,1.0,fp);
-   n.xz+=w*2.0*(sign(a.x)*a.yz*(4.2/36.0)*fa+sign(b2.x)*(b2.yz*R)*(1.9/15.0)*fb+sign(c.x)*(c.yz*R3)*(.8/6.3)*fc); al*=1.0-w*(.30*smoothstep(.30,.0,abs(a.x))*fa+.26*smoothstep(.30,.0,abs(b2.x))*fb+.2*smoothstep(.3,.0,abs(c.x))*fc);
+ if(d<7000.0&&up>-3.0){ if(rock>.02&&fp<14.0){ float w=rock*(.42+.58*smoothstep(15.0,90.0,d)),fa=smoothstep(14.0,6.0,fp),fb=smoothstep(6.0,2.4,fp),fc=smoothstep(2.6,1.0,fp),dk; vec3 a=vng(p/36.0),b2,c; a.x=a.x*2.0-1.0; vec2 q=sign(a.x)*a.yz*(4.2/36.0)*fa; dk=.30*smoothstep(.30,.0,abs(a.x))*fa;
+   if(fb>.0){ b2=vng(R*p/15.0); b2.x=b2.x*2.0-1.0; q+=sign(b2.x)*(b2.yz*R)*(1.9/15.0)*fb; dk+=.26*smoothstep(.30,.0,abs(b2.x))*fb; } if(fc>.0){ c=vng(R3*p/6.3); c.x=c.x*2.0-1.0; q+=sign(c.x)*(c.yz*R3)*(.8/6.3)*fc; dk+=.2*smoothstep(.3,.0,abs(c.x))*fc; } n.xz+=w*2.0*q; al*=1.0-w*dk;
    if(d<90.0){ vec3 e=vng(R*p/2.3); e.x=e.x*2.0-1.0; w=rock*smoothstep(90.0,40.0,d); n.xz+=w*2.0*sign(e.x)*(e.yz*R)*(.24/2.3); al*=1.0-w*.20*smoothstep(.28,.0,abs(e.x)); } } // ribs with dark gullies between them, of three sizes, close by of four
-  al*=mix(1.0,.70+.30*vng(R3*p/37.0).x+.30*vng(R*p/93.0).x,(turf+scrub)*(1.0-fw)*.8*smoothstep(40.0,200.0,d)); }
+  { float w=(turf+scrub)*(1.0-fw)*.8*smoothstep(40.0,200.0,d); if(w>.02) al*=mix(1.0,.70+.30*vng(R3*p/37.0).x+.30*vng(R*p/93.0).x,w); } }
  if(fw>.01){ vec2 b=vec2(-fd.a.y,fd.a.x); crop(al,n,ro,sp,fd,fw*smoothstep(60.0,20.0,max(length(px),length(pz))),fp,length(vec2(dot(px,b),dot(pz,b))),d,nt,ns,luma(lo),nr); }
  float damp=0.0; if(sd>0.0){ damp=smoothstep(.95,.22,up+.55*(nt.g-.5)+.45*(texture(tNoise,p*.19).b-.5)); vec3 m=N; float r; vec3 c=sandy(p,fp,damp,m,r); al=mix(al,c,sd); n=mix(n,m-N,sd); ro=mix(ro,r,sd); damp*=sd; } // damp round a pool
  al*=1.0-.42*turf*(1.0-.72*smoothstep(.35,.75,mk.r))*(1.0-smoothstep(uGk*.3,uGk,d)); // the blades shade the soil they stand in
  Ns=normalize(N+n*(.95-.25*f));
  // woods too far for single trees: the crowns from above. Where few trees stand only the tallest come through, so the edge of a wood is ragged and lone trees stay alone
- if(mk.r>.05&&d>uTree*.5){ float k=smoothstep(uTree*.55,uTree*.95,d); vec3 c,e; hexT(10.0,p/uAir.w,px/uAir.w,pz/uAir.w,c,e); float cov=smoothstep(.03,.12,mk.r)*thick(p,smoothstep(.06,.5,mk.r))*(1.0-.9*rock),h=e.z*1.75,T=1.0-cov; k*=smoothstep(T-.10,T+.10,mix(h,.5,smoothstep(2.0,7.0,fp))+.02);
+ float cov=smoothstep(.03,.12,mk.r)*tk*(1.0-.9*rock); if(mk.r>.05&&d>uTree*.55&&(fp<7.0||cov>.38)){ float k=smoothstep(uTree*.55,uTree*.95,d); vec3 c,e; hexT(10.0,p/uAir.w,px/uAir.w,pz/uAir.w,c,e); float h=e.z*1.75,T=1.0-cov; k*=smoothstep(T-.10,T+.10,mix(h,.5,smoothstep(2.0,7.0,fp))+.02);
   vec3 wc=mix(uWd[0],uWd[1],smoothstep(.35,.7,vng((p+vec2(900,-400))/210.0).x*.6+ns.b*.4)); wc=mix(wc,ph*luma(wc)/max(lum,.004),.30)*(.82+.36*nt.b); al=mix(al,wc*c/uMean[10]*.52,k); can*=1.0-k; /* half: the mean counts the dark gaps, too */ Ns=normalize(mix(Ns,normalize(N+vec3(e.x,0,-e.y)*1.25),k)); f=max(f,k); }
  if(sn>.01){ G c; c.r=c.o=c.n=vec3(0); c.ro=c.w=0.0; if(d<900.0) flatTap(c,1.0,7,p,px,pz,3.4); float iw=1.0/max(c.w,1e-4); al=mix(al,vec3(.80,.83,.88)*mix(1.0,.9+.1*c.r.r*iw,step(d,900.0)),sn); Ns=normalize(mix(Ns,normalize(N+c.n*iw*.5),sn)); ro=mix(ro,.62,sn); }
 
