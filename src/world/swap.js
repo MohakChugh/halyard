@@ -1,6 +1,6 @@
 // Another land in place of the one that is open, while the page stays. What every land starts from is noted here once, and what one leaves behind is taken away again:
 // off the graphics chip, out of the scenes, out of the numbers all shaders share, and out of the few modules that remember where they are.
-import { EventDispatcher, Material, Mesh, RawShaderMaterial, Scene } from 'three'; import { U, DEF } from '../render/glsl.js'; import { home } from './here.js'; import { propGrid } from './props.js'; import { PREFABS } from './prefabs.js'; import { T } from '../game/tuning.js';
+import { EventDispatcher, Material, Mesh, RawShaderMaterial, Scene } from 'three'; import { U, DEF } from '../render/glsl.js'; import { things } from '../render/pass.js'; import { home } from './here.js'; import { propGrid } from './props.js'; import { PREFABS } from './prefabs.js'; import { T } from '../game/tuning.js';
 // three.js listens for 'dispose' on everything it has given to the graphics chip: that is how all of it is found again, whoever made it
 const refs = new Set(), known = new WeakSet(), listen = EventDispatcher.prototype.addEventListener;
 EventDispatcher.prototype.addEventListener = function (type, f) {
@@ -29,7 +29,7 @@ const clone = v => Array.isArray(v) ? v.map(clone) : v?.clone?.() ?? v, back = (
 // called once, when everything that stays is there and nothing of a land is
 export function lands(G) {
   const { P } = G, five = [P.scene, P.shadow, P.env, P.fx, P.over], first = live(), keys = new Set([...Object.keys(G), 'tune', 'pulse', 'cross', 'fetch', 'ahead', 'crossed', 'clips', 'crowd']), rules = { ...T }, shapes = { ...PREFABS };
-  const own = ['land', 'lamps', 'night', 'onShadowPass', 'again', 'eye', 'near', 'far', 'air'].map(k => [k, P[k]]), nums = ['uWorld', 'uLd', 'uCty', 'uLA', 'uSea', 'uSand', 'uPool', 'uHush', 'tLS', 'uGap', 'uGapK', 'uBow', 'uGrid', 'uPow', 'uLawn', 'uLampN'].map(k => [k, clone(U[k].value)]); /* what lands write into the numbers all shaders share. The rest is the sky's and the camera's */
+  const own = ['land', 'lamps', 'night', 'onShadowPass', 'again', 'below', 'eye', 'near', 'far', 'air'].map(k => [k, P[k]]), nums = ['uWorld', 'uLd', 'uCty', 'uLA', 'uSea', 'uSand', 'uPool', 'uHush', 'tLS', 'uGap', 'uGapK', 'uBow', 'uGrid', 'uPow', 'uLawn', 'uLampN'].map(k => [k, clone(U[k].value)]); /* what lands write into the numbers all shaders share. The rest is the sky's and the camera's */
   let old = [], both = false;
   // What was compiled once is never compiled again: Safari needs seconds for the shaders of a land. three.js forgets one as soon as nobody has it, so the last material that is thrown away with it stays, emptied
   const kept = new Set(), held = new Set(), { dispose } = Material.prototype;
@@ -42,6 +42,7 @@ export function lands(G) {
   return {
     // the land that is open goes. Its shaders stay until settle(): the next one wants most of them again
     clear() {
+      P.rise(); /* whoever leaves from a room below the ground gives its light back first */
       for (const s of five) for (const o of [...s.children]) if (!o.userData.stay) s.remove(o);
       for (const k of Object.keys(G)) if (!keys.has(k)) delete G[k];
       for (const [k, v] of own) P[k] = v; P.mVol.uniforms.uAer.value.set(1, 0); /* the air is that over a city again */
@@ -58,7 +59,7 @@ export function lands(G) {
       if (!!DEF.LAND === land) return;
       const set = d => { d.LAND = land && 1; }; set(DEF); both = true;
       for (const m of this.stay) { set(m.defines); m.needsUpdate = true; }
-      const s = new Scene(), o = new Mesh(); s.children = this.stay.map(m => new Mesh(o.geometry, m)); P.r.compile(s, P.camera); /* all at once and now: the browser does it on the side while the land is being built */
+      for (const p of P.hand(things(this.stay))) P.passes.add(p); /* all at once and now: the browser does it on the side while the land is being built */
     },
     settle() { for (const m of old) m.dispose(); old = []; },
     // somebody comes near a place of the other kind for the first time, or looks at it in the menu: its shaders are compiled one by one while the game goes on, so that already the first way over is a short one

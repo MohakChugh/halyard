@@ -13,7 +13,7 @@ export class Glow {
   constructor(G, at, L, { chase = 0, from = 0 } = {}) {
     const g = new THREE.InstancedBufferGeometry(), a = new Float32Array(L.length * 4), c = new Float32Array(L.length * 4), k = new THREE.Color(); L.forEach(([x, y, z, col = 0xffd9a0, s = .1, ph = 0, on = 1], i) => { a.set([x, y, z, s], i * 4); k.set(col); c.set([k.r * on, k.g * on, k.b * on, ph], i * 4); });
     g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('iA', new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(c, 4)); g.instanceCount = L.length;
-    this.run = new THREE.Vector4(0, chase, from, 0); this.at = new THREE.Vector4(at.x, at.y, at.z, at.yaw ?? 0); this.m = G.fx.mk(g, VS, FS, { uAt: { value: this.at }, uRun: { value: this.run } }); this.m.visible = false;
+    this.run = new THREE.Vector4(0, chase, from, 0); this.at = new THREE.Vector4(at.x, at.y, at.z, at.yaw ?? 0); this.m = G.fx.mk(g, VS, FS, { uAt: { value: this.at }, uRun: { value: this.run } }); this.m.visible = false; this.m.layers.set(0); /* not below the ground */
   }
   // turn: angle about the place's own z axis, for a wheel
   update(turn = 0) { this.run.x = turn; this.m.visible = U.uNight.value > .12; }
