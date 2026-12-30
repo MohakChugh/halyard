@@ -298,7 +298,7 @@ export function build(c) {
 
 // ---- alive: the swing, smoke from the kitchen, leaves by day and glow worms by night, the answer in the tin
 export function live(G) {
-  const s = new Spot({ land: G.col.land }, ...AT.tree), A = s.pos(...PIVOT), o = G.world.thing('vdSwing', ...A, s.yaw + PI / 2), HZ = [330, 392, 440, 494, 587, 659]; let t = 0, amp = .03, goal = .03, ph = 0, fall = 0, puff = 0, said = 0, talk = null;
+  const s = new Spot({ land: G.col.land }, ...AT.tree), A = s.pos(...PIVOT), o = G.world.thing('vdSwing', ...A, s.yaw + PI / 2), HZ = [330, 392, 440, 494, 587, 659]; let t = 0, amp = .03, goal = .03, ph = 0, fall = 0, puff = 0, said = 0, talk = null; o.keep = 1;
   const stove = house(s, 0).pos(-.95, 4.2, -.85), E = TIN.map(p => { const q = s.pos(...p); return { x: q[0], y: q[1], z: q[2] }; }), wave = TAU / 9.1; // that is how long ropes of twenty metres take
   return {
     paths: { treeswing: u => { if (u > 26) goal = .02; if (u > 37) return null; const a = -(o.pitch ?? 0), k = LONG + .41, p = s.pos(PIVOT[0] + sin(a) * k, PIVOT[1] - cos(a) * k, PIVOT[2]); return [...p, s.yaw + PI / 2, -a, 0]; } },

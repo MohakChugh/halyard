@@ -283,6 +283,7 @@ void main(){ GRID(vP.xz) id=int(vB.y+.5); int kind=int(vK.x+.5); N=normalize(vN)
    vec3 rd=vec3(-v.xy,v.z),day=am*.30+uSunCol*sl*.045,in3; float mpp=sqrt(fw.x*fw.y),z;
    if(shop||lobby){ float nb=bw>4.2?1.0:2.0,g=floor(cell.x/nb); vec3 h=hash32(vec2(g+3.0,seed*91.0)); vec2 q=vec2(f.x+(cell.x-g*nb)*bw,f.y); vec3 bx=vec3(bw*nb,shop?sz.y-.75:sz.y-.5,shop?8.0:9.0); float k=shop?uSort[int(signId)]:8.0+floor(h.x*3.999);
 #ifdef LAND
+    float kw=shop?floor(k*.125):0.0; k-=8.0*kw;
     if(lobby) k=uCity==0?h.x<.45?9.0:h.x<.70?8.0:h.x<.85?10.0:11.0:h.x<.62?8.0:11.0; /* halls of old houses, only a few of the other kind in Hanlu Bay */
 #endif
     vec3 c=pic(q,bx,rd,ROOM+floor(k*.25),2.0,mod(k,4.0),step(.5,h.y),mpp,dist,z);
@@ -291,7 +292,7 @@ void main(){ GRID(vP.xz) id=int(vB.y+.5); int kind=int(vK.x+.5); N=normalize(vN)
 #endif
     c*=mix(vec3(1),vec3(.84,.96,1.16),h.z*.6); in3=c*(day*.55*exp(-z*.26)+mix(.13,lobby?1.0:1.35,uLit)*(.8+.5*uNight)*uPow);
 #if defined LAND && PART==1
-    if(shop){ if(sO){ F=0.0; in3+=c*day*.4*exp(-z*.4); } if(sC) in3=vec3(.60,.53,.40)*(.93+.07*sin(f.x*37.0))*((am*.5+uSunCol*sl*.7)/PI+vec3(.05,.035,.02)*uLit*uPow); else { vec3 em; vec4 o=goods(f,rd,k,sO?(uCity==0?.52:.64):sY,fract(hash12(vec2(cell.x,seed*13.0))),mpp,em); in3=mix(in3,o.rgb*((am*(sO?.9:.62)+uSunCol*sl*.85)/PI+vec3(1.0,.80,.56)*(.05+.85*uLit)*uPow),o.a)+em; } }
+    if(shop){ if(sO){ F=0.0; in3+=c*day*.4*exp(-z*.4); } if(sC) in3=vec3(.60,.53,.40)*(.93+.07*sin(f.x*37.0))*((am*.5+uSunCol*sl*.7)/PI+vec3(.05,.035,.02)*uLit*uPow); else { vec3 em; vec4 o=goods(f,rd,kw>.5?7.0+kw:k,sO?(uCity==0?.52:.64):sY,fract(hash12(vec2(cell.x,seed*13.0))),mpp,em); in3=mix(in3,o.rgb*((am*(sO?.9:.62)+uSunCol*sl*.85)/PI+vec3(1.0,.80,.56)*(.05+.85*uLit)*uPow),o.a)+em; } }
 #endif
    }
    else { bool office=type>.5&&type<1.5; float nb=max(1.0,floor((office?7.0:5.2)/bw+.5)); vec2 g=vec2(floor(gc.x/nb),gc.y); vec3 h=hash32(g*1.9+seed*77.0+3.0),h2=hash32(gc*2.3+seed*41.0+9.0); vec3 bx=vec3(bw*nb,sz.y-.10,office?8.0:5.2); float k=office?10.0+floor(h.x*3.999):floor(h.x*9.999); if(type>1.5&&fract(h.x*17.3)<.7) k=14.0+floor(h.x*1.999);
