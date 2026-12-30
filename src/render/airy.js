@@ -357,7 +357,7 @@ export class Airy {
       const g = b.geo(), B = new THREE.InstancedInterleavedBuffer(new Float32Array(N * 16), 16, 1); B.setUsage(THREE.DynamicDrawUsage);
       ['iA', 'iQ', 'iP', 'iC'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(B, 4, i * 4)));
       const o = [[P.scene, mt.main], [P.shadow, mt.shadow]].slice(0, /crown|jet|seed/.test(n) ? 1 : 2).map(([s, m]) => {
-        const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.visible = false; s.add(e); return e;
+        const e = new THREE.Mesh(g, m); e.frustumCulled = false; e.visible = false; e.layers.enable(1); s.add(e); return e;
       });
       return { g, B, N, n: 0, o };
     });

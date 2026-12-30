@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { GB, GK } from './ground.js';
 import { Collider } from './collide.js';
-import { ISLES, SEA, WATERS, isleAt } from './isles.js';
+import { ISLES, SEA, WATERS, isleAt, cellarAt } from './isles.js';
 import { clamp, smooth } from '../core/util.js';
 const { min, max, abs, ceil } = Math, val = value => ({ value });
 
@@ -38,7 +38,9 @@ export function shoals(ground, N = 2048) {
 
 export class SeaCollider extends Collider {
   constructor(prisms, blocks) { super(prisms, blocks, WATERS.x0, WATERS.z0, WATERS.w, WATERS.w); this.s = { x: 0, z: 0 }; }
-  base(x, z) { const b = super.base(x, z), I = isleAt(x, z); return I ? max(b, I.at(x, z)) : b; }
+  base(x, z) { if (this.low) return this.low; const b = super.base(x, z), I = isleAt(x, z); return I ? max(b, I.at(x, z)) : b; }
+  // below the ground nothing holds but the floors of the rooms there
+  floor(x, z, y, out) { const c = y < -3 && cellarAt(x, z); if (!c) return super.floor(x, z, y, out); this.low = c.y; const o = super.floor(x, z, y, out); this.low = 0; return o; }
   water(x, z) { const I = isleAt(x, z); return I && I.at(x, z) > SEA ? -99 : super.water(x, z); }
   // one can wade: only what reaches the chest is too deep
   deep(p, feet) { const w = super.deep(p, feet); return w !== null && isleAt(p.x, p.z) && feet > w - 1.05 ? null : w; }
