@@ -5,6 +5,7 @@ import * as G from '../poly.js';
 import { rng, lerp, angDiff } from '../../core/util.js';
 import { sin, cos, hypot, atan2 } from '../../core/exact.js';
 import { slab, beam } from './craft.js';
+import { Glow } from './glow.js';
 const { max, min, round, ceil, abs, PI } = Math;
 
 export class Site {
@@ -26,8 +27,12 @@ export class Site {
   round(x, z, r, y0, y1, n = 12) { return this.solid(G.ngon(x, z, r, n, PI / n), y0, y1); }
   ramp(x0, z0, x1, z1, w, y0, y1, low = 1) { const l = hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / l, uz = (z1 - z0) / l, p = this.solid(G.rrect((x0 + x1) / 2, (z0 + z1) / 2, l, w, atan2(uz, ux)), min(y0, y1) - low, max(y0, y1)), [ax, az] = this.w(x0, z0), [bx, bz] = this.w(x1, z1), nx = (ax - bx) / l, nz = (az - bz) / l; p.slope = { y: this.y + y0, k: (y1 - y0) / l, E: [[nx, nz, nx * ax + nz * az]] }; return p; }
   // a slab with a leaning top: P: its corners [x, y, z], all in one plane, t: how thick
-  plane(P, t = .3, o) { const [a, b, c] = [P[0], P[1], P[2]], u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = u[2] * v[0] - u[0] * v[2], gx = -(u[1] * v[2] - u[2] * v[1]) / n, gz = -(u[0] * v[1] - u[1] * v[0]) / n, k = hypot(gx, gz), Y = P.map(p => p[1]), lo = min(...Y), hi = max(...Y), p = this.solid(P.map(([x, , z]) => [x, z]), lo - t, hi, o); if (k < .002) return p;
-    const nx = -(gx * this.co + gz * this.si) / k, nz = -(-gx * this.si + gz * this.co) / k, q = P[Y.indexOf(lo)], [ax, az] = this.w(q[0], q[2]); p.slope = { y: this.y + lo, k, E: [[nx, nz, nx * ax + nz * az]] }; return p; }
+  // (which way it leans is worked out from the whole outline: three corners of it can lie on one line)
+  plane(P, t = .3, o) {
+    let nx = 0, ny = 0, nz = 0; P.forEach(([x, y, z], i) => { const [u, v, w] = P[(i + 1) % P.length]; nx += (y - v) * (z + w); ny += (z - w) * (x + u); nz += (x - u) * (y + v); });
+    const gx = -nx / ny, gz = -nz / ny, k = hypot(gx, gz), Y = P.map(p => p[1]), lo = min(...Y), p = this.solid(P.map(([x, , z]) => [x, z]), lo - t, max(...Y), o); if (k < .002) return p;
+    const ex = -(gx * this.co + gz * this.si) / k, ez = -(-gx * this.si + gz * this.co) / k, q = P[Y.indexOf(lo)], [ax, az] = this.w(q[0], q[2]); p.slope = { y: this.y + lo, k, E: [[ex, ez, ex * ax + ez * az]] }; return p;
+  }
   // steps from one point up to another: b draws them, the feet get a slope
   stairs(b, x0, z0, x1, z1, w, y0, y1, { low = .3, rise = .17, cut = .012 } = {}) {
     const l = hypot(x1 - x0, z1 - z0), n = max(1, round((y1 - y0) / rise)), h = (y1 - y0) / n, t = l / n, a = atan2(x1 - x0, z1 - z0);
@@ -76,11 +81,13 @@ export const toProps = (props, city) => { for (const s of city.plots ?? []) s.dr
 
 // Everything that is awake at the sites while somebody is near: fine meshes, machines, people
 export class Stage {
-  constructor(G) { this.G = G; this.sites = G.city.plots ?? []; this.o = {}; this.folk = this.sites.flatMap(s => s.folk); this.max = G.touch ? 8 : 18; this.here = this.i = this.t = this.beat = 0; this.moving = []; this.R = rng(77); }
+  constructor(G) { this.G = G; this.sites = G.city.plots ?? []; this.o = {}; this.folk = this.sites.flatMap(s => s.folk); this.max = G.touch ? 8 : 18; this.here = this.i = this.t = this.beat = 0; this.moving = []; this.R = rng(77);
+    // every lamp of every site is a point of light for whoever is far away
+    this.far = new Glow(G, { x: 0, y: 0, z: 0 }, this.sites.flatMap(s => s.lamps.map(([x, y, z, k]) => [x, y, z, 0xffc98a, .14 + k * .22])), { from: 170 }); }
   // fn(dt, t, d) runs while the camera is within r of the site; dyn: the streams of props it fills
   at(site, r, fn, ...dyn) { this.moving.push({ site, r, fn, dyn, on: false }); }
   update(dt) {
-    const { G } = this, c = G.P.camera.position; this.t += dt;
+    const { G } = this, c = G.P.camera.position; this.t += dt; this.far.update();
     if (this.beat-- <= 0) { this.beat = 6; for (const s of this.sites) { const d = hypot(s.x - c.x, s.y - c.y, s.z - c.z); if (s.F) { s.F.visible = s.F.twin.visible = d < s.near; if (s.F.pane) s.F.pane.visible = d < s.near; } if (s.B) { s.B.visible = d < s.mid; s.B.twin.visible = d < min(s.mid, 700); if (s.B.pane) s.B.pane.visible = d < min(s.mid, 260); } if (s.G) { s.G.visible = d > s.mid * .85 && d < s.far; s.G.twin.visible = false; } } }
     for (const m of this.moving) { const d = hypot(m.site.x - c.x, m.site.y - c.y, m.site.z - c.z); if (d < m.r) { m.fn(dt, this.t, d); m.on = true; } else if (!m.on) continue; else m.on = false; for (const p of m.dyn) p.flush(); }
     this.people(dt, G.S.p);
