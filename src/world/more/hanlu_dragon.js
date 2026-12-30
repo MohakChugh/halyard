@@ -1,7 +1,8 @@
 // Longback, the mosaic dragon that sleeps along the west cape: 210 m of broken tiles over a stone core. Its back is a way: up at the tail, down again from the neck. In front of it lies the pearl.
 // It is made in pieces, each with a simple double for far away.
-import { lerp, smooth, rng } from '../../core/util.js';
-import { add, pen, glow, sin, cos, hypot, max, min, abs, round, floor, PI, TAU, skin, rings, tube, ball, curve, plate, blend, nrm, cross, sub, mix3 } from './hanlu_kit.js';
+import { lerp, smooth } from '../../core/util.js';
+import { pen, glow, sin, cos, max, min, abs, round, floor, PI, TAU, skin, rings, tube, ball, curve, plate, blend, nrm, cross, sub, mix3 } from './hanlu_kit.js';
+export const BARE = (s, a) => s > 75.7 && s < 80.3 && a > .97 && a < 1.8; // here its scales are being renewed (hanlu_garden.js)
 const N = 208, E = 22, JADE = [0x1f6f6a, 0x2a8a7c, 0x3b9a86, 0x1b5a66, 0x4aa892, 0x2a7896, 0x7fc2a4], RED = 0xb23a26, GOLD = 0xd2a03c, CREAM = 0xe6d8ae;
 const hash = (i, j) => { const v = sin(i * 127.1 + j * 311.7) * 43758.5453; return v - floor(v); };
 
@@ -32,7 +33,7 @@ export function dragon(k) {
     // scales in rows, each a little pillow whose tip stands off
     const w = .84, l = 1.16; let row = 0;
     for (let s = max(1.5, i0); s < i1; s += .56, row++) { const { r } = on(s, 0), a0 = .40, a1 = 2.06, n = max(1, round((a1 - a0) * r / (w * .82))), da = (a1 - a0) / n, W = da * r / .80; for (const d of [1, -1]) for (let j = 0; j < n; j++) {
-      const a = d * (a0 + (j + .5 + (row & 1 ? .25 : -.25)) * da), h = hash(row * 2 + (d > 0 ? 1 : 0), j), fall = abs(a) / a1; if (low(s, a)) continue;
+      const a = d * (a0 + (j + .5 + (row & 1 ? .25 : -.25)) * da), h = hash(row * 2 + (d > 0 ? 1 : 0), j), fall = abs(a) / a1; if (low(s, a) || BARE(s, a)) continue;
       const pt = (x, y, up) => { const q = on(s + y, a + x / r, up); return q; }, c = h < .06 ? GOLD : h < .10 ? CREAM : blend(JADE[floor(hash(j + 7, row) * 7)], 0x0c2a30, fall * .28 + (h - .5) * .18), O = [[-.5, .5], [-.5, -.06], [-.33, -.38], [0, -.54], [.33, -.38], [.5, -.06], [.5, .5]].map(([x, y]) => [x * W, y * l]), lift = y => .02 + .085 * (.5 - y / l), mid = pt(0, .02, .10 + lift(0) * .5), V = O.map(([x, y]) => pt(x, y, lift(y))), J = O.map(([x, y]) => pt(x * .8, y * .8 + .02, lift(y * .8) + .045)), tilt = (q, i) => nrm([0, 1, 2].map(e => q.n[e] * 1.2 + (V[i].p[e] - mid.p[e]) * .75));
       const put = (q, nn) => b.v(at(q.p), nn, 0, 0);
       pen(b, 'mosaic', c); { const m0 = put(mid, mid.n), I = J.map((q, i) => put(q, tilt(q, i))); for (let i = 0; i < 6; i++) d > 0 ? b.I.push(m0, I[i], I[i + 1]) : b.I.push(m0, I[i], I[i + 1]); }
@@ -66,6 +67,7 @@ export function dragon(k) {
   k.lamp(H[0] + 5, H[1] - 1.8, H[2], .55, 15); k.lamp(Q[0], Q[1] + 2, Q[2], .8, 22); for (let i = 30; i < N; i += 24) k.lamp(S[i].p[0], S[i].p[1] + 2.6, S[i].p[2] + 5, .3, 14);
   for (let x = -816; x < -590; x += 12) k.bare(x, 1696, 9);
   k.line = [...S.keys()].filter(i => i % 4 === 0 && i > 5 && i <= 200).reverse().map(i => S[i].p); k.head = H; k.neck = S[201].p; k.tail = S[8].p;
+  return { S, F, on, g, H, Q };
 }
 // a ball of milky glass on a bronze wave and a round stone step
 function pearl(b) {
@@ -95,4 +97,3 @@ function head(b, X, Y, Z, fine) {
   for (const [q, z, r, l, c] of [[15, -1.9, 2.5, 3.3, RED], [13, -2.9, 2.3, 3.6, 0xdd8a2a], [11, -3.7, 2.0, 3.4, 0xe0b850]]) for (let i = 0; i < q; i++) { const a = i / q * TAU + z, d = [cos(a), sin(a), 0], v = nrm([d[0] * .75, d[1] * .75 + .1, -.8]), u = nrm([-d[1], d[0], 0]); pen(b, 'mosaic', blend(c, 0x5a2010, hash(i, z) * .3)); plate(b, [d[0] * r, .2 + d[1] * r, z], u, v, [[-.42, 0], [.42, 0], [.5, l * .4], [.12, l], [-.1, l * .7], [-.45, l * .35]], .12); }
   pen(b, 'mosaic', 0xdd8a2a); for (let i = 0; i < 5; i++) plate(b, [(i - 2) * .5, -4.5, 6 - abs(i - 2) * .8], [1, 0, 0], [0, -1, -.35], [[-.3, 0], [.3, 0], [.22, 1.2], [0, 2.2 - abs(i - 2) * .3], [-.22, 1.1]], .1); b.at();
 }
-void add; void rng; void hypot;

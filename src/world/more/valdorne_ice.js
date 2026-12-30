@@ -12,6 +12,7 @@ import { blob, boulder, brick, parts, su, sc, egg } from './valdorne_blob.js';
 import { outline, thin, wall, lid } from './valdorne_solid.js';
 import { icy, MAX } from './valdorne_icy.js';
 import { marmot, goose, owl, placed } from './valdorne_animals.js';
+import { guide, notice } from './valdorne_guide.js';
 const { sin, cos, lerp, clamp, smooth, noise, TAU } = F, { put } = Q, hyp = (a, b) => Math.sqrt(a * a + b * b);
 
 // ---- the shape. x to the right of the gate, z towards the valley, y from the ground in the middle of the hall; g(x, z): the measured ground
@@ -171,6 +172,7 @@ export function build(c) {
   s.draw(steps(32, [(b, R) => boards(b, R, g), (b, R) => { gear(b, R, g); sunny(b, R, g); }]), null, 60, { split: 95, gone: 1 });
   s.draw(steps(33, [(b, R) => moraine(b, R, S, g)]), null, 60, { split: 170, gone: 1 }); s.draw(steps(34, [(b, R) => lumps(b, R, g)]), null, 60, { split: 170, gone: 1, skin });
   LAMPS.forEach(([x, z, h]) => s.lamp(x, g(x, z) + h, z, .8, 11));
+  notice(s, 'whisper', 6.5, g(6.5, 48.2), 48.2, -.25, .95, { h: 1.42, white: 1, seed: 31 }); guide(s, 8.6, g(8.6, 51), 51, 2.3, [['Hut', 'summit'], ['Veil', 'veil'], ['Basins', 'basins']], { white: 1, seed: 32 });
   // solid: walls along the edge of the ice at the height of a chest, so the gate stays open, and once more higher up round the hall
   const top = (x, z) => { let y = S.rise(x, z) + 1, k = 0; while (S.body(x, y, z) > 0) { y -= .4; if (y < g(x, z) + .3 || k++ > 70) return NaN; } return y + .15; };
   for (const r of outline((x, z) => S.ice(x, g(x, z) + 1.2, z), -50, -104, 50, 50, .7)) if (r.length > 6) wall(s, thin(r, .2), 1.5, (x, z) => g(x, z) - 1.5, (x, z) => { let t = 0; for (const [a, c] of [[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]]) { const q = top(x + a, z + c); if (q > t) t = q; } return Math.min(g(x, z) + 5.4, t); }, { out: -1 });
