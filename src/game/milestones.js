@@ -444,7 +444,7 @@ const CITY = {
       call: 'The jets at the airfield are so fast that the pilots arrive before their lunch does. Then they stand there and wait for their lunch.' },
     { id: 'r_airliner', g: 'drive', n: 'An airliner', ride: 'airliner', air: 4,
       call: 'An airliner is just a metro with no stations, I always say. The pilots do not find that funny. But they say that you may sit in front. Only you.' },
-    { id: 'r_fast', g: 'drive', n: 'Fast, up in the empty hills', when: 'fast', of: 130, near: 'car', at: [2442, 67, -4679, 850], max: 99,
+    { id: 'r_fast', g: 'drive', n: 'Fast, up in the empty hills', when: 'fast', of: 130, near: 'car', at: [2730, 59, -4755, 740], max: 99, // between the Stone Herd and Dhara: nobody is about there on foot
       call: 'Up in the hills there is a road with nobody on it. Everybody else still drives slowly there, because of the potholes. You are the only one who sees them before they see you.' },
     { id: 'r_leap', g: 'drive', n: 'All four wheels in the air', when: 'leap', of: .2, near: 'car', at: [868, 78, -4512, 150], from: [690, -4690, .79], max: 99,
       call: 'The hills north of the city have humps like a camel. I go over them at walking pace and hold my tea. You are the only one who could fly over one and land on four wheels.' },
