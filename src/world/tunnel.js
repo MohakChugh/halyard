@@ -3,6 +3,10 @@ import { sin, cos, hypot } from '../core/exact.js';
 const { sqrt, min, PI } = Math;
 // The wall stands WALL metres beside the road and goes straight up to SPRING; above that it is half an ellipse, RISE high. A lamp hangs on both sides every GAP metres; where a tunnel has no other end, there are none further in than LIT
 export const WALL = .7, SPRING = 3.4, RISE = 3.1, GAP = 12, LIT = 124;
+// so deep goes what stands round a mouth: on a bank the way lies up to 3.8 m above the ground beside it
+export const FOOT = -5;
+// The steel door beside the mouths of Hanlu Bay: how far from the wall of the tunnel its middle is, and the steps from it down to the ground: how many, how high and deep, and how far they stand out from the wall
+export const DOOR = 3.25, STAIR = { n: 9, up: .19, go: .27, out: 1.65 };
 // how far from the middle of the road the wall is at a height above it; h: half the width of the road. Less than nothing: there is only rock
 export const room = (h, y) => y >= SPRING + RISE ? -1 : (h + WALL) * (y < SPRING ? 1 : sqrt(1 - ((y - SPRING) / RISE) ** 2));
 

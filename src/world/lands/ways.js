@@ -1,5 +1,5 @@
 // Roads and railways out in the country, and the elevated lines of the towns: where they run, what carries them, and where a wheel or a foot finds them.
-import * as THREE from 'three'; import { surface } from '../../render/mats.js'; import { GB, GK, VS, FS } from '../ground.js'; import { hypot, atan2, sin, cos } from '../../core/exact.js'; import { obb } from '../life.js'; import { EARTH } from './earth.js'; import { lining, WALL } from '../tunnel.js';
+import * as THREE from 'three'; import { surface } from '../../render/mats.js'; import { GB, GK, VS, FS } from '../ground.js'; import { hypot, atan2, sin, cos } from '../../core/exact.js'; import { obb } from '../life.js'; import { EARTH } from './earth.js'; import { lining, WALL, FOOT, DOOR, STAIR } from '../tunnel.js';
 const { floor, min, max, abs, sqrt, PI } = Math, C = 32, RISE = { road: .1, rail: .3, cog: .3, metro: .3 }, clamp = (x, a = 0, b = 1) => min(b, max(a, x));
 // elevated lines: down the middle of a wide street, so many metres above it. stone: carried by arches
 const TOWN = { hanlu: [{ name: 'Harbour Line', y: 9, via: [[-1540, 875.8], [1310, 976.1]] },
@@ -61,7 +61,7 @@ export class Ways {
     const m = surface({ vs: VS, fs: FS, ssr: true }); let tris = 0; for (const g of cells.values()) { const geo = g.geo(); geo.computeBoundingSphere(); tris += g.i.length / 3; for (const [s, k] of [[P.scene, m.main], [P.env, m.env], g.solid && [P.shadow, m.shadow]].filter(Boolean)) { const o = new THREE.Mesh(geo, k); o.renderOrder = 5; s.add(o); } } land.bores(this.holes); return tris; }
   // A tunnel: its inside, and what holds the ground round its mouths. The hill behind a mouth begins some fifteen metres in: up to there a lid of turf lies over the road and over the ends of the cutting, as high as the wall in front of it
   dig(l, s0, s1, { steps, cell, block, turf }) {
-    const { h } = l, X = h + WALL + 5.2, W = h + 16.9, D = 15, ends = this.mouths.filter(m => m.l === l && (m.d < 0 ? m.s === s0 : m.s === s1));
+    const { h } = l, X = h + WALL + 5.2, W = h + 16.9, D = 15, pier = h + WALL + 2.9 * (h > 3 ? 1 : .82), { id } = this.land, ends = this.mouths.filter(m => m.l === l && (m.d < 0 ? m.s === s0 : m.s === s1));
     lining(cell, (s, o) => this.pos(l, s, 0, o), steps(l, s0, s1), h, { style: STYLE[this.land.id], L: ends.length > 1 ? s1 - s0 : 0, tracks: l.kind === 'road' ? null : l.tracks });
     for (const c of ends) {
       const { s, d, tx, tz } = c, q = (t, y, u) => [c.x + c.nx * t + tx * u, c.y + y, c.z + c.nz * t + tz * u];
@@ -69,9 +69,11 @@ export class Ways {
       box(-X, X, -D, .5, 6.6, 8.1); box(-X, X, -.35, .5, 8.1, 9.3); turf(q(-X, 8.05, -.3), q(X, 8.05, -.3), q(X, 8.05, -D), q(-X, 8.05, -D));
       for (const e of [-1, 1]) {
         /* the solid ground beside the road keeps clear of a line that bends right behind its mouth */
-        const o = min(X - .4, max(h + 3.2, ...[5, 10, 15].map(u => { const p = this.pos(l, s - d * u); return e * ((p.x - c.x) * c.nx + (p.z - c.z) * c.nz) + h + 1; }))); box(e * (h + WALL), e * o, -.35, .5, -2, 6.6); box(e * o, e * X, -D, .5, -2, 6.6);
-        for (let i = 0; i < 4; i++) box(e * (X + (W - X) * i / 4), e * (X + (W - X) * (i + 1) / 4), -D, .3, -2.5, 8.1 - .75 * i); turf(q(e * X, 8.05, -.3), q(e * W, 5.1, -.3), q(e * W, 5.1, -D), q(e * X, 8.05, -D));
+        const o = min(X - .4, max(h + 3.2, ...[5, 10, 15].map(u => { const p = this.pos(l, s - d * u); return e * ((p.x - c.x) * c.nx + (p.z - c.z) * c.nz) + h + 1; }))); box(e * (h + WALL), e * o, -.35, .5, FOOT, 6.6); box(e * o, e * X, -D, .5, FOOT, 6.6); if (id !== 'hanlu') box(e * (pier - .72), e * (pier + .72), .5, id === 'valdorne' ? 1.6 : .95, FOOT, 5.9);
+        for (let i = 0; i < 4; i++) box(e * (X + (W - X) * i / 4), e * (X + (W - X) * (i + 1) / 4), -D, .3, FOOT, 8.1 - .75 * i); turf(q(e * X, 8.05, -.3), q(e * W, 5.1, -.3), q(e * W, 5.1, -D), q(e * X, 8.05, -D));
       }
+      /* the steps to the steel door of Hanlu Bay's gates (cast() in mouthshapes.js) */
+      if (id === 'hanlu') { const e = c.nx * tz > c.nz * tx ? 1 : -1, t = h + WALL + DOOR; box(e * (t - .75), e * (t + .75), .5, STAIR.out, FOOT, 0); for (let i = 1; i <= STAIR.n; i++) box(e * (t + .75 + STAIR.go * (i - 1)), e * (t + .75 + STAIR.go * i), .3, STAIR.out, FOOT, -STAIR.up * i); }
       this.holes.push([c.x - tx * 10, c.z - tz * 10, c.y + 6.6, hypot(10, h + 1)]);
     }
   }
