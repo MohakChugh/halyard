@@ -2,6 +2,7 @@
 // Every thing is drawn twice: fine (f = 1) for whoever stands beside it, plain (f = 0) from some thirty metres on.
 import { rng } from '../../core/util.js';
 import { M } from '../prefabs.js';
+import { write } from './craft.js';
 import { add, pen, glow, nrm, sin, cos, PI, TAU, skin, tube, ball, curve, lantern, leaves, blend, plate, floor } from './hanlu_kit.js';
 const WOOD = 0x8a6a48, DARK = 0x4a3524, RED = 0xb8281c, GOLD = 0xc89a3c, STEEL = 0xa8b0b2, BLUE = 0x2f6f9f, PAPER = 0xf0e4c4;
 let seed = 700;
@@ -15,13 +16,13 @@ const shades = (b, f, w, h, n = 2, z = .5) => {
   for (let i = 0; i < n; i++) { const x = ((i + .5) / n - .5) * w, y = h - .52; steel(b, 0x6f7a78); if (f) { b.bar([x, h, .08], [x, h, z], .018); b.s(0x1c1815, .7); b.bar([x, y + .15, z], [x, h, z], .009); } pen(b, 'lacquer', 0xc62a1c, { rough: .35, wear: .15 }); b.lathe([[.172, y], [.165, y + .02], [.055, y + .13], [.03, y + .17], [0, y + .175]], f ? 18 : 6, x, z); if (f) b.lathe([[0, y + .14], [.05, y + .12], [.158, y + .018], [.172, y]], 18, x, z); glow(b, 0xffd69a, 1); ball(b, x, y + .035, z, .042, f ? 9 : 4, f ? 6 : 3); }
 };
 // a price on a stick
-const card = (b, x, y, z, k = 0) => { pen(b, 'bamboo', 0xb09050); b.bar([x, y - .16, z], [x, y, z], .008); pen(b, 'bone', k & 1 ? 0xf2d24a : 0xf4f0e4, { rough: .8 }); b.box(x - .07, y, z - .004, x + .07, y + .1, z + .004); pen(b, 'bone', k & 1 ? 0xa82418 : 0x26221e); for (const [u, v, w, h] of [[-.045, .055, .03, .032], [-.005, .055, .012, .032], [.02, .055, .03, .032], [-.04, .018, .08, .012]]) b.box(x + u, y + v, z + .0045, x + u + w, y + v + h, z + .0055, 'btlrk'); };
+export const card = (b, x, y, z, k = 0) => { pen(b, 'bamboo', 0x8a7040); b.bar([x, y - .16, z], [x, y, z], .008); pen(b, 'bone', k & 1 ? 0xe8c84a : 0xf0ecdf, { rough: .8 }); b.box(x - .062, y, z - .003, x + .062, y + .105, z + .003); b.s(k & 1 ? 0x9a2014 : 0x26221e, .8); write(b, '46835279'[k & 7], x, y + .056, z + .0045, .068); };
 // a crate of slats, its floor at y, tilted towards the street by t
 const crate = (b, f, x, y, z, w, d, h, t = 0, c = 0xb0905c) => {
   b.at(x, y, z, 0, t); pen(b, 'plank', c, { size: .5 }); if (!f) { b.cb(0, 0, 0, w, h, d, 'b'); b.at(); return; }
   b.box(-w / 2 + .01, 0, -d / 2 + .01, w / 2 - .01, .012, d / 2 - .01); for (const q of [.012, h * .55]) { for (const s of [-1, 1]) { b.box(-w / 2, q, s * d / 2 - .007, w / 2, q + h * .38, s * d / 2 + .007); b.box(s * w / 2 - .007, q, -d / 2, s * w / 2 + .007, q + h * .38, d / 2); } } for (const s of [-1, 1]) for (const e of [-1, 1]) b.bar([s * (w / 2 - .02), 0, e * (d / 2 - .02)], [s * (w / 2 - .02), h, e * (d / 2 - .02)], .03); b.at();
 };
-const fruit = (b, x, y, z, r, c, n = 7, k = 1) => { pen(b, 'glaze', c, { rough: .4 }); b.lathe([[r * .5, y - r * .8 * k], [r, y - r * .1 * k], [r * .78, y + r * .62 * k], [r * .2, y + r * .86 * k], [0, y + r * .74 * k]], n, x, z); };
+export const fruit = (b, x, y, z, r, c, n = 7, k = 1) => { pen(b, 'glaze', c, { rough: .4 }); b.lathe([[r * .5, y - r * .8 * k], [r, y - r * .1 * k], [r * .78, y + r * .62 * k], [r * .2, y + r * .86 * k], [0, y + r * .74 * k]], n, x, z); };
 // goods lying in rows in something w wide and d deep that leans towards the street by t
 const heap = (b, f, x, y, z, w, d, t, r, col, R, k = 1) => {
   const S = sin(t), C = cos(t); if (!f) { b.at(x, y, z, 0, t); pen(b, 'glaze', col, { rough: .55 }); b.box(-w / 2 + .02, 0, -d / 2 + .02, w / 2 - .02, r * 1.1, d / 2 - .02, 'b'); b.at(); return; }

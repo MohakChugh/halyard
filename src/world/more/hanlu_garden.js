@@ -1,9 +1,9 @@
 // The garden round Longback. Clipped bushes stand in rows like waves, with blossom along their crests for foam: the dragon swims in them. A way of stone slabs leads from its tail, where people leave their shoes,
 // to its pearl. At its side a mason sets in new plates, and whoever comes by may add one. Metres, y is up.
-import { rng, lerp, clamp, damp, smooth, packRGB, lin } from '../../core/util.js';
+import { rng, lerp, clamp, smooth, packRGB, lin } from '../../core/util.js';
 import { M } from '../prefabs.js';
 import { write } from './craft.js';
-import { add, pen, glow, sin, cos, atan2, hypot, min, max, abs, sqrt, floor, round, PI, TAU, nrm, sub, cross, skin, tube, ball, curve, chance, blend, blossom, sprig, lantern } from './hanlu_kit.js';
+import { add, pen, glow, sin, cos, atan2, hypot, min, max, abs, sqrt, floor, round, PI, TAU, nrm, sub, cross, skin, tube, curve, chance, blend, blossom, sprig, lantern } from './hanlu_kit.js';
 import { quay } from './hanlu_harbour.js';
 let seed = 7300;
 const thing = (n, range, fn, o = {}) => { const s = seed++; add(n, range, b => fn(b, 1, rng(s)), { near: 34, far: b => fn(b, 0, rng(s)), ...o }); };

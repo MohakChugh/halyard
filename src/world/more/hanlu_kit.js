@@ -156,6 +156,13 @@ export function lantern(b, x, y, z, r, col = 0xd8321f, k = 1.1, n = 10, emi = .8
   b.s(0xe0b040, .7); b.cyl([x, y - H - r * .9, z], [x, y - H - r * .16, z], r * .13, r * .05, 5, 1);
   return b;
 }
+// a part of an animal: a soft tube along L and the hair on it. r(t): half its width and height; c(t, a, hair): the colour there, a is 0 on top, null: bare; hair: how many of them, len long; way: 1 if they lie against the line, as on the back; low: no hair further round than that
+export function pelt(b, R, L, r, n, c, hair, len, way = 1, low = 9) {
+  const add3 = (p, q, k) => [p[0] + q[0] * k, p[1] + q[1] * k, p[2] + q[2] * k];
+  const m = L.length - 1, F = L.map((p, i) => { const t = nrm(sub(L[min(m, i + 1)], L[max(0, i - 1)])), s = nrm([1 - t[0] * t[0], -t[0] * t[1], -t[0] * t[2]]), u = cross(t, s).map(v => v * way); return { t, s, u }; }), dir = (i, a) => { const { s, u } = F[i]; return [0, 1, 2].map(k => s[k] * sin(a) + u[k] * cos(a)); }, at = (i, a, g = 1) => { const [w, h] = r(i / m), { s, u } = F[i]; return [0, 1, 2].map(k => L[i][k] + (s[k] * sin(a) * w + u[k] * cos(a) * h) * g); };
+  b.s(0xffffff, .95); skin(b, L.map((_, i) => Array.from({ length: n }, (_, j) => at(i, j / n * TAU))), { wrap: 1, side: -way, dye: (i, j) => blend(c(i / m, ((j / n * TAU + PI) % TAU) - PI), 0x000000, .12) });
+  for (let q = 0; q < hair; q++) { const i = min(m - 1, floor(R() * m)), g = R(), a = (R() * 2 - 1) * PI, tone = c((i + g) / m, a, 1); if (abs(a) > low || tone === null) continue; const p = at(i, a, .97), e = at(i + 1, a, .97), o = nrm(dir(i, a)), v = nrm(sub(way > 0 ? p : e, way > 0 ? e : p)), h = nrm([0, 1, 2].map(k => v[k] + o[k] * .24 + (R() - .5) * .42)), w = nrm(cross(o, h)), B = p.map((v, k) => lerp(v, e[k], g)), l = len * (.6 + R() * .7), k = .0035 + len * .07; b.s(blend(tone, R() < .5 ? 0xffe0b0 : 0x100804, R() * .26), .95); b.tri(add3(B, w, k), add3(B, w, -k), add3(B, h, l), nrm(add3(o, h, .35))); }
+}
 // posts and two rails along a line
 export function fence(b, pts, h = 1, w = .06, step = 1.8) {
   for (let i = 0; i < pts.length - 1; i++) {
@@ -180,18 +187,18 @@ export function leaves(b, x, y, z, w, h, d, n, r, dice, light = [150, 190, 110],
 // one leaf on the skin of a bush at p, whose skin looks along g there: r big
 export function sprig(b, p, g, r, dice, light) { b.s(0xffffff, .8, 0, M.leaf, 0); const K = b.leafCard(p, [g[0] + dice() - .5, g[1] + dice() - .5, g[2] + dice() - .5], r * (.7 + dice() * .6), 0, dice() * 6), k = b.n, s = .7 + dice() * .3; b.c = [light[0] * s, light[1] * s, light[2] * s, floor(dice() * 250)]; for (let q = 0; q < 4; q++) b.v(K[q], g, q === 1 || q === 2 ? .5 : 0, q > 1 ? 1 : 0); b.I.push(k, k + 1, k + 2, k, k + 2, k + 3); }
 // one flower of five petals at p that looks along g: e from its middle to the tips, turned by t
-export function blossom(b, p, g, e, c, t, eye = 0xf0dc8a) {
+export function blossom(b, p, g, e, c, t, eye = 0xf0dc8a, tint = 0) {
   const u = nrm(cross(g, abs(g[1]) > .9 ? [1, 0, 0] : [0, 1, 0])), v = cross(g, u), at = (a, l, up) => [p[0] + (u[0] * cos(a) + v[0] * sin(a)) * l + g[0] * up, p[1] + (u[1] * cos(a) + v[1] * sin(a)) * l + g[1] * up, p[2] + (u[2] * cos(a) + v[2] * sin(a)) * l + g[2] * up];
-  b.s(c, .75); for (let q = 0; q < 5; q++) { const a = t + q / 5 * TAU; const o = at(a, e * .1, .010), l = at(a - .56, e * .7, .024), m = at(a - .30, e * 1.1, .030), w = at(a + .30, e * 1.1, .030), r = at(a + .56, e * .7, .024); b.tri(o, l, m).tri(o, m, w).tri(o, w, r); } b.s(eye, .8); b.tri(at(t, e * .16, .022), at(t + 2.1, e * .16, .022), at(t + 4.2, e * .16, .022));
+  b.s(c, .75, 0, 0, tint); for (let q = 0; q < 5; q++) { const a = t + q / 5 * TAU; const o = at(a, e * .1, .010), l = at(a - .56, e * .7, .024), m = at(a - .30, e * 1.1, .030), w = at(a + .30, e * 1.1, .030), r = at(a + .56, e * .7, .024); b.tri(o, l, m).tri(o, m, w).tri(o, w, r); } b.s(eye, .8); b.tri(at(t, e * .16, .022), at(t + 2.1, e * .16, .022), at(t + 4.2, e * .16, .022));
 }
 // a low bush covered in flowers, r wide and h high above (x, y, z): a dark heart, leaves on it, n flowers of five petals that look outwards
-export function flowerBush(b, f, x, y, z, r, h, c, dice, n = 26, light = [196, 236, 138]) {
+export function flowerBush(b, f, x, y, z, r, h, c, dice, n = 26, light = [196, 236, 138], lush = 1, tint = 0) {
   const on = () => { const a = dice() * TAU, s = .06 + .94 * dice(), q = sqrt(1 - s * s); return [[x + cos(a) * q * r, y + s * h, z + sin(a) * q * r], nrm([cos(a) * q, s * r / h, sin(a) * q])]; };
   b.scan('grass', 0x2c3f1c, { own: true, size: .5, rough: .95 }); b.lathe(f ? [[r * .92, y], [r * .86, y + h * .42], [r * .62, y + h * .74], [0, y + h * .93]] : [[r, y], [r * .8, y + h * .6], [0, y + h]], f ? 12 : 6, x, z);
-  for (let i = 0; i < (f ? 46 : 8); i++) { const [p, g] = on(); sprig(b, p, g, f ? .075 : .2, dice, light); }
+  for (let i = 0; i < (f ? 46 * lush : 8); i++) { const [p, g] = on(); sprig(b, p, g, f ? .075 : .2, dice, light); }
   for (let i = 0; i < (f ? n : n * .4); i++) {
-    const [p, g] = on(), e = (f ? .036 : .075) * (.8 + dice() * .4), t = dice() * TAU, q = blend(c, dice() < .5 ? 0xffffff : 0x7a1c3a, dice() * .2); if (f) { blossom(b, p, g, e, q, t); continue; }
-    const u = nrm(cross(g, abs(g[1]) > .9 ? [1, 0, 0] : [0, 1, 0])), v = cross(g, u); b.s(q, .75); b.quad(...[0, 1, 2, 3].map(k => [0, 1, 2].map(s => p[s] + (u[s] * cos(t + k * PI / 2) + v[s] * sin(t + k * PI / 2)) * e + g[s] * .02)));
+    const [p, g] = on(), e = (f ? .036 : .075) * (.8 + dice() * .4), t = dice() * TAU, q = blend(c, dice() < .5 ? 0xffffff : 0x7a1c3a, dice() * .2); if (f) { blossom(b, p, g, e, q, t, undefined, tint); continue; }
+    const u = nrm(cross(g, abs(g[1]) > .9 ? [1, 0, 0] : [0, 1, 0])), v = cross(g, u); b.s(q, .75, 0, 0, tint); b.quad(...[0, 1, 2, 3].map(k => [0, 1, 2].map(s => p[s] + (u[s] * cos(t + k * PI / 2) + v[s] * sin(t + k * PI / 2)) * e + g[s] * .02)));
   }
   return b;
 }

@@ -4,6 +4,7 @@ import '../lands/landprefabs.js';
 import { rng } from '../../core/util.js';
 import { add, pen, sin, cos, abs, round, PI, TAU, SEA, tone, tube, fence, boards } from './hanlu_kit.js';
 import './hanlu_props.js';
+import './hanlu_things.js';
 import { barge, bargeFar } from './hanlu_barge.js';
 import { kiteYard } from './hanlu_kiteyard.js';
 const RED = 0xa62e20, GOLD = 0xd9a441, WOOD = 0x7a5a38, DECK = SEA + .62;
@@ -19,8 +20,6 @@ add('gangwayH', 300, b => { const y = z => .16 - (z + 3) / 6 * 1.24; pen(b, 'tim
 add('umbFrame', 420, b => { pen(b, 'bamboo', 0xb8a35e); for (const s of [-3.4, 3.4]) { b.cyl([s, -8, 0], [s, 7.1, 0], .09, .06, 7, 2); b.s(0x2a2118, .9); b.bar([s, 7.02, 0], [s, 7.02, 9], .024); pen(b, 'bamboo', 0xb8a35e); } b.bar([-3.4, 6.95, 0], [3.4, 6.95, 0], .06); });
 // from the last raft up to the deck of the tea house, five metres
 add('plankway', 260, b => { const y = z => -.40 + (z + 2.5) / 5 * .41; pen(b, 'plank', 0x8a6a48); for (const s of [-1, 1]) b.bar([s * .45, y(-2.5), -2.5], [s * .45, y(2.5), 2.5], .88, .07); pen(b, 'timber', 0x5a4632); for (let i = 0; i < 11; i++) { const z = -2.3 + i * .46; b.box(-.88, y(z) + .03, z - .025, .88, y(z) + .065, z + .025, 'b'); } for (const s of [-.95, .95]) { for (const z of [-2.4, 0, 2.4]) b.lathe([[.04, y(z) - .1], [.04, y(z) + 1.0], [.06, y(z) + 1.04], [0, y(z) + 1.1]], 7, s, z); pen(b, 'rope', 0xb09a6a); for (const z of [-2.4, 0]) tube(b, Array.from({ length: 7 }, (_, i) => [s, y(z + i * .4) + .98 - sin(i / 6 * PI) * .14, z + i * .4]), .022, 5); pen(b, 'timber', 0x5a4632); } });
-add('teaBench', 200, b => { pen(b, 'timber', 0x6a3a26); b.box(-.95, .4, -.2, .95, .46, .2); for (const s of [-.75, .75]) b.box(s - .05, 0, -.17, s + .05, .4, .17, 't'); });
-add('teaTable', 200, b => { pen(b, 'timber', 0x6a3a26); b.box(-.7, .66, -.45, .7, .72, .45); b.box(-.08, 0, -.08, .08, .66, .08, 't'); b.s(0x8a3a24, .25); b.lathe([[.06, .72], [.13, .78], [.12, .86], [.05, .92], [0, .94]], 9, -.1); b.bar([.02, .82, 0], [.1, .88, 0], .03); b.s(0xe8e4d8, .25); for (const [x, z] of [[-.42, .2], [.34, .22], [.4, -.2], [-.36, -.24]]) b.lathe([[.03, .72], [.055, .79], [.045, .79], [.02, .74]], 8, x, z); });
 // ---- the market itself
 export function market(k) {
   const [x0, z0] = MARKET, R = k.R, pier = [z0 + 6, 1783], C = [1684, 1722, 1760], PAINT = ['#2f6f7a', '#a83a2a', '#3f7a4a', '#c98a2a', '#4a5f8a', '#7a3a4a', '#d8cfb8', '#2a4a4a'].map(tone), kinds = ['boFruit', 'boGreen', 'boFlower', 'boCook', 'boPots', 'boMat'];
@@ -59,7 +58,6 @@ export function bank(k) {
 }
 const floor2 = i => i >> 1;
 add('stepH', 420, b => { pen(b, 'stone', 0xa9a59a); b.box(-7.5, -.6, -.75, 7.5, 0, .75, 'b'); });
-add('stoneLamp', 420, b => { pen(b, 'stone', 0xa39e92); b.lathe([[.42, 0], [.42, .16], [.2, .3], [.16, .95], [.4, 1.12], [.42, 1.22]], 6); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; b.bar([cos(a) * .3, 1.22, sin(a) * .3], [cos(a) * .3, 1.62, sin(a) * .3], .07); } b.s(0xffc070, .5, 0, M.lamp, 0, 1); b.cyl([0, 1.22, 0], [0, 1.6, 0], .2, .2, 6, 0); pen(b, 'stone', 0x8f8a7c); b.lathe([[.62, 1.6], [.5, 1.72], [.2, 1.94], [.12, 1.98], [.13, 2.1], [0, 2.22]], 6); }, { near: 150, far: b => { b.s(0xa39e92, .9); b.cyl([0, 0, 0], [0, 1.2, 0], .3, .2, 5, 0); b.cyl([0, 1.6, 0], [0, 2.1, 0], .6, .05, 5, 1); b.s(0xffc070, .5, 0, M.lamp, 0, 1); b.cyl([0, 1.2, 0], [0, 1.6, 0], .3, .3, 5, 0); } });
 
 // ---- Kite Hill: a reel for every giant kite, a pavilion, wind wheels in the grass
 export const REELS = [[640, 1905], [690, 1938], [742, 1915], [780, 1860], [706, 1850]];
@@ -73,5 +71,4 @@ export function kiteHill(k) {
   for (const [x, z] of [[668, 1868], [752, 1890], [700, 1916], [726, 1836]]) { k.put('stoneLamp', x, y(x, z) - .1, z, 0); k.lamp(x, y(x, z) + 1.5, z, .5, 12); }
   { const dice = k.R; k.R = rng(8123); kiteYard(k, x0, z0); k.R = dice; } /* dice of its own: what is built after it keeps its place */
 }
-add('reelH', 300, b => { pen(b, 'timber', 0x7a5a38); for (const s of [-.7, .7]) { b.bar([s, 0, -.5], [s, 1.2, 0], .12); b.bar([s, 0, .5], [s, 1.2, 0], .12); } b.s(0xc0392b, .5); b.cyl([-.6, 1.1, 0], [.6, 1.1, 0], .42, .42, 14); b.s(0xe8dcc0, .8); b.cyl([-.45, 1.1, 0], [.45, 1.1, 0], .5, .5, 14, 0); b.s(0x3a3d3f, .5, .5); b.bar([.6, 1.1, 0], [.95, 1.1, 0], .05); b.bar([.95, 1.1, 0], [.95, 1.5, 0], .05); });
 add('pinwheel', 260, b => { b.s(0xd8c088, .8); b.cyl([0, 0, 0], [0, 1.5, 0], .025, .02, 5, 0); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, c = a + .75; b.s(0xffffff, .5, 0, M.plain, 1); b.tri([0, 1.5, .06], [sin(a) * .42, 1.5 + cos(a) * .42, .06], [sin(c) * .24, 1.5 + cos(c) * .24, .16]); b.s(0xffffff, .5, 0, M.plain, .5); b.tri([0, 1.5, .06], [sin(c) * .24, 1.5 + cos(c) * .24, .16], [sin(c) * .4, 1.5 + cos(c) * .4, .05]); } pen(b, 'gild', GOLD); b.cyl([0, 1.5, .05], [0, 1.5, .2], .05, .04, 8); }, { flat: 1 });
