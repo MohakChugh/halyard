@@ -3,7 +3,7 @@ import { on, chute } from '../../world/more/ravipura_spots.js';
 const { PI } = Math, at = (...p) => on(...p).slice(0, 3), log = Array.from({ length: 25 }, (_, i) => { const [x, y, z] = chute(i / 24); return at('banyan', x, y + .12, z); });
 
 export const PLACES = [
-  { id: 'updown', n: 'The Upside-Down Palace', at: at('well', 0, 0, -8), r: 75, to: on('well', 0, 0, 38, PI), call: 'North of Hill Road there is a palace that hangs into a pit, head down. The architect held the plan the wrong way up. Nobody dared to say anything.' },
+  { id: 'updown', n: 'The Upside-Down Palace', at: at('well', 0, 0, -8), r: 75, to: [...on('well', 0, 0, 31.4, PI), -.45], call: 'North of Hill Road there is a palace that hangs into a pit, head down. The architect held the plan the wrong way up. Nobody dared to say anything.' },
   { id: 'sandsea', n: 'The Sand Sea', at: at('sand', 6, 1.6, 14), r: 130, to: on('sand', 44, 20.93, 66, -2.5), call: 'Up in the north west, where the road gives up, the sand has eaten a palace. It started with the stairs. It is saving the dome for last.' },
   { id: 'skymirror', n: 'The Sky Mirror', at: at('mirror'), r: 330, to: on('mirror', -126, 0, -60, .98), call: 'Far out in the east there is a lake with half a ring and half a house on it. The other half is water. Go when there are clouds. You get them twice.' },
   { id: 'grandmother', n: 'Grandmother Banyan', at: at('banyan'), r: 48, to: on('banyan', -25, .13, 33, 2.5), call: 'Down by the river in the west stands one tree with forty legs. We call her Grandmother Banyan. People ask her things. She takes her time.' },

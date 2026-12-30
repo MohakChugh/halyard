@@ -33,6 +33,8 @@ function rim(q, t, o = 0) {
 }
 // how far outside of a bowl a point lies, about in metres
 const off = (q, x, z) => (hyp((x - q.x) / q.a, (z - q.z) / q.b) - 1) * Math.min(q.a, q.b);
+// the height of its floor there
+const floorOf = (q, x, z) => q.L + .03 - q.deep * (1 - Math.min(1, hyp((x - q.x) / q.a, (z - q.z) / q.b)) ** 3.4) - .08 * q.fine;
 // how much a place at the rim belongs to the tongue of stone on which the water runs down
 function tongue(q, x, z) {
   if (!q.out || z < q.z) return 0;
@@ -419,7 +421,7 @@ export function build(c) {
   piece([6, 0, 0], 853, [(b, R) => brookside(b, R, g)], null, 20, { split: 70, gone: 1 });
   const p = bearAt(); piece(p, 854, [b => put(b, ...p, TAU / 4, () => bear(b))], null, 3, { split: 24, wide: 150, gone: 1, mid: b => put(b, ...p, TAU / 4, () => bear(b, { g: 2.2 })) });
   piece([-.4, BIG[8].L, -8], 855, guests(1.25), null, 4, { split: 20, wide: 100, gone: 1, mid: b => guests(2.6).forEach(f => f(b)) });
-  const e = [3.6, BIG[1].L - .85, -98.2]; piece(e, 856, [b => put(b, ...e, 1.9, () => { ibex(b); towel(b, [.13, 1.36, .44], [0, 1], .1, .22, [0xf4efe2, 0xe0a22c], rng(3)); })], null, 3, { split: 24, wide: 110, gone: 1, mid: b => put(b, ...e, 1.9, () => ibex(b, { g: 2.4 })) });
+  const e = [1.3, floorOf(BIG[1], 1.3, -96.1), -96.1]; piece(e, 856, [b => put(b, ...e, 1.9, () => { ibex(b); towel(b, [.13, 1.36, .44], [0, 1], .1, .22, [0xf4efe2, 0xe0a22c], rng(3)); })], null, 3, { split: 24, wide: 110, gone: 1, mid: b => put(b, ...e, 1.9, () => ibex(b, { g: 2.4 })) });
   piece([BOARD.x, FIFTH.L, -54], 857, [board], null, 4, { split: 160, gone: 1 });
   solids(s, g, S, small);
   for (const [[x, y, z], w] of LANDINGS) s.lamp(x - w + .42, y + 1.9, z + .6, .75, 9); s.lamp(-1, DECK.y + 1.9, 1, .9, 9); s.lamp(10.6, DECK.y + 1.9, .9, .9, 9); s.lamp(4.4, DECK.y + 2.5, 3.4, .5, 9); s.lamp(-4.4, S.hi + 1.2, -59.4, .7, 7);
@@ -436,14 +438,14 @@ function strands(s, g, small) {
     const [x, z, nx, nz] = rim(q, t, .5), H = q.L - g(x + nx * .6, z + nz * .6), h = clamp(H / 6, 0, 1); if (H < .45) return;
     nets.push((a, v) => {
       const f = clamp((v - .13) / .87, 0, 1), o = v < .13 ? lerp(-.5, .03, v / .13) : .03 + .12 * f + 1.25 * h * smooth(.4, 1, f) ** 2, c = a * half * (1 + .5 * v);
-      return [...on(x + nx * o - nz * c, q.L + (v < .13 ? up(v) : .05 - (H + .15) * f), z + nz * o + nx * c), root(H * f / 4.9) + v * .3, half * (1 + .5 * v), torn];
+      return [...on(x + nx * o - nz * c, q.L + (v < .13 ? up(v) : .05 - (H + .15) * f), z + nz * o + nx * c), root(H * f / 4.9) + (v - .13) * .7, half * (1 + .5 * v), torn];
     });
   };
   for (const q of [...BIG, ...small]) {
     if (q.k > 19) { veil(q, TAU / 4 + (R() - .5) * .7, .16 + .2 * R(), .4); if (R() < .6) veil(q, TAU / 4 + (R() - .5) * 2, .1 + .1 * R(), .55); continue; }
     if (q.out) {
       const [X, Z, u, w] = q.out, l = hyp(u - X, w - Z), dx = (u - X) / l, dz = (w - Z) / l, fall = q.L - q.to;
-      nets.push((a, v) => { const f = clamp((v - .1) / .9, 0, 1), o = v < .1 ? lerp(-1, .34, v / .1) : .34 + 3.1 * inv(f), c = a * lerp(1.15, 1.6, v), k = .10 * (1 - a * a) + .05; return [...on(X + dx * (o + k * f) - dz * c, q.L + .03 + k - fall * f, Z + dz * (o + k * f) + dx * c), v * (.5 + fall / 5), lerp(1.15, 1.6, v), .16 + .22 * f]; });
+      nets.push((a, v) => { const f = clamp((v - .1) / .9, 0, 1), o = v < .1 ? lerp(-.8, .34, v / .1) : .34 + 3.1 * inv(f), c = a * lerp(1.15, 1.6, v), k = .10 * (1 - a * a) + .05; return [...on(X + dx * (o + k * f) - dz * c, q.L + .03 + k - fall * f, Z + dz * (o + k * f) + dx * c), (v - .05) * (.5 + fall / 5), lerp(1.15, 1.6, v), .16 + .22 * f]; });
     }
     const n = q.out ? 6 : 9; for (let i = 0; i < n; i++) { const t = TAU / 4 + (i - (n - 1) / 2) * .36 + (R() - .5) * .22, [x, z] = rim(q, t, .3); if (tongue(q, x, z) < .1) veil(q, t, .14 + .5 * R() * R(), .34 + .24 * R()); }
   }
@@ -472,7 +474,7 @@ export function live(G) {
       const c = G.P.camera.position, d = root((c.x - s.x) ** 2 + (c.y - s.y - 30) ** 2 + (c.z - s.z + 50) ** 2); skin.visible = d < 3200; if (d > 400) return; t += dt;
       // the duck
       const a = t * .11, x = q9.x + 1.4 + cos(a) * 3.4 + .5 * sin(t * .37), z = q9.z + 1.6 + sin(a) * 1.7 + .3 * sin(t * .29), [X, Z] = s.at(x, z); was.splice(0, 4, ...now); now.splice(0, 4, X, s.y + q9.L - .035 + .012 * sin(t * 1.9), Z, -a + .5 * sin(t * .23)); if (!was[0]) was.splice(0, 4, ...now);
-      pool.push(now, was, 0xffffff, .5, d > 40, 1, .05 * sin(t * 1.7), .06 * sin(t * 1.3)); pool.flush();
+      pool.push(now, was, 0xffffff, .5, hyp(hyp(c.x - X, c.z - Z), c.y - now[1]) > 40, 1, .05 * sin(t * 1.7), .06 * sin(t * 1.3)); pool.flush();
       // rings and splashes round whoever bathes here
       const h = G.S.p, q = bath(h), v = Math.min(6, hyp(G.S.v.x, G.S.v.z)), u = skin.material.uniforms.uWho.value, L = q ? s.y + q.L : 0; w += ((q ? .35 + v * .2 : 0) - w) * Math.min(1, dt * 4); if (q) { u.x = h.x; u.y = L; u.z = h.z; } u.w = w;
       const I = .3 + G.fx.lum * .55, spray = (x, y, z, n, k) => { for (let i = 0; i < n; i++) { const a = G.R() * TAU, r = G.R() * k; G.fx.add(KIND.FOAM, x + cos(a) * .3, y, z + sin(a) * .3, cos(a) * r, 1 + G.R() * k * 1.3, sin(a) * r, .05 + G.R() * .09, .5 + G.R() * .5, [I, I * 1.02, I * 1.04], .6, { g: 9.8 }); } };
