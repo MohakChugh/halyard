@@ -1,7 +1,7 @@
 // What stands out of the walls of the four lands: sills, hoods, shutters, air conditioners, cages, pipes, plinths, beams, front doors. All of it is traced
 // in the wall shader (facade.js), so it costs no triangles. The face of such a wall lies rE behind the wall that was built; on its way from one to the other
 // the ray is held against a few boxes, which are put up for the cell (one window wide, one floor high) it passes. The same boxes throw the shadows.
-import { FRONT } from './shopfront.js';
+import { FRONT } from './shopfront.js'; import { BILLS } from './bills.js';
 export const LOOKS = ['', 'tong', 'works', 'brick', 'ware', 'stone', 'plaster', 'hotel', 'bungalow', 'haveli', 'bazaar', 'flats', 'estate', 'gothic']; // the kinds of house, as they are numbered in the tables below
 export const RELIEF = /* glsl */`
 #define WALLS 14
@@ -135,14 +135,18 @@ const int DG[10]=int[10](31599,11415,29671,29647,23497,31183,31215,29257,31727,3
 float dot35(int d,ivec2 c){ return c.x<0||c.x>2||c.y<0||c.y>4?0.0:float(DG[d]>>(14-((4-c.y)*3+c.x))&1); }
 float digit(int d,vec2 u){ u-=.5; ivec2 i=ivec2(floor(u)); vec2 f=smoothstep(.1,.9,fract(u)); return smoothstep(.36,.62,mix(mix(dot35(d,i),dot35(d,i+ivec2(1,0)),f.x),mix(dot35(d,i+ivec2(0,1)),dot35(d,i+ivec2(1,1)),f.x),f.y)); }
 float thread(float d,float r,float w){ return sat((r-abs(d))/w+.5)*min(1.0,2.0*r/w); }
+#if PART==0
+${BILLS}
+#endif
 // small things on the face of a wall: cables from house to house, its number, a bell, bills pasted over each other, air bricks, iron anchors
 void marks(vec2 q,float yg,float px,int kind,vec4 mid,inout Surf s){ vec2 c=floor(q/cS),f=q-c*cS; float w=max(px,.0015),h=hash12(c+cQ*29.0),fine=1.0-smoothstep(.006,.03,px); if(kind==3) c.y=-1.0;
  if((uCity==0||uCity==3)&&kind==0&&nW>4.0&&c.y<(uCity==3?3.0:2.0)&&hash12(vec2(c.y,cQ*43.0))<.72){ float g=q.x/1.35+cQ*3.0,u=fract(g)*2.0-1.0; for(int i=0;i<3;i++){ float r=i==1?.013:.007,d=f.y-cS.y+.15+float(i)*.034+(.010+.030*hash12(vec2(floor(g)+float(i)*7.0,cQ*9.0)))*(1.0-u*u),k=thread(d,r,w); s.alb*=1.0-.35*smoothstep(.026,.0,abs(d+.020)); s.alb=mix(s.alb,vec3(i==1?.085:.016),k); s.rough=mix(s.rough,.5,k); }
   if(h<.55&&f.y<cS.y-.16){ float d=f.x-.09-.05*h; s.alb*=1.0-.3*smoothstep(.02,.0,abs(d-.013)); s.alb=mix(s.alb,vec3(.018),thread(d,.006,w)); } if(abs(abs(u)-1.0)<.022&&abs(f.y-cS.y+.19)<.06) s.alb=mix(s.alb,vec3(.30,.29,.27),fine); }
  if(kind==3&&isDoor(c,kind)){ vec4 d=doorway(); float j=uCity==0?0.0:uCity==3?.20:.16; vec2 o=vec2(f.x-d.x+j+.24,yg-1.86),b=vec2(.095,.068); if(d.x-j-.40>0.0&&lk!=4.0){ int n=1+int(mod(floor(cQ*977.0)+c.x*.6667,98.0)); vec2 e=b-abs(o); float in1=sat(min(e.x,e.y)/w+.5); vec3 pl=uCity==1?vec3(.018):uCity==3?vec3(.62,.60,.54):vec3(.022,.055,.20),ink=uCity==1?vec3(.60,.45,.18):uCity==3?vec3(.05,.03,.025):vec3(.72,.72,.69); s.alb*=1.0-.4*smoothstep(.02,.0,max(abs(o.x)-b.x,abs(o.y+.012)-b.y))*(1.0-in1); vec2 u=(o+vec2(n>9?.066:.030,.048))/.0195; float t=n>9?max(digit(n/10,u),digit(n%10,u-vec2(3.8,0))):digit(n,u); if(min(e.x,e.y)<.009&&min(e.x,e.y)>.004) t=1.0; s.alb=mix(s.alb,mix(pl,ink,t*mix(1.0,fine,.6)),in1); s.rough=mix(s.rough,.25,in1); s.N=normalize(mix(s.N,N,in1)); }
   vec2 r=vec2(f.x-d.z-j-.12,yg-1.36); if(abs(r.x)<.040&&abs(r.y)<.075&&d.z+j+.18<cS.x){ float k=length(vec2(r.x,mod(r.y+.075,.05)-.025)); s.alb=mix(vec3(.42,.40,.36),k<.012?vec3(.75,.72,.65):vec3(.42,.40,.36)*(k<.015?.4:1.0),fine); s.metal=.6; s.rough=.35; } }
- else if(kind==3&&(uCity==0||uCity==3)&&yg>.75&&yg<2.1){ /* bills, new ones over old ones */ for(int i=0;i<2;i++){ vec2 g=vec2(.58,.80)*(i==0?1.0:.72),z=vec2(q.x+float(i)*.31+cQ*5.0,yg-.14-float(i)*.2)/g,k=floor(z),p=(fract(z)-.5)*g; vec3 r=hash32(k+cQ*31.0+float(i)*9.0); vec2 b=g*(.36+.08*r.z); float t=(r.y-.5)*.09; p=mat2(cos(t),sin(t),-sin(t),cos(t))*p; vec2 e=b-abs(p); float ed=min(e.x,e.y)-.05*smoothstep(.45,.75,texture(tNoise,p*1.9+r.xy).g);
-   if(r.x<.20&&ed>0.0){ vec3 a=.5+.5*cos(6.283*(r.y*3.7+vec3(0,.33,.67))),pp=mix(vec3(.55,.53,.47),a*.5,step(.45,r.z)); float ln=step(.5,fract(p.y/.045))*step(abs(p.x),b.x*(.35+.6*hash12(vec2(floor(p.y/.045),r.y*77.0))))*step(p.y,b.y*.1); pp=mix(pp,p.y>b.y*.2&&abs(p.x)<b.x*.8&&p.y<b.y*.85?mix(a.zxy*.45,a*.6,smoothstep(.45,.55,texture(tNoise,p*1.3+r.yz).r)):vec3(.06),p.y>b.y*.1?.85:ln*fine*.8); s.alb=mix(pp,vec3(luma(pp))*.9+.08,.35)*(.7+.45*mid.r); s.rough=.8; s.N=normalize(mix(s.N,N,.6)); } } }
+#if PART==0
+ if(kind==3&&(uCity==0||uCity==3)&&yg>.9&&yg<2.1) bills(q,yg,px,mid,s);
+#endif
  if(uCity==1||uCity==2){ if(kind==3&&!isDoor(c,kind)){ vec2 o=abs(vec2(f.x-cS.x*.5,yg-.36))-vec2(.115,.07); if(max(o.x,o.y)<0.0){ vec2 g=fract(vec2(f.x-cS.x*.5,yg-.36)/vec2(.046,.047)+.5)-.5; s.alb=mix(uCity==1?vec3(.21,.075,.040):vec3(.10),vec3(.006),step(max(abs(g.x),abs(g.y)),.26)*mix(.5,1.0,fine)); } }
   if(uCity==1&&(lk==3.0||lk==4.0)&&kind==0&&hash11(cQ*83.0)<.45){ /* plates that hold the beams */ vec2 g=vec2(q.x-round(q.x/(3.0*cS.x))*3.0*cS.x,q.y-max(round(q.y/cS.y),1.0)*cS.y+.05); float l=length(g),k=sat((.155-l)/w+.5),t=atan(g.y,g.x); s.alb*=1.0-.45*smoothstep(.20,.13,length(g+vec2(.0,.03)))*(1.0-k); if(k>0.0){ float rib=smoothstep(.16,.10,abs(fract(t*.9549+.5)-.5)*l*2.0/.1),nut=step(l,.035); s.alb=mix(s.alb,mix(vec3(.022),vec3(.13,.058,.03),smoothstep(.5,.75,mid.g))*(1.0+.8*max(rib,nut)),k); s.metal=.4*k; s.rough=mix(s.rough,.5,k); s.N=normalize(s.N+(T*g.x+vec3(0,g.y,0))/max(l,.01)*smoothstep(.12,.155,l)*k); } } } }
 // what the years do to the face of a wall. lay: what it is built of, w: a pixel
