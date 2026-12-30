@@ -1,7 +1,7 @@
 // Which place is loaded, for everything that asks where it is. New Meridian answers from plan.js; a land puts its own answers in their place (lands/index.js).
 import { onLand, district, DNAMES, PARK, shoreW, shoreE, shore3 } from './plan.js'; import { EDGE, TUBE } from './atlas.js';
 import { isleAt, onIsle, ISLES, SEA } from './isles.js';
-const near = (x, z) => { const i = isleAt(x, z); return i && i.at(x, z) > SEA - 3 ? i : null; }, NAMES = { ...DNAMES, sea: 'The Open Sea', tube: TUBE.way }; for (const i of ISLES) NAMES[i.id] = i.n;
+const SUNDAY = ISLES.find(i => i.id === 'sunday'), near = (x, z) => { if (x > -1182 && x < -1158 && z > 3305 && z < 3420) return SUNDAY; /* its pier reaches far out */ const i = isleAt(x, z); return i && i.at(x, z) > SEA - 6.5 /* the landings count, too */ ? i : null; }, NAMES = { ...DNAMES, sea: 'The Open Sea', tube: TUBE.way }; for (const i of ISLES) NAMES[i.id] = i.n;
 const park = (x, z) => x > PARK.x0 && x < PARK.x1 && z > PARK.z0 && z < PARK.z1;
 export const here = {
   id: 'meridian', city: 'New Meridian', names: NAMES, start: [236.5, 74.7, 1788], yaw: Math.PI, test: [-160, .2, 500],

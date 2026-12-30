@@ -30,8 +30,9 @@ export class Rock {
     w = max(.4 * r * over, w * over + d * over);
     if (e) y += dome * 3.2 * S * (chance(X / 5.5 + ca * over * 3, 3, Z / 5.5 + sa * over * 3) - .5) * (e < 1.5 ? 1 : .4);
     let room = 0;
-    if (cut && sa * (mz - z) > 0) for (let n = 0; n < 2; n++) { // the passage: the wall keeps so far away from its middle
-      const u = x + ca * w - mx, g = cut(u, y) + 1.7 * (chance(X / 2.8, y / 2.6, Z / 2.8) - .5) + .7 * (chance(X, y, Z) - .5), m = (abs(z - mz) - g) / max(.05, abs(sa)); if (m < w) { w = m; room = 1; }
+    if (cut && sa * (mz - z) > 0) { // the passage: how far one gets from the axis before one steps into it
+      const open = t => abs(z + sa * t - mz) - cut(x + ca * t - mx, y); for (let i = 1; i <= 24; i++) { let o = w * i / 24; if (open(o) >= 0) continue; let n = o - w / 24; for (let j = 0; j < 7; j++) { const m = (n + o) / 2; open(m) < 0 ? o = m : n = m; }
+        const u = x + ca * n, v = z + sa * n; w = n - (1.6 * chance(u / 2.8, y / 2.6, v / 2.8) + .7 * chance(u, y, v) - .5) * smooth(.12, .55, abs(sa)); room = 1; break; }
     }
     const k = clamp(q.y / h) + dome * (1 - this.tall); return [x + ca * w + lean[0] * k * k, y, z + sa * w + lean[1] * k * k, w, room];
   }
@@ -67,6 +68,19 @@ export class Rock {
       else if (dice > 1 - area * .062) k.shrub(x, p[1] - .12, z, D.pick(['bush', 'bush', 'fern', 'fern2', 'shrub', 'heath']), D.range(.7, 1.7));
     }
   }
+}
+
+// how far it is from (x, z) in the direction (dx, dz) to the skin of any of the rocks, between the heights y0 and y1, for something that is wide metres wide to each side
+export function gap(rocks, x, z, dx, dz, y0, y1, wide = .5) {
+  let best = 1e3; const m = COLS;
+  for (const q of rocks) {
+    const a = q.x - x, b = q.z - z; if (abs(b * dx - a * dz) > q.r + 9 + wide || a * dx + b * dz < -q.r) continue;
+    for (const row of q.P) {
+      if (row[0][1] < y0 - 5 || row[0][1] > y1 + 5) continue; let t0 = 0, o0 = 0;
+      for (let j = 0; j <= m; j++) { const p = row[j % m], u = p[0] - x, v = p[2] - z, t = u * dx + v * dz, o = v * dx - u * dz; if (j && p[1] > y0 - .8 && p[1] < y1 + .8 && min(o0, o) < wide && max(o0, o) > -wide) for (const e of [clamp(o0, -wide, wide), clamp(o, -wide, wide)]) { const h = abs(o - o0) < 1e-6 ? min(t0, t) : lerp(t0, t, clamp((e - o0) / (o - o0))); if (h > 0 && h < best) best = h; } t0 = t; o0 = o; }
+    }
+  }
+  return best;
 }
 
 // ---- the stone
