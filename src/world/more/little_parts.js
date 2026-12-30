@@ -258,5 +258,36 @@ export function stop(s) {
   s.lamp(0, top - .5, .8, .55); pen.gloss(b, GREEN); turn(b, [[.16, top - .52], [.12, top - .44], [.03, top - .36], [.02, top]], 14, 0, .8); pen.lit(b, 0xffdca0); ball(b, 0, top - .5, .8, .045, 8); s.hold(0, top + 1, .8); s.perch(-1.6, top + .3, .8);
 }
 
-// ---- she has found the only place in the small city where the sun lies on a warm floor: a cat, asleep, 0.5 m long, which is twelve metres over there
-export const sleeper = b => cat(b, { pose: 1, c: [0x6f6a66, 0x4a4643, 0xe9e4da] });
+// ---- she has found the only place in the small city where the sun lies on a warm floor: a cat, asleep, 0.5 m long, which is twelve metres over there. Their ball lies under her chin
+export const sleeper = b => cat(b, { pose: 1, c: [0xc67432, 0x8a4a20, 0xf0e6d4] });
+
+// ---- a road over a bridge one metre wide that is closed: two rails in red and white, feet, amber lamps, cones in front (+z)
+export function barrier(b, f, R) {
+  const W = .84, n = 12; for (const y of [.036, .08]) for (let i = 0; i < n; i++) { pen.gloss(b, i & 1 ? 0xf2efe6 : RED); slab(b, -W / 2 + i * W / n, y, -.004, -W / 2 + (i + 1) * W / n, y + .024, .004, .0012); }
+  for (let i = 0; i < 5; i++) { const x = (i / 4 - .5) * (W - .06); pen.iron(b, 0x3a3f42); post(b, x, .004, -.007, .008, .104, .006, .0012); slab(b, x - .009, 0, -.05, x + .009, .008, .042, .002); pen.iron(b, 0x24282a); post(b, x, .106, -.007, .014, .008, .014, .002); pen.lit(b, 0xffa030); turn(b, [[.007, .114], [.0095, .12], [.0085, .128], [0, .131]], 9, x, -.007); }
+  for (let i = 0; i < 7; i++) { const x = (i / 6 - .5) * (W - .04) + (R() - .5) * .02, z = .1 + (R() - .5) * .03; pen.plain(f, 0x25282a, .9); slab(f, x - .017, 0, z - .017, x + .017, .004, z + .017, .002); for (const [y0, y1, c] of [[.004, .018, 0xe2622a], [.018, .029, 0xf4f1e8], [.029, .046, 0xe2622a]]) { const r = y => .0135 - (y - .004) * .225; pen.gloss(f, c); turn(f, [[r(y0), y0], [r(y1), y1]], 9, x, z); } }
+}
+// ---- the nest in the middle of that bridge: twigs and reed in a ring, soft inside, two of the eggs one can see
+export function nest(b, f, R) {
+  const N = 340; for (let i = 0; i < N; i++) {
+    const a = R() * TAU, g = R() * TAU, q = sqrt(R()) * .055, r = .205 + cos(g) * q * 1.25, y = .046 + sin(g) * q * .82, l = .05 + R() * .085, t = a + PI / 2 + (R() - .5) * .75, up = (R() - .5) * .4, w = .0016 + R() * .0022, c = [cos(a) * r, max(w, y), sin(a) * r];
+    pen.plain(b, [0xa98a55, 0x8a6b42, 0xc2a56b, 0x6f5638, 0x9d8f66, 0xd2bb82][R() * 6 | 0], .95); b.bar([c[0] - cos(t) * l / 2, max(w, c[1] - up * l / 2), c[2] - sin(t) * l / 2], [c[0] + cos(t) * l / 2, max(w, c[1] + up * l / 2), c[2] + sin(t) * l / 2], w);
+  }
+  pen.plain(b, 0xb79c66, .95); turn(b, [[0, .02], [.09, .024], [.17, .05]], 20); pen.plain(b, 0xe9e3d6, .95); for (let i = 0; i < 26; i++) { const a = R() * TAU, r = .1 + R() * .11, y = .05 + (r - .1) * .45, t = R() * TAU, l = .02 + R() * .02; b.tri([cos(a) * r, y, sin(a) * r], [cos(a) * r + cos(t) * l, y + .012, sin(a) * r + sin(t) * l], [cos(a) * r + cos(t + .5) * l, y + .004, sin(a) * r + sin(t + .5) * l], [0, 1, 0]); }
+  for (const [x, z, a] of [[.112, .082, .4], [.134, .022, 1.3]]) { pen.gloss(f, 0xcfd8c4); f.at(x, .058, z, a, PI / 2 - .2); turn(f, Array.from({ length: 9 }, (_, i) => { const t = -PI / 2 + PI * i / 8; return [.0205 * cos(t) * (1 - .12 * sin(t)), .029 * sin(t)]; }), 14); f.t = null; }
+}
+// ---- folded from one sheet, as long as two hands: at the rim it is a paper boat, in the bay it is the largest ship
+export function paperBoat(b, c = 0xfff8e8, k = 1) {
+  const bow = [0, .092, .165], rear = [0, .092, -.165], k0 = [0, 0, -.085], k1 = [0, 0, .085], side = s => [s * .056, .058, 0], foot = s => [s * .03, .002, 0], both = (...p) => { const [q, r, t] = p.map(v => v.map(e => e * k)); b.tri(q, r, t); b.tri(q, t, r); };
+  pen.plain(b, c, .9); for (const s of [-1, 1]) { both(bow, side(s), foot(s)); both(bow, foot(s), k1); both(rear, side(s), foot(s)); both(rear, foot(s), k0); const e = [0, .15, 0]; both(e, [s * .03, .05, 0], [0, .06, .085]); both(e, [s * .03, .05, 0], [0, .06, -.085]); } both(k0, k1, foot(1)); both(k0, k1, foot(-1));
+}
+// the stand they are given away at, 1.25 m long, its board towards +z
+export function boatStand(b, f, R) {
+  const W = .62, D = .19, H = .74, C = [0xfff8e8, 0xf6d9c8, 0xd6e6ea, 0xf7e7a8, 0xfff8e8]; pen.painted(b, 0x35647a); for (const x of [-W + .05, W - .05]) for (const z of [-D + .03, D - .03]) post(b, x, -.05, z, .05, H + .03, .05, .008); for (const z of [-D + .03, D - .03]) beam(b, [-W + .05, .2, z], [W - .05, .2, z], .03, .05, .006); for (const x of [-W + .05, W - .05]) beam(b, [x, .2, -D + .03], [x, .2, D - .03], .03, .05, .006);
+  pen.deck(b); pen.deck(f); boards(b, f, -W - .03, -D - .02, W + .03, D + .02, H, R, .105, .024); pen.painted(b, 0x35647a); for (const z of [-D - .02, D + .02]) beam(b, [-W - .04, H + .012, z], [W + .04, H + .012, z], .016, .05, .004); for (const x of [-W - .04, W + .04]) beam(b, [x, H + .012, -D - .02], [x, H + .012, D + .02], .016, .05, .004);
+  for (let i = 0; i < 5; i++) { f.at(-.47 + i * .19, H + .003, -.02 + (R() - .5) * .05, (R() - .5) * .5); paperBoat(f, C[i]); } f.at(.49, H, 0, .12); pen.plain(f, 0xf4efe2, .9); for (let i = 0; i < 6; i++) slab(f, -.075 + R() * .006, i * .0045, -.105 + R() * .006, .075 + R() * .006, .004 + i * .0045, .105 + R() * .006, .0005); f.t = null;
+  // a stone keeps the wind off the paper
+  pen.dressed(f, 0x8f8b80); ball(f, .49, H + .045, .01, .034, 9, .6);
+  // a boat on a stick, so that one sees from afar what this is about
+  pen.timber(b, 0x9a8468); post(b, -W + .05, H, -D + .03, .026, .95, .026, .004); f.at(-W + .05, H + .945, -D + .03, .6); paperBoat(f, RED, 2.2); f.t = null;
+}

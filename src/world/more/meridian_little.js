@@ -5,7 +5,7 @@ import { sin, cos, atan2, hypot } from '../../core/exact.js';
 import { isleY, rimAt, RIM } from '../isles.js';
 import { AT, LINE, line } from './spots.js';
 import { Site } from './site.js';
-import { TAU, slab, post, beam, tube, ring, hang, boards, ladder } from './craft.js';
+import { TAU, slab, post, beam, tube, ring, ball, hang, boards, ladder } from './craft.js';
 import { bench, ironLamp, flowerBorder, flowerBed, picnic } from './fair_parts.js';
 import { sign } from './meridian_fair.js';
 import * as P from './little_parts.js';
@@ -13,11 +13,11 @@ import * as pen from './pens.js';
 import { RED } from './pens.js';
 const { PI, round, abs, floor } = Math, O = AT.little, gy = (x, z) => isleY(O[0] + x, O[2] + z), NIGHTBLUE = 0x24343d;
 
-export function little(c) { garden(c); entrance(c); landing(c); works(c); hill(c); here(c); night(c); rails(c); }
+export function little(c) { garden(c); entrance(c); landing(c); works(c); hill(c); here(c); night(c); rails(c); closed(c); seamarks(c); }
 
-// a board on two posts, w x h, its lower edge up metres above the ground at x, z; both sides carry the words
+// a board on two posts, w x h, its lower edge up metres above the ground at x, z; both sides carry the words. back: other words for the other side
 function notice(s, x, y, z, yaw, w, h, up, lines, o = {}) {
-  const { b, f } = s; for (const q of [b, f]) q.at(x, y + up + h / 2, z, yaw); sign(b, f, w, h, lines, { board: NIGHTBLUE, ...o }); b.t = f.t = null;
+  const { b, f } = s; for (const [l, a] of o.back ? [[lines, 0], [o.back, PI]] : [[lines, 0]]) { for (const q of [b, f]) q.at(x + sin(yaw + a) * (o.back ? .012 : 0), y + up + h / 2, z + cos(yaw + a) * (o.back ? .012 : 0), yaw + a); sign(b, f, w, h, l, { board: NIGHTBLUE, wall: !!o.back, ...o }); } b.t = f.t = null;
   pen.timber(b, 0x9a8468); for (const e of [-1, 1]) post(b, x + cos(yaw) * e * w * .36, y - .3, z - sin(yaw) * e * w * .36, .07, up + .3 - .03, .07, .01, 'b'); s.box(x, y, z, w + .1, up + h, .12, yaw);
 }
 
@@ -108,4 +108,24 @@ function rails(c) {
   const m = 74; for (let i = 0; i < m; i++) { const p = at(LINE.len * i / m), q = at(LINE.len * (i + 1) / m), side = ([x, , z, a], k) => [x + cos(a) * k, z - sin(a) * k]; s.solid([side(p, -.17), side(p, .17), side(q, .17), side(q, -.17)], LINE.y - .12, LINE.y - .01); }
   // the stop: a floor on posts, steps down into the sea, a roof, a clock
   const t = new Site(c, 'lstop', ...AT.lrail, { near: 80, mid: 420, far: 900 }); P.stop(t);
+}
+
+// ---- guests of the usual size who live in the small city: a duck on Kestrel Bridge, a cat on a ball court. What the small city has done about it
+export const DUCK = { x: 48.88, y: 3.04, z: 59.2, e: [40.4, 57.6] }, CAT = { x: -8.6, y: 2.0064, z: 56.0, yaw: .5 };
+function closed(c) {
+  const s = new Site(c, 'lduck', O[0] + DUCK.x, DUCK.y, O[2] + DUCK.z, 0, { near: 34, mid: 34, far: 34 }), { b, f, R } = s; P.nest(b, f, R);
+  for (const [x, a] of [[DUCK.e[0], -PI / 2], [DUCK.e[1], PI / 2]]) { for (const q of [b, f]) q.at(x - DUCK.x, 0, 0, a); P.barrier(b, f, R); s.box(x - DUCK.x, 0, 0, .05, .12, .84); } b.t = f.t = null;
+  // whoever steps over the barriers goes round her
+  s.box(0, 0, 0, .56, 1.5, .62);
+  notice(s, 43.4 - DUCK.x, 1.7 - DUCK.y, 61.0 - DUCK.z, 0, 1.5, .5, 1.12, [['BRIDGE CLOSED: DUCK', .13], ['PLEASE USE HALLORAN BRIDGE', .075]]);
+  const t = new Site(c, 'lcat', O[0] + CAT.x, CAT.y, O[2] + CAT.z, 0, { near: 40, mid: 40, far: 40 }); pen.gloss(t.f, 0xe08a3a); ball(t.f, .27, .0125, .09, .0125, 12); t.round(0, 0, .3, 0, 1.4, 10); notice(t, 1.2, 0, .62, PI / 2, .62, .2, .16, [['GAME POSTPONED: CAT', .052]]);
+}
+// ---- boards in the small sea for people of the usual size, and the stand with paper boats
+function seamarks(c) {
+  const s = new Site(c, 'lboards', ...O, { near: 330, mid: 330, far: 330 }), bed = 1.86, t = new Site(c, 'lboats', O[0] - 20.8, 1.96, O[2] + 202.95, 0, { near: 70, mid: 160, far: 160 });
+  notice(s, 4.75, bed, 111.7, 0, 1.9, .62, .75, [['GIANTS: PLEASE KEEP', .13], ['TO THE AVENUES', .13]], { back: [['THANK YOU FOR NOT', .13], ['STEPPING ON ANYONE', .13]] });
+  notice(s, -3.2, bed, 160, .1, 1.7, .56, .5, [['DEEPEST POINT OF THE SEA: 4 CM', .095], ['NO DIVING', .13]]);
+  notice(s, 20, bed, -131.0, 0, 1.9, .6, .62, [['THE SEA ENDS HERE', .13], ['FOR MORE SEA, TURN ROUND', .085]], { back: [['THE SEA BEGINS HERE', .13], ['PLEASE WIPE YOUR FEET', .085]] });
+  notice(s, 191.6, bed, 25.4, PI / 2, 1.5, .5, .6, [['THE ONLY THING HERE', .095], ['IN ITS NATURAL SIZE', .095]]);
+  P.boatStand(t.b, t.f, t.R); t.box(0, 0, 0, 1.32, .76, .46); for (const q of [t.b, t.f]) q.at(0, .5, .2, 0); sign(t.b, t.f, 1.12, .3, [['TAKE A SHIP', .1], ['THE FERRIES WILL MAKE WAY', .055]], { board: NIGHTBLUE }); t.b.t = t.f.t = null;
 }

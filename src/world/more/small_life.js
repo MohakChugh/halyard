@@ -1,6 +1,6 @@
 // Who is out and about in the small city. The rules of the large one run once more, round the giant who stands in it: cars that stop before a shoe and sound their little horns,
 // people the size of a thumb who stay where they are, wave and take pictures of somebody that large, and trains, ferries and all else that is under way out there, each where it really is at this moment.
-import { SPEC } from '../street.js';
+import { SPEC, carTint } from '../street.js';
 import { PREFABS } from '../prefabs.js';
 import { model } from '../fleet.js';
 import { clamp, rng } from '../../core/util.js';
@@ -9,13 +9,14 @@ const { hypot, abs, sin, cos, min, PI } = Math, WHITE = 0xffffff, NIL = [0, 0, 0
 
 export class Tiny {
   // o, k: as in small.js. over(x, z, r): is that within r metres of the pond. shut: a road that is closed (one of BRIDGES)
-  constructor(G, small, { o, k, over, shut }) {
+  // still: who stays in one place, [clip, x, y, z, yaw, type], queue: cars that wait, [car, x, y, z, yaw], both in the measure of the large city
+  constructor(G, small, { o, k, over, shut, still = [], queue = [] }) {
     const { props } = small, lean = G.P.lean, T = G.traffic, W = G.walkers; Object.assign(this, { G, small, props, o, k, over, shut });
     // streets, lanes and who lives in which quarter are those of the large city. Only who is on them is new
     const cars = this.cars = Object.create(T), folk = this.folk = Object.create(W); Object.assign(cars, { cars: [], lane: new Map(), dyn: {}, R: rng(905), max: lean ? 36 : 110, busy: 1, fresh: false, obst: [], near: 58 });
     for (const q in T.dyn) cars.dyn[q] = props.dynamic(q === 'bus' ? q : 'car_' + q, q === 'bus' ? 'busFar' : 'car_' + q + 'Far', 48);
     Object.assign(folk, { c: G.crowd.again(small.own, props.P), tr: cars, R: rng(906), max: lean ? 36 : 130, busy: 1, w: [], n: 0, fear: null, here: false });
-    this.dyn = {}; this.was = new Map(); this.R = rng(907); this.toot = 0; this.eye = { x: 0, y: 0, z: 0, fx: 0, fz: 1 }; this.me = { x: 0, y: 0, z: 0, hs: 0 }; this.a = [0, 0, 0, 0]; this.on = false;
+    this.dyn = {}; this.was = new Map(); this.R = rng(907); this.toot = 0; this.eye = { x: 0, y: 0, z: 0, fx: 0, fz: 1 }; this.me = { x: 0, y: 0, z: 0, hs: 0 }; this.a = [0, 0, 0, 0]; this.on = false; this.still = still; this.stood = []; this.queue = queue.map(([p, ...a]) => ({ p, a, tint: carTint(p, this.R) }));
   }
   // the model of a train, a boat, a helicopter: made when the first one of its kind is there
   list(q, p) { const car = SPEC[p], m = car ? (p === 'bus' ? p : 'car_' + p) : model(q); return this.dyn[q] ??= this.props.dynamic(m, PREFABS[m + 'Far'] ? m + 'Far' : null, 72); }
@@ -23,7 +24,10 @@ export class Tiny {
   update(dt) {
     const { G, o: [ox, oy, oz], k, cars, folk, eye: E, me: M, a, R } = this, S = G.S, C = G.P.camera, c = C.position, here = this.over(S.p.x, S.p.z, 14) && S.p.y < 40;
     E.x = (c.x - ox) / k; E.y = (c.y - oy) / k; E.z = (c.z - oz) / k; const e = C.matrixWorld.elements, l = hypot(e[8], e[10]) || 1; E.fx = -e[8] / l; E.fz = -e[10] / l;
-    if (here !== this.on) { this.on = here; if (!here) { cars.cars.length = 0; folk.clear(); } }
+    if (here !== this.on) {
+      this.on = here; if (!here) { cars.cars.length = 0; folk.clear(); for (const p of this.stood) folk.c.remove(p); this.stood.length = 0; } else for (const [clip, x, y, z, yaw, type] of this.still) this.stood.push(folk.c.add({ clip, x, y, z, yaw, type }));
+    }
+    for (const { p, a, tint } of this.queue) this.list(p, p).push(a, a, tint, .3, hypot(a[0] - E.x, a[2] - E.z) + abs(E.y) * .5 > 90, 1, 0, 0, NIL);
     // what is under way out there
     for (const it of G.rails.items) {
       if (it.hid || it.x === undefined || this.shut && it.o === this.shut) continue; const d = hypot(it.x - E.x, it.z - E.z) + abs(E.y) * .5; let w = this.was.get(it); if (!w) this.was.set(it, w = [it.x, it.y, it.z, it.yaw]);

@@ -88,15 +88,15 @@ export class Small {
     const { value: vp } = U.uVP, { value: pvp } = U.uPrevVP, { value: view } = U.uView, { value: cam } = U.uCam, sh = U.uShM.value, sr = U.uShR.value, wood = G.flora.im.main.uniforms.uF.value;
     K.cam.copy(cam); K.hero.copy(H); K.vp.copy(vp); K.pvp.copy(pvp); K.view.copy(view); sh.forEach((q, i) => { K.sh[i].copy(q); K.r[i].copy(sr[i]); }); K.nz = U.uNite.value.z; K.n = U.uLampN.value; K.f.copy(wood);
     U.uNite.value.z = 0; U.uLampN.value = 0; wood.set(-2, -1, 1e7, 2e7); const plots = G.city.plots ?? [], was = plots.map(s => [s.F, s.B, s.G].map(o => o?.visible));
-    // the hero is there, too, small: on the small island, wherever they are on the large one
-    this.all.children = C.distanceTo(this.v.copy(K.hero).applyMatrix4(this.city.m)) < 30 ? this.with : this.alone; this.few.children = C.distanceTo(b2.center) < 9 ? this.near : this.far; if (this.day.on) this.day.swap(true);
+    // the hero is there, too, small: on the small island, wherever they are on the large one. Also for their own eye behind a telescope
+    this.all.children = C.distanceTo(this.v.copy(K.hero).applyMatrix4(this.city.m)) * c.fov < 1800 ? this.with : this.alone; const self = G.doings?.cur?.o.k === 'look' && this.all.children === this.with; if (self) G.view.m.setVisible(true); this.few.children = C.distanceTo(b2.center) < 9 ? this.near : this.far; if (this.day.on) this.day.swap(true);
     for (const s of L) {
       const q = this.see(c, s), { m, k, i: back, e } = s, own = s === this.giant; if (own && this.day.on) this.day.swap(false);
       U.uMini.value = 1 / k; cam.copy(e); H.copy(K.hero); if (!own) H.applyMatrix4(back); vp.multiplyMatrices(K.vp, m); pvp.multiplyMatrices(K.pvp, m); view.multiplyMatrices(K.view, m); sh.forEach((x, j) => { x.multiplyMatrices(K.sh[j], m); sr[j].copy(K.r[j]); sr[j].x /= k; sr[j].w /= k; });
       if (s.live) this.props.update(q); if (!own) { isleLook(G.ground, e, this.P.lod); for (const s of plots) { const d = hypot(s.x - e.x, s.y - e.y, s.z - e.z); if (s.F) s.F.visible = d < s.near; if (s.B) s.B.visible = d < s.mid; if (s.G) s.G.visible = d > s.mid * .85; } }
       if (own) for (const o of this.bed) o.visible = true; r.render(s.list, q); if (own && this.day.on) this.day.swap(true);
     }
-    if (this.day.on) this.day.swap(false); plots.forEach((s, i) => [s.F, s.B, s.G].forEach((o, j) => { if (o) o.visible = was[i][j]; })); isleLook(G.ground, C, this.P.lod);
+    if (self) G.view.m.setVisible(false); if (this.day.on) this.day.swap(false); plots.forEach((s, i) => [s.F, s.B, s.G].forEach((o, j) => { if (o) o.visible = was[i][j]; })); isleLook(G.ground, C, this.P.lod);
     U.uMini.value = 0; cam.copy(K.cam); H.copy(K.hero); vp.copy(K.vp); pvp.copy(K.pvp); view.copy(K.view); sh.forEach((q, i) => { q.copy(K.sh[i]); sr[i].copy(K.r[i]); }); U.uNite.value.z = K.nz; U.uLampN.value = K.n; wood.copy(K.f);
   }
 }

@@ -26,6 +26,8 @@ export const line = s => { const { r, w, e, y, len } = LINE, q = PI * r / 2, d =
   if (s < q) { const a = s / r; return at(-w - r * cos(a), r - r * sin(a), PI - a); } s -= q; if (s < d) return at(-w + s, 0, PI / 2); s -= d; if (s < 2 * q) { const a = s / r; return at(e + r * sin(a), r - r * cos(a), PI / 2 - a); } s -= 2 * q; if (s < d) return at(e - s, 2 * r, -PI / 2); s -= d; const a = s / r; return at(-w - r * sin(a), r + r * cos(a), -PI / 2 - a); };
 // a point of a site in the world, with a direction: x, y, z from its middle
 export const on = (id, x = 0, y = 0, z = 0, yaw = 0) => { const [X, Y, Z, A] = AT[id], c = cos(A), s = sin(A), r = v => Math.round(v * 100) / 100; return [r(X + x * c + z * s), r(Y + y), r(Z - x * s + z * c), r(yaw + A)]; };
+// the same point in the small city: what is at x, y, z of a site out here is there, twenty-five times smaller
+export const wee = (id, x = 0, y = 0, z = 0, yaw = 0) => { const [X, Y, Z, A] = AT[id], c = cos(A), s = sin(A), { o, k } = SMALL, r = v => Math.round(v * 1000) / 1000; return [r(o[0] + (X + x * c + z * s) * k), r(o[1] + (Y + y) * k), r(o[2] + (Z - x * s + z * c) * k), r(yaw + A)]; };
 // the bays round the court of the fort, 24 of them, 0 is the gate, then clockwise as seen from above: a point in front of (z above 0) or behind the arch of bay k
 export const BAY = { r: 46.598, w: 6.135 };
 export const bay = (k, x = 0, y = 0, z = 0, yaw = 0) => { const a = -PI / 2 + k * PI / 12, t = -PI / 2 - a, c = cos(t), s = sin(t); return on('fort', cos(a) * BAY.r + x * c + z * s, y, sin(a) * BAY.r - x * s + z * c, t + yaw); };
