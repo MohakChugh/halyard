@@ -7,7 +7,7 @@ const rooms = G => { const e = G.P.camera.position, k = 1 - .6 * U.uNight.value;
 export default {
   build(c) { c.walls = readWalls(c.C); shape(c.land); c.plots.push([SITE.sand[0], SITE.sand[2], 312]); for (const p of PLACES) p.build(c); },
   street(st, c, ground) { for (const p of PLACES) p.street?.(st, c, ground); town(st, c, ground); },
-  dress(props, c) { for (const p of PLACES) p.dress?.(props, c); },
+  async dress(props, c, breath) { for (const p of PLACES) { p.dress?.(props, c); await breath(); } },
   // what moves, what one can ride on, and what has a bell of its own: every place says its part
   live(G) { const L = PLACES.map(p => p.live?.(G)).filter(Boolean); return { update(dt) { rooms(G); for (const l of L) l.update?.(dt); }, paths: Object.assign({}, ...L.map(l => l.paths)), run(id) { for (const l of L) { const r = l.run?.(id, G); if (r) return r; } }, on(id, n) { for (const l of L) l.on?.(id, n); } }; },
 };
