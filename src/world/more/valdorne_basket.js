@@ -86,13 +86,13 @@ export function string(b, p, q, R, { deep = .5, flags = [0xd2342a, 0xf0e4c4, 0x2
 export function blanket(b, x, z, turn, w, d, cols, R, ground) {
   const n = 14, m = 11, s = R() * 9, c = cos(turn), k = sin(turn); skin(b, n, m, (u, v) => { const X = (u - .5) * w, Z = (.5 - v) * d, e = Math.max(Math.abs(u - .5), Math.abs(v - .5)) * 2, a = x + X * c + Z * k, q = z - X * k + Z * c, f = noise(X * 2.3 + s, Z * 2.3, 1); return [a + (f - .5) * .06 * e, ground(a, q) + .035 + f * .05 * (e > .9 ? 1.5 : .6), q]; }, { pen: (u, v, i, j) => { P.wool(b, vary(cols[(i % 4 < 2 ? 1 : 0) + (j % 4 < 2 ? 1 : 0)], R, .04)); } });
 }
-// something good to eat on it: a cake with a piece missing, apples, a bottle in straw, cups
+// something good to eat on it: a cake with a piece missing, apples, a basket, a bottle of lemonade
 export function picnic(b, x, y, z, turn, R) {
   put(b, x, y, z, turn, () => {
     P.glaze(b, 0xf4efe4); turned(b, [[.001, .012], [.1, .012], [.15, .03], [.152, .036], [.1, .02], [.001, .018]], 22, 0, 0); P.wool(b, 0x8a5530); skin(b, 16, 3, (u, v) => { const a = -u * TAU * .84 - .5; return [cos(a) * .11, .02 + v * .075, sin(a) * .11]; });
     b.s(0xf6e3d3, .6); const o = b.v([0, .097, 0], [0, 1, 0]); for (let i = 0; i <= 16; i++) { const a = -.5 - i / 16 * TAU * .84; b.v([cos(a) * .113, .095, sin(a) * .113], [0, 1, 0]); if (i) b.I.push(o, o + i, o + i + 1); } for (let i = 0; i < 7; i++) { const a = -.7 - i / 7 * TAU * .8; b.s(0xc21f2a, .25); ball(b, [cos(a) * .085, .108, sin(a) * .085], .014, 7, 5); }
     b.s(0xe9c98a, .9); for (const a of [-.5, -.5 - TAU * .84]) b.quad([0, .02, 0], [cos(a) * .11, .02, sin(a) * .11], [cos(a) * .11, .095, sin(a) * .11], [0, .097, 0]);
     for (let i = 0; i < 5; i++) { b.s(vary(0xb8261e, R, .3), .3); const a = i * 1.9, r = .26 + .05 * R(); ball(b, [cos(a) * r, .035, sin(a) * r + .1], [.036, .033, .036], 9, 7); }
-    P.larch(b, 0xb08a50); turned(b, [[.13, 0], [.16, .02], [.19, .15], [.185, .16], [.16, .03], [.001, .02]], 18, -.42, -.1); hoop(b, -.42, .15, -.1, .17, .008, 16, 5, .4, 0, Math.PI); b.s(0x2f5b3a, .12); turned(b, [[.04, 0], [.045, .02], [.045, .17], [.02, .24], [.016, .3], [.02, .31], [.001, .312]], 12, .4, .2);
+    P.larch(b, 0xb08a50); turned(b, [[.13, 0], [.16, .02], [.19, .15], [.185, .16], [.16, .03], [.001, .02]], 18, -.42, -.1); hoop(b, -.42, .15, -.1, .17, .008, 16, 5, .4, 0, Math.PI); b.s(0xefb02e, .12); turned(b, [[.036, 0], [.042, .02], [.042, .13], [.018, .19], [.015, .222]], 12, .4, .2); b.s(0xb8261e, .4); turned(b, [[.018, .222], [.018, .232], [.001, .233]], 12, .4, .2);
   });
 }
