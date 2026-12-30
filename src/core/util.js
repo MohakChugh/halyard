@@ -9,8 +9,10 @@ export function rng(seed) { let s = seed >>> 0 || 1; const f = () => { s = (s + 
 // for texture.onUpdate: the graphics chip has the picture, so main memory lets go of it. It stands out here on purpose: a function made next to a canvas would keep that canvas
 export const shed = t => { const d = t.source.data; if (!d) return; if ('data' in d) d.data = null; else { d.close?.(); t.source.data = null; } };
 
+// waits until the page has drawn a picture, but no longer than a quarter of a second: in the background it draws none, and the game goes on getting ready there
+export const drawn = () => new Promise(r => { const t = setTimeout(r, 250); requestAnimationFrame(() => { clearTimeout(t); setTimeout(r); }); });
 // in the middle of long work: lets the page draw a picture if its last breath is more than 100 ms ago
-let rested = 0; export const breath = async () => { if (performance.now() - rested < 100) return; await new Promise(r => requestAnimationFrame(() => setTimeout(r))); rested = performance.now(); };
+let rested = 0; export const breath = async () => { if (performance.now() - rested < 100) return; await drawn(); rested = performance.now(); };
 
 export const kind = t => t.split(':')[0]; // things in the street may look different from place to place: 'kiosk:2' is a kiosk to everybody who asks
 

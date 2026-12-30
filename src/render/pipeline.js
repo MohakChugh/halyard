@@ -103,7 +103,16 @@ const depthTex = (w, h, t = THREE.UnsignedIntType) => { const d = new THREE.Dept
 // Once the graphics chip has a list of numbers and warm() is done with it, in whichever order, its copy in main memory goes. A shape that nobody can measure any more counts as being in view
 const measure = THREE.BufferGeometry.prototype.computeBoundingSphere;
 THREE.BufferAttribute.prototype.onUploadCallback = function () { this.up = 1; if (this.done) this.array = null; };
-THREE.BufferGeometry.prototype.computeBoundingSphere = function () { if (this.attributes.position?.array === null) this.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); else measure.call(this); };
+// The ball round plain corners is the one three itself finds, without two calls for each of a million corners. What is not plain, empty or no number at all goes to three, which also says so
+THREE.BufferGeometry.prototype.computeBoundingSphere = function () {
+  const p = this.attributes.position, a = p?.array, n = p?.count * 3; if (a === null) { this.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); return; }
+  if (!n || !(a instanceof Float32Array) || p.itemSize !== 3 || p.data || this.morphAttributes.position) return measure.call(this);
+  let x0 = Infinity, y0 = x0, z0 = x0, x1 = -x0, y1 = x1, z1 = x1, sum = 0, r = 0;
+  for (let i = 0; i < n; i += 3) { const x = a[i], y = a[i + 1], z = a[i + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; sum += x + y + z; }
+  if (!Number.isFinite(sum)) return measure.call(this); const x = (x0 + x1) * .5, y = (y0 + y1) * .5, z = (z0 + z1) * .5;
+  for (let i = 0; i < n; i += 3) { const d = (a[i] - x) ** 2 + (a[i + 1] - y) ** 2 + (a[i + 2] - z) ** 2; if (d > r) r = d; }
+  this.boundingSphere = new THREE.Sphere(new THREE.Vector3(x, y, z), Math.sqrt(r));
+};
 // Most of what a shader wants to know is the same all through a frame. Single values three.js sends to the graphics chip only when they are new, but lists of them (the matrices of the shadows, lamps, colours) again with every change of material: 1,400 a frame in a busy street, nine of ten for nothing, and for each of those the browser copies everything that program was ever given. That took longer than all the drawing. A program keeps what it has, so what it has is not sent again
 function once(gl) { for (const n of ['uniform1fv', 'uniform2fv', 'uniform3fv', 'uniform4fv', 'uniformMatrix3fv', 'uniformMatrix4fv']) { const send = gl[n], m = n.startsWith('uniformM');
   gl[n] = (at, a, b) => { const v = m ? b : a, had = at.had; if (had?.length === v.length) { let i = v.length; while (i-- && had[i] === v[i]); if (i < 0) return; had.set(v); } else at.had = new Float32Array(v); m ? send.call(gl, at, a, b) : send.call(gl, at, a); }; } }
@@ -139,7 +148,9 @@ export class Pipeline {
   passes = new Set();
   hand(l) { const s = new THREE.Scene(); s.children = l; this.r.compile(s, this.camera); return l.map(o => this.r.properties.get(o.material).currentProgram); }
   // To draw with a shader that is not compiled yet stops the whole page until it is, one after the other, and Safari takes the graphics chip away from a page that has waited for 15 s. So before something is drawn for the first time: await have(it). With nothing given: all passes there are
-  async have(...l) { if (!l.length) this.early(); const p = l.length ? this.hand(things(l)) : [...this.passes]; for (let i = 0; i < 6000 && p.some(x => !x.isReady()); i++) await new Promise(r => setTimeout(r, 8)); this.ask(p); }
+  async have(...l) { if (!l.length) this.early(); const p = l.length ? this.hand(things(l)) : [...this.passes]; await this.built(p); this.ask(p); }
+  // resolves once the browser has compiled all of these. A chip that is lost says neither yes nor no and is not waited for. Where nothing more comes for 20 s, drawing makes the driver finish the rest, and from then on nobody waits long for its answer. tell(0..1): how far it is
+  async built(p, tell) { for (let k, t1, best = -1; (k = p.filter(x => x.isReady() !== false).length) < p.length; tell?.(k / p.length)) { const t = performance.now(); if (k > best) { best = k; t1 = t; } if (t - t1 > (this.dumb ? 500 : 2e4)) { this.dumb = true; break; } await new Promise(r => setTimeout(r, 8)); } }
   // three.js asks what a program needs when it is first drawn with, and the answer comes after everything that was drawn before. Asked now, nothing has to be waited for later
   ask(l) { for (const p of l) { p.getUniforms(); p.getAttributes(); } }
   // A driver that never saw a shader takes up to a second for its first draw, and meanwhile nothing on the screen moves. So as soon as the browser has compiled them all, every new one is drawn by itself, then everything there is, 500 at a time, and in between the page breathes. tell(0..1): how far it is
@@ -147,7 +158,7 @@ export class Pipeline {
     const apart = []; /* what somebody draws apart from the picture, now and then: [onto what, scene, camera] */ for (const q of [this.scene, this.shadow, this.env, this.fx, this.over]) q.traverse(o => { if (o.userData.apart) { const [t, w, c] = o.userData.apart; apart.push([w, t, c]); } });
     const l = [[this.scene, A, this.camera], [this.shadow, this.shRT, this.shCam[0]], [this.env, this.envRT, this.envCam.children[0]], [this.fx, this.fxT, this.camera], [this.over, this.mbT, this.camera], [this.contact.scene, this.contact.rt, this.contact.cam], ...apart].map(([q, t, c]) => { const o = []; r.compile(q, c); q.traverse(x => { if (!x.material) return; const p = r.properties.get(x.material).currentProgram; o.push(x); all.add(p); if (!had.has(p)) { had.add(p); fresh.push([[x], t, c]); } }); return [o, t, c]; });
     const draw = (q, t, c) => { const was = q.map(o => [o, o.visible, o.frustumCulled, o.geometry.instanceCount]); for (const [o, , , n] of was) { o.visible = true; o.frustumCulled = false; if (n === 0) o.geometry.instanceCount = 1; } s.children = q; r.setRenderTarget(t); r.render(s, c); for (const [o, v, f, n] of was) { o.visible = v; o.frustumCulled = f; if (n === 0) o.geometry.instanceCount = 0; } };
-    for (let k; (k = [...all].filter(p => p.isReady()).length) < all.size; tell(.45 * k / all.size)) await new Promise(r => setTimeout(r, 16));
+    await this.built([...all], f => tell(.45 * f));
     this.ask(all); const q = []; for (const e of fresh) { draw(...e); did++; q.push(this.idle()); if (q.length > 3) await q.shift(); if (performance.now() - t0 > 60) { t0 = performance.now(); tell(.45 + .45 * did / fresh.length); } } await Promise.all(q);
     for (const [o, t, c] of l) for (let i = 0; i < o.length; i += 500) { draw(o.slice(i, i + 500), t, c); if (o.length > 99) await this.idle(); tell(.95); } }
 
@@ -156,7 +167,7 @@ export class Pipeline {
   // piece by piece: the next pieces are handed over while the chip is still at the last ones, so it never waits
   async glow() { const q = [this.idle()]; while (this.rush) { this.sunMaps(); q.push(this.idle()); if (q.length > 3) await q.shift(); } await Promise.all(q); }
   // resolves once the graphics chip has drawn everything it was given, so that work left over from loading does not freeze the title
-  async idle() { const gl = this.r.getContext(), f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); for (let i = 0; i < 3000 && f && gl.clientWaitSync(f, gl.SYNC_FLUSH_COMMANDS_BIT, 0) === gl.TIMEOUT_EXPIRED; i++) await new Promise(r => setTimeout(r, 8)); gl.deleteSync(f); }
+  async idle() { const gl = this.r.getContext(), f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), most = this.deaf ? 4 : 3000; let i = 0; gl.flush(); for (; i < most && f && gl.clientWaitSync(f, gl.SYNC_FLUSH_COMMANDS_BIT, 0) === gl.TIMEOUT_EXPIRED; i++) await new Promise(r => setTimeout(r, 8)); this.deaf = i === most; /* it did not answer once: from then on nobody waits long for it, or that adds up to minutes */ gl.deleteSync(f); }
   // ---- slow world maps
   above() { const { x, y, z, w } = U.uWorld.value, t = this.land ? 2600 : 900, c = new THREE.OrthographicCamera(-z / 2, z / 2, -w / 2, w / 2, 0, t + 100); c.position.set(x + z / 2, t, y + w / 2); c.up.set(0, 0, -1); c.lookAt(x + z / 2, 0, y + w / 2); c.updateMatrixWorld(); return c; }
   bakeHeight(scene) { const c = this.above(), r = this.r; if (this.lean) this.heightRT.dispose(); /* for another city it needs that buffer again */ r.setRenderTarget(this.heightRT); r.setClearColor(0, 0); r.clear(); this.land?.bake(this.heightRT); scene.updateMatrixWorld(true); r.render(scene, c);
