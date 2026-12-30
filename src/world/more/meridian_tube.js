@@ -235,5 +235,7 @@ export function tubeWay(g) {
   // the walk on top of the mole, and its round end
   const end = x - END; g.poly(G.rect(x - Z + .9, z - WALK, end, z + WALK), TOP, GK.paver, .5); g.poly(G.ccw(Array.from({ length: 13 }, (_, i) => [end + sin(PI * i / 12) * WALK * .9, z + cos(PI * i / 12) * WALK, 1])), TOP, GK.paver, .5);
 }
+// what the traffic knows of the tunnel: a street from the last avenue into the dark behind the end of it. Its lanes lie where those of the road do
+export const tubeLane = () => { const a = 2541, b = TUBE.x + DEEP + 9; return { r: { ax: 0, az: TUBE.z, ux: 1, uz: 0, w: 4.8 + 2 * H, kind: 'tube' }, a, b, L: b - a, c0: true, c1: false, ri: 0, dir: 0, deep: true }; };
 // the name over the gate and the picture on the board
 export function tubeSigns(P, name) { const S = signs('meridian', [TUBE], name), [x, z] = BOARD; S.plaque(0, TUBE, 10.41, Z + .21, 5.1); S.board(0, { x: TUBE.x - z, y: PAVE, z: TUBE.z + x, tx: TUBE.tx, tz: TUBE.tz }); S.done(P); }

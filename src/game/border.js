@@ -202,7 +202,7 @@ export class Border {
     }
     if (b) { const [l, s, f] = b, p = W.pose(l, s, 1.4, l.h * .5 * f, f, {}); return [p.x, p.y, p.z, p.yaw]; }
     // New Meridian has none: there it is a lane of the nearest street that suits
-    if (!W) for (const s of this.G.traffic.segs) for (const { o, f } of s.lanes) {
+    if (!W) for (const s of this.G.traffic.segs) if (!s.deep) for (const { o, f } of s.lanes) {
       const { ax, az, ux, uz } = s.r, t = f > 0 ? s.a + 8 : s.b - 8, X = ax + ux * t - uz * o, Z = az + uz * t + ux * o, d = hypot(X - x, Z - z) + 800 * (1 - (ux * hx + uz * hz) * f); if (d < bd) { bd = d; b = [X, .02, Z, atan2(ux * f, uz * f)]; }
     }
     return b;

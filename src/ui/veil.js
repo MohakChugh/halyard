@@ -105,8 +105,18 @@ export class Veil {
     // the lamps shine back from the worn road; their own glass, and the glow around it
     f.globalCompositeOperation = 'lighter'; for (let i = 0; i < N; i++) for (const q of [-1, 1]) { const x = (w + q * w * .62) * U, z = (i + .5) * H, k = f.createRadialGradient(0, 0, 0, 0, 0, 1); k.addColorStop(0, `rgba(${rgb(lamp, 90).join()},.75)`); k.addColorStop(1, 'rgba(0,0,0,0)'); f.save(); f.translate(x, z); f.scale(.5 * U, H * .62); f.fillStyle = k; f.fillRect(-1, -1, 2, 2); f.restore(); }
     for (let i = 0; i < N; i++) for (const q of [-1, 1]) { const b = el('b', 'lamp'), z = 72 * vm + GAP * m - (i + .5) * GAP * m, r = 1.5 * m; Object.assign(b.style, { width: 2 * r + 'px', height: 2 * r + 'px', transform: `translate3d(${(q * L[0] * .95 - eye[0]) * m - r}px,${(eye[1] - L[1] + .15) * m - r}px,${z}px)`, background: `radial-gradient(circle,#fff 0 4%,rgba(${rgb(lamp, 255).join()},.75) 7%,rgba(${rgb(lamp, 230).join()},.22) 22%,transparent 62%)` }); tube.append(b); }
-    tube.style.setProperty('--gap', GAP * m + 'px'); const night = this.G.U?.uNight.value ?? 0, end = el('b', 'end'); end.style.background = `radial-gradient(circle,${css(rgb(mix([236, 238, 236], [40, 50, 72], night)))} 0 34%,rgba(${rgb(lamp, 150).join()},.35) 44%,transparent 70%)`;
-    this.sky.append(tube, el('div', 'gloom'), end);
+    tube.style.setProperty('--gap', GAP * m + 'px'); this.sky.append(tube, el('div', 'gloom'), this.exit(w, h, eye));
+  }
+  // The end of the tunnel, for the moment when the screen clears: the arch with the open air in it, brighter than the eye can take, and its light on walls and road, less the further in they are.
+  // w: half the width between the walls, h: of the road, eye: where one is in it. In metres; the vanishing point is the middle of the picture, and a place t times nearer than the exit lies t times further out
+  exit(w, h, [ex, ey]) {
+    const Q = this.small ? 360 : 640, S = 18, night = this.G.U?.uNight.value ?? 0, c = el('canvas', 'end'), g = c.getContext('2d'), day = v => css(rgb(mix(v, [v[0] * .07, v[1] * .10, v[2] * .17], night))), glow = (a, t = 1) => { g.fillStyle = `rgba(${rgb(mix([255, 246, 230], [70, 88, 128], night)).join()},${a * (1 - .5 * night)})`; arch(t); g.fill(); };
+    const arch = t => { g.beginPath(); g.moveTo((-w - ex) * t, ey * t); g.ellipse(-ex * t, (ey - 3.4) * t, w * t, 3.1 * t, 0, PI, 2 * PI); g.lineTo((w - ex) * t, ey * t); g.closePath(); };
+    c.width = c.height = Q; g.setTransform(Q / 2 / S, 0, 0, Q / 2 / S, Q / 2, Q / 2); for (let t = 3.4; t > 1; t -= .06) glow(.010 / (t - .82) ** 1.5, t);
+    g.save(); arch(1); g.clip(); const air = g.createLinearGradient(0, ey - 6.5, 0, ey); for (const [o, v] of [[0, [226, 238, 248]], [.55, [250, 250, 246]], [.64, [252, 249, 240]], [.66, [196, 206, 204]], [.677, [188, 198, 184]], [.69, [206, 208, 184]], [1, [222, 220, 200]]]) air.addColorStop(o, day(v)); g.fillStyle = air; g.fillRect(-S, -S, 2 * S, 2 * S);
+    g.fillStyle = day([232, 230, 224]); g.beginPath(); g.moveTo(-.1, 0); g.lineTo(-h - ex, ey); g.lineTo(h - ex, ey); g.lineTo(.1, 0); g.fill(); g.restore();
+    // it dazzles: the edge of the arch melts in its own light
+    g.globalCompositeOperation = 'lighter'; g.shadowColor = `rgba(${rgb(mix([255, 250, 240], [60, 78, 118], night)).join()},.9)`; for (const b of [.012, .05]) { g.shadowBlur = Q * b; glow(.16); } return c;
   }
   // the picture of the place, slowly coming nearer
   plain(_, s, id) { const im = el('img'); im.alt = ''; this.sky.append(im, el('div', 'dim')); picture(`pick_${id}.webp`).then(u => { im.src = u; return im.decode(); }).then(() => im.classList.add('in'), () => { }); }
