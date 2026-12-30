@@ -5,7 +5,7 @@ import fs from 'node:fs'; import sharp from 'sharp'; import { pathToFileURL } fr
 const R = (id, az, w, h, d, z = .5, o) => ({ id, az, w, h, d, x: .5, z, y: 1.55, ...o });
 // four sheets: what the shops sell (in the order of SORTS in src/world/textures.js), lobbies, then ten homes, four offices and two workshops
 export const SHEETS = {
-  roomsA: [R('comfy_cafe', -105, 7, 3.1, 6), R('warm_bar', 60, 9, 4, 8, .4, { sat: .62, soft: [[35, -17.5, 63, -12], [104, -15, 135, -8], [83, 2, 91, 7.5], [25.5, -13, 31, -6], [97.5, -12, 103.5, -7.5], [30, 2, 38, 8], [120, -12, 128, -3]] }), R('warm_restaurant', 170, 9, 4, 8), R('decor_shop', -40, 8, 3.2, 6)],
+  roomsA: [R('comfy_cafe', -105, 7, 3.1, 6), R('warm_restaurant_night', 78, 9, 3.8, 8, .4, { sat: .62 }), R('warm_restaurant', 170, 9, 4, 8), R('decor_shop', -40, 8, 3.2, 6)],
   roomsB: [R('gear_store', 60, 6, 3, 5), R('phone_shop', 80, 8, 2.9, 7, .45, { soft: [[-72, -14, -40, 14], [-14, -4, 14, 16], [44, -24, 70, -10], [80, 4, 98, 16], [104, -26, 179, 22], [-179, -26, -120, 22]] }), R('witsand_woolshop', 90, 7, 2.9, 6, .4), R('yoga_room', 35, 8, 3.4, 7)],
   roomsC: [R('entrance_hall', -90, 7, 4, 7), R('st_fagans_interior', -60, 10, 3.4, 10, .3, { soft: [[-66, 2, -26, 10], [-172, -16, -156, 0]] }), R('cinema_lobby', -95, 12, 4.2, 9, .4), R('lythwood_lounge', -135, 8, 2.8, 8, .3)],
   roomsD: [R('anniversary_lounge', 115, 5, 2.7, 5, .45), R('combination_room', -65, 6, 3.4, 5), R('reading_room', 62, 6, 3.2, 6, .4), R('hotel_room', 118, 5, 2.8, 4.5, .4), R('lythwood_room', -150, 5, 2.8, 5, .4), R('lythwood_room', 115, 5, 2.8, 5, .45), R('cayley_interior', -140, 6, 2.8, 7, .35), R('wooden_lounge', -60, 7, 3, 6, .45), R('relax_inn_seaview_suite', -60, 6, 2.8, 5), R('kiara_interior', 40, 5.5, 2.8, 5, .4),

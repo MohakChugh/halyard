@@ -1,13 +1,13 @@
 // The room with its own sky: a small chapel behind the abbey whose roof is whole. Somebody has painted evening on its walls and night on its vault, with stars of gold leaf, and ran out of blue at the door.
 // Measured from the middle of the room, y = 0 is the ground, +z the door. chapel: the house; inside: what one sees from the door on; mobile: the sun and planets that turn over one's head.
-import { add, ball, block, brass, clamp, cross, dark, disc, flags, glow, iron, lerp, mix, nrm, oak, plank, plaster, ring, rng, round3, skin, slate, T, text, tube, wall, wallSolid, wash } from './carillon_kit.js';
+import { add, ball, block, brass, clamp, cross, dark, disc, flags, glow, iron, lerp, mix, nrm, oak, plank, plaster, ring, rng, round3, skin, slate, T, text, tube, wall, wallSolid, wash, indoors } from './carillon_kit.js';
 import * as S from './carillon_bits.js';
 import { ivy, label, pale, roll, stones, trim } from './carillon_gothic.js';
 import { creeper, fern } from './carillon_plants.js';
 import { leaves } from './carillon_prefabs.js';
 import { placed } from './valdorne_animals.js';
 import { vary } from './valdorne_fine.js';
-const { sin, cos, PI, max, min, abs, round } = Math, Q = PI / 2;
+const { sin, cos, PI, max, min, abs, round, hypot } = Math, Q = PI / 2;
 export const CH = { x: -15.2, z: -9, w: 2.7, d: 3.1, h: 2.9 };
 // half the room, wall to wall; the walls stand on the lines w and d, .7 thick
 const { w, d, h } = CH, t = .7, IW = w - t / 2, ID = d - t / 2;
@@ -20,7 +20,10 @@ const wet = (b, c, o) => plaster(b, c, { own: true, moss: 0, wear: .3, room: .35
 // a point of the vault: s = the side, a = how far up (0 the wall, a quarter turn the top), z along the room, k metres in front of it
 const vault = (s, a, z, k = 0) => [s * (IW - k) * cos(a), 2.5 + (1.9 - k) * sin(a), z];
 
-export const chapel = (b, q) => { const R = rng(9), inner = () => wet(b, 0x38578a); pale(b, 0); wall(b, fr, -w - .35, w + .35, -1, h, t, [DOOR], q, inner); for (const s of [1, -1]) { pale(b, 1); wall(b, side(s), -d + .35, d - .35, -1, h, t, s < 0 ? [SLIT] : [], q, inner); } pale(b, 2); wall(b, bk, -w - .35, w + .35, -1, h, t, [], q, inner);
+// how dark it is in there: the sun comes no further than two steps through the door
+const night = (x, y, z) => .9 - .62 * max(0, 1 - hypot(x - .3, (y - 1) * .5, z - ID) / 2.5);
+export const chapel = (b, q) => { shell(b, q); if (q) indoors(b, 0, (x, y, z) => abs(x) < IW + .02 && abs(z) < ID + .02 && y > -.1 ? night(x, y, z) : 0); };
+const shell = (b, q) => { const R = rng(9), inner = () => wet(b, 0x38578a); pale(b, 0); wall(b, fr, -w - .35, w + .35, -1, h, t, [DOOR], q, inner); for (const s of [1, -1]) { pale(b, 1); wall(b, side(s), -d + .35, d - .35, -1, h, t, s < 0 ? [SLIT] : [], q, inner); } pale(b, 2); wall(b, bk, -w - .35, w + .35, -1, h, t, [], q, inner);
   for (const s of [1, -1]) for (const [z0, z1] of [[-d - .35, -d + .35], [d - .35, d + .35]]) { pale(b, 2 + s); b.quad([s * (w + .35), -1, s > 0 ? z1 : z0], [s * (w + .35), -1, s > 0 ? z0 : z1], [s * (w + .35), h, s > 0 ? z0 : z1], [s * (w + .35), h, s > 0 ? z1 : z0]); }
   const top = h + 2.62; for (const f of [1, -1]) { pale(b, 3); const z = f * (d + .35), o = [[-w - .35, h, z], [w + .35, h, z], [0, top, z]]; b.tri(...(f > 0 ? o : o.reverse())); }
   // roof of thin stones, each row over the one below it
@@ -47,7 +50,8 @@ const STARS = {
 };
 const star = (b, p, n, r, e) => { const x = nrm(cross([0, .3, 1], n)), y = cross(n, x), o = add(p, n, .004), P = (k, g) => add(add(add(p, x, cos(g) * k), y, sin(g) * k), n, .001); for (let i = 0; i < 5; i++) { const g = i / 5 * T + e, h = T / 10; b.tri(o, P(r * .42, g - h), P(r, g)); b.tri(o, P(r, g), P(r * .42, g + h)); } };
 const inward = (s, a) => nrm([-s * cos(a) * .9, -sin(a), 0]);
-export const inside = b => { const R = rng(12);
+export const inside = b => { within(b); indoors(b, 0, night); };
+const within = b => { const R = rng(12);
   // vault and the two half moons at its ends
   for (const s of [1, -1]) { const i = b.n; wet(b, 0x24406e, { seed: 3 + s }); skin(b, 6, 14, (u, v) => vault(s, v * Q, s > 0 ? lerp(-ID, ID, u) : lerp(ID, -ID, u))); wash(b, i, (x, y) => [hue(y), 1]); }
   for (const f of [1, -1]) { const m = 9; for (let j = 0; j < m; j++) for (const s of [1, -1]) { const a0 = j / m * Q, a1 = (j + 1) / m * Q, p = vault(s, a0, f * (ID - .004)), c = vault(s, a1, f * (ID - .004)), o = [[0, p[1], p[2]], p, c, [0, c[1], c[2]]]; wet(b, hue((p[1] + c[1]) / 2)); b.quad(...(s * f < 0 ? o : o.reverse())); } }
@@ -86,7 +90,8 @@ export const inside = b => { const R = rng(12);
   iron(b); for (const v of [.42, 1.5]) for (const g of [1, -1]) block(b, at(.36, v, g * .029), dir.map(k => k * .36), [0, .024, 0], out.map(k => k * .006)); ring(b, at(.98, 1.02, .05), out, .05, .008, 14, 5); ring(b, at(.98, 1.02, -.05), out, .05, .008, 14, 5);
   const px = 1.75, pz = 1.35; b.scan('paintedMetal', 0x9aa0a0, { wear: 1, metal: .5, size: .5 }); b.lathe([[.0, .018], [.085, .018], [.088, .024], [.088, .19], [.092, .195], [.084, .197], [.082, .19], [.08, .04]], 22, px, pz); b.s(0x2c4a7c, .35); round3(b, [[.0805, .19], [.0805, .05], [0, .047]].reverse(), 20, 0, T, true, px, pz); round3(b, [[.0886, .2], [.0886, .11]], 5, .3, 1.1, false, px, pz); round3(b, [[.0886, .2], [.0886, .15]], 5, 2.4, 3.3, false, px, pz); placed(b, px + .22, .032, pz + .1, .7, 1, () => { oak(b, 0xb08a58); tube(b, [[0, 0, -.13], [0, .004, -.05], [0, 0, .05]], v => .008 + .006 * v, 7); b.s(0xa8a8a0, .3, .8); b.box(-.024, -.007, .05, .024, .009, .085); b.s(0x2c4a7c, .6); for (let i = 0; i < 7; i++) b.bar([-.02 + i * .0066, 0, .085], [-.024 + i * .008, -.004, .15 + (i % 3) * .006], .006, .008); }); b.s(0x2c4a7c, .5); for (const [x, z, r] of [[px + .28, pz + .22, .03], [px - .16, pz + .1, .012], [px - .2, pz - .02, .018], [1.3, 1.6, .014]]) b.cyl([x, .018, z], [x, .0222, z], r, r, 12, 2); };
 // the sun and what goes round it, hung from the top of the vault: y = 0 is the middle of the sun
-export const mobile = b => { brass(b, 0xb08a45, .35); b.cyl([0, .1, 0], [0, 1.06, 0], .005, .005, 6, 0); b.lathe([[.03, 1.02], [.045, 1.03], [.03, 1.05]], 14); glow(b, 0xffd890, 1); ball(b, 0, 0, 0, .1, 20, 12); brass(b, 0xc49a4e, .28); for (let i = 0; i < 12; i++) { const a = i / 12 * T, r = i & 1 ? .15 : .185, P = (k, g, y) => [cos(g) * k, y, sin(g) * k]; for (const y of [.002, -.002]) { const o = [P(.1, a - .1, y), P(.1, a + .1, y), P(r, a, y)]; b.tri(...(y < 0 ? o : o.reverse())); } } ring(b, [0, 0, 0], [0, 1, 0], .102, .008, 28, 6);
+export const mobile = b => { orbits(b); indoors(b, 0, () => .7); };
+const orbits = b => { brass(b, 0xb08a45, .35); b.cyl([0, .1, 0], [0, 1.06, 0], .005, .005, 6, 0); b.lathe([[.03, 1.02], [.045, 1.03], [.03, 1.05]], 14); glow(b, 0xffd890, 1); ball(b, 0, 0, 0, .1, 20, 12); brass(b, 0xc49a4e, .28); for (let i = 0; i < 12; i++) { const a = i / 12 * T, r = i & 1 ? .15 : .185, P = (k, g, y) => [cos(g) * k, y, sin(g) * k]; for (const y of [.002, -.002]) { const o = [P(.1, a - .1, y), P(.1, a + .1, y), P(r, a, y)]; b.tri(...(y < 0 ? o : o.reverse())); } } ring(b, [0, 0, 0], [0, 1, 0], .102, .008, 28, 6);
   [[.26, .4, .018, 0xb0785a, -.03], [.37, 2.3, .032, 0xd8b878, .02], [.49, 4.4, .034, 0x4a7ca8, -.05], [.61, 1.2, .025, 0xb8553a, .03], [.8, 3.3, .062, 0xcfa074, -.02], [.98, 5.6, .05, 0xd8c48a, .04]].forEach(([r, a, s, c, y], i) => { const x = cos(a) * r, z = sin(a) * r; brass(b, 0xb08a45, .35); tube(b, [[0, .13 + i * .035, 0], [x * .55, .15 + i * .035, z * .55], [x, .1 + y, z], [x, y, z]].slice(0, 3), .004, 5); b.cyl([x, .1 + y, z], [x, y, z], .0025, .0025, 5, 0); ring(b, [0, .13 + i * .035, 0], [0, 1, 0], .012, .006, 10, 5); b.s(c, .3); ball(b, x, y, z, s, 16, 10); if (i === 5) { brass(b, 0xd8b45a, .3); round3(b, [[s * 1.9, y], [s * 1.35, y]], 28, 0, T, false, x, z); round3(b, [[s * 1.35, y - .001], [s * 1.9, y - .001]], 28, 0, T, false, x, z); } if (i === 2) { b.s(0xd8d4c8, .5); ball(b, x + .06, y + .02, z + .02, .01, 8, 6); } if (i === 4) for (const k of [-.4, .1, .45]) { b.s(0x9a6a48, .4); ring(b, [x, y + s * k, z], [0, 1, 0], s * Math.sqrt(1 - k * k) - .001, .004, 20, 4); } }); };
 
 // ---- what is solid of it; H: its frame

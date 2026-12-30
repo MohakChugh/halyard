@@ -3,7 +3,7 @@
 import { clamp, lerp, rng } from '../../core/util.js';
 import { M, PREFABS } from '../prefabs.js';
 import { LOD, NOSH, RANGE } from '../props.js';
-const { sin, cos, hypot, PI, abs, min, max, round } = Math, T = PI * 2;
+const { sin, cos, hypot, PI, abs, min, max, round, sqrt } = Math, T = PI * 2;
 export const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nrm = a => { const l = hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 export const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
@@ -99,8 +99,8 @@ export const mellow = (b, i) => {
   for (let k = b.I.length - 3; k >= 0; k -= 3) { const c = b.I[k + 2]; if (max(c, b.I[k], b.I[k + 1]) < i) break; if (b.K[c * 4 + 3] < 128) continue; for (const j of [k, k + 1]) { const v = b.I[j]; if (b.U[v * 2] === b.U[c * 2] && b.K[v * 4 + 3] === b.K[c * 4 + 3]) continue; for (const [A, w, o] of [[b.P, 3, v], [b.N, 4, v], [b.C, 4, v], [b.E, 4, v], [b.K, 4, c], [b.U, 2, c]]) for (let q = 0; q < w; q++) A.push(A[o * w + q]); b.I[j] = b.n++; } }
 };
 // rain that stands in a hollow of the stones: wet stone round it, the edge sinks into the ground
-export const puddle = (b, x, z, r, y, k = 0) => { const n = 20, o = Array.from({ length: n + 1 }, (_, i) => { const a = i % n / n * T; return r * (.62 + .2 * sin(a * 2 + k) + .13 * sin(a * 3 + k * 2.3) + .07 * sin(a * 5 + k * 1.7)); }), at = (i, m, h) => { const a = -i / n * T; return [x + cos(a) * o[i] * m, y + h, z + sin(a) * o[i] * m * .72]; };
-  b.scan('asphaltFine', 0x35322d, { own: true, rough: .35, wear: 0 }); skin(b, n, 1, (u, v) => at(round(u * n), v ? .96 : 1.3, v ? .004 : -.012)); b.s(0x20292b, .05); skin(b, n, 1, (u, v) => at(round(u * n), v ? 0 : 1, .0042)); };
+export const puddle = (b, x, z, r, y, k = 0, c = 0x20292b) => { const n = 20, o = Array.from({ length: n + 1 }, (_, i) => { const a = i % n / n * T; return r * (.62 + .2 * sin(a * 2 + k) + .13 * sin(a * 3 + k * 2.3) + .07 * sin(a * 5 + k * 1.7)); }), at = (i, m, h) => { const a = -i / n * T; return [x + cos(a) * o[i] * m, y + h, z + sin(a) * o[i] * m * .72]; };
+  b.scan('asphaltFine', 0x35322d, { own: true, rough: .35, wear: 0 }); skin(b, n, 1, (u, v) => at(round(u * n), v ? .96 : 1.3, v ? .004 : -.012)); b.s(c, .05); skin(b, n, 1, (u, v) => at(round(u * n), v ? 0 : 1, .0042)); };
 // cloth that hangs or lies: seen from both sides
 export const drape = (b, nu, nv, f) => { skin(b, nu, nv, f); skin(b, nu, nv, (u, v) => f(1 - u, v)); };
 // a line of washing from a to c: shirts, trousers, sheets, socks, each with its pegs
@@ -179,6 +179,23 @@ export const strew = (c, X, Z, pts, w, R, every = 1.3, tint = 0xffffff) => { con
 export const street = (name, [near, mid, far], fn, flat) => { const n = 'cr_' + name; [[n + 'Close', 2], [n, 1], [n + 'Far', 0]].forEach(([k, q]) => { PREFABS[k] = b => fn(b, q); }); LOD[n] = [[n + 'Close', near], [n, mid], [n + 'Far', far]]; RANGE[n] = far; if (flat) NOSH.add(n); };
 export const shape = (name, fn) => { PREFABS[name] = b => fn(b, 1); PREFABS[name + 'Far'] = b => fn(b, 0); };
 // E: from how far away one still sees it at all, F: from how far away on (where another shape shows it from closer by)
-export const large = (props, more, name, list, D = 170, E = 5000, F = 0) => { for (const e of list) e.was = e.slice(0, 4); more.push({ d: props.dynamic(name, PREFABS[name + 'Far'] ? name + 'Far' : null, list.length), list, D: D * D, E: E * E, F: F * F }); };
-export const drawLarge = (more, x, y, z, t) => { for (const o of more) { for (const e of o.list) { const q = (e[0] - x) ** 2 + (e[1] - y) ** 2 + (e[2] - z) ** 2, w = e[7]; if (q < o.E && q >= o.F) o.d.push(e, e.was, e[4] ?? 0xffffff, e[5] ?? .3, q > o.D, e[6] ?? 1, w ? w * (.5 + .6 * sin(t * 1.3 + e[0]) + .4 * sin(t * 2.9 + e[2])) : 0); } o.d.flush(); } };
+export const large = (props, more, name, list, D = 170, E = 5000, F = 0) => {
+  for (const e of list) e.was = e.slice(0, 4);
+  const g = props.g(name), all = props.P.shadow.children, n = all.length; g.computeBoundingSphere(); const b = g.boundingSphere;
+  more.push({ d: props.dynamic(name, PREFABS[name + 'Far'] ? name + 'Far' : null, list.length), list, D: D * D, E: E * E, F: F * F, r: b.center.length() + b.radius, dark: all.slice(n) });
+};
+// further off than shadows reach a thing is drawn only if it is in the picture, and none is asked for its shadow: each question costs as much as a small thing
+const REACH = 800 ** 2;
+export const drawLarge = (more, cam, t) => {
+  const { x, y, z } = cam.position, m = cam.matrixWorld.elements, wide = Math.atan(Math.tan(cam.fov * PI / 360) * hypot(1, cam.aspect)) + .06;
+  for (const o of more) {
+    let near = false;
+    for (const e of o.list) {
+      const X = e[0] - x, Y = e[1] - y, Z = e[2] - z, q = X * X + Y * Y + Z * Z, w = e[7], s = e[6] ?? 1; if (q >= o.E || q < o.F) continue;
+      if (q < REACH) near = true; else { const d = sqrt(q); if (Math.acos(clamp(-(X * m[8] + Y * m[9] + Z * m[10]) / d, -1, 1)) > wide + Math.asin(min(1, o.r * s / d))) continue; }
+      o.d.push(e, e.was, e[4] ?? 0xffffff, e[5] ?? .3, q > o.D, s, w ? w * (.5 + .6 * sin(t * 1.3 + e[0]) + .4 * sin(t * 2.9 + e[2])) : 0);
+    }
+    o.d.flush(); if (!near) for (const k of o.dark) k.visible = false;
+  }
+};
 export { clamp, lerp, rng, M, T };
