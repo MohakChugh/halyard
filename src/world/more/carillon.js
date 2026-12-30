@@ -2,6 +2,8 @@
 import { rng } from '../../core/util.js';
 import { area } from '../poly.js';
 import './carillon_prefabs.js';
+import './carillon_goods.js';
+import './carillon_wares.js';
 import { boards } from './carillon_boards.js';
 import { drawLarge } from './carillon_kit.js';
 import { readWalls, town } from './carillon_town.js';

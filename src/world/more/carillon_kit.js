@@ -2,6 +2,7 @@
 // Every maker takes b (the prefab builder) first. q: 1 = seen from close by, 0 = from far away.
 import { clamp, lerp, rng } from '../../core/util.js';
 import { M, PREFABS } from '../prefabs.js';
+import { LOD, NOSH, RANGE } from '../props.js';
 const { sin, cos, hypot, PI, abs, min, max, round } = Math, T = PI * 2;
 export const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nrm = a => { const l = hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
@@ -91,7 +92,11 @@ export const wash = (b, i, f) => { for (let k = 0; i < b.n; i++, k++) { const q 
 // in a cave, a hall, a tower the light of the sky gets weaker the further in one goes: f(x, y, z) says how much of it is missing there (0 outside, 1 a cellar), for all that was drawn since vertex i
 export const indoors = (b, i, f) => { for (; i < b.n; i++) b.N[i * 4 + 3] = clamp(f(b.P[i * 3], b.P[i * 3 + 1], b.P[i * 3 + 2])) * 127; };
 // the colours of a photographed surface melt into each other from corner to corner, instead of one for each face: for rock and whatever else has no edges. For all that was drawn since vertex i
-export const mellow = (b, i) => { for (; i < b.n; i++) if (b.E[i * 4 + 2] === 127) b.E[i * 4 + 2] = 126; };
+export const mellow = (b, i) => {
+  for (let k = i; k < b.n; k++) if (b.E[k * 4 + 2] === 127) b.E[k * 4 + 2] = 126;
+  // where two surfaces of different size meet, a face takes the size of one of them: its other corners are doubled
+  for (let k = b.I.length - 3; k >= 0; k -= 3) { const c = b.I[k + 2]; if (max(c, b.I[k], b.I[k + 1]) < i) break; if (b.K[c * 4 + 3] < 128) continue; for (const j of [k, k + 1]) { const v = b.I[j]; if (b.U[v * 2] === b.U[c * 2] && b.K[v * 4 + 3] === b.K[c * 4 + 3]) continue; for (const [A, w, o] of [[b.P, 3, v], [b.N, 4, v], [b.C, 4, v], [b.E, 4, v], [b.K, 4, c], [b.U, 2, c]]) for (let q = 0; q < w; q++) A.push(A[o * w + q]); b.I[j] = b.n++; } }
+};
 // rain that stands in a hollow of the stones: wet stone round it, the edge sinks into the ground
 export const puddle = (b, x, z, r, y, k = 0) => { const n = 20, o = Array.from({ length: n + 1 }, (_, i) => { const a = i % n / n * T; return r * (.62 + .2 * sin(a * 2 + k) + .13 * sin(a * 3 + k * 2.3) + .07 * sin(a * 5 + k * 1.7)); }), at = (i, m, h) => { const a = -i / n * T; return [x + cos(a) * o[i] * m, y + h, z + sin(a) * o[i] * m * .72]; };
   b.scan('asphaltFine', 0x6b665d, { own: true, rough: .22, wear: 0 }); skin(b, n, 1, (u, v) => at(round(u * n), v ? .96 : 1.45, v ? .004 : -.012)); b.s(0x20292b, .05); skin(b, n, 1, (u, v) => at(round(u * n), v ? 0 : 1, .0042)); };
@@ -108,7 +113,7 @@ export const chain = (b, p, s) => { for (let i = 1; i < p.length; i++) { const L
 const FONT = { A: '00 26 40|12 32', B: '00 06 36 45 44 33 03|33 42 41 30 00', C: '45 36 16 05 01 10 30 41', D: '00 06 26 44 42 20 00', E: '40 00 06 46|03 33', F: '00 06 46|03 33', G: '45 36 16 05 01 10 30 41 43 23', H: '00 06|40 46|03 43', I: '00 06', J: '36 31 20 10 01', K: '00 06|46 03 40', L: '06 00 40', M: '00 06 23 46 40', N: '00 06 40 46', O: '10 01 05 16 36 45 41 30 10', P: '00 06 36 45 44 33 03', Q: '10 01 05 16 36 45 41 30 10|22 40', R: '00 06 36 45 44 33 03|23 40', S: '45 36 16 05 04 13 33 42 41 30 10 01', T: '06 46|26 20', U: '06 01 10 30 41 46', V: '06 20 46', W: '06 10 23 30 46', X: '00 46|06 40', Y: '06 23 46|23 20', Z: '06 46 00 40', 1: '15 26 20', 2: '05 16 36 45 44 00 40', 3: '05 16 36 45 44 33 42 41 30 10 01|13 33', 4: '30 36 02 42', 5: '46 06 03 33 42 41 30 00', 6: '45 36 16 05 01 10 30 41 42 33 03', 7: '06 46 10', 8: '13 04 05 16 36 45 44 33 13 02 01 10 30 41 42 33', 9: '01 10 30 41 45 36 16 05 04 13 43', 0: '10 01 05 16 36 45 41 30 10', '.': '00 01', ',': '11 00', '-': '13 33', "'": '26 24', '+': '13 33|22 24', ':': '01 02|04 05' };
 export const long = (s, h) => [...s].reduce((a, c) => a + (c === ' ' ? 3 : 'I.1\''.includes(c) ? 2 : 6), -2) * h / 6;
 export const text = (b, s, h, w, t, f) => { let x = -long(s, h) / 2; const k = h / 6; for (const c of s.toUpperCase()) { if (c === ' ') { x += 3 * k; continue; } for (const l of (FONT[c] || '').split('|').map(l => l.split(' '))) for (let i = 1; i < l.length; i++) { const p = [+l[i - 1][0] * k + x, +l[i - 1][1] * k], q = [+l[i][0] * k + x, +l[i][1] * k], L = hypot(q[0] - p[0], q[1] - p[1]) || 1, dx = (q[0] - p[0]) / L * w / 2, dy = (q[1] - p[1]) / L * w / 2;
-      const e = [[p[0] - dx + dy, p[1] - dy - dx], [q[0] + dx + dy, q[1] + dy - dx], [q[0] + dx - dy, q[1] + dy + dx], [p[0] - dx - dy, p[1] - dy + dx]], o = e.map(v => f(v[0], v[1], t)), g = e.map(v => f(v[0], v[1], 0)); b.quad(...o); for (let j = 0; j < 4; j++) { const m = (j + 1) % 4; b.quad(g[j], g[m], o[m], o[j]); } } x += ('I.1\''.includes(c) ? 2 : 6) * k; } };
+      const e = [[p[0] - dx + dy, p[1] - dy - dx], [q[0] + dx + dy, q[1] + dy - dx], [q[0] + dx - dy, q[1] + dy + dx], [p[0] - dx - dy, p[1] - dy + dx]], o = e.map(v => f(v[0], v[1], t)), g = e.map(v => f(v[0], v[1], 0)); b.quad(...o); if (t) for (let j = 0; j < 4; j++) { const m = (j + 1) % 4; b.quad(g[j], g[m], o[m], o[j]); } } x += ('I.1\''.includes(c) ? 2 : 6) * k; } };
 
 // writing on a flat board: its middle, the way it looks, the words, height and thickness of the letters
 export const onBoard = (b, o, n, s, h, w = h * .14, t = .008) => { const r = nrm(cross([0, 1, 0], n)), u = cross(n, r); text(b, s, h, w, t, (x, y, k) => [0, 1, 2].map(i => o[i] + r[i] * x + u[i] * (y - h / 2) + n[i] * k)); };
@@ -169,6 +174,8 @@ export const strew = (c, X, Z, pts, w, R, every = 1.3, tint = 0xffffff) => { con
 
 // ---- large things: shape() names one, fn(b, q) draws its fine version, seen up to D metres, and the plain one beyond. `list` of [x, y, z, yaw, tint?, v?, scale?, how far the wind swings it about its x]; drawLarge() fills them in every frame.
 // Named, because props keeps shapes by the text of a function: two makers that read the same would be one shape
+// a small thing that stands in hundreds of places. fn(b, q) draws it: q = 2 for whoever stands beside it (up to near), 1 from across the street (up to mid), 0 from its end (up to far)
+export const street = (name, [near, mid, far], fn, flat) => { const n = 'cr_' + name; [[n + 'Close', 2], [n, 1], [n + 'Far', 0]].forEach(([k, q]) => { PREFABS[k] = b => fn(b, q); }); LOD[n] = [[n + 'Close', near], [n, mid], [n + 'Far', far]]; RANGE[n] = far; if (flat) NOSH.add(n); };
 export const shape = (name, fn) => { PREFABS[name] = b => fn(b, 1); PREFABS[name + 'Far'] = b => fn(b, 0); };
 // E: from how far away one still sees it at all, F: from how far away on (where another shape shows it from closer by)
 export const large = (props, more, name, list, D = 170, E = 5000, F = 0) => { for (const e of list) e.was = e.slice(0, 4); more.push({ d: props.dynamic(name, PREFABS[name + 'Far'] ? name + 'Far' : null, list.length), list, D: D * D, E: E * E, F: F * F }); };
