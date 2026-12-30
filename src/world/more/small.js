@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { U } from '../../render/glsl.js';
 import { isleLook } from '../seaside.js';
 import { Day } from './small_day.js';
-const { Matrix4: M4, Vector3: V3, Vector4: V4 } = THREE, { hypot, min, sqrt } = Math;
+const { Matrix4: M4, Vector3: V3, Vector4: V4 } = THREE, { hypot, max, min, sqrt } = Math;
 const scene = () => { const s = new THREE.Scene(); s.matrixWorldAutoUpdate = false; return s; };
 
 export class Small {
@@ -28,7 +28,7 @@ export class Small {
     this.table = this.walls(lean ? 30 : 12); this.day = new Day(G.P); G.P.again = (r, c) => this.draw(r, c); this.gather();
     // what of the houses is drawn as it is: those nearer than `reach` to the giant's eye, and all for the real eye, until that is far out at sea
     this.reach = lean ? 500 : 1400; this.cam.layers.enable(2); this.last = new V3(1e9, 0, 0); this.seen = new V3(1e9, 0, 0); this.base = null; this.box = new THREE.Box3(); for (const o of this.blocks) this.box.union(o.geometry.boundingBox);
-    this.line = this.table.map(o => { const q = new THREE.Mesh(o.geometry, o.material); q.frustumCulled = q.visible = q.matrixAutoUpdate = false; q.onBeforeRender = o.onBeforeRender; q.userData.stay = true; G.P.scene.add(q); return q; });
+    this.line = this.table.map(o => { const q = new THREE.Mesh(o.geometry, o.material); q.frustumCulled = q.visible = q.matrixAutoUpdate = false; q.onBeforeRender = o.onBeforeRender; q.userData.one = 1; /* only for the real eye, and it goes with the city */ G.P.scene.add(q); return q; });
   }
 
   // the sea ends at the rim of the pond: strips of the same water, as wide as the rounded corners allow
@@ -60,7 +60,7 @@ export class Small {
     if (this.seen.distanceTo(c) < 40) return; this.seen.copy(c); const out = this.box.distanceToPoint(c) > 700; for (const o of this.line) o.visible = out;
     for (const o of this.blocks) o.layers.mask = out && o.geometry.boundingBox.distanceToPoint(c) > this.reach ? 4 : 1;
   }
-  // all walls and roofs larger than `least` square metres in one piece: that is what is left of 1700 houses when a tower is as high as a cup. Taken from the blocks before the graphics chip has them for itself
+  // all walls and roofs larger than `least` square metres, and smaller ones high up, in one piece: that is what is left of 1700 houses when a tower is as high as a cup. Taken from the blocks before the graphics chip has them for itself
   walls(least) {
     const geo = new Map(), at = ['position', 'aN', 'aK', 'aC'], kinds = []; for (const o of this.P.scene.children) if (o.geometry?.userData.cut && o.material.defines?.PART !== undefined) { geo.set(o.geometry, 1); kinds[+o.material.defines.PART] = o.material; }
     const sum = [0, 0, 0], jobs = []; let n = 0;
@@ -68,7 +68,7 @@ export class Small {
       const I = g.index.array, X = g.attributes.position.array, map = new Int32Array(X.length / 3).fill(-1), used = [], tri = [[], [], []];
       for (const cut of g.userData.cut) for (let q = 0; q < 3; q++) for (let i = cut[q], e = cut[q + 1]; i < e; i += 3) {
         const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, x = X[b] - X[a], y = X[b + 1] - X[a + 1], z = X[b + 2] - X[a + 2], u = X[c] - X[a], v = X[c + 1] - X[a + 1], w = X[c + 2] - X[a + 2], nx = y * w - z * v, ny = z * u - x * w, nz = x * v - y * u;
-        if (nx * nx + ny * ny + nz * nz < 4 * least * least) continue; for (let j = 0; j < 3; j++) { const p = I[i + j]; if (map[p] < 0) { map[p] = n++; used.push(p); } tri[q].push(map[p]); }
+        const top = max(X[a + 1], X[b + 1], X[c + 1]) / 50, m = 2 * least / (1 + top * top); if (nx * nx + ny * ny + nz * nz < m * m) continue; /* what is high up stands before the sky: a spire keeps its needle */ for (let j = 0; j < 3; j++) { const p = I[i + j]; if (map[p] < 0) { map[p] = n++; used.push(p); } tri[q].push(map[p]); }
       }
       tri.forEach((t, q) => { sum[q] += t.length; }); jobs.push([g, used, tri]);
     }
