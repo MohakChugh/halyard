@@ -2,7 +2,7 @@
 // what is drawn, what is solid, what shines and what stands around are all given in its axes, so they always fit together.
 import * as THREE from 'three';
 import * as G from '../poly.js';
-import { Quick } from './valdorne_quick.js';
+import { PB } from '../prefabs.js';
 import { sin, cos, hypot } from '../../core/exact.js';
 import { rng } from '../../core/util.js';
 const TAU = Math.PI * 2;
@@ -70,7 +70,7 @@ export function hang(props, p) {
 }
 // draws on at one level for about ms milliseconds; true when it is finished and hangs in the picture
 function step(props, p, q, ms) {
-  q.b ??= new Quick(p.far && q.fn === p.far ? 2048 : 16384); const t = performance.now(); do q.fn[q.i++](q.b); while (q.i < q.fn.length && performance.now() - t < ms);
+  q.b ??= new PB().room(p.far && q.fn === p.far ? 2048 : 16384); const t = performance.now(); do q.fn[q.i++](q.b); while (q.i < q.fn.length && performance.now() - t < ms);
   if (q.i < q.fn.length) return false;
   if (p.skin) { Object.assign(q, p.skin(props, q.b.data(), p, q)); q.b = null; q.i = 0; q.o.visible = false; if (q.s) q.s.visible = false; return true; }
   const { x, y, z, yaw } = p.spot, b = q.b, o = props.fixed(e => { e.data = () => b.data(); }, x, y, z, p.r), S = props.P.shadow, s = o.twin, i = o.geometry.attributes.iA.data; q.b = null; q.i = 0;

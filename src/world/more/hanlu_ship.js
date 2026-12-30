@@ -167,8 +167,8 @@ export { hull as shipHull, decks as shipDecks, garden as shipGarden, mast as shi
 
 // draws something of hers level and leans it over with her. far: without anything one could only see from close by
 export const leaned = (draw, fine = .8) => far => b => {
-  const k = new Yard(b, far), i0 = b.P.length / 3; k.fine = fine; k.cut = 1.1; draw(k);
-  for (let i = i0; i < b.P.length / 3; i++) { const p = tilt(b.P[i * 3], b.P[i * 3 + 1], b.P[i * 3 + 2]), q = tilt(b.N[i * 4], b.N[i * 4 + 1], b.N[i * 4 + 2]); for (let e = 0; e < 3; e++) { b.P[i * 3 + e] = p[e]; b.N[i * 4 + e] = q[e]; } }
+  const k = new Yard(b, far), i0 = b.n; k.fine = fine; k.cut = 1.1; draw(k);
+  for (let i = i0; i < b.n; i++) { const p = tilt(b.P[i * 3], b.P[i * 3 + 1], b.P[i * 3 + 2]), q = tilt(b.N[i * 4], b.N[i * 4 + 1], b.N[i * 4 + 2]); for (let e = 0; e < 3; e++) { b.P[i * 3 + e] = p[e]; b.N[i * 4 + e] = q[e]; } }
   return b;
 };
 export const ship = leaned(k => { hull(k); decks(k); garden(k); mast(k); house(k); lights(k); steps(k); cave(k); });

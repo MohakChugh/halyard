@@ -81,14 +81,14 @@ export class Kit {
   both(f) { f(1); this.push([-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]); f(-1); this.end(); return this; }
   // things that move: how (shade.js RIG), round which point of the plane they turn in: [y, z], or x first for what turns about the length or the upright, and that lies on the other side in the second half of both()
   // smoke or steam that rises from p: n clouds, r: how large they begin, life: how many seconds they last, al: how thick. Nothing but corners that craft/shade.js (part 15) spreads out towards the eye
-  smoke(p, n = 22, r = .3, life = 3, c = 0x9a9a98, al = .5) { const b = this.b, m = this.m, q = m ? [0, 4, 8].map(i => m[i] * p[0] + m[i + 1] * p[1] + m[i + 2] * p[2] + m[i + 3]) : p; this.s(c, al, 1, K.pane, 1); for (let i = 0; i < n; i++) { const o = b.n; for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { b.E.push(0, 0, 127, 127); b.P.push(...q); b.N.push(x * 127, y * 127, i / n * 127, 15); b.C.push(...b.c); b.K.push(...b.k); b.U.push(r, life); b.n++; } b.I.push(o, o + 1, o + 2, o, o + 2, o + 3); } return this; }
+  smoke(p, n = 22, r = .3, life = 3, c = 0x9a9a98, al = .5) { const b = this.b, m = this.m, q = m ? [0, 4, 8].map(i => m[i] * p[0] + m[i + 1] * p[1] + m[i + 2] * p[2] + m[i + 3]) : p; this.s(c, al, 1, K.pane, 1); for (let i = 0; i < n; i++) { const o = b.n; for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) b.put(...q, x * 127, y * 127, i / n * 127, 15, b.c, b.k, r, life); b.I.push(o, o + 1, o + 2, o, o + 2, o + 3); } return this; }
   moves(how, a, b, f) { const r = this.rig, p = this.piv; this.rig = how; this.piv = how === 13 || how > 25 ? null : [this.sw && ACROSS.has(how) ? -a : a, b]; f(); this.rig = r; this.piv = p; return this; }
   // ---- one corner, one triangle
   v(p, n, u = 0, w = 0) { const b = this.b, m = this.m; let x = p[0], y = p[1], z = p[2], a = n[0], c = n[1], d = n[2];
     if (m) { const X = m[0] * x + m[1] * y + m[2] * z + m[3], Y = m[4] * x + m[5] * y + m[6] * z + m[7], Z = m[8] * x + m[9] * y + m[10] * z + m[11]; x = X; y = Y; z = Z;
       const A = m[0] * a + m[1] * c + m[2] * d, C = m[4] * a + m[5] * c + m[6] * d, D = m[8] * a + m[9] * c + m[10] * d, l = sqrt(A * A + C * C + D * D) || 1; a = A / l; c = C / l; d = D / l; }
     if (b.k[3] >= M.scan) return b.v([x, y, z], [a, c, d]); // photographed: the picture is laid on by the shader
-    b.E.push(0, 0, 127, 127); b.P.push(x, y, z); b.N.push(a * 127, c * 127, d * 127, this.rig); b.C.push(b.c[0], b.c[1], b.c[2], b.c[3]); b.K.push(b.k[0], b.k[1], b.k[2], b.k[3]); this.piv ? b.U.push(this.piv[0], this.piv[1]) : b.U.push(u, w); return b.n++; }
+    if (this.piv) [u, w] = this.piv; return b.put(x, y, z, a * 127, c * 127, d * 127, this.rig, b.c, b.k, u, w); }
   t(i, j, l) { this.sw ? this.b.I.push(i, l, j) : this.b.I.push(i, j, l); }
   quad(a, b, c, d, uv, n) { n ??= nrm(cross(sub(b, a), sub(d, a))); uv ??= [0, 0, len(sub(b, a)), len(sub(d, a))];
     const i = this.v(a, n, uv[0], uv[1]); this.v(b, n, uv[2], uv[1]); this.v(c, n, uv[2], uv[3]); this.v(d, n, uv[0], uv[3]); if (dot(n, cross(sub(b, a), sub(d, a))) < 0) { this.t(i, i + 2, i + 1); this.t(i, i + 3, i + 2); } else { this.t(i, i + 1, i + 2); this.t(i, i + 2, i + 3); } return this; }

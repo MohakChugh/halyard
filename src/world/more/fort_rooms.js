@@ -148,7 +148,7 @@ export function downside(b, f) {
   // the cat asleep on the carpet: a loaf with two ears
   pen.canvas(b, 0xd98a4a); surf(b, (u, v) => { const a = u * TAU, t = v * PI, s = 1 + .12 * sin(a); return [-1.1 + cos(a) * sin(t) * .24 * s, .12 - cos(t) * .11, -6.3 + sin(a) * sin(t) * .17]; }, 18, 9, { flip: true }); ball(b, -.93, .17, -6.2, .085, 12); for (const s of [-1, 1]) b.tri([-.93 + s * .06 - .03, .23, -6.18], [-.93 + s * .06 + .03, .23, -6.18], [-.93 + s * .065, .29, -6.19]); tube(b, [[-1.3, .06, -6.3], [-1.32, .05, -6.12], [-1.15, .045, -6.05], [-.98, .05, -6.08]], [.035, .032, .03, .02], 8);
   // all of that turned over: the ceiling is now what one stands on
-  for (const [q, from] of [[b, nb], [f, nf]]) for (let i = from; i < q.n; i++) { const j = i * 3, x = -q.P[j], y = H - q.P[j + 1], z = q.P[j + 2], w = q.N.length / q.P.length * 3 | 0, e = i * w, nx = -q.N[e], nz = q.N[e + 2]; q.P[j] = base[0] + x * base[3] + z * base[4]; q.P[j + 1] = base[1] + y + .03; q.P[j + 2] = base[2] - x * base[4] + z * base[3]; q.N[e] = nx * base[3] + nz * base[4]; q.N[e + 1] = -q.N[e + 1]; q.N[e + 2] = -nx * base[4] + nz * base[3]; }
+  for (const [q, from] of [[b, nb], [f, nf]]) for (let i = from; i < q.n; i++) { const j = i * 3, x = -q.P[j], y = H - q.P[j + 1], z = q.P[j + 2], e = i * 4, nx = -q.N[e], nz = q.N[e + 2]; q.P[j] = base[0] + x * base[3] + z * base[4]; q.P[j + 1] = base[1] + y + .03; q.P[j + 2] = base[2] - x * base[4] + z * base[3]; q.N[e] = nx * base[3] + nz * base[4]; q.N[e + 1] = -q.N[e + 1]; q.N[e + 2] = -nx * base[4] + nz * base[3]; }
   b.t = f.t = base.slice();
 }
 // what hangs from that ceiling, and therefore stands up: a chandelier; its foot at the origin

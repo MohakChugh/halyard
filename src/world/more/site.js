@@ -68,6 +68,8 @@ export class Site {
       out.push([p[0] + x / 2, p[2] + z / 2, hypot(x, z) / 2, .06, h + abs(q[1] - p[1]), atan2(x, z), 'rail', min(p[1], q[1])]);
     }
   }
+  // what stands finished is packed into as much room as it needs: it waits here until every house of the city is up
+  pack() { for (const k of ['b', 'f', 'g']) { const q = this[k]; if (!q.put) continue; const d = q.n && q.data(); this[k] = { n: q.n, data: () => d }; } }
   // ---- when the props exist
   draw(props) {
     const { b, f, g, x, y, z, yaw } = this, k = props.P.lod, fix = (q, near, far) => props.fixed(q, x, y, z, 0, 0, 0, { yaw, near, far }); this.near *= k; this.mid = g.n ? this.mid * k : this.far;

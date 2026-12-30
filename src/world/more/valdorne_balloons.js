@@ -156,7 +156,7 @@ function lying(c, s, g) {
   for (let i = 0; i < N; i++) { const a = lies(V(i)), b = lies(V(i + 1)), y1 = Math.min(a[2] + a[3], b[2] + b[3]) - .12, w = Math.min(a[0], b[0]); for (const [u0, u1, k] of [[-.5, .5, 0], [.5, .82, .24], [-.82, -.5, .24]]) q.solid([[u0 * w, -a[1]], [u1 * w, -a[1]], [u1 * w, -b[1]], [u0 * w, -b[1]]], y1 - k * a[3] - .4, y1 - k * a[3]); }
 }
 // draws something with its colours turned towards one
-const tinted = (b, col, f) => { const v = b.v, c = [col >> 16 & 255, col >> 8 & 255, col & 255]; b.v = function (...a) { const o = this.c, l = (o[0] + o[1] + o[2]) / 3 + 60; this.c = [Math.min(255, c[0] * l / 235), Math.min(255, c[1] * l / 235), Math.min(255, c[2] * l / 235), o[3]]; const i = v.apply(this, a); this.c = o; return i; }; try { f(); } finally { b.v = v; } };
+const tinted = (b, col, f) => { const v = b.corner, c = [col >> 16 & 255, col >> 8 & 255, col & 255]; b.corner = function (...a) { const o = this.c, l = (o[0] + o[1] + o[2]) / 3 + 60; this.c = [Math.min(255, c[0] * l / 235), Math.min(255, c[1] * l / 235), Math.min(255, c[2] * l / 235), o[3]]; const i = v.apply(this, a); this.c = o; return i; }; try { f(); } finally { b.corner = v; } };
 
 // ---- the wagon of the club: long side to the front, its door at the right end; on its roof a very small balloon with a cat
 function wagon(s) {

@@ -118,7 +118,7 @@ export function general(b, f) {
   pen.brass(b); slab(b, -.7, .95, 1.0, .7, 1.85, 1.035, .012, 'k'); pen.plain(f, 0x2b2418, .7); const L = ['HE NEVER', 'FOLLOWED', 'AN ORDER']; L.forEach((t, i) => write(f, t, 0, 1.63 - i * .24, 1.04, .13));
   // bronze gone green in the folds: modelled standing the right way up, 1.8 m tall, then turned over and made larger
   const o = frame(b), k = 1.62, br = (t = 0x68775a, o2 = {}) => b.scan('paintedMetal', t, { wear: .8, rough: .4, metal: .6, ...o2 }), n0 = b.n, m0 = f.n; b.t = f.t = null; officer(b, f, br);
-  for (const [q, from] of [[b, n0], [f, m0]]) { for (let i = from; i < q.n; i++) { const j = i * 3, x = q.P[j], y = q.P[j + 1], z = q.P[j + 2], X = -x * k, Z = z * k; q.P[j] = o[0] + X * o[3] + Z * o[4]; q.P[j + 1] = o[1] + 2.66 + (1.907 - y) * k; q.P[j + 2] = o[2] - X * o[4] + Z * o[3]; const w = q.N.length / q.P.length * 3 | 0, e = i * w, nx = -q.N[e], nz = q.N[e + 2]; q.N[e] = nx * o[3] + nz * o[4]; q.N[e + 1] = -q.N[e + 1]; q.N[e + 2] = -nx * o[4] + nz * o[3]; } } b.t = f.t = o;
+  for (const [q, from] of [[b, n0], [f, m0]]) { for (let i = from; i < q.n; i++) { const j = i * 3, x = q.P[j], y = q.P[j + 1], z = q.P[j + 2], X = -x * k, Z = z * k; q.P[j] = o[0] + X * o[3] + Z * o[4]; q.P[j + 1] = o[1] + 2.66 + (1.907 - y) * k; q.P[j + 2] = o[2] - X * o[4] + Z * o[3]; const e = i * 4, nx = -q.N[e], nz = q.N[e + 2]; q.N[e] = nx * o[3] + nz * o[4]; q.N[e + 1] = -q.N[e + 1]; q.N[e + 2] = -nx * o[4] + nz * o[3]; } } b.t = f.t = o;
 }
 // an officer of long ago, the right way up, looking along +z through a telescope
 function officer(b, f, br) {

@@ -25,7 +25,7 @@ export class Small {
     this.props = G.props.again(lean ? 700 : 2600); this.props.P = P; this.props.extra = [];
     this.keep = { cam: new V3(), hero: new V3(), vp: new M4(), pvp: new M4(), view: new M4(), sh: [0, 1, 2].map(() => new M4()), r: [0, 1, 2].map(() => new V4()), nz: 0, n: 0, f: new V4() };
     this.water = this.sea(); this.wood = this.trees(); this.own.add(this.water, this.wood); for (const T of this.props.types) for (const L of T.L) this.own.add(L.mesh);
-    this.table = this.walls(lean ? 240 : 100); this.day = new Day(G.P); G.P.again = (r, c) => this.draw(r, c);
+    this.table = this.walls(); this.day = new Day(G.P); G.P.again = (r, c) => this.draw(r, c);
   }
 
   // the sea ends at the rim of the pond: strips of the same water, as wide as the rounded corners allow
@@ -46,21 +46,12 @@ export class Small {
     g.setAttribute('iB', new THREE.InterleavedBufferAttribute(b, 4, 0, true)); g.setAttribute('iC', new THREE.InterleavedBufferAttribute(b, 4, 4, true)); g.instanceCount = m; g.boundingSphere = new THREE.Sphere(new V3(), 9000);
     const o = new THREE.Mesh(g, f.im.main); o.frustumCulled = false; o.renderOrder = 4; return o;
   }
-  // all walls and roofs larger than `least` square metres, and smaller ones high up, in one piece: that is what is left of 1700 houses when a tower is as high as a cup. Taken from the blocks before the graphics chip has them for itself
-  walls(least) {
-    const geo = new Map(), at = ['position', 'aN', 'aK', 'aC'], kinds = []; for (const o of this.P.scene.children) if (o.geometry?.userData.cut && o.material.defines?.PART !== undefined) { geo.set(o.geometry, 1); kinds[+o.material.defines.PART] = o.material; }
-    const sum = [0, 0, 0], jobs = []; let n = 0;
-    for (const g of geo.keys()) {
-      const I = g.index.array, X = g.attributes.position.array, map = new Int32Array(X.length / 3).fill(-1), used = [], tri = [[], [], []];
-      for (const cut of g.userData.cut) for (let q = 0; q < 3; q++) for (let i = cut[q], e = cut[q + 1]; i < e; i += 3) {
-        const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, x = X[b] - X[a], y = X[b + 1] - X[a + 1], z = X[b + 2] - X[a + 2], u = X[c] - X[a], v = X[c + 1] - X[a + 1], w = X[c + 2] - X[a + 2], nx = y * w - z * v, ny = z * u - x * w, nz = x * v - y * u;
-        const top = max(X[a + 1], X[b + 1], X[c + 1]) / 50, m = 2 * least / (1 + top * top); if (nx * nx + ny * ny + nz * nz < m * m) continue; /* what is high up stands before the sky: a spire keeps its needle */ for (let j = 0; j < 3; j++) { const p = I[i + j]; if (map[p] < 0) { map[p] = n++; used.push(p); } tri[q].push(map[p]); }
-      }
-      tri.forEach((t, q) => { sum[q] += t.length; }); jobs.push([g, used, tri]);
-    }
-    const g = new THREE.BufferGeometry(), [first] = geo.keys(), O = at.map(k => { const { array: A, normalized } = first.attributes[k], s = k === 'position' ? 3 : 4; return [k, new A.constructor(n * s), s, normalized]; }), ix = new Uint32Array(sum[0] + sum[1] + sum[2]), from = [0, sum[0], sum[0] + sum[1]], put = from.slice(); let d = 0;
-    for (const [q, used, tri] of jobs) { for (const [k, A, s] of O) { const F = q.attributes[k].array; used.forEach((p, i) => { for (let j = 0; j < s; j++) A[(d + i) * s + j] = F[p * s + j]; }); } d += used.length; tri.forEach((t, i) => { ix.set(t, put[i]); put[i] += t.length; }); }
-    for (const [k, A, s, z] of O) g.setAttribute(k, new THREE.BufferAttribute(A, s, z)); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.boundingSphere = new THREE.Sphere(new V3(), 9000);
+  // all large walls and roofs of the city in one piece, as they were put aside when the graphics chip got the rest (large() in facade.js)
+  walls() {
+    const { city } = this.G, { n, l } = city.large, kinds = []; for (const o of this.P.scene.children) if (o.geometry?.userData.cut && o.material.defines?.PART !== undefined) kinds[+o.material.defines.PART] = o.material; city.large = null;
+    const sum = [0, 1, 2].map(q => l.reduce((s, b) => s + b.tri[q].length, 0)), from = [0, sum[0], sum[0] + sum[1]], g = new THREE.BufferGeometry(), ix = new Uint32Array(sum[0] + sum[1] + sum[2]), put = from.slice();
+    for (const [k, q, s, z] of [['position', 'P', 3], ['aN', 'N', 4, true], ['aK', 'K', 4, true], ['aC', 'C', 4]]) { const a = new l[0][q].constructor(n * s); let d = 0; for (const b of l) { a.set(b[q], d); d += b[q].length; } g.setAttribute(k, new THREE.BufferAttribute(a, s, z)); }
+    for (const b of l) b.tri.forEach((t, q) => { ix.set(t, put[q]); put[q] += t.length; }); g.setIndex(new THREE.BufferAttribute(ix, 1)); g.boundingSphere = new THREE.Sphere(new V3(), 9000);
     return kinds.map((m, q) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.onBeforeRender = () => g.setDrawRange(from[q], sum[q]); return o; });
   }
 

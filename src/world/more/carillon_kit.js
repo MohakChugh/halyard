@@ -49,7 +49,7 @@ export const block = (b, o, x, y, z, skip = '') => { const p = (i, j, k) => [0, 
   f('l', p(-1, -1, -1), p(-1, -1, 1), p(-1, 1, 1), p(-1, 1, -1)); f('t', p(-1, 1, 1), p(1, 1, 1), p(1, 1, -1), p(-1, 1, -1)); f('b', p(-1, -1, -1), p(1, -1, -1), p(1, -1, 1), p(-1, -1, 1)); };
 export const blockAt = block;
 // a board that is part of something round: its corners, and the way the round thing looks at each of them
-export const bent = (b, P, N) => { const i = b.N.length; b.quad(...P); N.forEach((n, k) => { for (let j = 0; j < 3; j++) b.N[i + k * 4 + j] = n[j] * 127; }); };
+export const bent = (b, P, N) => { const i = b.n * 4; b.quad(...P); N.forEach((n, k) => { for (let j = 0; j < 3; j++) b.N[i + k * 4 + j] = n[j] * 127; }); };
 // a board or beam from p to q, w wide and h thick, closed at its ends; up: where its flat side looks
 export const plank = (b, p, q, w, h, up = [0, 1, 0]) => { const d = sub(q, p), L = hypot(...d) || 1, z = [d[0] / L, d[1] / L, d[2] / L], x = nrm(cross(abs(z[0] * up[0] + z[1] * up[1] + z[2] * up[2]) > .98 ? [1, 0, 0] : up, z)), y = cross(z, x);
   block(b, mix(p, q, .5), x.map(v => v * w / 2), y.map(v => v * h / 2), z.map(v => v * L / 2)); };
@@ -89,14 +89,14 @@ export const trail = (b, h, pts, w, R) => { const P = []; for (let i = 1; i < pt
   skin(b, 4, n, (u, v) => { const i = round(v * n), a = P[max(0, i - 1)], c = P[min(n, i + 1)], L = hypot(c[0] - a[0], c[1] - a[1]) || 1, j = round(u * 4), o = [-1, -.55, 0, .55, 1][j] * w / 2 * (j === 2 ? 1 : W[i][j < 2 ? 0 : 1]), x = P[i][0] - (c[1] - a[1]) / L * o, z = P[i][1] + (c[0] - a[0]) / L * o; return [x, h(x, z) + [-.09, .03, .02 + .02 * W[i][2], .03, -.09][j], z]; }); };
 export const patch = (b, h, x, z, r, R, n = 26, m = 6) => { const W = Array.from({ length: n }, () => .82 + R() * .36), wob = i => (W[i % n] * 2 + W[(i + 1) % n] + W[(i + n - 1) % n]) / 4; skin(b, n, m, (u, v) => { const i = round(u * n), a = -i / n * T, k = r * (1 - v) * (v < .99 ? wob(i) : 0), p = [x + cos(a) * k, z + sin(a) * k]; return [p[0], h(...p) + (v < .01 ? -.1 : v < .3 ? .02 : .035), p[1]]; }); };
 // stains, faded or rubbed places over what was drawn since vertex i: f(x, y, z, up, count) gives a colour and how much of it there (0..1), or nothing
-export const wash = (b, i, f) => { for (let k = 0; i < b.n; i++, k++) { const q = f(b.P[i * 3], b.P[i * 3 + 1], b.P[i * 3 + 2], b.N[i * 4 + 1] / 127, k); if (q) for (let j = 0; j < 3; j++) b.C[i * 4 + j] = lerp(b.C[i * 4 + j], q[0] >> 16 - j * 8 & 255, clamp(q[1])); } };
+export const wash = (b, i, f) => { for (let k = 0; i < b.n; i++, k++) { const q = f(b.P[i * 3], b.P[i * 3 + 1], b.P[i * 3 + 2], b.N[i * 4 + 1] / 127, k); if (q) for (let j = 0; j < 3; j++) b.C[i * 4 + j] = lerp(b.C[i * 4 + j], q[0] >> 16 - j * 8 & 255, clamp(q[1])) + .5; } };
 // in a cave, a hall, a tower the light of the sky gets weaker the further in one goes: f(x, y, z) says how much of it is missing there (0 outside, 1 a cellar), for all that was drawn since vertex i
 export const indoors = (b, i, f) => { for (; i < b.n; i++) b.N[i * 4 + 3] = clamp(f(b.P[i * 3], b.P[i * 3 + 1], b.P[i * 3 + 2])) * 127; };
 // the colours of a photographed surface melt into each other from corner to corner, instead of one for each face: for rock and whatever else has no edges. For all that was drawn since vertex i
 export const mellow = (b, i) => {
   for (let k = i; k < b.n; k++) if (b.E[k * 4 + 2] === 127) b.E[k * 4 + 2] = 126;
   // where two surfaces of different size meet, a face takes the size of one of them: its other corners are doubled
-  for (let k = b.I.length - 3; k >= 0; k -= 3) { const c = b.I[k + 2]; if (max(c, b.I[k], b.I[k + 1]) < i) break; if (b.K[c * 4 + 3] < 128) continue; for (const j of [k, k + 1]) { const v = b.I[j]; if (b.U[v * 2] === b.U[c * 2] && b.K[v * 4 + 3] === b.K[c * 4 + 3]) continue; for (const [A, w, o] of [[b.P, 3, v], [b.N, 4, v], [b.C, 4, v], [b.E, 4, v], [b.K, 4, c], [b.U, 2, c]]) for (let q = 0; q < w; q++) A.push(A[o * w + q]); b.I[j] = b.n++; } }
+  for (let k = b.I.length - 3; k >= 0; k -= 3) { const c = b.I[k + 2]; if (max(c, b.I[k], b.I[k + 1]) < i) break; if (b.K[c * 4 + 3] < 128) continue; for (const j of [k, k + 1]) { const v = b.I[j]; if (b.U[v * 2] === b.U[c * 2] && b.K[v * 4 + 3] === b.K[c * 4 + 3]) continue; b.I[j] = b.twin(b, v, c); } }
 };
 // rain that stands in a hollow of the stones: wet stone round it, the edge sinks into the ground
 export const puddle = (b, x, z, r, y, k = 0, c = 0x20292b) => { const n = 20, o = Array.from({ length: n + 1 }, (_, i) => { const a = i % n / n * T; return r * (.62 + .2 * sin(a * 2 + k) + .13 * sin(a * 3 + k * 2.3) + .07 * sin(a * 5 + k * 1.7)); }), at = (i, m, h) => { const a = -i / n * T; return [x + cos(a) * o[i] * m, y + h, z + sin(a) * o[i] * m * .72]; };
