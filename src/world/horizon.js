@@ -215,7 +215,7 @@ void main(){ vec3 V=uCam-vP,dx=dFdx(vP),dy=dFdy(vP); float d=length(V); V/=d; ve
   c=lit(vP,Ns,V,min(al,vec3(.86)),sh,a.z,ro,mix(sp,.04,w),.16*max(0.0,1.0-rock-f)*green*(1.0-sn)+.30*f*smoothstep(uTree*.6,uTree,d)); c.rgb+=uTown*mk.b*(al*1.6+.02); }
  if(wet>0.0){ sh=wetsh(vP,m); c=mix(c,vec4(seen(rough(p,uSea.x*3.0,uSea.y*wind(p,d)),vP,V,deep(p,al,sh),sh),.3),wet); }
  emit(vec4(air(vP,c.rgb,d),c.w),N,.9,vec2(0),0.0); }`;
-// water nearer than NEAR, with its waves and with what stands behind it in the mirror, as the land has it (WFS in land.js). It is drawn before the ground and hides it: it lies a hair higher (LIFT). An offset in depth would not do, the mirror would find the water itself
+// water nearer than NEAR, with its waves and with what stands behind it in the mirror, as the land has it (WFS in land.js). It is drawn before the ground and hides it: it lies a hair higher (LIFT), as the far shores do over New Meridian's own sea. An offset in depth would not do: the mirror would find the water itself, and ground seen almost edge-on would come through what lies before it
 const NEAR = 1890, RIM = Math.ceil(NEAR * N0 / SIDE), POND = LIT + 'uniform vec3 uBack;' + WAVE + EARTH.slice(EARTH.indexOf('float wind('), EARTH.indexOf('\n', EARTH.indexOf('float wind('))) + DEEP + /* glsl */`
 in vec3 vP; void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; vec2 p=vP.xz,m=(p+uWO.xy)/uWO.zw; if(d>${NEAR}.0||texture(tWA,m).w>.08) discard;
  float sh=wetsh(vP,m); Sea w=sea(p,d,uSea.x*3.0,uSea.y*wind(p,d)); vec3 N,R; float F,sa; face(w,V,N,R,F,sa); vec4 h=ssr(vP,R,5200.0,.01+sa*.6); h.a*=smoothstep(${NEAR}.0,1600.0,d);
@@ -226,17 +226,18 @@ const HOUSE = /* glsl */`in vec4 iA,iB; uniform vec4 uWO; uniform float uPx; // 
 vec3 foot(){ vec2 o=mod(iA.xy-uWO.xy-uCam.xz+uWO.zw*.5,uWO.zw)-uWO.zw*.5+uCam.xz; return vec3(o.x,iA.z*.05-200.0,o.y); }
 vec3 tint(float v){ vec3 c=vec3(floor(v/2048.0)/31.0,mod(floor(v/32.0),64.0)/63.0,mod(v,32.0)/31.0); return c*c; }
 `;
-// vI: share of window, whether it is all glass, seed, height of the foot
-const BVS = HOUSE + /* glsl */`in vec3 aP,aN; out vec3 vP; flat out vec3 vN,vC; flat out vec4 vI; out vec2 vU;
-vec3 place(){ vec3 f=foot(); float d=distance(f,uCam),px=d*uPx,win=mod(iB.z,256.0),a=floor(iB.z/256.0)*${(Math.PI / 256).toFixed(8)},c=cos(a),s=sin(a);
- vec3 z=vec3(max(iA.w*.25,px),iB.y*.0625,max(iB.x*.25,px)),p=aP*z; vN=vec3(aN.x*c-aN.z*s,aN.y,aN.x*s+aN.z*c); vP=f+vec3(p.x*c-p.z*s,p.y,p.x*s+p.z*c);
+// vI: share of window, whether it is all glass, seed, height of the foot. A house is never smaller than a pixel, or it would be hit in one frame and missed in the next; vK: how much of that it really covers
+const BVS = HOUSE + /* glsl */`in vec3 aP,aN; out vec3 vP; flat out vec3 vN,vC; flat out vec4 vI; flat out float vK; out vec2 vU;
+vec3 place(){ vec3 f=foot(); float d=distance(f,uCam),win=mod(iB.z,256.0),a=floor(iB.z/256.0)*${(Math.PI / 256).toFixed(8)},c=cos(a),s=sin(a);
+ vec3 z=vec3(iA.w*.25,iB.y*.0625,iB.x*.25),b=max(z,vec3(d*uPx*1.25)),p=aP*b; z/=b; vK=z.y*(z.x+z.z)*.5; vN=vec3(aN.x*c-aN.z*s,aN.y,aN.x*s+aN.z*c); vP=f+vec3(p.x*c-p.z*s,p.y,p.x*s+p.z*c);
  vC=tint(iB.w); vI=vec4(mod(win,128.0)/127.0,step(127.5,win),fract(dot(iA.xy,vec2(.137,.071))),f.y); vU=vec2(abs(aN.x)>.5?p.z:p.x,p.y); return vP; }`;
-const BFS = LIT + /* glsl */`uniform vec3 uTown; in vec3 vP; flat in vec3 vN,vC; flat in vec4 vI; in vec2 vU;
+const BFS = LIT + /* glsl */`uniform vec3 uTown; in vec3 vP; flat in vec3 vN,vC; flat in vec4 vI; flat in float vK; in vec2 vU;
 void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; vec2 m=(vP.xz+uWO.xy)/uWO.zw; float up=max(vP.y-max(vI.w,0.0),0.0),top=step(.5,vN.y),open=mix(.42,1.0,smoothstep(0.0,34.0,up)),g=(1.0-top)*vI.x;
  float sh=wsh(vP,m)*cloudShade(vP)*mix(open,1.0,top); vec3 al=mix(vC*(1.0-vI.x*.8)+vec3(.035,.04,.045)*vI.x*.8,mix(textureLod(tWC,m,1.0).rgb,vC,.25)*(.8+.5*vI.z),top),c=lit(vP,vN,V,al,sh,open,.8,.03,0.0).rgb+uTown*textureLod(tWM,m,0.0).b*al*(1.0-top)*1.3*exp(-up*.07); // the last: light from the street
  if(g>0.0){ vec3 R=reflect(-V,vN),H=normalize(uSun+V); float F=mix(.05,.30,vI.y)+.6*pow(1.0-max(dot(vN,V),0.0),5.0);
   c+=(envSample(vec3(R.x,abs(R.y),R.z),.12)*open+uSunCol*sh*min(D_GGX(max(dot(vN,H),0.0),.09),30.0)*.10)*F*g; // glass
   if(uLit>.02){ vec2 w=vU/vec2(3.3,3.4),f=fwidth(w); c+=mix(vec3(1.0,.62,.31),vec3(.95,.92,.86),step(.72,hash12(floor(w*.25)+vI.z*17.0)))*(glitter(w,f,vI.z)*uLit*uPow*(.12+.30*uNight)*(.35+.65*g)); } }
+ if(vK<.99) c=mix(lit(vP,vec3(0,1,0),V,textureLod(tWC,m,1.0).rgb,wsh(vP,m)*cloudShade(vP),1.0,.93,.025,0.0).rgb,c,vK); // the ground round it
  emit(vec4(air(vP,c,d),0.0),vN,.8,vec2(0),0.0); }`;
 // a lamp is a small round glow that is laid over the picture, always some pixels wide, so it never flickers. From far away a pixel covers many of them, most of them behind houses and trees: only as many
 // are drawn as there is room for, each for itself, or a city in the distance would be one blazing stripe. What the others give lies on the ground (uTown). A lamp with a height is the glow in the air over a whole town
@@ -265,7 +266,7 @@ export class Horizon {
     for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const a = j * (G + 1) + i; ix.push(a, a + G + 1, a + 1, a + 1, a + G + 1, a + G + 2); }
     this.a = new THREE.InstancedBufferAttribute(new Float32Array(480 * 4), 4); this.a.setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('aG', new THREE.BufferAttribute(v, 2)); g.setAttribute('aI', this.a); g.setIndex(ix); g.instanceCount = 0;
-    this.add(g, surface({ vs: VS, fs: FS, uniforms: un, defines: land ? { LIFT: '0.0' } : { LIFT: '0.0', DRY: 1 }, polygonOffset: land ? 0 : -4 }).main, 8.5);
+    this.add(g, surface({ vs: VS, fs: FS, uniforms: un, defines: land ? { LIFT: '0.0' } : { LIFT: '.0004', DRY: 1 } }).main, 8.5);
     if (land) { // the same patches once more where there is water close by, with 32 x 32 of their points
       const g = this.gw = new THREE.InstancedBufferGeometry(), s = G / 32, q = []; this.aw = new THREE.InstancedBufferAttribute(new Float32Array(160 * 4), 4); this.aw.setUsage(THREE.DynamicDrawUsage);
       for (let j = 0; j < G; j += s) for (let i = 0; i < G; i += s) { const a = j * (G + 1) + i, b = a + s * (G + 1); q.push(a, b, a + s, a + s, b, b + s); }
