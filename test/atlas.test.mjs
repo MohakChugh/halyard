@@ -25,6 +25,12 @@ test('roads and railways into other lands start and end where the chart says', a
 test('whichever way one leaves a land, another one lies ahead', () => {
   for (const id in PLACE) { const e = EDGE[id]; for (let a = 0; a < 6.28; a += .1) { const n = beyond(id, (e[0] + e[2]) / 2 + Math.cos(a) * 6900, (e[1] + e[3]) / 2 + Math.sin(a) * 6900, Math.cos(a), Math.sin(a)); assert.ok(n.to in PLACE && n.to !== id, id); const t = EDGE[n.to]; assert.ok(n.x > t[0] && n.x < t[2] && n.z > t[1] && n.z < t[3], `${id} to ${n.to}`); } }
 });
+test('nobody comes over a border on a course that soon leads out of the land again', async () => {
+  const { Border } = await import('../src/game/border.js'), { here } = await import('../src/world/here.js'), B = Object.assign(Object.create(Border.prototype), { G: { col: { water: () => 0 /* boats: water everywhere */ } } }), was = here.edge;
+  for (const id in PLACE) { const [x0, z0, x1, z1] = here.edge = EDGE[id]; for (const x of [x0, (x0 + x1) / 2, x1]) for (const z of [z0, (z0 + z1) / 2, z1]) for (let a = 0; a < 6.28; a += .1) {
+    const [X, Z, yaw] = B.inward({ at: [x, 0, z], yaw: a }); for (const y of [yaw, B.fairway(X, Z, yaw)]) assert.ok(B.within(X + Math.sin(y) * 2500, Z + Math.cos(y) * 2500, 0), `${id}: from ${x}, ${z} on course ${y.toFixed(2)}`); } }
+  here.edge = was;
+});
 test('The Tube of New Meridian: all of it can be drawn and is solid, and its road goes from the last avenue to where the crossing begins', async () => {
   const { theTube, tubeWay } = await import('../src/world/more/meridian_tube.js'), { TUBE } = await import('../src/world/atlas.js'), { PREFABS } = await import('../src/world/prefabs.js'), { GB } = await import('../src/world/ground.js');
   const prisms = [], city = { perch: [], props: [], prism(poly, y0, y1, o = {}) { assert.ok(y1 > y0 && poly.flat().every(Number.isFinite)); const p = { poly, y0, y1, ...o }; prisms.push(p); return p; }, prop(...a) { this.props.push(a); } }; theTube({ city });

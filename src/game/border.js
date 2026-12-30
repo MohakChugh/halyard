@@ -134,9 +134,11 @@ export class Border {
   top(x, z, y = 3000) { const { col, horizon } = this.G, w = col.water(x, z); return max(col.floor(x, z, y, this.out).y, w > -90 ? w : -99, horizon?.height?.(x, z) ?? -99); }
   // the highest point on the next stretch of the way
   ridge(x, z, hx, hz, l = 1500) { let m = -99; for (let s = -80; s <= l; s += 40) m = max(m, this.top(x + hx * s, z + hz * s)); return m; }
+  // at least m metres inside the borders
+  within(x, z, m) { const e = here.edge; return x > e[0] + m && x < e[2] - m && z > e[1] + m && z < e[3] - m; }
   // dry and level ground with room for somebody, inside the borders, or the way back would open at once. Otherwise nothing
   dry(x, z) {
-    const { col, land } = this.G, e = here.edge; if (x < e[0] + 30 || x > e[2] - 30 || z < e[1] + 30 || z > e[3] - 30 || col.water(x, z) > -90 || !land && !here.onLand(x, z, 3)) return null;
+    const { col, land } = this.G; if (!this.within(x, z, 30) || col.water(x, z) > -90 || !land && !here.onLand(x, z, 3)) return null;
     const y = col.floor(x, z, 3000, this.out).y; if (this.out.p > 0 && y > col.base(x, z) + 3) return null; for (const [a, b] of [[2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]]) if (abs(col.floor(x + a, z + b, y + 3, this.out).y - y) > 1.4) return null; return col.clear(x, y, z, 1) ? [x, y, z] : null;
   }
   // the nearest such place
@@ -152,11 +154,11 @@ export class Border {
     }
     return b ?? this.firm(x, z);
   }
-  // inside the borders with some room. The direction stays, but whoever would pass by the land or leave it again is turned until it lies ahead
-  inward(how) { const e = here.edge, x = clamp(how.at[0], e[0] + 60, e[2] - 60), z = clamp(how.at[2], e[1] + 60, e[3] - 60), c = atan2((e[0] + e[2]) / 2 - x, (e[1] + e[3]) / 2 - z); return [x, z, c - clamp(angDiff(how.yaw, c), -.9, .9)]; }
+  // inside the borders with some room. The direction stays, but whoever would pass by the land or leave it again is turned until it lies ahead: seen from a corner the borders are 45 degrees off, and the picture shows as much to each side
+  inward(how) { const e = here.edge, x = clamp(how.at[0], e[0] + 60, e[2] - 60), z = clamp(how.at[2], e[1] + 60, e[3] - 60), c = atan2((e[0] + e[2]) / 2 - x, (e[1] + e[3]) / 2 - z); return [x, z, c - clamp(angDiff(how.yaw, c), -.6, .6)]; }
   // the same for boats: the course nearest to theirs with a good stretch of deep water ahead
   fairway(x, z, yaw) {
-    const { col } = this.G, free = a => { let s = 0; while (s < 1500 && col.water(x + sin(a) * (s + 30), z + cos(a) * (s + 30)) > -90) s += 30; return s; }; let b = yaw, bs = 0;
+    const { col } = this.G, wet = (x, z) => this.within(x, z, 50) && col.water(x, z) > -90, free = a => { let s = 0; while (s < 1500 && wet(x + sin(a) * (s + 30), z + cos(a) * (s + 30))) s += 30; return s; }; let b = yaw, bs = 0;
     for (let k = 0; k <= 30 && bs < 1500; k++) { const a = yaw + (k & 1 ? -1 : 1) * (k + 1 >> 1) * .1, s = free(a); if (s > bs) { bs = s; b = a; } } return b;
   }
   // hero and vehicle, set down so that nothing stands in their way
@@ -176,7 +178,7 @@ export class Border {
   emerge(how, g) {
     const { G } = this, { S, cam, wheel, rails } = G, R = how.ride, sp = min(34, hypot(how.v[0], how.v[2])), D = R ? 30 + .7 * sp : 28 /* two metres further in the way back begins, see update() */, W = here.ways, off = g.h * .5, yaw = atan2(g.tx, g.tz);
     const o = g.l ? W.pose(g.l, g.s - g.d * D, 1.4, g.d * off, g.d, {}) : { x: g.x - g.tx * D - g.tz * off, y: g.y, z: g.z - g.tz * D + g.tx * off, yaw }, go = (o, v) => S.v.set(sin(o.yaw) * v, 0, cos(o.yaw) * v);
-    G.place([o.x, o.y, o.z], o.yaw); const t = R?.kind === 'train' && rails.trains.filter(t => t.l === g.l).sort((a, b) => abs(a.s - g.s) - abs(b.s - g.s))[0];
+    G.place([o.x, o.y, o.z], o.yaw); if (g.l) this.room(g.l, g.s - g.d * D, g.d); const t = R?.kind === 'train' && rails.trains.filter(t => t.l === g.l).sort((a, b) => abs(a.s - g.s) - abs(b.s - g.s))[0];
     if (t) {
       t.dir = g.d; if (t.loop) t.off = abs(t.off) * g.d; t.s = clamp(g.s - g.d * (D + t.H), t.lo, t.hi); t.v = min(sp, t.vmax); t.wait = 0; t.last = null; rails.pull(t);
       if (R.roof >= 0) { const c = t.cars[min(R.roof, t.cars.length - 1)]; t.s += g.d * ((g.x - c.x) * g.tx + (g.z - c.z) * g.tz - 8); rails.pull(t); S.reset(c.x, c.y + c.shape[0][4] + .02, c.z); S.set('ground'); go({ yaw }, t.v); }
@@ -186,6 +188,8 @@ export class Border {
     } else { S.reset(o.x, o.y, o.z); S.set('ground'); go(o, min(sp, 30)); }
     cam.yaw = o.yaw + clamp(how.turn ?? 0, -1.2, 1.2); cam.pitch = how.pitch ?? -.12; cam.fresh = true; S.f.set(sin(o.yaw), 0, cos(o.yaw)); S.prev.copy(S.p); this.door = [g, t ? t.v : sp];
   }
+  // a free lane for whoever comes out at metre s of the road l in direction f: cars close behind could not stop in time, and those ahead are slower than somebody who was on the way for a while
+  room(l, s, f) { let m = 200; for (const c of this.G.rails.lanes?.find(q => q.l === l && q.dir === f)?.cars.sort((a, b) => (a.s - b.s) * f) ?? []) { const u = (c.s - s) * f; if (u > -60 && u < m) { c.s = clamp(s + f * m, 20, l.len - 20); m += 30; } } }
   // the same vehicle, at the same speed
   board(how, x, y, z, yaw, sp, ground) {
     const { G } = this, { wheel, rails, S } = G, R = how.ride, hx = sin(yaw), hz = cos(yaw); let it;
@@ -200,7 +204,7 @@ export class Border {
       W.pos(l, s, 0, q); let d = hypot(q.x - x, q.z - z); if (d > bd || q.k) continue; const c = q.nz * hx - q.nx * hz, f = c < 0 ? -1 : 1; if (s + f * 160 < 30 || s + f * 160 > l.len - 30) continue;
       d += 800 * (1 - abs(c)); for (const u of [80, 160]) { W.pos(l, s + f * u, 0, w); d += 3000 * (1 - w.nx * q.nx - w.nz * q.nz); } if (d < bd) { bd = d; b = [l, s, f]; }
     }
-    if (b) { const [l, s, f] = b, p = W.pose(l, s, 1.4, l.h * .5 * f, f, {}); return [p.x, p.y, p.z, p.yaw]; }
+    if (b) { const [l, s, f] = b, p = (this.room(l, s, f), W).pose(l, s, 1.4, l.h * .5 * f, f, {}); return [p.x, p.y, p.z, p.yaw]; }
     // New Meridian has none: there it is a lane of the nearest street that suits
     if (!W) for (const s of this.G.traffic.segs) if (!s.deep) for (const { o, f } of s.lanes) {
       const { ax, az, ux, uz } = s.r, t = f > 0 ? s.a + 8 : s.b - 8, X = ax + ux * t - uz * o, Z = az + uz * t + ux * o, d = hypot(X - x, Z - z) + 800 * (1 - (ux * hx + uz * hz) * f); if (d < bd) { bd = d; b = [X, .02, Z, atan2(ux * f, uz * f)]; }
