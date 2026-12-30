@@ -119,9 +119,18 @@ known('vgBread', b => {
   tag(b, -.3, .43, .745); tag(b, .4, .73, .525); }, [[-.76, 0, .1, .76, .55, .8, 0x9a7448], [-.76, .55, .1, .76, .85, .55, 0xb87434], [-.76, .85, .1, .76, 1.15, .3, 0xc08a4c], [.82, 0, .24, 1.15, .85, .56, 0xb08048], [-1.1, .5, .38, -.86, 1.2, .46, 0x8a5224]]);
 
 // ---- cheese: wheels on a table, one of them cut, more of them leaning at the foot
-const wheel = (b, x, y, z, r, h, c, R, cut = 0) => { const n = 24, k = cut ? 19 : 24, f = i => [x + cos(i / n * TAU) * r, z + sin(i / n * TAU) * r]; b.s(vary(c, R, .08), .72); for (let i = 0; i < k; i++) { const p = f(i), q = f(i + 1), e = .96, m = [x + (p[0] - x) * e, z + (p[1] - z) * e], o = [x + (q[0] - x) * e, z + (q[1] - z) * e];
-  b.quad([q[0], y + .008, q[1]], [p[0], y + .008, p[1]], [p[0], y + h - .012, p[1]], [q[0], y + h - .012, q[1]]); b.quad([q[0], y + h - .012, q[1]], [p[0], y + h - .012, p[1]], [m[0], y + h, m[1]], [o[0], y + h, o[1]]); b.tri([x, y + h, z], [o[0], y + h, o[1]], [m[0], y + h, m[1]]); }
-  if (cut) for (const [i, s] of [[k, 1], [n, -1]]) { const p = f(i); b.s(0xf1d88a, .6); const l = [[x, y + .006, z], [p[0], y + .006, p[1]], [p[0], y + h - .006, p[1]], [x, y + h - .006, z]]; b.quad(...(s > 0 ? l : l.reverse())); b.s(0xc9a24a, .8); const a = i / n * TAU, nx = -sin(a) * s, nz = cos(a) * s; for (const [u, v, q] of [[.3, .4, .016], [.55, .66, .02], [.76, .36, .014], [.45, .22, .011]]) ball(b, [x + (p[0] - x) * u + nx * .001, y + h * v, z + (p[1] - z) * u + nz * .001], [q, q, q * .5], 7, 4); } };
+// its rind is rough and a little darker below, its edge is round; cut: a piece is missing, and one sees the holes
+const wheel = (b, x, y, z, r, h, c, R, cut = 0) => {
+  const N = 34, k = cut ? 27 / N : 1, pr = [[.001, .004], [.93, 0], [.985, .02], [1.012, .3], [1.015, .7], [.985, .98], [.93, 1], [.5, .985], [.001, .99]], n = pr.length - 1, turn = R() * TAU, A = v => turn + v * k * TAU;
+  P.dressed(b, vary(c, R, .08), { size: .45, wear: .1 }); skin(b, n, Math.round(N * k), (u, v) => { const [q, t] = pr[Math.round(u * n)], a = A(v), w = r * q * (1 + .006 * sin(a * 5 + c)); return [x + cos(a) * w, y + t * h, z + sin(a) * w]; });
+  // the mark of the dairy, pressed into the rind all round
+  if (!b.coarse) for (let i = 0; i < 14; i++) { const a = A((i + .5) / 14), q = r * 1.013; b.s(vary(c, R, .05, -.12), .8); set(b, x + cos(a) * q, y + h * .5, z + sin(a) * q, PI / 2 - a, 0, PI / 4, 1, () => bev(b, -.013, -.013, -.004, .013, .013, .0015, .001, 'z')); }
+  if (cut) for (const [v, s] of [[1, 1], [0, -1]]) {
+    const a = A(v), X = cos(a), Z = sin(a), nx = -Z * s, nz = X * s, at = (u, t, o = 0) => [x + X * r * u + nx * o, y + h * t, z + Z * r * u + nz * o]; b.s(0xf1d88a, .45); const l = [at(0, .02), at(.98, .02), at(.99, .5), at(.98, .97), at(0, .97)]; for (let i = 1; i < 4; i++) s > 0 ? b.tri(l[0], l[i], l[i + 1]) : b.tri(l[0], l[i + 1], l[i]);
+    P.dressed(b, c, { size: .45 }); for (const [t0, t1] of [[.02, .05], [.94, .97]]) { const q = [at(0, t0, .001), at(.97, t0, .001), at(.97, t1, .001), at(0, t1, .001)]; b.quad(...(s > 0 ? q : q.reverse())); }
+    for (const [u, t, q] of [[.3, .4, .016], [.55, .66, .02], [.76, .36, .014], [.45, .22, .011], [.84, .7, .012], [.16, .7, .013]]) { b.s(0xb98f42, .7); ball(b, at(u, t, .0005), [q, q, q * .35], 9, 5); }
+  }
+};
 known('vgCheese', b => {
   const R = rng(12), C = [0xe0a93a, 0xc98a2c, 0xe8c25a, 0xb86a28, 0xd9b04a]; trestle(b, 1.7, .72, .72, R, { cloth: [0xb8322a, 0xf4eee0] });
   wheel(b, -.56, .727, .36, .24, .12, C[0], R); wheel(b, -.56, .847, .36, .235, .11, C[1], R); wheel(b, -.52, .957, .37, .2, .1, C[2], R); P.planed(b, 0x9a6c40); turned(b, [[.27, .727], [.275, .735], [.275, .748], [.27, .755], [.001, .756]], 24, .06, .42); wheel(b, .06, .757, .42, .23, .13, C[2], R, 1);

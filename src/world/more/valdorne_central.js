@@ -17,7 +17,7 @@ const half = y => lerp(.6, .34, min(1, y / WAIST));
 const NODES = [2.3, 4.5, 6.7, 8.9, 11.1, 13.2, 15.3, 17.4, 19.4, 21.4, 23.3, 25.2], paint = 0x3d5a55, dark = 0x2c4340; // iron painted the green of old bridges
 const iron = (b, R, t = paint) => P.iron(b, R ? vary(t, R, .05) : t, { wear: .35 });
 // the eight sides of a figure round the middle: f(i) draws one of them in its own plane, z = 0 is that side, +z looks out
-const sides = (b, r, f, l = [0, 1, 2, 3, 4, 5, 6, 7]) => { for (const i of l) put(b, sin(i * EIGHTH) * r, 0, cos(i * EIGHTH) * r, i * EIGHTH, () => f(i)); };
+export const sides = (b, r, f, l = [0, 1, 2, 3, 4, 5, 6, 7]) => { for (const i of l) put(b, sin(i * EIGHTH) * r, 0, cos(i * EIGHTH) * r, i * EIGHTH, () => f(i)); };
 // a point at one of the eight corners
 const corner = (i, r, y) => { const a = (i + .5) * EIGHTH; return [sin(a) * r, y, cos(a) * r]; };
 
@@ -41,11 +41,11 @@ export function girders(b, R, fine) {
     const X = leg(6) - half(6) * .2, bow = (a, k) => { const y = 6 + sin(a) * (6.3 + k); return [cos(a) * (X + k * .3), y, leg(y)]; }, n = fine > 1 ? 22 : fine ? 12 : 8;
     for (let i = 0; i < n; i++) {
       const a = i / n * PI, c = (i + 1) / n * PI; iron(b, fine && R);
-      if (fine > 1) { beam(b, bow(a, 0), bow(c, 0), .3, .05, .006, { skip: 'xX' }); beam(b, bow(a, .62), bow(c, .62), .3, .05, .006, { skip: 'xX' }); } else { b.bar(bow(a, 0), bow(c, 0), .3, .1); b.bar(bow(a, .62), bow(c, .62), .3, .1); }
+      for (const k of [0, .62]) b.bar(bow(a, k), bow(c, k), .3, fine > 1 ? .05 : .1);
       if (fine) { iron(b, R, 0x456560); b.bar(bow(a, 0), bow(c, .62), .07, .03); b.bar(bow(a, .62), bow(c, 0), .07, .03); }
     }
     // rings that grow smaller towards the legs
-    if (fine) for (const s of [1, -1]) for (const [x, y, r] of [[3.95, 11.75, .72], [2.62, 12.55, .38], [4.6, 10.45, .3]]) { iron(b, R, 0x4d6e66); hoop(b, s * x, y, leg(y), r, fine > 1 ? .035 : .04, fine > 1 ? 28 : 14, fine > 1 ? 6 : 4, 0); if (fine > 1 && r > .5) { P.brass(b, 0xb8923a); hoop(b, s * x, y, leg(y), r * .56, .022, 20, 5, 0); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; b.bar([s * x + cos(a) * r * .56, y + sin(a) * r * .56, leg(y)], [s * x + cos(a) * r, y + sin(a) * r, leg(y)], .03); } } }
+    if (fine) for (const s of [1, -1]) for (const [x, y, r] of [[3.95, 11.75, .72], [2.62, 12.55, .38], [4.6, 10.45, .3]]) { iron(b, R, 0x4d6e66); hoop(b, s * x, y, leg(y), r, fine > 1 ? .035 : .04, fine > 1 ? 24 : 12, 4, 0); if (fine > 1 && r > .5) { P.brass(b, 0xb8923a); hoop(b, s * x, y, leg(y), r * .56, .022, 16, 4, 0); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; b.bar([s * x + cos(a) * r * .56, y + sin(a) * r * .56, leg(y)], [s * x + cos(a) * r, y + sin(a) * r, leg(y)], .03); } } }
     // a girder: two pairs of bars and a zigzag
     const girder = (y, h, n) => {
       const w = leg(y) - half(y), z = leg(y); iron(b, fine && R); for (const Y of [y, y + h]) if (fine > 1) beam(b, [-w, Y, z], [w, Y, z], .34, .07, .008, { skip: 'xX' }); else b.bar([-w, Y, z], [w, Y, z], .34, .12); if (!fine) { b.bar([-w, y, z], [w, y + h, z], .1); return; }
@@ -74,7 +74,7 @@ export function gongs(b, fine) {
   P.iron(b, dark); const [X, Y] = GONG; if (fine) for (const z of [-.3, .3]) beam(b, [-3.3, 24.35, z], [3.3, 24.35, z], .1, .16, .01); else b.bar([-3.3, 24.35, 0], [3.3, 24.35, 0], .6, .16);
   for (const s of [1, -1]) {
     P.iron(b, dark); b.cyl([s * X, Y + .3, 0], [s * X, 24.35, 0], .05, .05, 8); P.brass(b, 0xcf9a3c); const n = fine > 1 ? 40 : fine ? 20 : 10;
-    turned(b, [[.001, Y + .36], [.16, Y + .35], [.5, Y + .24], [.76, Y + .02], [.88, Y - .26], [.92, Y - .36], [.96, Y - .38], [.96, Y - .42], [.9, Y - .42], [.84, Y - .28], [.72, Y], [.46, Y + .18], [.001, Y + .3]], n, s * X, 0);
+    turned(b, [[.001, Y + .3], [.46, Y + .18], [.72, Y], [.84, Y - .28], [.9, Y - .42], [.96, Y - .42], [.96, Y - .38], [.92, Y - .36], [.88, Y - .26], [.76, Y + .02], [.5, Y + .24], [.16, Y + .35], [.001, Y + .36]], n, s * X, 0);
     if (fine) { P.iron(b, dark); turned(b, [[.12, Y + .35], [.13, Y + .4], [.07, Y + .46], [.05, Y + .5]], 12, s * X, 0); }
   }
 }
@@ -83,7 +83,7 @@ export function gongs(b, fine) {
 export function foot(b, R, fine, door = 0) {
   if (!fine) { P.masonry(b, 0xbdb4a2, { size: 1.3 }); b.box(-1.5, -.2, -1.5, 1.5, .42, 1.5, 'b'); b.box(-1.15, .42, -1.15, 1.15, 1.9, 1.15, 'b'); b.box(-1.28, 1.9, -1.28, 1.28, 2.06, 1.28); b.s(dark, .6, .3); b.box(-.85, 2.06, -.85, .85, 2.34, .85, 'b'); return; }
   // the step, of twelve stones
-  for (const s of [0, 1, 2, 3]) put(b, 0, 0, 0, s * PI / 2, () => { for (const [x0, x1] of [[-1.5, -.52], [-.51, .5], [.51, 1.14]]) { P.granite(b, vary(0xb4afa4, R, .07)); bev(b, x0, -.25, 1.12, x1 - .008, .42 + (R() - .5) * .008, 1.5, .022, 'yZ'); } });
+  for (const s of [0, 1, 2, 3]) put(b, 0, 0, 0, s * PI / 2, () => { for (const [x0, x1] of [[-1.5, -.52], [-.51, .5], [.51, 1.14]]) { P.granite(b, vary(0xb4afa4, R, .07)); bev(b, x0, -.25, 1.12, x1 - .008, .42 + (R() - .5) * .008, 1.5, .022, 'yz'); } });
   P.granite(b, 0xa8a398); b.box(-1.14, .1, -1.14, 1.14, .4, 1.14, 'b');
   // the block: four courses, the corner stones a little proud
   const H = [.42, .8, 1.17, 1.54, 1.9];
@@ -91,11 +91,11 @@ export function foot(b, R, fine, door = 0) {
     for (let k = 0; k < 4; k++) {
       const c = k & 1 ? .34 : .5, l = [[-1.16, -1.16 + c, 1.165], [1.16 - c, 1.16, 1.165]], m = k & 1 ? [-.82, -.1, .82] : [-.66, .16, .66]; for (let i = 0; i < 2; i++) l.push([m[i], m[i + 1], 1.12]);
       for (const [x0, x1, z] of l) {
-        if (door && s === door - 1 && k === 0 && x0 < .16 && x1 > -.16) { P.masonry(b, 0xc4baa6); for (const [u, v] of [[x0, -.16], [.16, x1]]) if (v - u > .03) bev(b, u + .004, H[k] + .004, .6, v - .004, H[k + 1] - .004, z, .014, 'Z'); bev(b, max(x0, -.16), H[k] + .3, .6, min(x1, .16), H[k + 1] - .004, z, .01, 'Z'); continue; }
-        P.masonry(b, vary(z > 1.15 ? 0xd2c8b4 : 0xc0b6a2, R, .06)); bev(b, x0 + .004, H[k] + .004, .6, x1 - .004, H[k + 1] - .004, z, .018, 'Z');
+        if (door && s === door - 1 && k === 0 && x0 < .16 && x1 > -.16) { P.masonry(b, 0xc4baa6); for (const [u, v] of [[x0, -.16], [.16, x1]]) if (v - u > .03) bev(b, u + .004, H[k] + .004, .6, v - .004, H[k + 1] - .004, z, .014, 'z'); bev(b, max(x0, -.16), H[k] + .3, .6, min(x1, .16), H[k + 1] - .004, z, .01, 'z'); continue; }
+        P.masonry(b, vary(z > 1.15 ? 0xd2c8b4 : 0xc0b6a2, R, .06)); bev(b, x0 + .004, H[k] + .004, .6, x1 - .004, H[k + 1] - .004, z, .018, 'z');
       }
     }
-    P.granite(b, vary(0xc2bbac, R, .05)); bev(b, -1.29, 1.9, 1.0, 0, 2.05, 1.29, .03, 'Z'); P.granite(b, vary(0xc2bbac, R, .05)); bev(b, .004, 1.9, 1.0, 1.0, 2.05, 1.29, .03, 'Z');
+    P.granite(b, vary(0xc2bbac, R, .05)); bev(b, -1.29, 1.9, 1.0, 0, 2.05, 1.29, .03, 'z'); P.granite(b, vary(0xc2bbac, R, .05)); bev(b, .004, 1.9, 1.0, 1.0, 2.05, 1.29, .03, 'z');
   });
   P.granite(b, 0xb5ae9f); b.quad([-1.2, 2.05, 1.2], [1.2, 2.05, 1.2], [.92, 2.18, .92], [-.92, 2.18, .92]); b.quad([1.2, 2.05, 1.2], [1.2, 2.05, -1.2], [.92, 2.18, -.92], [.92, 2.18, .92]); b.quad([1.2, 2.05, -1.2], [-1.2, 2.05, -1.2], [-.92, 2.18, -.92], [.92, 2.18, -.92]); b.quad([-1.2, 2.05, -1.2], [-1.2, 2.05, 1.2], [-.92, 2.18, .92], [-.92, 2.18, -.92]); b.box(-.92, 2.1, -.92, .92, 2.18, .92, 'b');
 }
@@ -110,12 +110,12 @@ export function shoe(b, R, sx, sz) {
 }
 
 // ---- the gallery: eight arms carry a floor of larch, a railing with rings, bulbs under its edge. gaps: at the back (4) the wire to the lake leaves, at the left (6) the hoist stops
-const wide = r => r * T8; // half the width of a side
+export const wide = r => r * T8; // half the width of a side
 export function arms(b, R, fine) {
   for (let i = 0; i < 8; i++) {
     const c = corner(i, 1, 0), sq = 3.55 / max(abs(c[0]), abs(c[2])), A = [c[0] * sq, 24.6, c[2] * sq], A2 = [c[0] * sq, 26.55, c[2] * sq], B = corner(i, OUT / cos(PI / 8) - .12, 26.62); iron(b, fine && R);
     if (!fine) { b.bar(A, B, .16); continue; } if (fine > 1) beam(b, A2, B, .12, .16, .01); else b.bar(A2, B, .14);
-    const n = fine > 1 ? 9 : 4, p = t => { const e = 1 - (1 - t) ** 1.8; return [lerp(A[0], B[0] * .96, t), lerp(24.6, 26.5, t * .35 + .65 * (1 - sqrt(max(0, 1 - t * t)))), lerp(A[2], B[2] * .96, t)].map((v, k) => k === 1 ? v : v + 0 * e); }; for (let k = 0; k < n; k++) b.bar(p(k / n), p((k + 1) / n), .1, .07);
+    const n = fine > 1 ? 9 : 4, p = t => [lerp(A[0], B[0] * .96, t), lerp(24.6, 26.5, t * .35 + .65 * (1 - sqrt(max(0, 1 - t * t)))), lerp(A[2], B[2] * .96, t)]; for (let k = 0; k < n; k++) b.bar(p(k / n), p((k + 1) / n), .1, .07);
     if (fine > 1) { const q = mix(A2, B, .3), r = .42; iron(b, R, 0x4d6e66); const w = (i + .5) * EIGHTH; hoop(b, q[0], 26.02, q[2], r, .03, 22, 6, w - PI / 2); hoop(b, mix(A2, B, .58)[0], 26.2, mix(A2, B, .58)[2], .2, .025, 16, 5, w - PI / 2); }
   }
 }
@@ -133,12 +133,12 @@ export function railing(b, R, fine) {
       const l = x1 - x0, n = Math.round(l / .15); iron(b, R); for (const x of [x0, x1]) if (fine > 1) { bev(b, x - .03, y, -.03, x + .03, y + 1.1, .03, .006); P.brass(b); ball(b, [x, y + 1.15, 0], .045, 10, 7); iron(b, R); } else b.bar([x, y, 0], [x, y + 1.12, 0], .06);
       for (const Y of [.1, .84]) b.bar([x0, y + Y, 0], [x1, y + Y, 0], .03, .035); if (fine > 1) { P.planed(b, 0x9a6a3c); beam(b, [x0, y + 1.05, 0], [x1, y + 1.05, 0], .085, .05, .012); } else { b.s(0x8a5f38, .6); b.bar([x0, y + 1.05, 0], [x1, y + 1.05, 0], .085, .05); }
       iron(b, R); for (let k = 1; k < n; k++) { const x = lerp(x0, x1, k / n); if (fine > 1 || k % 2) b.bar([x, y + .1, 0], [x, y + .84, 0], fine > 1 ? .016 : .03); }
-      if (fine > 1) for (let k = 0; k < n; k++) hoop(b, lerp(x0, x1, (k + .5) / n), y + .935, 0, .062, .009, 10, 4, 0);
+      if (fine > 1) for (let k = 0; k < n; k += 2) hoop(b, lerp(x0, x1, (k + .5) / n), y + .94, 0, .075, .01, 10, 4, 0);
     }
   });
 }
 // bulbs along the edge, and flowers outside on the railing
-export function bulbs(b, fine) { sides(b, OUT + .03, () => { for (let k = 0; k < 5; k++) { const x = lerp(-wide(OUT), wide(OUT), (k + .5) / 5), y = DECK - .46; if (fine) { P.brass(b); b.cyl([x, y + .12, 0], [x, y + .05, 0], .03, .034, 8); P.glow(b, 0xffd9a0, 1); ball(b, [x, y, 0], .062, 8, 6); } else { P.glow(b, 0xffd9a0, 1); b.box(x - .07, y - .07, -.07, x + .07, y + .07, .07); } } }); }
+export function bulbs(b, fine) { sides(b, OUT + .03, () => { for (let k = 0; k < 5; k++) { const x = lerp(-wide(OUT), wide(OUT), (k + .5) / 5), y = DECK - .46; if (fine) { P.brass(b); b.cyl([x, y + .12, 0], [x, y + .05, 0], .03, .034, 8); P.glow(b, 0xffd9a0, 1); ball(b, [x, y, 0], .062, 7, 5); } else { P.glow(b, 0xffd9a0, 1); b.box(x - .07, y - .07, -.07, x + .07, y + .07, .07); } } }); }
 export const flowers = (b, R) => sides(b, OUT, i => { for (const x of [-1.22, 1.22]) put(b, x, DECK + .9, 0, 0, () => Q.flowerbox(b, 1.5, R, i % 4 === 1 ? 0xe88aa8 : i % 4 === 3 ? 0xf2ece0 : 0xd8342e)); }, [0, 1, 2, 3, 5, 7]);
 
 // ---- the room of the operator from outside: posts, boards in dark red, windows on all sides, a frieze, and a roof of shingles like a hat
@@ -148,7 +148,7 @@ export function cabin(b, R, fine) {
   sides(b, IN, i => {
     const high = BOARDS.includes(i), y0 = high ? 1.98 : .92, y1 = 2.72, W = w - .14, col = 0x8f2f26;
     if (!fine) { b.s(col, .8); b.box(-w, y, -.1, w, y + H, 0, 'bk'); P.painted(b, 0xf0e8d8); b.box(-w, y + y1, 0, w, y + H, .04, 'bk'); b.s(0xffcf8f, .1, 0, M.window, 0, 1); if (i) b.quad([-W, y + y0, .02], [W, y + y0, .02], [W, y + y1, .02], [-W, y + y1, .02]); else { for (const s of [1, -1]) { const a = s > 0 ? .62 : -W, c = s > 0 ? W : -.62; b.quad([a, y + y0, .02], [c, y + y0, .02], [c, y + y1, .02], [a, y + y1, .02]); } b.s(0x3a2a20, .8); b.quad([-.5, y, .02], [.5, y, .02], [.5, y + 2.15, .02], [-.5, y + 2.15, .02]); } return; }
-    const wall = (x0, x1, a, c) => { if (x1 - x0 < .02) return; if (fine > 1) { boards(b, [x0, y + a, 0], [0, c - a, 0], [x1 - x0, 0, 0], .15, .03, R, { pen: () => P.painted(b, vary(col, R, .07)), ends: .003, wob: .002 }); boards(b, [x1, y + a, -.13], [0, c - a, 0], [x0 - x1, 0, 0], .17, .03, R, { pen: () => P.planed(b, vary(0xb98f60, R, .08), { room: .5 }), ends: .003, wob: .002 }); } else { P.painted(b, col); b.box(x0, y + a, -.13, x1, y + c, 0, ''); } };
+    const wall = (x0, x1, a, c) => { if (x1 - x0 < .02) return; if (fine > 1) { b.s(0x4a1c17, .9); b.box(x0, y + a, -.095, x1, y + c, -.028, ''); boards(b, [x1, y + a, 0], [0, c - a, 0], [x0 - x1, 0, 0], .15, .03, R, { pen: () => P.painted(b, vary(col, R, .07)), ends: .003, wob: .002 }); boards(b, [x0, y + a, -.13], [0, c - a, 0], [x1 - x0, 0, 0], .17, .03, R, { pen: () => P.planed(b, vary(0xb98f60, R, .08), { room: .5 }), ends: .003, wob: .002 }); } else { P.painted(b, col); b.box(x0, y + a, -.13, x1, y + c, 0, ''); } };
     // openings: [from, to, sill, head]
     const l = i ? [[-W, W, y0, y1]] : [[-W, -.72, y0, y1], [-.52, .52, 0, 2.16], [.72, W, y0, y1]]; let x = -w; for (const [a, c, s, h] of l) { wall(x, a, 0, H); wall(a, c, 0, s); wall(a, c, h, H); x = c; } wall(x, w, 0, H);
     for (const [a, c, s, h] of l) {
@@ -162,8 +162,8 @@ export function cabin(b, R, fine) {
 const HEART = Array.from({ length: 18 }, (_, i) => { const t = -(i + .5) / 18 * TAU, q = sin(t), k = .0052; return [16 * q * q * q * k, (13 * cos(t) - 5 * cos(2 * t) - 2 * cos(3 * t) - cos(4 * t)) * k]; });
 // a window without glass in it, the sashes open to the outside: frame, bars, a sill of zinc
 function frame(b, R, w, h, [n, m], fine) {
-  const X = w / 2; P.painted(b, 0xf0e8d8); for (const s of [1, -1]) bev(b, s * (X + .0) - .035, -.02, -.15, s * X + .035, h + .02, .05, .008); bev(b, -X, h - .03, -.15, X, h + .05, .05, .008); bev(b, -X, -.05, -.15, X, .03, .05, .008); P.steel(b, 0x9aa2a2); bev(b, -X - .06, -.075, .02, X + .06, -.045, .13, .006);
-  P.painted(b, 0xf0e8d8); for (let i = 1; i <= n; i++) { const x = -X + w * i / (n + 1); bev(b, x - .022, 0, -.1, x + .022, h, -.05, .006, 'yY'); } for (let i = 1; i <= m; i++) { const y = h * (m === 1 ? .7 : i / (m + 1)); bev(b, -X, y - .018, -.095, X, y + .018, -.055, .005, 'xX'); } void fine; void R;
+  const X = w / 2; P.painted(b, 0xf0e8d8); for (const s of [1, -1]) bev(b, s * (X + .0) - .035, -.02, -.15, s * X + .035, h + .02, .05, .008); bev(b, -X, h - .03, -.15, X, h + .05, .05, .008); bev(b, -X, -.05, -.15, X, .03, .05, .008); b.s(0x8d9493, .58, .3); bev(b, -X - .06, -.075, .02, X + .06, -.045, .13, .006);
+  P.painted(b, 0xf0e8d8); for (let i = 1; i <= n; i++) { const x = -X + w * i / (n + 1); bev(b, x - .022, 0, -.1, x + .022, h, -.05, .006, 'yY'); } for (let i = 1; i <= m; i++) { const y = h * (m === 1 ? .7 : i / (m + 1)); bev(b, -X, y - .018, -.095, X, y + .018, -.055, .005, 'xX'); }
 }
 // for whoever stands further away: windows with light behind them
 export const panes = b => sides(b, IN - .06, i => { const high = BOARDS.includes(i), y0 = DECK + (high ? 1.98 : .92), y1 = DECK + 2.72, W = wide(IN) - .14; b.s(0xffcf8f, .1, 0, M.window, 0, 1); for (const [a, c] of i ? [[-W, W]] : [[-W, -.72], [.72, W]]) b.quad([a, y0, 0], [c, y0, 0], [c, y1, 0], [a, y1, 0]); if (!i) { P.glow(b, 0xffc98a, .5); b.quad([-.5, DECK, -.3], [.5, DECK, -.3], [.5, DECK + 2.15, -.3], [-.5, DECK + 2.15, -.3]); } });
@@ -171,7 +171,7 @@ export const panes = b => sides(b, IN - .06, i => { const high = BOARDS.includes
 export function hat(b, R, fine) {
   const r0 = 4.95, r1 = 2.72, y0 = EAVE - .12, y1 = HARP - .1, w0 = wide(r0), w1 = wide(r1), rows = fine > 1 ? 12 : 6;
   sides(b, 0, () => {
-    const p = (t, u, up = 0) => { const e = t ** .8, r = lerp(r0, r1, e), W = lerp(w0, w1, e); return [u * W, lerp(y0, y1, t) + up, r + up * .6]; };
+    const p = (t, u, up = 0) => { const e = max(0, t) ** .8, r = lerp(r0, r1, e), W = lerp(w0, w1, e); return [u * W, lerp(y0, y1, t) + up, r + up * .6]; };
     if (!fine) { P.shake(b, 0x8a7f70); for (let k = 0; k < 3; k++) b.quad(p(k / 3, -1), p(k / 3, 1), p((k + 1) / 3, 1), p((k + 1) / 3, -1)); b.s(0x6a5a48, .9); b.quad([w0, y0, r0], [-w0, y0, r0], [-w1, y0 + .1, IN], [w1, y0 + .1, IN]); return; }
     for (let k = 0; k < rows; k++) {
       const t = k / rows, e = min(1, (k + 1.45) / rows), W = lerp(w0, w1, t ** .8), n = Math.round(2 * W / (fine > 1 ? .24 : .5));
@@ -194,17 +194,18 @@ export function dial(b, R, fine) {
 }
 
 // ---- the harp: eight posts, six rings with arms, on every arm insulators
-const RINGS = [0, 1, 2, 3, 4, 5].map(k => HARP + .75 + k * 1.05), harpR = y => lerp(2.75, 3.35, (y - HARP) / (CAP - HARP));
+export const RINGS = [0, 1, 2, 3, 4, 5].map(k => HARP + .75 + k * 1.05), harpR = y => lerp(2.75, 3.35, (y - HARP) / (CAP - HARP));
 export const PEGS = 6;
 export function harp(b, R, fine) {
   for (let i = 0; i < 8; i++) { iron(b, fine && R); const a = corner(i, harpR(HARP) / cos(PI / 8), HARP - .3), c = corner(i, harpR(CAP) / cos(PI / 8), CAP + .1); if (fine > 1) beam(b, a, c, .14, .14, .012, { skip: 'xX' }); else b.bar(a, c, .15); }
   RINGS.forEach((y, k) => sides(b, harpR(y), i => {
     const w = wide(harpR(y)); iron(b, fine && R); if (fine > 1) { beam(b, [-w - .1, y, .2], [w + .1, y, .2], .07, .09, .008); for (const s of [1, -1]) b.bar([s * w * .8, y - .02, .2], [s * w * .8, y - .02, -.02], .05); } else b.bar([-w - .1, y, .2], [w + .1, y, .2], .08, .1); b.bar([-w, y, 0], [w, y, 0], .06);
-    for (let n = 0; n < PEGS; n++) { const x = lerp(-w + .08, w - .08, n / (PEGS - 1)), c = (n + k + i) % 7 === 3 ? 0x3a7a62 : (n * 3 + k) % 11 === 5 ? 0x9a5a34 : 0xf2efe6; P.glaze(b, c); if (fine > 1) turned(b, [[.024, y + .05], [.062, y + .07], [.066, y + .1], [.044, y + .125], [.052, y + .15], [.05, y + .19], [.026, y + .21], [.03, y + .235], [.001, y + .245]], 8, x, .2); else if (fine) b.box(x - .055, y + .05, .145, x + .055, y + .24, .255, 'b'); }
+    for (let n = 0; n < PEGS; n++) { const x = lerp(-w + .08, w - .08, n / (PEGS - 1)), green = (n + k + i) % 7 === 3, c = (n * 3 + k) % 11 === 5 ? 0x9a5a34 : 0xf2efe6; if (green) P.glow(b, 0x5fae88, .55); else P.glaze(b, c); if (!fine && green) b.box(x - .08, y + .04, .12, x + .08, y + .26, .28, 'b'); if (fine > 1) turned(b, [[.03, y + .05], [.066, y + .08], [.046, y + .125], [.054, y + .17], [.026, y + .21], [.001, y + .245]], 7, x, .2); else if (fine) b.box(x - .055, y + .05, .145, x + .055, y + .24, .255, 'b'); }
     if (!fine) { b.s(0xe9e6dc, .3); b.box(-w, y + .06, .16, w, y + .2, .24, 'b'); }
     if (fine && k < 5) { iron(b, R, 0x4d6e66); const v = wide(harpR(y + 1.05)); b.bar([-w, y, 0], [v, y + 1.05, 0], .028); b.bar([w, y, 0], [-v, y + 1.05, 0], .028); }
   }));
-  // the pole in the middle with all the cables that go down into the room
+  // a lid of copper over the roof, the pole in the middle with all the cables that go down into the room
+  P.patina(b, 0xc4d2c2); turned(b, [[2.98, HARP - .2], [3.0, HARP - .06], [2.86, HARP - .02], [.001, HARP + .06]], fine > 1 ? 24 : 8);
   iron(b, fine && R, dark); b.cyl([0, HARP - .4, 0], [0, CAP + .4, 0], .16, .14, fine > 1 ? 14 : 6); if (fine > 1) for (let i = 0; i < 18; i++) { b.s([0xb8322a, 0xe9dcc0, 0x2f5f8a, 0xd99a2c, 0x3f7a5a, 0x2a2622][i % 6], .7); const e = i / 18 * TAU; tube(b, Array.from({ length: 9 }, (_, k) => { const t = k / 8, r = .2 + .05 * sin(t * 9 + i); return [cos(e + t * 1.6) * r, lerp(HARP - .3, CAP - .4 - (i % 5) * 1.1, t), sin(e + t * 1.6) * r]; }), .024, 5, 0); }
 }
 // the cap of copper with ribs and eight round windows, a ball, the rod of the receiver

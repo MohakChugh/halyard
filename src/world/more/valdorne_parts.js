@@ -189,7 +189,10 @@ export const mug = (b, x, y, z, col = 0xb8322a) => { P.enamel(b, col); turned(b,
 export function shelf(b, w, R, { col = 0xa87c50 } = {}) { P.planed(b, col); bev(b, -w / 2, -.03, 0, w / 2, 0, .22, .006); for (const s of [1, -1]) { beam(b, [s * w * .38, -.03, .02], [s * w * .38, -.03, .18], .025, .03, .005); beam(b, [s * w * .38, -.2, .015], [s * w * .38, -.035, .17], .025, .025, .005); } for (let x = -w / 2 + .05; x < w / 2 - .06;) { const k = R(); if (k < .5) { const c = [0xb8322a, 0xd89a2a, 0x5c7a3a, 0x6a3050][R.int(0, 3)]; b.s(vary(c, R, .1), .12); turned(b, [[.035, 0], [.04, .01], [.04, .1], [.03, .12]], 10, x, .11); P.cloth(b, [0xf0e8d8, 0xc23a34][R.int(0, 1)]); turned(b, [[.045, .115], [.042, .13], [.001, .135]], 10, x, .11); x += .1; } else { const h = .15 + R() * .08, t = .025 + R() * .02; b.s(vary([0x7a2a22, 0x2f4a6a, 0x3f6a4a, 0xb08a3a][R.int(0, 3)], R, .15), .7); bev(b, x - t / 2, 0, .04, x + t / 2, h, .19, .004); b.s(0xeae0c8, .9); bev(b, x - t / 2 + .004, .004, .05, x + t / 2 - .004, h + .001, .185, .001); x += t + .004; } } }
 // a round rug of plaited rings
 export function rug(b, r, cols, R) {
-  const n = 44, m = cols.length * 3; skin(b, n, m, (u, v) => { const a = u * TAU, q = r * Math.max(.004, v) * (1 + (v === 1 ? .015 * sin(u * 90) : 0)); return [cos(a) * q, .012 + .007 * Math.abs(sin(v * m * Math.PI / 2)) - (v === 1 ? .012 : 0), sin(a) * q]; }, { round: 1, pen: (u, v) => P.wool(b, vary(cols[Math.min(cols.length - 1, v * cols.length | 0)], R, .1)) });
+  // two rows make one plait: they lean towards each other, and it is highest where they meet. One strand in three has the colour of the next band
+  const m = Math.max(3, Math.round(r / .033 / cols.length / 2)) * cols.length * 2, n = Math.round(TAU * r / .075 / 3) * 3, band = v => Math.min(cols.length - 1, v * cols.length | 0);
+  skin(b, n, m, (u, v) => { const j = Math.round(v * m), a = (u + (j & 1) * .5 / n) * TAU, q = r * Math.max(.004, v); return [cos(a) * q, j === m ? 0 : .008 + (j & 1) * .009, sin(a) * q]; },
+    { round: 1, pen: (u, v, i) => P.wool(b, vary(F.blend(cols[band(v)], cols[Math.min(cols.length - 1, band(v) + 1)], i % 3 ? 0 : .3), R, .1)) });
 }
 // a small coat on a hook: its collar at y = 0, k: size
 export function coat(b, R, col, k = 1) {

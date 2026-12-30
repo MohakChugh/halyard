@@ -1,6 +1,6 @@
 // Where the extra places of Valdorne stand: [x, y, z, yaw]. y is the height of their floor, yaw where their front looks (0 is +z, south).
 // Shared by what draws them (world/more/valdorne*.js) and by what is told about them (game/extra/valdorne.js), so that both always agree.
-import { sin, cos } from '../../core/exact.js';
+import { atan2, sin, cos } from '../../core/exact.js';
 import { lerp, smooth } from '../../core/util.js';
 export const AT = {
   globe: [-2350, -1.5, -450, .4], // on the plain west of the town
@@ -12,7 +12,8 @@ export const AT = {
   basins: [2396, 676, -6690, 0], // a slope in the north east where a warm spring comes out
   isle: [5740, 34.2, -1470, -1.37], // an island in the eastern lake
   tree: [3900, 49.6, 300, Math.PI], // meadows between the lakes
-  tower: [-560, 293, -6350, 0] // in the reservoir; 0 is the water
+  tower: [-560, 293, -6350, 0], // in the reservoir; 0 is the water
+  central: [60.9, .16, -347.6, -.09] // the market square of the old town, round its well
 };
 // a point given in the axes of a place (x to its right hand side seen from the front, z out of its front), as a point of the country; with turn also where one looks
 export const at = (k, x, y, z, turn) => { const [X, Y, Z, w] = AT[k], s = sin(w), c = cos(w), r = v => Math.round(v * 100) / 100, p = [r(X + x * c + z * s), r(Y + y), r(Z - x * s + z * c)]; if (turn !== undefined) p.push(r(w + turn)); return p; };
@@ -55,3 +56,12 @@ export const CHUTE = {
 };
 // its nest: how high and how wide. The long swing: where its ropes are tied
 export const NEST = { y: 30.6, r: 1.95 }, PIVOT = [.58, 20.36, 13.5];
+// The long line of the telephone exchange, in its axes: from the gallery over the roofs down to the lake. Where the feet of somebody are who hangs on it; the rope is 2.1 m higher.
+// It rests once, on a trestle that stands on a roof. d: how far from the middle it begins, rests and ends, y: how high, sag: how deep it hangs through in between
+export const LONG = { dir: [.0618, -.99808], d: [6.9, 162.5, 524], y: [27.4, 24.9, 1.1], sag: [1, .9], end: 531, water: -2.36 };
+export const LONGLINE = t => {
+  const { dir: [u, w], d, y, sag } = LONG, e = lerp(d[0], d[2], t), k = e < d[1] ? 0 : 1, v = (e - d[k]) / (d[k + 1] - d[k]);
+  return [u * e, lerp(y[k], y[k + 1], v) - 4 * sag[k] * v * (1 - v), w * e];
+};
+// a point beside the three piles in the lake where the long line ends: z on along the line, y over the water
+export const LAKE = (x, y, z, turn = 0) => { const { dir: [u, w], end, water } = LONG; return at('central', u * end + x * w + z * u, water + y, w * end - x * u + z * w, atan2(u, w) + turn); };

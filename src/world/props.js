@@ -27,7 +27,7 @@ vec3 swing(vec3 p,vec2 a){ float c=cos(a.y),s=sin(a.y); p.xy=vec2(p.x*c-p.y*s,p.
 #endif
 vec3 rot(vec3 p,float a){ float c=cos(a),s=sin(a); return vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c); }
 vec3 hand(vec3 p){ float a=fract(uHour*aU.y)*6.2831853,c=cos(a),s=sin(a); vec3 o=vec3(0,aU.x,0),n=aN.xyz,q=p-o; return o+q*c-cross(n,q)*s+n*dot(n,q)*(1.0-c); } // the hands of every clock show the hour of the day
-vec3 place(){ vec3 p=(int(aK.w*255.0+.5)==24?hand(position):position)*iB; if(int(aK.w*255.0+.5)==21) p+=aN.xyz*max(0.0,distance(rot(p,iA.w)+iA.xyz,uCam)*.00042-.03); vL=int(aK.w*255.0+.5)==23?position*iB:position; vU=aU; vC=aC; vK=aK; vI=vec3(iC,iA.w); vec3 nn=aN.xyz/iB;
+vec3 place(){ vec3 p=(int(aK.w*255.0+.5)==24?hand(position):position)*iB; if(int(aK.w*255.0+.5)==21) p+=aN.xyz*max(0.0,distance(rot(p,iA.w)+iA.xyz,uCam)*(aK.z>0.0?1.0/(uProj[1][1]*uRes.y):.00042)-.03*(1.0-aK.z)); /* a cable never gets thinner than the eye can see. A thin wire says with emi how much thinner than 3 cm it is; it is always one pixel wide, else it would look dotted */ vL=int(aK.w*255.0+.5)==23?position*iB:position; vU=aU; vC=aC; vK=aK; vI=vec3(iC,iA.w); vec3 nn=aN.xyz/iB;
 #ifdef RIG
  vec3 was=p; int part=int(aN.w*127.0+.5); if(part>0){ vec3 n0=nn; p=rig(part,p,aU,TURN,nn);
 #ifdef DYN

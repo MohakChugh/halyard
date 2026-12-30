@@ -12,6 +12,7 @@ import './valdorne_garden.js';
 import './valdorne_farm.js';
 import './valdorne_market.js';
 import { DEEP as ACROSS, FLOOR, LONG } from './valdorne_roofs.js';
+import { AT, LONGLINE, at as place } from './valdorne_at.js';
 const { PI, min, max, abs, floor, fround } = Math, TAU = PI * 2, Y = .16, WHITE = 16777215, hex = h => packRGB(lin(h));
 const names = (p, l) => l.split(' ').map(n => p + n);
 
@@ -227,9 +228,9 @@ function villages({ C, c, land, ways, plan, R, stand, put, solid, who, lamp, at,
 }
 
 // ---- the roofs: terraces of wood that ride on the ridge, the wires of the telephone exchange from house to house, weather vanes, dovecotes, storks, cats
-// The middle of the exchange, from where all wires come
-export const CENTRAL = [61, -348];
-function roofs({ C, c, R, put, solid, who, lamp, at, plan }) {
+// The middle of the exchange, from where all wires come, and where its long line goes
+const CENTRAL = [AT.central[0], AT.central[2]], SLOPE = (([x, , z], [u, , w]) => { const l = hypot(u - x, w - z); return [(u - x) / l, (w - z) / l]; })(place('central', 0, 0, 0), place('central', ...LONGLINE(1)));
+function roofs({ C, c, R, put, solid, who, lamp, at, plan, st }) {
   // the ridge of every house: a point of it (x, z), its direction, from t0 to t1, its height, how steep it falls, what stands on it already (used)
   const ridges = new Map(), CELL = 12, key = (x, z) => floor(x / CELL) * 8192 + floor(z / CELL), tops = new Map();
   for (const p of C.prisms) {
@@ -247,7 +248,7 @@ function roofs({ C, c, R, put, solid, who, lamp, at, plan }) {
   // chimneys, and the places where a hero may sit on a ridge, stay free
   const mark = (x, z, r, y) => { for (const q of round(x, z, 14)) { const e = abs((x - q.x) * q.uz - (z - q.z) * q.ux), t = x * q.ux + z * q.uz - (q.x * q.ux + q.z * q.uz); if (e < 1.9 && t > q.t0 - 1 && t < q.t1 + 1 && y > q.y - 1.2) q.used.push([t, r]); } };
   const stacks = C.props.get('stack') ?? [], tall = []; for (let i = 0; i < stacks.length; i += 9) { const [x, y, z, a, sx, sy] = stacks.slice(i, i + 6), top = y + 2.86 * sy; mark(x, z, .75 * sx, top); if (top > 15 && plan.district(x, z)) tall.push([x, top, z, a, sx]); }
-  for (const [x, y, z] of C.perch) mark(x, z, .7, y);
+  for (const [x, y, z] of C.perch) mark(x, z, .7, y); for (const [x, z, r] of st.keep ?? []) mark(x, z, r, 99);
   // a free stretch of the ridge, r metres to both sides of its middle
   const gap = (q, r, tries = 5) => { for (let k = 0; k < tries; k++) { const a = q.t0 + r + .35, b = q.t1 - r - .35; if (b < a) return null; const t = R.range(a, b); if (q.used.every(([u, s]) => abs(u - t) > r + s)) { q.used.push([t, r]); return [q.x + q.ux * t, q.y, q.z + q.uz * t]; } } return null; };
   c.racks = wires(); let deck = R.int(0, 2);
@@ -284,7 +285,7 @@ function roofs({ C, c, R, put, solid, who, lamp, at, plan }) {
     };
     // several beginnings for every direction; the longest line is built
     const LINES = 16; for (let line = 0; line < LINES; line++) {
-      const w = line / LINES * TAU + .1; let way = [], y = 0;
+      const w = line / LINES * TAU + .1; let way = [], y = 0; if (cos(w) * SLOPE[0] + sin(w) * SLOPE[1] > .99) continue; /* there goes the long line to the lake */
       for (const r of [48, 58, 70]) for (const up of [.5, 1.2, -.1]) {
         let ux = cos(w), uz = sin(w), n = next(X, Z, ux, uz, r, 12, 24, .93); if (!n) continue; const h = n.q.y + up, l = [], mine = [];
         for (; n && l.length < 24;) {

@@ -1,9 +1,10 @@
 // Places, hidden spots and things to do in Valdorne and in the mountains around it, as plain data: the map, Explore and the world all read it. See extra/index.js for what each entry means.
 // Every point is given in the axes of its place (world/more/valdorne_at.js), so it moves with it. The voice is that of the operator of Valdorne Central.
-import { at, line, CHUTE, NEST, NINEDOWN, WIRE, SLIDE } from '../../world/more/valdorne_at.js';
+import { at, line, CHUTE, LAKE, LONGLINE, NEST, NINEDOWN, WIRE, SLIDE } from '../../world/more/valdorne_at.js';
 const T = Math.PI, ICE = t => { const p = SLIDE(t); return [p[0], p[1] + .1, p[2]]; };
 
 export const PLACES = [
+  { id: 'central', n: 'Valdorne Central', at: at('central', 0, 27, 0), r: 34, to: at('central', -10.3, 0, 10.3, 2.36), call: 'The iron tower on the market square, where all the wires come from, is the telephone exchange. That is where I work. You are welcome to come up. Please do not pull anything out.' },
   { id: 'smallvaldorne', n: 'Small Valdorne', at: at('globe', 0, 5, 0), r: 34, to: at('globe', 0, 5, 15.5, T), call: 'On the plain west of the town stands a glass globe with Valdorne in it. Everything is there. I have looked for the telephone exchange. It has a light on.' },
   { id: 'veil', n: 'Behind the Veil', at: at('veil', 9, 6.2, 0), r: 30, to: at('veil', 9.2, 6.2, 5.6, 0), call: 'One can walk behind the great fall above the reservoir. Somebody has hung up umbrellas in there. It does not rain behind a waterfall, so I have filed them under decoration.' },
   { id: 'raft', n: 'The raft at the end of the wire', at: at('raft', 0, .62, 0), r: 14, to: at('raft', 0, .62, 1.6, 0), call: 'On the reservoir lies a raft with a cushion and a bench. The cushion is for whoever arrives by wire. The bench is for the moment after that.' },
@@ -16,6 +17,7 @@ export const PLACES = [
 ];
 
 export const SECRETS = [
+  { id: 'mouseline', n: 'The other exchange', at: at('central', -4.7, 0, 6.6), r: 1.5, hint: 'The telephone exchange stands on four stone feet. One of them has a door. Whoever works behind it is not much bigger than a plug.', call: 'I have found a line in my exchange that I never laid. It ends in one of the four stone feet under me. Somebody down there connects calls about cheese. They do it very well.', say: 'A switchboard in a match box, and headphones made of two nutshells. It works nights, I work days. We have never met, but the desk is always tidy.' },
   { id: 'smallest', n: 'The smallest Valdorne', at: at('globe', -9.8, 5, 8.6), r: 2.6, hint: 'In Small Valdorne stands an even smaller one. Look where the big one would be.', call: 'In Small Valdorne stands an even smaller Valdorne. It is under glass, where the big one would be. I have been told to look closely.', say: 'A globe inside the globe. If you bend down you can see yourself bending down. I have decided not to think about it.' },
   { id: 'otterbath', n: "The otters' bathroom", at: at('veil', -2.6, 24.6, -3), r: 4.4, hint: 'The river stops for a moment before it jumps. Somebody with four paws uses that moment for a bath.', call: 'Above the great fall the river stops for a moment before it jumps. Somebody with four paws uses that moment for a bath. I have heard splashing on the line.', say: 'Four towels, one brush and a very small piece of soap. The otters ask you to knock next time.' },
   { id: 'deckchair', n: 'Somebody who waits for summer', at: at('ice', -12.6, 6, -34.6), r: 3.6, hint: 'At the very back of the glacier sits somebody in a deck chair who has never seen the sun.', call: 'At the very back of the glacier sits somebody in a deck chair. He has never seen the sun. He once called to ask what it is like. I did my best.', say: 'Dark glasses, a cold drink and all the time in the world. Please do not tell him what summer does.' },
@@ -28,6 +30,15 @@ export const SECRETS = [
 ];
 
 export const DOINGS = [
+  // on the market square of the old town
+  { id: 'exchangelift', k: 'ride', n: 'The hoist of the exchange', at: at('central', -7.2, 0, 0), r: 2.6, ask: 'Ride up', path: 'exchangelift', pose: 'stand', far: 9, to: at('central', -9.3, 0, 0, T / 2), call: 'A small red hoist goes up to the exchange. It takes eleven seconds. I have heard every remark one can make about the weather in eleven seconds. Please try for a new one.' },
+  { id: 'putthrough', k: 'own', n: 'The switchboard', at: at('central', -.75, 27.02, -2), r: 1.5, ask: 'Put somebody through', to: at('central', -.75, 27.02, -1.5, T), call: 'The switchboard has seven hundred holes and one chair. The chair is mine. If I am not there you may put somebody through. Listening is allowed, as long as one does not laugh.' },
+  { id: 'longcall', k: 'slide', n: 'The long line', at: at('central', 0, 27, -5), r: 1.8, ask: 'Take the line', line: line('central', LONGLINE, 80), v: 22, pose: 'hang', wet: true, to: at('central', 0, 27, -4.7, T), call: 'From my gallery one line runs over all the roofs and down to the lake, half a kilometre in one go. It is for test calls. Nobody else may hold on to it. You are a test call.' },
+  { id: 'lakephone', k: 'own', n: 'The telephone on the raft', at: LAKE(-.6, .36, 1.95), r: 1.5, ask: 'Answer it', to: LAKE(.1, .36, 1.7, -.75), call: 'At the other end of the long line lies a raft with a telephone. When somebody arrives, I ring it and ask how the connection was. Most people say wet.' },
+  { id: 'galleryglass', k: 'look', n: 'The telescope on the gallery', at: at('central', 3.32, 27, -3.55), r: 1.6, to: [1790, 185, -1180],
+    names: [['The Observatory', 1790, 190, -1180], ['The Great Dam', -300, 290, -3960], ['Behind the Veil', -243, 520, -4571], ['The Last Hut', -3005, 2130, -7618], ['The Nine Basins', 2396, 700, -6690], ['The House Tree', 3900, 76, 300], ['The Waltzing Island', 5740, 44, -1470], ['The Balloon Meadow', -1700, 30, 2900]],
+    call: 'On my gallery stands a telescope. I use it to see whether people really are not at home when they do not answer. Mostly they are in the garden.' },
+  { id: 'allring', k: 'own', n: 'The crank at the foot', at: at('central', 7.15, 0, 8.55), r: 1.9, ask: 'Turn the crank', to: at('central', 7.15, 0, 8.7, T), call: 'At one foot of the exchange is a crank. It rings every telephone in the old town, one after the other. I may only do it once a year. You may do it now. I will say it was the wind.' },
   { id: 'globe', k: 'own', n: 'The crank of Small Valdorne', at: at('globe', 5.4, 5, 15.4), r: 2.2, ask: 'Turn the crank', to: at('globe', 4.3, 5, 13.8, 1), call: 'Small Valdorne has a crank. When it turns, it snows in there on everybody at once. They have stopped complaining. It is good for the skiing.' },
   // behind the falls
   { id: 'veilwire', k: 'slide', n: 'The wire through the water', at: at('veil', .8, 6.8, 13.7), r: 2, ask: 'Take the wire', line: line('veil', WIRE, 60), v: 22, pose: 'hang', to: at('veil', .8, 6.32, 8.2, 0), call: 'A wire runs from behind the falls to a raft on the reservoir. The keeper sends the post down it in a bag. You are the only one who may hold on. Everybody else takes the stairs.' },

@@ -14,14 +14,15 @@ import * as balloons from './valdorne_balloons.js';
 import * as basins from './valdorne_basins.js';
 import * as isle from './valdorne_isle.js';
 import * as tree from './valdorne_tree.js';
-const PLACES = [globe, summit, ice, falls, balloons, basins, isle, tree];
+import * as exchange from './valdorne_exchange.js';
+const PLACES = [globe, summit, ice, falls, balloons, basins, isle, tree, exchange];
 export default {
   build(c) {
     // own numbers: whatever the country draws from its random row stays as it was
     c.walls = readWalls(c.C); const a = c.R, b = c.C.R; c.more = c.C.more = { pieces: [], lamps: [], trees: [], shrubs: [], signs: [] }; c.R = rng(90210); c.C.R = rng(90211);
     try { for (const p of PLACES) p.build(c); } finally { c.R = a; c.C.R = b; }
   },
-  street(st, c, ground) { st.lamps.push(...c.more.lamps); st.trees.push(...c.more.trees); st.shrubs.push(...c.more.shrubs); for (const p of PLACES) p.street?.(st, c, ground); town(st, c, ground); },
+  street(st, c, ground) { st.lamps.push(...c.more.lamps); st.trees.push(...c.more.trees); st.shrubs.push(...c.more.shrubs); for (const p of PLACES) p.street?.(st, c, ground); town(st, c, ground); exchange.after(c); },
   dress(props, c) { for (const p of c.more.pieces) hang(props, p); },
   live(G) {
     const signs = new Signs(G, G.city.more.signs, PLACES.flatMap(p => p.PICTURES ?? [])), l = PLACES.map(p => p.live?.(G, signs)).filter(Boolean), view = new View(G.city.more.pieces, G.props), paths = Object.assign({}, ...l.map(p => p.paths)), run = Object.assign({}, ...l.map(p => p.run)), on = Object.assign({}, ...l.map(p => p.on));
