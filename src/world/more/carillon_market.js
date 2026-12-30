@@ -11,6 +11,8 @@ const { sin, cos, PI, abs, max, min, sqrt } = Math, K = .16; // K: the kiosk and
 
 // ---- the stall: four posts, twelve strips of canvas that hang through between the rafters, a trestle table with a cloth down to the stones
 const W = 1.5, ROOF = (u, v) => { const x = lerp(-W, W, u), o = max(0, abs(x) - 1.25), s = o ? 0 : abs(sin(x / 1.25 * PI)) * sin(v * PI); return [x, lerp(2.12, 2.52, v) - .06 * s - o * .22, lerp(1.14, -.94, v)]; };
+// shadows are drawn with the middle version of a thing: there its cloth lies a hand further in, so that no fold of the fine one is in the shadow of the plain one
+const IN = q => q > 1 ? 0 : .05;
 function booth(b, R, q, skirt) {
   if (!q) {
     b.s(0xffffff, .88, 0, M.stripe, 1, 1); b.quad([-W, 2.09, 1.14], [W, 2.09, 1.14], [W, 2.49, -.94], [-W, 2.49, -.94]); b.quad([-W, 1.91, 1.15], [W, 1.91, 1.15], [W, 2.09, 1.14], [-W, 2.09, 1.14]);
@@ -21,8 +23,8 @@ function booth(b, R, q, skirt) {
   if (q > 1) for (const x of [-1, 1]) { wood(b, R, 0x6f573f); for (const [z, h] of [[.75, 2.1], [-.75, 2.38]]) plank(b, [x * 1.24, h - .42, z], [x * .9, h, z], .04, .035, [0, 0, 1]); plank(b, [x * 1.25, 1.7, -.72], [x * 1.25, 2.2, .3], .035, .035, [1, 0, 0]); }
   // the cloth of the roof, every second strip in the colour of the stall, a round end to each
   const n = 12, m = q > 1 ? 7 : 2; for (let i = 0; i < n; i++) {
-    i % 2 ? b.s(0xe9e2d0, .9, 0, M.canvas) : b.s(0xffffff, .9, 0, M.canvas, 1); skin(b, 1, m, (u, v) => ROOF((i + u) / n, v));
-    skin(b, q > 1 ? 5 : 2, 1, (u, v) => { const [x, y, z] = ROOF((i + u) / n, 0), d = (.13 + .075 * sin(u * PI)) * (1 - v); return [x, y - d, z + .02 * sin((i + u) * 1.9) * (1 - v) + .012]; });
+    i % 2 ? b.s(0xe9e2d0, .9, 0, M.canvas) : b.s(0xffffff, .9, 0, M.canvas, 1); skin(b, 1, m, (u, v) => { const p = ROOF((i + u) / n, v); p[1] -= IN(q) * 1.4; return p; });
+    skin(b, q > 1 ? 5 : 2, 1, (u, v) => { const [x, y, z] = ROOF((i + u) / n, 0), d = (.13 + .075 * sin(u * PI)) * (1 - v); return [x, y - d - IN(q), z + .02 * sin((i + u) * 1.9) * (1 - v) + .012 - IN(q)]; });
   }
   if (q > 1) {
     // a side cloth, rolled up and tied to the rail at the back; iron weights so that the wind leaves it here
@@ -30,7 +32,7 @@ function booth(b, R, q, skirt) {
     for (const x of [-1.25, 1.25]) { hemp(b); tube(b, [[x, 1.1, -.79], [x, .5, -.84]], .006, 4); iron(b, 0x33383a); turn(b, [[.055, 0], [.06, .01], [.06, .1], [.03, .125], [.02, .15], [0, .155]], 10, x, .34, -.84); }
   }
   put(b, 0, 0, 0, 0, 1, () => table(b, R, 2.44, -.5, .72, .78, q)); b.s(skirt, .94, 0, M.canvas);
-  skin(b, q > 1 ? 54 : 12, 2, (u, v) => [lerp(-1.235, 1.235, u), lerp(.05, .772, v), .735 + (1 - v) * (.028 * sin(u * 61) + .014 * sin(u * 23 + 1)) + .004]);
+  skin(b, q > 1 ? 54 : 12, 2, (u, v) => [lerp(-1.235, 1.235, u), lerp(.05, .772, v), .735 + (1 - v) * (.028 * sin(u * 61) + .014 * sin(u * 23 + 1)) + .004 - IN(q) * 1.3]);
   if (q > 1) for (const s of [-1, 1]) skin(b, 14, 2, (u, v) => { const z = s > 0 ? lerp(.735, -.48, u) : lerp(-.48, .735, u); return [s * (1.235 + (1 - v) * .02 * sin(u * 25)), lerp(.05, .772, v), z]; });
 }
 // what hangs at the front rail

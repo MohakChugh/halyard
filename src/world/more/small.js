@@ -25,7 +25,10 @@ export class Small {
     this.props = G.props.again(lean ? 700 : 2600); this.props.P = P; this.props.extra = [];
     this.keep = { cam: new V3(), hero: new V3(), vp: new M4(), pvp: new M4(), view: new M4(), sh: [0, 1, 2].map(() => new M4()), r: [0, 1, 2].map(() => new V4()), nz: 0, n: 0, f: new V4() };
     this.water = this.sea(); this.wood = this.trees(); this.own.add(this.water, this.wood); for (const T of this.props.types) for (const L of T.L) this.own.add(L.mesh);
-    this.table = this.walls(lean ? 240 : 100); this.day = new Day(G.P); G.P.again = (r, c) => this.draw(r, c);
+    this.table = this.walls(lean ? 30 : 12); this.day = new Day(G.P); G.P.again = (r, c) => this.draw(r, c); this.gather();
+    // what of the houses is drawn as it is: those nearer than `reach` to the giant's eye, and all for the real eye, until that is far out at sea
+    this.reach = lean ? 500 : 1400; this.cam.layers.enable(2); this.last = new V3(1e9, 0, 0); this.seen = new V3(1e9, 0, 0); this.base = null; this.box = new THREE.Box3(); for (const o of this.blocks) this.box.union(o.geometry.boundingBox);
+    this.line = this.table.map(o => { const q = new THREE.Mesh(o.geometry, o.material); q.frustumCulled = q.visible = q.matrixAutoUpdate = false; q.onBeforeRender = o.onBeforeRender; q.userData.stay = true; G.P.scene.add(q); return q; });
   }
 
   // the sea ends at the rim of the pond: strips of the same water, as wide as the rounded corners allow
@@ -46,13 +49,24 @@ export class Small {
     g.setAttribute('iB', new THREE.InterleavedBufferAttribute(b, 4, 0, true)); g.setAttribute('iC', new THREE.InterleavedBufferAttribute(b, 4, 4, true)); g.instanceCount = m; g.boundingSphere = new THREE.Sphere(new V3(), 9000);
     const o = new THREE.Mesh(g, f.im.main); o.frustumCulled = false; o.renderOrder = 4; return o;
   }
+  // the list for the giant's eye: base (gather), and the houses it is near to. Made anew when it has gone a few steps
+  pick(e, base) {
+    if (base === this.base && this.last.distanceTo(e) < 30) return; this.base = base; this.last.copy(e); const C = this.all.children; C.length = 0; for (const o of base) C.push(o);
+    for (const o of this.blocks) if (o.geometry.boundingBox.distanceToPoint(e) < this.reach) C.push(o);
+  }
+  // From the islands far out 1700 houses are seven hundred lists of walls, and most of them smaller than a finger nail: there the real eye, too, gets the large walls of all of them in three lists, and only the nearest houses as they are.
+  // (Both lie at exactly the same depth, so where one is drawn on top of the other nothing shows. Layer 2: only the giant's eye sees it)
+  skyline(c) {
+    if (this.seen.distanceTo(c) < 40) return; this.seen.copy(c); const out = this.box.distanceToPoint(c) > 700; for (const o of this.line) o.visible = out;
+    for (const o of this.blocks) o.layers.mask = out && o.geometry.boundingBox.distanceToPoint(c) > this.reach ? 4 : 1;
+  }
   // all walls and roofs larger than `least` square metres in one piece: that is what is left of 1700 houses when a tower is as high as a cup. Taken from the blocks before the graphics chip has them for itself
   walls(least) {
     const geo = new Map(), at = ['position', 'aN', 'aK', 'aC'], kinds = []; for (const o of this.P.scene.children) if (o.geometry?.userData.cut && o.material.defines?.PART !== undefined) { geo.set(o.geometry, 1); kinds[+o.material.defines.PART] = o.material; }
     const sum = [0, 0, 0], jobs = []; let n = 0;
     for (const g of geo.keys()) {
       const I = g.index.array, X = g.attributes.position.array, map = new Int32Array(X.length / 3).fill(-1), used = [], tri = [[], [], []];
-      for (let q = 0; q < 3; q++) for (let i = g.userData.cut[q], e = g.userData.cut[q + 1]; i < e; i += 3) {
+      for (const cut of g.userData.cut) for (let q = 0; q < 3; q++) for (let i = cut[q], e = cut[q + 1]; i < e; i += 3) {
         const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, x = X[b] - X[a], y = X[b + 1] - X[a + 1], z = X[b + 2] - X[a + 2], u = X[c] - X[a], v = X[c + 1] - X[a + 1], w = X[c + 2] - X[a + 2], nx = y * w - z * v, ny = z * u - x * w, nz = x * v - y * u;
         if (nx * nx + ny * ny + nz * nz < 4 * least * least) continue; for (let j = 0; j < 3; j++) { const p = I[i + j]; if (map[p] < 0) { map[p] = n++; used.push(p); } tri[q].push(map[p]); }
       }
@@ -68,8 +82,9 @@ export class Small {
   gather() {
     const { G, P } = this, S = P.scene.children; if (S.length === this.n) return; this.n = S.length; const not = new Set([G.ground.top]);
     for (const T of G.props.types) for (const L of T.L) not.add(L.mesh); for (const D of [G.rails.dyn, G.traffic.dyn]) for (const k in D) for (const o of D[k].meshes) not.add(o);
-    const L = S.filter(o => !o.userData.stay && !o.userData.one && !not.has(o)), here = o => o.parent === P.scene;
-    this.near = [...L, this.water, this.wood]; this.far = [...L.filter(o => !o.geometry.userData.cut), this.water, this.wood, ...this.table]; this.alone = [...L, ...this.own.children];
+    const L = S.filter(o => !o.userData.stay && !o.userData.one && o.layers.mask !== 2 /* below the ground */ && !not.has(o)), here = o => o.parent === P.scene;
+    this.blocks = L.filter(o => o.geometry.userData.cut); const rest = L.filter(o => !o.geometry.userData.cut);
+    this.near = [...L, this.water, this.wood]; this.far = [...rest, this.water, this.wood, ...this.table]; this.alone = [...rest, ...this.table, ...this.own.children]; this.base = null;
     // the largest: the hero, and the board, the hoop and the rim they lie on (meridian_little.js, here)
     const body = (G.view?.m?.meshes ?? []).filter(here); this.bed = (G.city.plots ?? []).filter(s => s.id === 'lhere' || s.id === 'lgiant').flatMap(s => [s.F, s.B]).filter(Boolean); this.me.children = [...body, ...this.bed];
     this.with = [...this.alone, ...body, ...G.crowd.sets.flatMap(s => s.all.map(l => l.o)).filter(here)];
@@ -84,16 +99,16 @@ export class Small {
   // called by the pipeline right after the main picture
   draw(r, c) {
     const { G, keep: K, ball, balls: [b2, b3], fr } = this, C = c.position, H = U.uHero.value; fr.setFromProjectionMatrix(this.t.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
-    const L = []; if (this.off) return; if (fr.intersectsSphere(ball)) { L.push(this.city); if (C.distanceTo(b2.center) < 150 && fr.intersectsSphere(b2)) L.push(this.second); if (C.distanceTo(b3.center) < 7 && fr.intersectsSphere(b3)) L.push(this.third); } if (this.big > .01) { this.rise(); L.push(this.giant); } if (!L.length) return; this.gather();
+    const L = []; if (this.off) return; this.gather(); this.skyline(C); if (fr.intersectsSphere(ball)) { L.push(this.city); if (C.distanceTo(b2.center) < 150 && fr.intersectsSphere(b2)) L.push(this.second); if (C.distanceTo(b3.center) < 7 && fr.intersectsSphere(b3)) L.push(this.third); } if (this.big > .01) { this.rise(); L.push(this.giant); } if (!L.length) return;
     const { value: vp } = U.uVP, { value: pvp } = U.uPrevVP, { value: view } = U.uView, { value: cam } = U.uCam, sh = U.uShM.value, sr = U.uShR.value, wood = G.flora.im.main.uniforms.uF.value;
     K.cam.copy(cam); K.hero.copy(H); K.vp.copy(vp); K.pvp.copy(pvp); K.view.copy(view); sh.forEach((q, i) => { K.sh[i].copy(q); K.r[i].copy(sr[i]); }); K.nz = U.uNite.value.z; K.n = U.uLampN.value; K.f.copy(wood);
     U.uNite.value.z = 0; U.uLampN.value = 0; wood.set(-2, -1, 1e7, 2e7); const plots = G.city.plots ?? [], was = plots.map(s => [s.F, s.B, s.G].map(o => o?.visible));
     // the hero is there, too, small: on the small island, wherever they are on the large one. Also for their own eye behind a telescope
-    this.all.children = C.distanceTo(this.v.copy(K.hero).applyMatrix4(this.city.m)) * c.fov < 1800 ? this.with : this.alone; const self = G.doings?.cur?.o.k === 'look' && this.all.children === this.with; if (self) G.view.m.setVisible(true); if (this.day.on) this.day.swap(true);
+    const base = C.distanceTo(this.v.copy(K.hero).applyMatrix4(this.city.m)) * c.fov < 1800 ? this.with : this.alone, self = G.doings?.cur?.o.k === 'look' && base === this.with; if (self) G.view.m.setVisible(true); if (this.day.on) this.day.swap(true);
     for (const s of L) {
       const q = this.see(c, s), { m, k, i: back, e, close } = s, own = s === this.giant; if (close) this.few.children = C.distanceTo((s === this.second ? b2 : b3).center) < close ? this.near : this.far; if (own && this.day.on) this.day.swap(false);
       U.uMini.value = 1 / k; cam.copy(e); H.copy(K.hero); if (!own) H.applyMatrix4(back); vp.multiplyMatrices(K.vp, m); pvp.multiplyMatrices(K.pvp, m); view.multiplyMatrices(K.view, m); sh.forEach((x, j) => { x.multiplyMatrices(K.sh[j], m); sr[j].copy(K.r[j]); sr[j].x /= k; sr[j].w /= k; });
-      if (s.live) this.props.update(q); if (!own) { isleLook(G.ground, e, this.P.lod); for (const s of plots) { const d = hypot(s.x - e.x, s.y - e.y, s.z - e.z); if (s.F) s.F.visible = d < s.near; if (s.B) s.B.visible = d < s.mid; if (s.G) s.G.visible = d > s.mid * .85; } }
+      if (s.live) { this.props.update(q); this.pick(e, base); } if (!own) { isleLook(G.ground, e, this.P.lod); for (const s of plots) { const d = hypot(s.x - e.x, s.y - e.y, s.z - e.z); if (s.F) s.F.visible = d < s.near; if (s.B) s.B.visible = d < s.mid; if (s.G) s.G.visible = d > s.mid * .85; } }
       if (own) for (const o of this.bed) o.visible = true; r.render(s.list, q); if (own && this.day.on) this.day.swap(true);
     }
     if (self) G.view.m.setVisible(false); if (this.day.on) this.day.swap(false); plots.forEach((s, i) => [s.F, s.B, s.G].forEach((o, j) => { if (o) o.visible = was[i][j]; })); isleLook(G.ground, C, this.P.lod);
