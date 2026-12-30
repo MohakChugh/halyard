@@ -1,7 +1,7 @@
 // Facade shader: windows are carved into flat walls by ray-tracing two recess levels, with traced rooms behind the glass
 // and reflections that march the real skyline height map.
 import * as THREE from 'three'; import { surface } from '../render/mats.js'; import { U } from '../render/glsl.js'; import { CH } from './mesh.js'; import { K as KIND } from './city.js'; import { RELIEF, PARTS, BITS } from './lands/relief.js'; import { INSIDE } from './lands/inside.js'; import { shed } from '../core/util.js';
-const FAR = 2 ** 26, VS = /* glsl */`in vec3 position; in vec4 aN,aK,aC; out vec3 vP; out vec2 vC; flat out vec3 vN; flat out vec4 vK; flat out vec3 vB;
+const FAR = 2 ** 26, HERE = '#ifdef LAND\n#define uCity CITY\n#endif\n' /* which city it is, is known when the program is made (buildFacades) */, VS = HERE + /* glsl */`in vec3 position; in vec4 aN,aK,aC; out vec3 vP; out vec2 vC; flat out vec3 vN; flat out vec4 vK; flat out vec3 vB;
 #if defined LAND && defined MAINPASS && PART==2
 ${BITS}
 #endif
@@ -37,7 +37,7 @@ vec3 inCity(vec3 P,vec3 R){ float j=ign(gl_FragCoord.xy); float t=3.0+2.4*j,st=3
 #endif
 vec3 cityRefl(vec3 P,vec3 R){ return fogOn(P.y,R.y,inCity(P,R)); }
 `;
-const FS = REFL + /* glsl */`
+const FS = HERE + REFL + /* glsl */`
 uniform sampler2D tRec,tSign; uniform vec3 uPaint[4]; uniform sampler2DArray tCol,tNor; in vec3 vP; in vec2 vC; flat in vec3 vN; flat in vec4 vK; flat in vec3 vB; // vB: width of a bay, record, and in the four lands how many bays the wall is wide
 #define REC(k) texelFetch(tRec,ivec2((id&255)*8+k,id>>8),0)
 #define TS(l) (l<3.5?2.1:l<7.5?3.0:2.6)
@@ -47,9 +47,6 @@ void layer(float l,vec2 uv,vec2 dx,vec2 dy,float bump,inout Surf s,vec3 tint){ v
 float cov(float p,float per,float lo,float hi,float w){ w=max(w,1e-4); float a=(p-w*.5),b=(p+w*.5); float ia=floor(a/per),ib=floor(b/per); float A=ia*(hi-lo)+clamp(a-ia*per-lo,0.0,hi-lo),B=ib*(hi-lo)+clamp(b-ib*per-lo,0.0,hi-lo); return sat((B-A)/w); }
 bool inWin(vec2 f,vec4 r,float arch){ if(f.x<r.x||f.x>r.z||f.y<r.y||f.y>r.w) return false; if(arch>.5){ float R=(r.z-r.x)*.5; vec2 c=vec2((r.x+r.z)*.5,r.w-R); if(f.y>c.y&&length(f-c)>R) return false; } return true; }
 uniform float uSort[64];
-#ifdef LAND
-uniform int uCity; // 0 Hanlu Bay, 1 Carillon, 2 Valdorne, 3 Ravipura
-#endif
 // a photographed room behind the glass: f = metres from its corner at the window, b = how wide, high and deep it is; picture k of n x n in that layer, some of them mirrored; mpp = metres a pixel covers on the glass. z = how deep the ray went. tools/build-rooms.mjs paints them the same way
 vec3 pic(vec2 f,vec3 b,vec3 rd,float layer,float n,float k,float mir,float mpp,float dist,out float z){ vec3 d=vec3(rd.xy,max(rd.z,.02)); vec2 e=vec2((d.x>0.0?b.x-f.x:-f.x)/(abs(d.x)<1e-4?1e-4:d.x),(d.y>0.0?b.y-f.y:-f.y)/(abs(d.y)<1e-4?1e-4:d.y)); float t=min(min(e.x,e.y),b.z/d.z); vec3 h=(vec3(f,0)+d*t)/b; z=h.z*b.z; vec2 u=(h.xy-.5)/(1.0+h.z); if(mir>.5) u.x=-u.x; float S=float(textureSize(tCol,0).x)/n,l=max(log2(mpp*(1.0+z/dist)*S/(b.x*(1.0+h.z)))+uMip.x,0.0),q=exp2(l)*.75/S; u=clamp(.5+u,q,1.0-q); return textureLod(tCol,vec3((vec2(mod(k,n),n-1.0-floor(k/n))+u)/n,layer),l).rgb; }
 // blinds and curtains: w = place in the window (0..1), p = the same in metres, h = which kind and how far drawn. Colour, and how much they hide
@@ -214,7 +211,7 @@ void main(){ GRID(vP.xz) id=int(vB.y+.5); int kind=int(vK.x+.5); N=normalize(vN)
     if(ring&&(lk>4.5||lk<2.5)||cut){ layer(4.0,(ring?vec2(atan(a.x,a.y)*RR,ar):uv)/1.9+seed,dPx*sc/1.9,dPy*sc/1.9,.6,s,tt); if(ring){ float g=abs(fract(atan(a.x,a.y)*RR/.24)-.5)*.24; s.alb*=mix(1.0,.55,smoothstep(.012,.004,.12-g)*(1.0-smoothstep(.006,.03,px))); } }
     else { layer(r1.x,(ring?vec2(ar,atan(a.x,a.y)*RR):uv)/r1.y+vec2(seed*7.3,seed*3.1),wx*sc,wy*sc,bump,s,wt); if(px<.14&&part==0) aged(P,yg,dPx,dPy,px,r1.x,mid,mac,wt,tt,kind,s); }
     if(kind==9&&lk==12.0&&vK.z<.5&&vP.y<6.3) rim(P.x,P.y,px,mid,mac,s); if((kind==4||gb>0.0)&&part==0) gable(P,yg,dPx,dPy,px,r1.xy,mid,mac,wt,tt,ac,kind==4,s); if(kind==4&&vc.y<0.0&&lod<.98) side(vec2(P.x,yg-.16),-P.y,fw,r1.x,seed,mid,tt,s); }
-   if(kind==3&&lod<.5&&uLit>.01&&bH[7].y==11.0&&hI!=11.0){ vec2 d=P-(bR[7].xy+bR[7].zw)*.5; s.emi+=s.alb*vec3(1.0,.70,.40)*uLit*uPow*1.1/(.12+dot(d,d)*1.7); }
+   if(kind==3&&lod<.5&&uLit>.01&&h7.y==11.0&&hI!=11.0){ vec2 d=P-(b7.xy+b7.zw)*.5; s.emi+=s.alb*vec3(1.0,.70,.40)*uLit*uPow*1.1/(.12+dot(d,d)*1.7); }
   } else {
 #endif
 #if defined LAND && PART==1
@@ -243,7 +240,7 @@ void main(){ GRID(vP.xz) id=int(vB.y+.5); int kind=int(vK.x+.5); N=normalize(vN)
  #define ADS vK.z>2.5
 #endif
   if(kind==4&&ADS&&hash11(seed*19.0+vK.y)<.42){ float wd=WIDE*bw; vec2 k=vec2((P.x-wd*.5)/(min(wd*.8,15.0))+.5,(vC.y-2.0-floor(seed*3.0))*sz.y/(min(wd*.8,15.0)*.26)); if(k.x>0.0&&k.x<1.0&&k.y>0.0&&k.y<1.0){ float si=floor(seed*63.0); vec2 a=(vec2(mod(si,4.0),15.0-floor(si/4.0))+vec2(k.x,.03+k.y*.94))/vec2(4.0,16.0); vec4 g=texture(tSign,a,uMip.x); float wear=smoothstep(.25,.62,mid.r+mac.g*.4); s.alb=mix(s.alb,mix(g.rgb*.5,vec3(.55,.53,.48),g.a)*(.5+luma(s.alb)),.62*wear); } }
-  float grime=smoothstep(.42,.85,texture(tNoise,vec2(P.x*.21,vP.y*.017)+seed).b); s.alb*=(.70+.55*mac.r)*(.86+.28*mid.g)*(1.0-.38*grime*dirt); s.alb*=mix(1.0,.72+.28*smoothstep(0.0,3.5,vP.y),dirt); if(part==0&&has>.5&&lod<.9&&kind!=1){ float bx=smoothstep(.5,0.0,abs(abs(fc.x-bw*.5)-(rc.z-rc.x)*.5)); float by=sat((rc.y-.15-fc.y)/.9); s.alb*=1.0-.30*dirt*bx*step(fc.y,rc.y-.15)*(1.0-by)*mid.b*1.6; } s.sun=sunv; s.sh=sh; s.ao=ao; if(part==3&&n.z<.5||part==4&&n.z<.95) { s.sh=dot(s.N,uSun)>0.0?sunShadow(vP-N*.02,N):0.0; }
+  float grime=smoothstep(.42,.85,texture(tNoise,vec2(P.x*.21,vP.y*.017)+seed).b); s.alb*=(.70+.55*mac.r)*(.86+.28*mid.g)*(1.0-.38*grime*dirt); s.alb*=mix(1.0,.72+.28*smoothstep(0.0,3.5,vP.y),dirt); if(part==0&&has>.5&&lod<.9&&kind!=1){ float bx=smoothstep(.5,0.0,abs(abs(fc.x-bw*.5)-(rc.z-rc.x)*.5)); float by=sat((rc.y-.15-fc.y)/.9); s.alb*=1.0-.30*dirt*bx*step(fc.y,rc.y-.15)*(1.0-by)*mid.b*1.6; } s.sun=sunv; s.sh=sh; s.ao=ao; if(part==3&&n.z<.5||part==4&&n.z<.95) { s.sh=dot(s.N,uSun)>0.0?sh:0.0; }
   col=shade(s,gN); if(spG&&dist<1e5){ float fr=.05+.95*pow(1.0-v.z,5.0); vec3 R=reflect(-V,N); col.rgb=mix(col.rgb,cityRefl(vP,R),fr*.9+.10); } if(kind==10){ float fr=.12+.8*pow(1.0-v.z,5.0); vec3 R=reflect(-V,N); vec3 bk=mix(skyFull(normalize(vec3(-V.x,max(-V.y,.02),-V.z))),irr(vec3(0,1,0))*.16,smoothstep(.0,.16,V.y))*unpackRGB(r3.x)*.8; /* from above one looks through it at the roof, not at the sky */ col.rgb=mix(bk,cityRefl(vP,R),fr+.2)+uLit*vec3(.5,.7,1.0)*(.004+step(.66,hash11(seed*7.3+.7))*.085*exp(-max(vC.y,0.0)*2.2)); /* some are lit from the roof up */ vec2 k=abs(fract(vC*vec2(1,2))-.5); if(max(k.x,k.y)>.475&&lod<.8) { s.alb=vec3(.3); s.metal=.6; s.rough=.4; col=shade(s,N); } } outN=s.N; outR=s.rough; }
  // ---- glass
  if(mask>.005){ vec3 gt=unpackRGB(r3.x); float refl=r3.y,type=r3.w; vec2 rs=rc.zw-rc.xy; vec2 w=(f-rc.xy)/rs; float fwm=r4.w; vec2 pn=max(r4.xy,vec2(1)); if(shop){ pn=vec2(max(1.0,floor(bw/1.7)),1.0); fwm=.05; refl=.10; type=2.0; gt=vec3(.86,.9,.88); } if(lobby){ pn=vec2(2,2); fwm=.05; refl=.14; type=3.0; gt=vec3(.85,.9,.9); }
@@ -346,9 +343,11 @@ function small(pr, B, all) {
   for (let i = 0; i < B.n * 12; i += 12) for (let j = 0, o = M.get(key(i)).end++ * 12; j < 12; j++) data[o + j] = D[i + j];
   for (const c of all) { c.at = FAR + c.at * 42; c.end = FAR + c.end * 42; } return { data, w: W, h }; }
 export function buildFacades(P, city, tex) {
-  const cells = [], pr = small(city.packRecs(), city.bits, cells), t = new THREE.DataTexture(pr.data, pr.w, pr.h, THREE.RGBAFormat, THREE.FloatType); city.bits = null; t.needsUpdate = true; t.onUpdate = shed;
-  const un = { uCity: { value: ['hanlu', 'carillon', 'valdorne', 'ravipura'].indexOf(city.id) }, uPaint: { value: (PAINT[city.id] ?? PAINT.hanlu).map(c => new THREE.Vector3(...c)) }, tRec: { value: t }, tSign: { value: tex.signs }, uSort: { value: tex.signs.sorts } };
-  const [m, shops, bits] = [0, 1, 2].map(PART => surface({ vs: VS, fs: FS, uniforms: un, defines: { PART, ...(P.lean && { LEAN: 1 }) } })); /* three programs: with the shop interiors in the same one, every wall pixel paid for them */
+  const cells = [], R = city.packRecs(), pr = small(R, city.bits, cells), t = new THREE.DataTexture(pr.data, pr.w, pr.h, THREE.RGBAFormat, THREE.FloatType); city.bits = null; t.needsUpdate = true; t.onUpdate = shed;
+  // how this city builds: its walls have programs of their own, without what only others need. BANDS: a bit for every value of bd that occurs, ARCHED: there are windows with round heads (relief.js)
+  const CITY = ['hanlu', 'carillon', 'valdorne', 'ravipura'].indexOf(city.id); let BANDS = 0, ARCHED = false; for (let i = 0; i < R.data.length; i += 32) { const l = R.data[i + 30]; BANDS |= 1 << l % 8; ARCHED ||= R.data[i + 2] === 5 && l > 1.5; }
+  const un = { uPaint: { value: (PAINT[city.id] ?? PAINT.hanlu).map(c => new THREE.Vector3(...c)) }, tRec: { value: t }, tSign: { value: tex.signs }, uSort: { value: tex.signs.sorts } };
+  const [m, shops, bits] = [0, 1, 2].map(PART => surface({ vs: VS, fs: FS, uniforms: un, defines: { PART, CITY, BANDS, ARCHED: `${ARCHED}`, ...(P.lean && { LEAN: 1 }) } })); /* three programs: with the shop interiors in the same one, every wall pixel paid for them */
   const hm = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'in vec3 position; uniform mat4 viewMatrix,projectionMatrix; out float h; void main(){ h=position.y; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.0); }', fragmentShader: 'precision highp float; in float h; out vec4 o; void main(){ o=vec4(h,0,0,1); }', side: THREE.DoubleSide }), hs = new THREE.Scene();
   // The houses close by hide most of the city, and the chip works out every wall it is given, seen or not. So their bare depth goes first: then each pixel of a wall (and of the ground, the cars, the trees behind it) is worked out only where it shows. A fifth to a half of the whole picture's time in the streets of a land; New Meridian's walls are cheap enough to do without. Close: 80 m, and further from high up, where one looks over the roofs
   const first = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: hm.vertexShader, fragmentShader: 'precision highp float; void main(){}', colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 });
@@ -362,6 +361,6 @@ export function buildFacades(P, city, tex) {
     o.onBeforeRender = (r, _, cam) => { look(r, cam); let n = 0; for (const b of l) { if (l === all ? !b.on || b.g !== g : b.box.distanceToPoint(at) > (P.lean ? 60 : 140) || !F.intersectsBox(b.box)) continue; const i = b[from], e = to(b, cam); if (e > i) { s[n] = i * unit; c[n++] = e - i; } } o._multiDrawCount = n; }; scene.add(o); return o; };
   const far = b => b.d > P.ih * .8 ? b.body : b.end;
   for (const g of shapes) { many(P.scene, g, m.main, all, 'at', b => b.a); many(P.scene, g, shops.main, all, 'a', b => b.b); many(P.scene, g, bits.main, all, 'b', far); many(P.shadow, g, m.shadow, all, 'at', (b, cam) => cam.R > 200 ? b.body : b.end); many(P.env, g, m.env, all, 'at', b => b.body); many(hs, g, hm, all, 'at', far);
-    if (un.uCity.value >= 0) many(P.scene, g, first, all, 'at', b => b.d < 80 + 5 * Math.max(0, U.uCty.value.w) ? b.body : 0).renderOrder = -50; }
+    if (CITY >= 0) many(P.scene, g, first, all, 'at', b => b.d < 80 + 5 * Math.max(0, U.uCty.value.w) ? b.body : 0).renderOrder = -50; }
   if (cells.length) { const g = new THREE.BufferGeometry(); g.setDrawRange(0, 3); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); many(P.scene, g, bits.main, cells, 'at', b => b.end, 1); }
   return { heightScene: hs }; }
