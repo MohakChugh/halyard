@@ -16,7 +16,7 @@ const COAT = k => k.s(0xffffff, .3, 0, K.coat, 1), CREAM = k => k.s(0xe9e4d6, .3
 const cabin = k => { const full = !k.mid, A = [0, .5, 1, ...list(full ? 9 : 4, i => 1 + (i + 1) / (full ? 10 : 5)), 2, 2.18, 2.335, 2.5, 2.665, 2.82, 3, ...list(full ? 9 : 4, i => 3 + (i + 1) / (full ? 10 : 5)), 4, 4.5, 5];
   // a band of the skin from a0 to a1 between two heights, with openings
   const band = (a0, a1, lo, hi, Y = [], H = [], o = 0) => { const P = [a0, ...A.filter(a => a > a0 + .004 && a < a1 - .004), a1], up = Y.filter(y => y > lo + .01 && y < hi - .01); return k.net(F, [...P.map(a => [a, lo]), ...up.map(y => [a1, y]), ...P.map(a => [a, hi]).reverse(), ...up.map(y => [a0, y]).reverse()], H, A, Y, { gap: full ? .04 : .12, o }); };
-  const pane = (a0, a1, y0 = 1.00, y1 = 2.26, r = .07) => k.dense(k.outline(F, [[a0, y0], [a1, y0], [a1, y1], [a0, y1]], r, full ? 4 : 2), full ? .12 : .4), d0 = az(.845), d1 = az(-.845), YG = full ? [1.4, 1.8] : [];
+  const pane = (a0, a1, y0 = 1.00, y1 = 2.26, r = .07) => k.dense(k.outline(F, [[a0, y0], [a1, y0], [a1, y1], [a0, y1]], r, full ? 4 : 2), full ? .12 : .4), d0 = az(.845), d1 = az(-.845), YG = full ? list(11, i => 1.09 + i * .108) : [];
   k.both(s => {
     // paint below, black glass round the windows, cream above, a grey belly
     COAT(k); for (const [p, q] of [[0, d0], [d1, 5]]) band(p, q, .14, Y0, full ? [.18, .24, .32, .5, .75] : [.24, .4]); band(d0, d1, .14, .26); PLAST(k).sheet(F, A.length - 1, full ? 3 : 1, (u, v) => [A[round(u * (A.length - 1))], lerp(.02, .14, v)]);
