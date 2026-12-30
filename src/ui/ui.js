@@ -33,7 +33,9 @@ export class UI {
   size() { const d = this.dpr = Math.min(2, devicePixelRatio || 1), n = Math.round((this.G.touch ? 7.4 : 14.5) * parseFloat(getComputedStyle(document.documentElement).fontSize) * d); this.e.mini.width = this.e.mini.height = n; if (this.map) this.map.mg = null; const c = this.bc; if (c && this.map) { c.width = innerWidth * d; c.height = c.parentElement.clientHeight * d || innerHeight * d; this.map.bg = null; } }
   lab(a) { return this.G.input.label(a); }
   // ---- feeds and messages
-  toast(text, tag = '', ms = 3400) { if (this.G.roam) return void this.notes.add({ who: tag, text, ms }); const l = this.toasts; const e = E('div', '', (tag ? `<b>${esc(tag)}</b>` : '') + `<span>${esc(text)}</span>`, 'to'); this.e.feed.append(e); l.push({ e, t: ms / 1000 }); if (l.length > 5) this.pop(l[0]); }
+  toast(text, tag = '', ms = 3400) { if (this.G.roam) return void this.notes.add({ who: tag, text, ms }); const l = this.toasts; const e = E('div', '', (tag ? `<b>${esc(tag)}</b>` : '') + `<span>${esc(text)}</span>`, 'to'); this.e.feed.append(e); l.push({ e, t: ms / 1000 });
+    /* the oldest make room before the column reaches the round map below it, or on a phone, where that is above, the left thumb */
+    const top = this.e.feed.offsetTop, map = this.e.mini.parentElement.offsetTop, room = (map > top ? map : innerHeight * .75) - top - 8, high = () => l.reduce((s, o) => s + o.e.offsetHeight + 6, 0); while (l.length > 1 && (l.length > 5 || high() > room)) this.pop(l[0]); }
   pop(o) { const i = this.toasts.indexOf(o); if (i >= 0) this.toasts.splice(i, 1); o.e.classList.add('out'); setTimeout(() => o.e.remove(), 380); }
   // a card in Explore (what goes on it: ui/notes.js), a line at the edge in a story
   note(o) { return this.G.roam ? this.notes.add(o) : this.toast(o.who ? `${o.who}: ${o.text}` : o.text, o.tag, o.ms); }
