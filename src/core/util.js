@@ -12,13 +12,15 @@ export const shed = t => { const d = t.source.data; if (!d) return; if ('data' i
 // waits until the page has drawn a picture, but no longer than a quarter of a second: in the background it draws none, and the game goes on getting ready there
 export const drawn = () => new Promise(r => { const t = setTimeout(r, 250); requestAnimationFrame(() => { clearTimeout(t); setTimeout(r); }); });
 // in the middle of long work: lets the page draw a picture if its last breath is more than 100 ms ago
-let rested = 0; export const breath = async () => { if (performance.now() - rested < 100) return; await drawn(); rested = performance.now(); };
+let rested = 0; export const breath = async () => { if (performance.now() - rested < 100) return; await drawn(); rested = performance.now(); sweep(); };
 
 export const kind = t => t.split(':')[0]; // things in the street may look different from place to place: 'kiosk:2' is a kiosk to everybody who asks
 
 export const hash2 = (x, y) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 // Safari's engine counts everything on the graphics chip as the page's own memory, and lets rubbish pile up in proportion: 1.5 GB of it on a phone, several on a computer. Asking for huge blocks makes it tidy now; nobody ever writes to them, so they take no memory themselves. The small one at the end is needed: right after a large one it waits
 export function tidy() { if (!APPLE) return; for (let n = tidy.phone ? 1 : 3, z = 2 ** (tidy.phone ? 31 : 32); n && z > 2 ** 27;) try { new ArrayBuffer(z); n--; } catch { z /= 2; } new ArrayBuffer(65536); }
+// the same in the middle of long work, where shapes are drawn one after the other, but no more than five times a second
+let swept = 0; export const sweep = () => { const t = performance.now(); if (t - swept > 200) { swept = t; tidy(); } };
 export const lin = hex => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; }; // sRGB hex -> linear
 export const packRGB = ([r, g, b]) => { const q = x => Math.round(Math.sqrt(clamp(x)) * 255); return q(r) * 65536 + q(g) * 256 + q(b); }; // gamma-2 packed, exact in float32
 // the files of the game: fetched, kept on this device, taken apart

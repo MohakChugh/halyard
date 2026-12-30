@@ -1,5 +1,5 @@
 // Low-poly prefabs for rooftops, facades and streets. Local +z faces the street, y is up, origin at the base.
-import { clamp, lerp, rng, smooth } from '../core/util.js'; import { CARS } from './carbody.js'; export { CARS }; import { surfaceOf, damp } from './surfaces.js';
+import { clamp, lerp, rng, smooth, sweep } from '../core/util.js'; import { CARS } from './carbody.js'; export { CARS }; import { surfaceOf, damp } from './surfaces.js';
 export const M = { plain: 0, wood: 1, glass: 2, lamp: 3, board: 4, sign: 5, leaf: 6, stripe: 7, paint: 8, metal: 9, brick: 10, beacon: 11, signal: 12, carlight: 13, grate: 14, neon: 15, window: 16, body: 17, bark: 18, lens: 19, stone: 20, cable: 21, hot: 22, rock: 23,
  hand: 24, dressed: 41, weave: 42, dune: 43,
  cloth: 61, canvas: 62,
@@ -21,6 +21,8 @@ export class PB { constructor() { this.I = []; this.n = this.size = 0; this.set 
   room(n) { const i = SPARE.findIndex(s => s.size >= n), s = i < 0 ? { size: n } : SPARE.splice(i, 1)[0]; for (const k in SET) { const [T, w] = SET[k], a = s[k] ??= new T(n * w); if (this.n) a.set(this[k].subarray(0, this.n * w)); this[k] = a; } this.set = s; this.size = s.size; return this; }
   // its buffers are free for the next shape; nobody has asked for any in a while: they go
   drop() { const s = this.set; if (s) { SPARE.push(s); SPARE.sort((a, b) => a.size - b.size); if (SPARE.length > 4) SPARE.shift(); if (!rest) { rest = setTimeout(() => { SPARE.length = 0; rest = null; }, 5000); rest.unref?.(); } } this.set = null; this.size = 0; for (const k in SET) this[k] = null; }
+  // a land stands: nobody needs those buffers for now
+  static done() { SPARE.length = 0; }
   // one corner in the numbers it is kept in: place, normal times 127 and the number beside it, the pen's colour q and kind k, place in the picture, edge
   put(x, y, z, a, b, c, d, q, k, u, w, e = 0, f = 0, g = 127, h = 127) {
     if (this.n >= this.size) this.room(this.size * 2 || 2048); const { P, N, C, K, U, E } = this, i = this.n++, j = i * 4, l = i * 3; P[l] = x; P[l + 1] = y; P[l + 2] = z; N[j] = a; N[j + 1] = b; N[j + 2] = c; N[j + 3] = d;
@@ -199,4 +201,4 @@ D.cradle = b => { sheet(b, 0xc8ccce); b.box(-2, 0, -.42, 2, .08, .42, 'b'); pain
 D.pie = b => { for (let i = 0; i < 3; i++) { b.s(i % 2 ? 0xd8c7a4 : 0xe9dcc0, .85); b.at(0, i * .055, 0, i * .12 - .1); b.box(-.21, 0, -.21, .21, .05, .21); } b.t = null; b.s(0xff5a1f, .7); b.box(-.215, 0, -.03, .215, .168, .03); };
 D.satchel = b => { b.s(0x6a4a2c, .8); b.box(-.28, 0, -.1, .28, .36, .1); b.s(0x54391f, .8); b.box(-.29, .2, -.12, .29, .38, .125); b.s(0xd9a441, .3, .9); b.box(-.04, .17, .12, .04, .24, .14); };
 export const PREFABS = D; void STEEL; void BLACK; void GALV; void RUST; void WOOD;
-export function buildPrefab(name) { const b = new PB(); D[name](b); return b.data(); }
+export function buildPrefab(name) { sweep(); const b = new PB(); D[name](b); return b.data(); }

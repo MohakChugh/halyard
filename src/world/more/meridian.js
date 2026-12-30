@@ -15,8 +15,9 @@ import { littleLive } from './meridian_little_live.js';
 import { Gulls } from './gulls.js';
 import { isleLook } from '../seaside.js';
 import { PLACES } from '../../game/cast.js';
+import { sweep } from '../../core/util.js';
 export default {
-  build(c) { for (const place of [fair, light, fort, bath, theTube, ship, little]) { place(c); for (const s of c.city.plots) s.pack(); } },
+  build(c) { for (const place of [fair, light, fort, bath, theTube, ship, little]) { sweep(); place(c); for (const s of c.city.plots) s.pack(); } },
   pave(g) { tubeWay(g); },
   street(st, c, ground) { toStreet(st, c.city); ground.segs.push(tubeLane()); },
   dress(props, c) { toProps(props, c.city); tubeSigns(props.P, k => PLACES[k].name); },
