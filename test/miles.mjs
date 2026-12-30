@@ -87,6 +87,8 @@ const look = async L => {
   for (const m of L) if (m.near === 'car' && m.at) {
     const c = m.from ? G.rides.field(...m.from) : G.rides.verge(m.at[0], m.at[2], m.run ?? 240);
     if (!c || C.water(c.x, c.z) > c.y || !C.clear(c.x, c.y + .3, c.z, .9)) o.rides.push('a car for ' + m.id);
+    // where it is meant to go lies ahead, for whoever just drives on
+    else if (!m.when && Math.cos(Math.atan2(m.at[0] - c.x, m.at[2] - c.z) - c.yaw) < .8) o.rides.push(`the car for ${m.id} looks past it`);
   }
   // where people are on foot: along every block, and whoever has a place of their own
   const folk = [...G.walkers.spotsIn?.values() ?? []].flat().map(q => [q.x, q.z]);

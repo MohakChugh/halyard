@@ -117,7 +117,7 @@ const CITY = {
       call: 'Somewhere in the middle of the park you cannot hear one single car. I found the spot once, and I have been looking for it ever since.' },
     { id: 'm_east', g: 'see', n: 'The far bank', at: [2000, 10, 0, 520], to: [1503, 0, -80, -1.15, .02],
       call: 'Over on the east bank they say that they have the better view. They are right. They can see us.' },
-    { id: 'm_seawall', g: 'see', n: 'The walk on top of the tunnel', at: [2612, 16, 504, 14], to: [2604.5, 8.2, 506.2, 1.571, .03],
+    { id: 'm_seawall', g: 'see', n: 'The walk on top of the tunnel', at: [2612, 16, 504, 14], to: [2604.5, 8.2, 507.4, 1.441, .03],
       call: 'On top of the tunnel at Brackwater somebody has put benches and flowers. There you sit with the sea on both sides, and under your feet people are driving to Hanlu Bay. The tower at the end is how the tunnel breathes.' },
 
     { id: 'm_dawn', g: 'wild', n: 'First light', when: 'dawn', at: [-42, 340, 362, 90], to: [-33.65, 365.4, 353.63, .87, -.08],
