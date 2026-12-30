@@ -4,6 +4,7 @@ import { AT, on, cork } from './spots.js';
 import { isleY, ISLES } from '../isles.js';
 import { sin, cos, atan2, hypot } from '../../core/exact.js';
 import { TAU, slab, post, beam, surf, turn, tube, ring, hang, ball, bulb, cloth, write, wide, boards, rivets, ladder } from './craft.js';
+import { width } from './letters.js';
 import { M } from '../prefabs.js';
 import * as pen from './pens.js';
 import { RED, CREAM, BLUE, GREEN, GOLD, TEAL } from './pens.js';
@@ -14,8 +15,10 @@ const { PI, max, min, abs, round } = Math, BED = F.flowerBed(2.3), BORDER = F.fl
 // a board with writing: w x h, lines of [text, height, colour]. bulbs: the first line is made of lights. Whoever comes from behind can read it, too, unless it hangs on a wall
 export function sign(b, f, w, h, lines, { board = GREEN, frame = GOLD, bulbs = false, wall = false } = {}) {
   pen.gloss(b, board); slab(b, -w / 2, -h / 2, -.05, w / 2, h / 2, .03, .015); pen.gloss(b, frame); for (const y of [-h / 2, h / 2]) beam(b, [-w / 2 - .03, y, 0], [w / 2 + .03, y, 0], .12, .07, .015); for (const x of [-w / 2, w / 2]) beam(b, [x, -h / 2, 0], [x, h / 2, 0], .12, .07, .015);
-  lines = lines.map(([t, k, c]) => [t, k * min(1, (w - .3) / wide(t, k)), c]); /* never wider than the board */
-  const words = z => { let y = lines.reduce((s, l) => s + l[1] * 1.45, 0) / 2; lines.forEach(([t, k, c], i) => { y -= k * .72; if (bulbs && !i) { pen.plain(b, 0xd8b87a, .5); write(b, t, 0, y, z + .004, k); pen.lit(b, c ?? 0xffe2b0); write(b, t, 0, y, z + .01, k, true); } else { pen.plain(k > .3 ? b : f, c ?? CREAM, .6); write(k > .3 ? b : f, t, 0, y, z + .006, k); } y -= k * .72; }); };
+
+  lines = lines.map(([t, k, c]) => [t, k * min(1, (w - .3) / min(wide(t, k), width(t, k))), c]); /* never wider than the board */
+  const words = z => { let y = lines.reduce((s,
+ l) => s + l[1] * 1.45, 0) / 2; lines.forEach(([t, k, c], i) => { y -= k * .72; if (bulbs && !i) { pen.plain(b, 0xd8b87a, .5); write(b, t, 0, y, z + .004, k); pen.lit(b, c ?? 0xffe2b0); write(b, t, 0, y, z + .01, k, true); } else { pen.plain(k > .3 ? b : f, c ?? CREAM, .6); write(k > .3 ? b : f, t, 0, y, z + .006, k); } y -= k * .72; }); };
   const about = () => { for (const q of [b, f]) { const [x, y, z, c, s, u, v] = q.t ?? [0, 0, 0, 1, 0, 1, 0]; q.t = [x, y, z, -c, -s, u, -v]; } }; words(.03); if (!wall) { about(); words(.05); about(); }
 }
 // lights on a wire between two points of a site
