@@ -222,7 +222,7 @@ void main(){ vec3 V=uCam-vP,dx=dFdx(vP),dy=dFdy(vP); float d=length(V); V/=d; ve
 #endif
   // what the land's own pictures show, as long as a pixel is not so large that nothing of them is left
   if(z>0.0){ const mat2 R=mat2(.8,.6,-.6,.8),R3=mat2(.342,.940,-.940,.342); float fw=0.0,zz=min(1.0,z*3.0); vec3 n=vec3(0);
-   vec3 t=pow(abs(N),vec3(5)); t/=t.x+t.y+t.z; t*=step(.1,t); t/=t.x+t.y+t.z;
+   vec3 t=pow(abs(N),vec3(5)); t/=t.x+t.y+t.z; t=max(t-.1,0.0); t/=t.x+t.y+t.z;
    // the picture shows woods and meadows mixed: without the crowns it is the colour of the ground between them. Under trees that are drawn one by one lies what falls from them, and it is dark there
    if(f>.02){ al=mix(al,clamp((al-(uWd[0]+uWd[1])*.26*crowns)/max(1.0-crowns,.12),al*.7,al*2.0),z); lum=luma(al);
     float u=f*(1.0-smoothstep(uTree*.55,uTree*.95,d))*zz; al=mix(al,uWd[2]*(.78+3.0*min(lum,.12)),smoothstep(.06,.36,u)*.9); al*=1.0-.55*smoothstep(.15,.6,u)*smoothstep(40.0,220.0,d); }
