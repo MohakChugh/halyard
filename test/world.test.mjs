@@ -44,6 +44,13 @@ for (const lean of [false, true]) {
   test(`round New Meridian lies the sea${lean ? ' (phones)' : ''}`, () => {
     for (const [x, z] of round('meridian', 200, 200)) assert.ok(A.wet(x, z), `land at ${Math.round(x)} ${Math.round(z)}`);
   });
+  test(`between the lands no water stands higher than what lies beside it${lean ? ' (phones)' : ''}`, () => {
+    const y = (i, j) => A.head.lo + A.Q[(j + h) % h * w + (i + w) % w] * A.head.step, own = (x, z) => Object.values(PLACE).some(({ at: [a, b] }) => x > a && x < a + SIDE && z > b && z < b + SIDE);
+    for (let j = 0, k = 0; j < h; j++) for (let i = 0; i < w; i++, k++) {
+      if (!(A.bit[k >> 3] >> (k & 7) & 1) || y(i, j) - Math.min(y(i + 1, j), y(i - 1, j), y(i, j + 1), y(i, j - 1)) < 8) continue;
+      const x = (i + .5) * c, z = (j + .5) * c; assert.ok(own(x, z), `a wall of water at ${Math.round(x)} ${Math.round(z)}`); // Valdorne has a dam
+    }
+  });
 }
 
 // how thick the woods stand (0 to 255) where a land and the picture of the world overlap, and just outside. b: metres of a square to take the mean of

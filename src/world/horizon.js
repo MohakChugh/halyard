@@ -275,8 +275,8 @@ const NEAR = 1890, RIM = Math.ceil(NEAR * N0 / SIDE),
 in vec3 vP; in float vBig; void main(){ vec3 V=uCam-vP; float d=length(V); V/=d; vec2 p=vP.xz,m=(p+uWO.xy)/uWO.zw; if(d>${NEAR}.0||dry(p,texture(tWA,m))>.28) discard;
  float sh=wetsh(vP,m); Sea w=sea(p,d,uSea.x*vBig,uSea.y*wind(p,d)); vec3 N,R; float F,sa; face(w,V,N,R,F,sa); vec4 h=ssr(vP,R,5200.0,.01+sa*.6); h.a*=smoothstep(${NEAR}.0,1600.0,d);
  vec3 c=deep(p,texture(tWC,m).rgb,sh)*(1.0-F)+mix(fogOn(vP.y,R.y,skied(R,w.v,d)),h.rgb,h.a)*(1.0+uNight)*F+glint(w,V)*sh;
- // surf on the shore of the sea, not of lakes: crests that run up to it one behind the other. e: how near the shore is
- float e=smoothstep(.06,.42,textureLod(tWA,m,1.5).w)*smoothstep(6.0,1.0,vP.y)*min(1.0,uSea.x*2.5)*smoothstep(${NEAR}.0,1500.0,d);
+ // surf on the shore of the sea, not of lakes nor on the rocks above it: crests that run up to it one behind the other. e: how near the shore is
+ float e=smoothstep(.06,.42,textureLod(tWA,m,1.5).w)*smoothstep(1.5,-1.0,vP.y)*min(1.0,uSea.x*2.5)*smoothstep(${NEAR}.0,1500.0,d);
  if(e>.01){ float f=fract(uTime/(4.4+7.0*uSea.x)-e*1.6+texture(tNoise,p/97.0).r*1.7);
   c=mix(c,vec3(.26)*(irr(vec3(0,1,0))+uSunCol*sh*max(uSun.y,0.0)),foam(w,e*(.25+smoothstep(0.0,.03,f)*exp(-f*3.0)),d)*.9); }
  emit(vec4(air(vP,c,d),.25),N,.08,vec2(0),0.0); }`;
