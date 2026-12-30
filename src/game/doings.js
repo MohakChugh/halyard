@@ -51,7 +51,7 @@ const KIND = {
 
   // sits or stands on something that moves, for as long as they like
   ride: { ask: 'Get on', may: (D, o) => !!D.path(o),
-    start(D, o) { D.G.more?.on?.(o.id, 1); const c = D.take(o, { stand: 'idle', lie: 'lie' }[o.pose] ?? 'sit', { d: o.far ?? 7, h: 1.5, k: 0, p: -.12 }); c.path = D.path(o); c.on = 1; },
+    start(D, o) { D.G.more?.on?.(o.id, 1); const c = D.take(o, { stand: 'idle', lie: 'lie' }[o.pose] ?? 'sit', { d: o.far ?? 7, h: 1.5, k: o.trail ?? 0, p: -.12 }); c.path = D.path(o); c.on = 1; },
     move(D, c, dt) {
       const { o } = c, d = o.dur, q = !d ? c.path(c.t) : o.loop ? c.path(c.t % d) : c.t < d ? c.path(c.t) : null; if (!q) return D.leave('step', 1);
       D.put(c, q[0], q[1], q[2], q[3] ?? c.yaw, q[4], q[5], dt); if (c.t > min(6, (d ?? 9) * .6)) D.did(o);
@@ -135,7 +135,7 @@ const KIND = {
 
   // sits down, and time passes quickly
   sit: { ask: 'Sit down',
-    start(D, o) { const c = D.take(o, o.pose === 'lie' ? 'lie' : 'sit', { d: 5, h: .8, k: 0, p: -.06 }); c.held = D.G.sky.hold; c.run = c.go = 0; c.view = D.roomy(o, o.yaw ?? c.yaw0); },
+    start(D, o) { const c = D.take(o, o.pose ?? 'sit', { d: 5, h: .8, k: 0, p: -.06 }); c.held = D.G.sky.hold; c.run = c.go = 0; c.view = D.roomy(o, o.yaw ?? c.yaw0); },
     move(D, c, dt) {
       const { o } = c, { sky, cam, input: I } = D.G, go = hypot(I.mx, I.my) > .4;
       D.put(c, o.x, o.y + (o.high ?? .45) - .45, o.z, o.yaw ?? c.yaw0, 0, 0, dt); cam.yaw += .045 * smooth(4, 8, cam.idle) * smooth(2.6, 3.6, cam.clip) * dt;
